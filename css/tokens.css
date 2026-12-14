@@ -1,0 +1,65 @@
+/* Every colour, font and size. Nothing else in the app writes a colour down (docs/DESIGN.md). */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and text */
+  --bg: light-dark(#fbf3d9, #16110e);
+  --panel: light-dark(#fdf8ea, #221d1a);
+  --paper: light-dark(#f1e9d0, #1d1815);
+  --ink: light-dark(#1c1714, #f3ede4);
+  --ink-fixed: #1c1714;
+  --soft: light-dark(#5e544b, #b9ae9f);
+  --line: light-dark(#d3cbb5, #332e2a);
+  --scrim: rgb(20 8 20 / .55);
+  --shadow: rgb(0 0 0 / .18);
+
+  /* Rhubarb */
+  --pink: #ff2d78;
+  --pinkk: light-dark(#c4009a, #ff5fae);
+
+  /* Status: pink, yellow, blue. Never red or green; always with a symbol. */
+  --bad: light-dark(#c4009a, #ff5fae);
+  --badbg: light-dark(#fde0ef, #4a1032);
+  --warn: light-dark(#f2c200, #ffd84d);
+  --warnline: light-dark(#8a6d00, #ffd84d);
+  --warnbg: light-dark(#fff2b3, #3d3400);
+  --ok: light-dark(#1f5fbf, #5ab8f0);
+  --okbg: light-dark(#dde8fb, #10324d);
+
+  /* Bars */
+  --oven: light-dark(#6d49d2, #a98bff);
+  --hob: light-dark(#c86000, #ff9a4d);
+  --hob-stripe: rgb(255 255 255 / .3);
+  --hands: light-dark(#00989d, #4fd1d6);
+  --handsbg: light-dark(#d4f1ef, #0f3a3b);
+  --rest: light-dark(#a48300, #d9b54a);
+  --restbg: light-dark(#f4e6b8, #3a3115);
+  --heat: light-dark(#ff2d78, #ff5f9a);
+  --wash: light-dark(#4862dc, #8a9cff);
+  --washbg: light-dark(#e3e8fb, #1c2554);
+  --task: light-dark(#b37600, #e0b24d);
+  --onoven: light-dark(#fbf3d9, #16110e);
+
+  /* Type */
+  --font-display: Anton, Impact, "Arial Narrow", sans-serif;
+  --font-text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --text: 17px;
+  --text-small: 15px;
+  --text-tiny: 13px;
+
+  /* Sizes */
+  --page: 1240px;
+  --gutter: 20px;
+  --touch: 44px;
+  --radius: 10px;
+  --radius-card: 16px;
+  --bar-height: 22px;
+  --label-column: min(420px, 42vw);
+  --tick-size: 32px;
+  --cook-clock: 60px;
+  --wordmark-bot: 64px;
+}
+
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }

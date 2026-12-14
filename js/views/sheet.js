@@ -1,0 +1,72 @@
+// The sheets that rise from the bottom: a step's details, and Save and load.
+import { t } from '../strings.js';
+import { hm } from '../model/time.js';
+import { tempText, whereText } from '../model/events.js';
+import { esc } from './plan.js';
+
+const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg>';
+export { BOT };
+
+function stepLine(P, s) {
+  const mins = s.mins;
+  if (s.kind === 'oven') {
+    const p = P.place.get(s.id);
+    if (!p) return t('sheet.lineOvenNowhere', { step: s.label || t('sheet.oven'), mins });
+    return t('sheet.lineOven', { step: s.label ? s.label + ': ' : '', where: whereText(p), temp: tempText(p.oven, +s.tempC || 0), mins, kit: p.kit.name });
+  }
+  if (s.kind === 'hob') {
+    const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
+    return t('sheet.lineHob', { step: s.label || t('step.hob'), hob: h ? h.name : t('moment.noHob'), kit: k ? ', ' + k.name.toLowerCase() : '', mins });
+  }
+  return t('sheet.lineOther', { step: s.label || t('step.' + s.kind), mins });
+}
+
+const choice = (value, auto) => `${esc(value)} <span class="lead">· ${esc(t(auto ? 'sheet.placido' : 'sheet.pinned'))}</span>`;
+
+// Read-only for now: nudges, pinning and ticks come with "On the day".
+export function stepSheetHTML(P, key) {
+  const b = P.blocks.find((x) => x.key === key);
+  if (!b) return null;
+  const u = b.unit, s = b.step, p = P.place.get(s.id);
+  const issues = P.issues.filter((i) => i.ids.includes(key) || i.ids.includes(u.id));
+  const facts = [];
+  if (s.kind === 'oven') {
+    facts.push([t('sheet.oven'), p ? choice(whereText(p), s.ovenId === 'auto') : esc(t('where.undecided'))]);
+    facts.push([t('sheet.temp'), esc(p ? tempText(p.oven, +s.tempC || 0) : t('day.tempShort', { t: +s.tempC || 0 }))]);
+    facts.push([t('sheet.kit'), p ? choice(p.kit.name, s.kitId === 'auto') : '']);
+  }
+  if (s.kind === 'hob') {
+    const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
+    facts.push([t('sheet.hob'), esc(h ? h.name + (h.note ? ` (${h.note})` : '') : t('moment.noHob'))]);
+    facts.push([t('sheet.pan'), esc(k ? k.name : t('sheet.panNone'))]);
+  }
+  const item = u.item, part = u.part;
+  if (part?.madeAheadAs) facts.push([t('sheet.ahead'), esc(part.madeAheadAs)]);
+  if (part?.whereToFind) facts.push([t('sheet.find'), esc(part.whereToFind)]);
+  if (item.serveIn) facts.push([t('sheet.serve'), esc(item.serveIn)]);
+  if (item.notes) facts.push([t('sheet.note'), esc(item.notes)]);
+  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), `<a href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>`]);
+  const reminders = P.reminders.filter((r) => r.block === b);
+  const pill = (i) => `<span class="pill ${i.lvl === 'bad' ? 'p-bad' : 'p-warn'}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b>${esc(i.msg)}</span>`;
+  return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
+    <h3 id="modalTitle">${esc(u.full)}</h3>
+    <p style="margin:0">${esc(stepLine(P, s))}<br><b>${hm(b.start)}–${hm(b.end)}</b></p>
+    <p style="margin:14px 0 6px"><b>${esc(t('sheet.ready', { at: u.ready }))}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
+    ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
+    ${reminders.length ? `<p style="margin:8px 0 0"><b>${esc(t('sheet.checks'))}</b> ${esc(reminders.map((r) => t('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', '))}</p>` : ''}
+    ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : `<p><span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('sheet.ok'))}</span></p>`}`;
+}
+
+export function saveLoadHTML() {
+  return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
+    <h3 id="modalTitle">${esc(t('data.title'))}</h3>
+    <p>${esc(t('data.lead'))}</p>
+    <div class="row"><button class="btn pink" type="button" data-act="download">${esc(t('data.download'))}</button></div>
+    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.loadTitle'))}</h3>
+    <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
+    <div class="row"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
+      <button class="btn" type="button" data-act="import">${esc(t('data.load'))}</button>
+      <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button>
+      <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
+    <p id="loadStatus" class="status" role="status"></p>`;
+}

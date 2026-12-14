@@ -3,7 +3,8 @@ import vm from 'node:vm';
 import { load } from '../js/model/store.js';
 
 const here = new URL('.', import.meta.url);
-export const fixtureText = readFileSync(new URL('fixtures/prototype-christmas-v4.json', here), 'utf8');
+// The app ships the example too, as "Load the Christmas example".
+export const fixtureText = readFileSync(new URL('../js/data/christmas-example.json', here), 'utf8');
 
 // The Christmas example as a schema 1 document, fresh each call.
 export const christmas = () => load(fixtureText);

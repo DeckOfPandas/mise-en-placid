@@ -46,7 +46,7 @@ jobs:
         id: gather
         run: |
           mkdir _site
-          for path in index.html manifest.webmanifest sw.js css js icons; do
+          for path in index.html manifest.webmanifest sw.js css js fonts icons; do
             if [ -e "$path" ]; then cp -R "$path" _site/; fi
           done
           if [ -f _site/index.html ]; then
