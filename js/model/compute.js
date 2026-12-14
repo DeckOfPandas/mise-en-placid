@@ -1,0 +1,49 @@
+// Everything a page needs for one plan, in the order that matters:
+// timing → hands → progress → placing → events. Reads the plan; never changes it.
+import { timeBlocks, reminderMoments } from './schedule.js';
+import { fitHands } from './hands.js';
+import { project, nowOf } from './progress.js';
+import { solve, pickOf, BUDGET } from './planner.js';
+import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents } from './events.js';
+
+export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
+
+// clock: { today: 'YYYY-MM-DD', minutes }.
+export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
+  const kitchen = kitchenOf(doc, plan), kit = doc.kit;
+  const byId = (list) => (id) => list.find((x) => x.id === id);
+  const oven = byId(kitchen.ovens), hob = byId(kitchen.hobZones), kitById = byId(kit);
+  const issues = [];
+  const issue = (lvl, msg, ids) => { const i = { lvl, msg, ids }; issues.push(i); return i; };
+
+  const { blocks, units } = timeBlocks(plan);
+  const now = nowOf(plan, clock);
+  fitHands(plan, blocks, issue);
+  const { late, jobs, itemReady } = project(plan, blocks, units, now, issue);
+  const solution = solve(kitchen, kit, blocks, budget);
+  const place = solution.place;
+
+  // Placido's choices for steps that leave something to him, to keep as lastPlacement.
+  const picks = {};
+  for (const b of blocks) {
+    const p = place.get(b.step.id);
+    if (b.step.kind === 'oven' && p && (b.step.ovenId === 'auto' || b.step.kitId === 'auto')) picks[b.step.id] = pickOf(p);
+  }
+
+  const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, picks, issues };
+  placementIssues(P, issue);
+  P.reminders = blocks.flatMap(reminderMoments);
+  heldTooLong(units, issue);
+  P.extras = [...ovenEvents(P, issue)];
+  hobClashes(P, issue);
+  P.extras.push(...kitEvents(P, issue));
+  return P;
+}
+
+export function applyPicks(plan, picks) {
+  for (const item of plan.items) {
+    for (const step of [...item.parts.flatMap((p) => p.steps), ...(item.finish?.steps || [])]) {
+      if (picks[step.id]) step.lastPlacement = picks[step.id];
+    }
+  }
+}

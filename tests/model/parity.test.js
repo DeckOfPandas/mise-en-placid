@@ -1,0 +1,37 @@
+// The prototype is the reference implementation: on its own example, the model must agree with it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compute } from '../../js/model/compute.js';
+import { moments } from '../../js/model/events.js';
+import { proposeFix } from '../../js/model/fix.js';
+import { christmas, fixtureText, prototype, OFF_DAY } from '../helpers.js';
+
+// The sandbox has its own Array, which strict deep-equal treats as different.
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const pick = (p) => (p ? `${p.oven.id}|${p.shelf.id}|${p.kit.id}` : null);
+const protoPick = (p) => (p ? `${p.o.id}|${p.sh.id}|${p.t.id}` : null);
+
+for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
+  test(`${planId}: blocks, placements, issues and events match the prototype`, () => {
+    const proto = prototype(JSON.parse(fixtureText));
+    const m = proto.S.meals.find((x) => x.id === planId);
+    proto.setMeal(planId);
+    const want = proto.compute(m);
+    const doc = christmas(), plan = doc.plans.find((p) => p.id === planId);
+    const got = compute(doc, plan, OFF_DAY);
+
+    const blocks = (bs, pl) => Object.fromEntries(bs.map((b) => [b.key, `${b.start}–${b.end} ${pl(b)}`]));
+    assert.deepEqual(blocks(got.blocks, (b) => pick(got.place.get(b.step.id))), blocks(want.blocks, (b) => protoPick(want.place[b.s.id])), 'block times or placements differ');
+    assert.deepEqual(got.issues.map((i) => `${i.lvl} ${i.msg}`), plain(want.issues.map((i) => `${i.lvl} ${i.msg}`)), 'issues differ');
+    assert.deepEqual(got.extras.map((x) => `${x.at} ${x.text}`), plain(want.extras.map((x) => `${x.at} ${x.text}`)), 'heat, off and wash events differ');
+    assert.deepEqual(moments(plan, got).map((e) => `${e.at} ${e.text} | ${e.detail}`), plain(proto.events(m, want).map((e) => `${e.at} ${e.text} | ${e.detail}`)), 'Next-strip moments differ');
+  });
+}
+
+test('it\'s all gone wrong: Placido\'s fix matches the prototype\'s word for word', () => {
+  const proto = prototype(JSON.parse(fixtureText));
+  proto.setMeal('wrong');
+  const want = proto.proposeFix(proto.S.meals.find((x) => x.id === 'wrong'));
+  const doc = christmas();
+  assert.equal(proposeFix(doc, doc.plans.find((p) => p.id === 'wrong'), OFF_DAY).text, want.text);
+});

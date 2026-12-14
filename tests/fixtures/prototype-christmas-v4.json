@@ -1,0 +1,2601 @@
+{
+ "v": 4,
+ "kitchens": {
+  "home": {
+   "id": "home",
+   "name": "Home kitchen",
+   "ovens": [
+    {
+     "id": "single",
+     "name": "Single oven",
+     "kind": "fan",
+     "w": 46,
+     "d": 40,
+     "note": "Height-limited",
+     "shelves": [
+      {
+       "id": "up",
+       "name": "Upper shelf",
+       "headroom": 16,
+       "crisp": true
+      },
+      {
+       "id": "low",
+       "name": "Lower shelf",
+       "headroom": 18,
+       "crisp": true
+      }
+     ]
+    },
+    {
+     "id": "double",
+     "name": "Double oven",
+     "kind": "fan",
+     "w": 48,
+     "d": 42,
+     "note": "",
+     "shelves": [
+      {
+       "id": "up",
+       "name": "Upper shelf",
+       "headroom": 20,
+       "crisp": true
+      },
+      {
+       "id": "low",
+       "name": "Lower shelf",
+       "headroom": 34,
+       "crisp": false
+      }
+     ]
+    },
+    {
+     "id": "combi",
+     "name": "Microwave combi",
+     "kind": "combi",
+     "w": 34,
+     "d": 34,
+     "note": "",
+     "shelves": [
+      {
+       "id": "turn",
+       "name": "Turntable",
+       "headroom": 20,
+       "crisp": true
+      }
+     ]
+    }
+   ],
+   "hobs": [
+    {
+     "id": "z1",
+     "name": "Zone 1",
+     "note": "high"
+    },
+    {
+     "id": "z2",
+     "name": "Zone 2",
+     "note": "quite high"
+    },
+    {
+     "id": "z3",
+     "name": "Zone 3",
+     "note": "quite high"
+    },
+    {
+     "id": "z4",
+     "name": "Zone 4",
+     "note": "normal"
+    },
+    {
+     "id": "bridge",
+     "name": "Bridge",
+     "note": "zones 1 and 2 as one",
+     "occupies": [
+      "z1",
+      "z2"
+     ]
+    },
+    {
+     "id": "solo",
+     "name": "Standalone hob",
+     "note": "goes anywhere"
+    }
+   ]
+  },
+  "away": {
+   "id": "away",
+   "name": "Other kitchen",
+   "ovens": [
+    {
+     "id": "single",
+     "name": "Single oven",
+     "kind": "conventional",
+     "w": 44,
+     "d": 38,
+     "note": "Conventional, not fan",
+     "shelves": [
+      {
+       "id": "up",
+       "name": "Upper shelf",
+       "headroom": 18,
+       "crisp": true
+      },
+      {
+       "id": "low",
+       "name": "Lower shelf",
+       "headroom": 20,
+       "crisp": true
+      }
+     ]
+    },
+    {
+     "id": "double",
+     "name": "Double oven",
+     "kind": "fan",
+     "w": 46,
+     "d": 40,
+     "note": "",
+     "shelves": [
+      {
+       "id": "up",
+       "name": "Upper shelf",
+       "headroom": 20,
+       "crisp": true
+      },
+      {
+       "id": "low",
+       "name": "Lower shelf",
+       "headroom": 30,
+       "crisp": false
+      }
+     ]
+    },
+    {
+     "id": "micro",
+     "name": "Microwave",
+     "kind": "microwave",
+     "w": 30,
+     "d": 30,
+     "note": "",
+     "shelves": []
+    }
+   ],
+   "hobs": [
+    {
+     "id": "r1",
+     "name": "Ring 1"
+    },
+    {
+     "id": "r2",
+     "name": "Ring 2"
+    },
+    {
+     "id": "r3",
+     "name": "Ring 3"
+    },
+    {
+     "id": "r4",
+     "name": "Ring 4"
+    }
+   ]
+  }
+ },
+ "kit": [
+  {
+   "id": "large",
+   "name": "Large roasting tin",
+   "kind": "tin",
+   "size": "large",
+   "w": 44,
+   "d": 32,
+   "h": 7
+  },
+  {
+   "id": "medium",
+   "name": "Medium roasting tin",
+   "kind": "tin",
+   "size": "medium",
+   "w": 37,
+   "d": 27,
+   "h": 6
+  },
+  {
+   "id": "small",
+   "name": "Small roasting tin",
+   "kind": "tin",
+   "size": "small",
+   "w": 29,
+   "d": 21,
+   "h": 5
+  },
+  {
+   "id": "enamel",
+   "name": "Enamel tray",
+   "kind": "tray",
+   "size": "small",
+   "w": 31,
+   "d": 23,
+   "h": 3
+  },
+  {
+   "id": "baking",
+   "name": "Baking tray",
+   "kind": "tray",
+   "size": "medium",
+   "w": 39,
+   "d": 29,
+   "h": 2
+  },
+  {
+   "id": "gratin",
+   "name": "Oval gratin dish",
+   "kind": "dish",
+   "size": "medium",
+   "w": 33,
+   "d": 22,
+   "h": 6
+  },
+  {
+   "id": "lc",
+   "name": "Blue Le Creuset",
+   "kind": "casserole",
+   "size": "medium",
+   "w": 34,
+   "d": 27,
+   "h": 16
+  },
+  {
+   "id": "plates",
+   "name": "Dinner plates",
+   "kind": "plates",
+   "size": "medium",
+   "w": 28,
+   "d": 28,
+   "h": 12,
+   "noWash": true
+  },
+  {
+   "id": "bigpan",
+   "name": "Big saucepan",
+   "kind": "pan",
+   "size": "large"
+  },
+  {
+   "id": "medpan",
+   "name": "Medium saucepan",
+   "kind": "pan",
+   "size": "medium"
+  },
+  {
+   "id": "smallpan",
+   "name": "Small saucepan",
+   "kind": "pan",
+   "size": "small"
+  },
+  {
+   "id": "steamer",
+   "name": "Pudding steamer",
+   "kind": "pan",
+   "size": "large"
+  },
+  {
+   "id": "basket",
+   "name": "Steamer basket",
+   "kind": "pan",
+   "size": "medium"
+  },
+  {
+   "id": "fry",
+   "name": "Big frying pan",
+   "kind": "pan",
+   "size": "large"
+  },
+  {
+   "id": "stock",
+   "name": "Stock pot",
+   "kind": "pan",
+   "size": "large"
+  }
+ ],
+ "meals": [
+  {
+   "id": "calm",
+   "title": "Example: a calm day",
+   "date": "2026-12-25",
+   "kitchen": "home",
+   "cooks": 1,
+   "sim": 660,
+   "courses": [
+    {
+     "id": "main",
+     "name": "Main",
+     "at": "14:30"
+    },
+    {
+     "id": "pud",
+     "name": "Pudding",
+     "at": "16:30"
+    }
+   ],
+   "dishes": [
+    {
+     "id": "d00x4i",
+     "name": "Turkey",
+     "course": "main",
+     "early": 5,
+     "hold": 15,
+     "serveIn": "Carving board, then the big platter",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c00nsl",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": 28,
+       "where": "Fridge, bottom shelf. Out by 9:30 to lose its chill.",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s0054r",
+         "kind": "hands",
+         "mins": 20,
+         "who": "me",
+         "label": "Butter, season and stuff the neck",
+         "checks": [],
+         "from": "09:30"
+        },
+        {
+         "id": "s00ego",
+         "kind": "oven",
+         "mins": 180,
+         "who": "me",
+         "label": "",
+         "checks": [
+          {
+           "id": "k009sp",
+           "label": "Baste",
+           "after": 60,
+           "every": 60,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 160,
+         "need": "tin",
+         "size": "large",
+         "crisp": false
+        },
+        {
+         "id": "s00j4n",
+         "kind": "passive",
+         "mins": 45,
+         "who": "me",
+         "label": "Rest under foil",
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "finish": [
+      {
+       "id": "s00sgk",
+       "kind": "hands",
+       "mins": 15,
+       "who": "me",
+       "label": "Carve",
+       "checks": []
+      }
+     ]
+    },
+    {
+     "id": "d01ts9",
+     "name": "Roast potatoes",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Big white oval dish",
+     "recipe": "",
+     "notes": "Fat goes in the tin while the oven heats.",
+     "components": [
+      {
+       "id": "c01p4a",
+       "name": "",
+       "hold": 25,
+       "early": 15,
+       "height": "",
+       "where": "Veg rack",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s011sh",
+         "kind": "hands",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Peel and cut",
+         "checks": [],
+         "from": "11:00"
+        },
+        {
+         "id": "s016gg",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Parboil",
+         "checks": [],
+         "hob": "z1",
+         "kit": "bigpan"
+        },
+        {
+         "id": "s01b4e",
+         "kind": "passive",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam-dry and rough up",
+         "checks": []
+        },
+        {
+         "id": "s01kgc",
+         "kind": "oven",
+         "mins": 60,
+         "who": "cooks",
+         "label": "Roast in hot fat",
+         "checks": [
+          {
+           "id": "k01fsd",
+           "label": "Baste and turn",
+           "after": 20,
+           "every": 20,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin",
+         "size": "medium",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d02zrw",
+     "name": "Cabbage with pancetta and chestnuts",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Wide white bowl",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c02346",
+       "name": "Chestnuts",
+       "hold": 60,
+       "early": 30,
+       "height": "",
+       "where": "Vacuum packs, larder",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s01yg7",
+         "kind": "oven",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Roast",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      },
+      {
+       "id": "c02cg3",
+       "name": "Pancetta",
+       "hold": 30,
+       "early": 10,
+       "height": "",
+       "where": "Fridge, top shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s027s5",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Fry until crisp",
+         "checks": [],
+         "hob": "z3",
+         "kit": "fry"
+        }
+       ]
+      },
+      {
+       "id": "c02qfz",
+       "name": "Cabbage",
+       "hold": 0,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s02h42",
+         "kind": "hands",
+         "mins": 5,
+         "who": "anyone",
+         "label": "Shred",
+         "checks": [],
+         "from": "12:00"
+        },
+        {
+         "id": "s02ls1",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [],
+         "hob": "z4",
+         "kit": "basket"
+        }
+       ]
+      }
+     ],
+     "finish": [
+      {
+       "id": "s02v3y",
+       "kind": "hands",
+       "mins": 5,
+       "who": "anyone",
+       "label": "Toss together with a knob of butter",
+       "checks": []
+      }
+     ]
+    },
+    {
+     "id": "d03ifr",
+     "name": "Stuffing balls",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small white dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c03drs",
+       "name": "",
+       "hold": 90,
+       "early": 70,
+       "height": "",
+       "where": "Fridge, middle shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s034fv",
+         "kind": "hands",
+         "mins": 40,
+         "who": "anyone",
+         "label": "Mix and roll",
+         "checks": []
+        },
+        {
+         "id": "s0393u",
+         "kind": "oven",
+         "mins": 35,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 180,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d0413l",
+     "name": "Pigs in blankets",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small white dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c03wfn",
+       "name": "",
+       "hold": 15,
+       "early": 0,
+       "height": "",
+       "where": "Fridge, middle shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s03n3p",
+         "kind": "hands",
+         "mins": 30,
+         "who": "anyone",
+         "label": "Wrap in bacon",
+         "checks": [],
+         "from": "09:00"
+        },
+        {
+         "id": "s03rro",
+         "kind": "oven",
+         "mins": 30,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d04jrg",
+     "name": "Honey-roast carrots",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Green dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c04f3h",
+       "name": "",
+       "hold": 20,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s045rk",
+         "kind": "hands",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Peel and quarter",
+         "checks": []
+        },
+        {
+         "id": "s04afj",
+         "kind": "oven",
+         "mins": 35,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d05739",
+     "name": "Sprouts",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Blue bowl",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c052fa",
+       "name": "",
+       "hold": 10,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s04ofe",
+         "kind": "hands",
+         "mins": 15,
+         "who": "cooks",
+         "label": "Trim and halve",
+         "checks": [],
+         "from": "13:30"
+        },
+        {
+         "id": "s04xrc",
+         "kind": "oven",
+         "mins": 25,
+         "who": "cooks",
+         "label": "",
+         "checks": [
+          {
+           "id": "k04t3d",
+           "label": "Shake",
+           "after": 12,
+           "every": 0,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d05uf2",
+     "name": "Bread sauce",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small jug",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c05pr3",
+       "name": "",
+       "hold": 45,
+       "early": 30,
+       "height": "",
+       "where": "Fridge door; crumbs in the bread bin",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s05br7",
+         "kind": "hob",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Infuse the milk with onion and cloves",
+         "checks": [],
+         "hob": "solo",
+         "kit": "smallpan",
+         "from": "10:00"
+        },
+        {
+         "id": "s05gf6",
+         "kind": "passive",
+         "mins": 60,
+         "who": "anyone",
+         "label": "Leave to infuse",
+         "checks": []
+        },
+        {
+         "id": "s05l35",
+         "kind": "hob",
+         "mins": 15,
+         "who": "anyone",
+         "label": "Warm, then stir in the crumbs",
+         "checks": [],
+         "hob": "solo",
+         "kit": "smallpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d068ey",
+     "name": "Gravy",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Gravy boat",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c063qz",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": "",
+       "where": "Fridge door",
+       "madeAhead": "Base made from the giblets, in a jug",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s05z31",
+         "kind": "hob",
+         "mins": 20,
+         "who": "me",
+         "label": "Finish with the turkey juices",
+         "checks": [],
+         "hob": "z2",
+         "kit": "medpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d06meu",
+     "name": "Warm the plates",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c06hqv",
+       "name": "",
+       "hold": 30,
+       "early": 5,
+       "height": "",
+       "where": "Dresser, bottom cupboard",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s06d2w",
+         "kind": "oven",
+         "mins": 20,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 70,
+         "need": "plates",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d0752o",
+     "name": "Christmas pudding",
+     "course": "pud",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Holly plate",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c070eq",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": "",
+       "where": "Larder, top shelf",
+       "madeAhead": "Made in November",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s06vqr",
+         "kind": "hob",
+         "mins": 120,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [
+          {
+           "id": "k06r2s",
+           "label": "Top up the water",
+           "after": 40,
+           "every": 40,
+           "who": "anyone"
+          }
+         ],
+         "hob": "solo",
+         "kit": "steamer"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    }
+   ],
+   "tasks": [
+    {
+     "id": "t1",
+     "name": "Lay the table",
+     "by": "13:30",
+     "mins": 20,
+     "note": "Crackers are in the hall cupboard"
+    },
+    {
+     "id": "t2",
+     "name": "Open the red so it can breathe",
+     "by": "13:00",
+     "mins": 5,
+     "note": ""
+    },
+    {
+     "id": "t3",
+     "name": "Fill the water jugs",
+     "by": "14:20",
+     "mins": 5,
+     "note": ""
+    },
+    {
+     "id": "t4",
+     "name": "Empty the dishwasher",
+     "by": "",
+     "mins": 10,
+     "note": ""
+    },
+    {
+     "id": "t5",
+     "name": "Light the candles",
+     "by": "14:25",
+     "mins": 5,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "mid",
+   "title": "Example: mid-rehearsal",
+   "date": "2026-12-25",
+   "kitchen": "home",
+   "cooks": 1,
+   "sim": 800,
+   "courses": [
+    {
+     "id": "main",
+     "name": "Main",
+     "at": "14:30"
+    },
+    {
+     "id": "pud",
+     "name": "Pudding",
+     "at": "16:30"
+    }
+   ],
+   "dishes": [
+    {
+     "id": "d00x4i",
+     "name": "Turkey",
+     "course": "main",
+     "early": 5,
+     "hold": 15,
+     "serveIn": "Carving board, then the big platter",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c00nsl",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": 28,
+       "where": "Fridge, bottom shelf. Out by 9:30 to lose its chill.",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s0054r",
+         "kind": "hands",
+         "mins": 20,
+         "who": "me",
+         "label": "Butter, season and stuff the neck",
+         "checks": [],
+         "from": "09:30"
+        },
+        {
+         "id": "s00ego",
+         "kind": "oven",
+         "mins": 180,
+         "who": "me",
+         "label": "",
+         "checks": [
+          {
+           "id": "k009sp",
+           "label": "Baste",
+           "after": 60,
+           "every": 60,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 160,
+         "need": "tin",
+         "size": "large",
+         "crisp": false
+        },
+        {
+         "id": "s00j4n",
+         "kind": "passive",
+         "mins": 45,
+         "who": "me",
+         "label": "Rest under foil",
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "finish": [
+      {
+       "id": "s00sgk",
+       "kind": "hands",
+       "mins": 15,
+       "who": "me",
+       "label": "Carve",
+       "checks": []
+      }
+     ]
+    },
+    {
+     "id": "d01ts9",
+     "name": "Roast potatoes",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Big white oval dish",
+     "recipe": "",
+     "notes": "Fat goes in the tin while the oven heats.",
+     "components": [
+      {
+       "id": "c01p4a",
+       "name": "",
+       "hold": 25,
+       "early": 15,
+       "height": "",
+       "where": "Veg rack",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s011sh",
+         "kind": "hands",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Peel and cut",
+         "checks": [],
+         "from": "11:00"
+        },
+        {
+         "id": "s016gg",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Parboil",
+         "checks": [],
+         "hob": "z1",
+         "kit": "bigpan"
+        },
+        {
+         "id": "s01b4e",
+         "kind": "passive",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam-dry and rough up",
+         "checks": []
+        },
+        {
+         "id": "s01kgc",
+         "kind": "oven",
+         "mins": 60,
+         "who": "cooks",
+         "label": "Roast in hot fat",
+         "checks": [
+          {
+           "id": "k01fsd",
+           "label": "Baste and turn",
+           "after": 20,
+           "every": 20,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin",
+         "size": "medium",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d02zrw",
+     "name": "Cabbage with pancetta and chestnuts",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Wide white bowl",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c02346",
+       "name": "Chestnuts",
+       "hold": 60,
+       "early": 30,
+       "height": "",
+       "where": "Vacuum packs, larder",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s01yg7",
+         "kind": "oven",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Roast",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      },
+      {
+       "id": "c02cg3",
+       "name": "Pancetta",
+       "hold": 30,
+       "early": 10,
+       "height": "",
+       "where": "Fridge, top shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s027s5",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Fry until crisp",
+         "checks": [],
+         "hob": "z3",
+         "kit": "fry"
+        }
+       ]
+      },
+      {
+       "id": "c02qfz",
+       "name": "Cabbage",
+       "hold": 0,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s02h42",
+         "kind": "hands",
+         "mins": 5,
+         "who": "anyone",
+         "label": "Shred",
+         "checks": [],
+         "from": "12:00"
+        },
+        {
+         "id": "s02ls1",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [],
+         "hob": "z4",
+         "kit": "basket"
+        }
+       ]
+      }
+     ],
+     "finish": [
+      {
+       "id": "s02v3y",
+       "kind": "hands",
+       "mins": 5,
+       "who": "anyone",
+       "label": "Toss together with a knob of butter",
+       "checks": []
+      }
+     ]
+    },
+    {
+     "id": "d03ifr",
+     "name": "Stuffing balls",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small white dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c03drs",
+       "name": "",
+       "hold": 90,
+       "early": 70,
+       "height": "",
+       "where": "Fridge, middle shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s034fv",
+         "kind": "hands",
+         "mins": 40,
+         "who": "anyone",
+         "label": "Mix and roll",
+         "checks": []
+        },
+        {
+         "id": "s0393u",
+         "kind": "oven",
+         "mins": 35,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 180,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d0413l",
+     "name": "Pigs in blankets",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small white dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c03wfn",
+       "name": "",
+       "hold": 15,
+       "early": 0,
+       "height": "",
+       "where": "Fridge, middle shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s03n3p",
+         "kind": "hands",
+         "mins": 30,
+         "who": "anyone",
+         "label": "Wrap in bacon",
+         "checks": [],
+         "from": "09:00"
+        },
+        {
+         "id": "s03rro",
+         "kind": "oven",
+         "mins": 30,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d04jrg",
+     "name": "Honey-roast carrots",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Green dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c04f3h",
+       "name": "",
+       "hold": 20,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s045rk",
+         "kind": "hands",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Peel and quarter",
+         "checks": []
+        },
+        {
+         "id": "s04afj",
+         "kind": "oven",
+         "mins": 35,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d05739",
+     "name": "Sprouts",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Blue bowl",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c052fa",
+       "name": "",
+       "hold": 10,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s04ofe",
+         "kind": "hands",
+         "mins": 15,
+         "who": "cooks",
+         "label": "Trim and halve",
+         "checks": [],
+         "from": "13:30"
+        },
+        {
+         "id": "s04xrc",
+         "kind": "oven",
+         "mins": 25,
+         "who": "cooks",
+         "label": "",
+         "checks": [
+          {
+           "id": "k04t3d",
+           "label": "Shake",
+           "after": 12,
+           "every": 0,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d05uf2",
+     "name": "Bread sauce",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small jug",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c05pr3",
+       "name": "",
+       "hold": 45,
+       "early": 30,
+       "height": "",
+       "where": "Fridge door; crumbs in the bread bin",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s05br7",
+         "kind": "hob",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Infuse the milk with onion and cloves",
+         "checks": [],
+         "hob": "solo",
+         "kit": "smallpan",
+         "from": "10:00"
+        },
+        {
+         "id": "s05gf6",
+         "kind": "passive",
+         "mins": 60,
+         "who": "anyone",
+         "label": "Leave to infuse",
+         "checks": []
+        },
+        {
+         "id": "s05l35",
+         "kind": "hob",
+         "mins": 15,
+         "who": "anyone",
+         "label": "Warm, then stir in the crumbs",
+         "checks": [],
+         "hob": "solo",
+         "kit": "smallpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d068ey",
+     "name": "Gravy",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Gravy boat",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c063qz",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": "",
+       "where": "Fridge door",
+       "madeAhead": "Base made from the giblets, in a jug",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s05z31",
+         "kind": "hob",
+         "mins": 20,
+         "who": "me",
+         "label": "Finish with the turkey juices",
+         "checks": [],
+         "hob": "z2",
+         "kit": "medpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d06meu",
+     "name": "Warm the plates",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c06hqv",
+       "name": "",
+       "hold": 30,
+       "early": 5,
+       "height": "",
+       "where": "Dresser, bottom cupboard",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s06d2w",
+         "kind": "oven",
+         "mins": 20,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 70,
+         "need": "plates",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d0752o",
+     "name": "Christmas pudding",
+     "course": "pud",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Holly plate",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c070eq",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": "",
+       "where": "Larder, top shelf",
+       "madeAhead": "Made in November",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s06vqr",
+         "kind": "hob",
+         "mins": 120,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [
+          {
+           "id": "k06r2s",
+           "label": "Top up the water",
+           "after": 40,
+           "every": 40,
+           "who": "anyone"
+          }
+         ],
+         "hob": "solo",
+         "kit": "steamer"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    }
+   ],
+   "tasks": [
+    {
+     "id": "t1",
+     "name": "Lay the table",
+     "by": "13:30",
+     "mins": 20,
+     "note": "Crackers are in the hall cupboard"
+    },
+    {
+     "id": "t2",
+     "name": "Open the red so it can breathe",
+     "by": "13:00",
+     "mins": 5,
+     "note": ""
+    },
+    {
+     "id": "t3",
+     "name": "Fill the water jugs",
+     "by": "14:20",
+     "mins": 5,
+     "note": ""
+    },
+    {
+     "id": "t4",
+     "name": "Empty the dishwasher",
+     "by": "",
+     "mins": 10,
+     "note": ""
+    },
+    {
+     "id": "t5",
+     "name": "Light the candles",
+     "by": "14:25",
+     "mins": 5,
+     "note": ""
+    }
+   ],
+   "rehearsal": {
+    "s00ego": {
+     "st": "started",
+     "start": 630
+    },
+    "s011sh": {
+     "st": "done",
+     "start": 680,
+     "done": 700
+    },
+    "s03n3p": {
+     "st": "done",
+     "start": 700,
+     "done": 725
+    },
+    "t1": {
+     "st": "todo"
+    }
+   }
+  },
+  {
+   "id": "wrong",
+   "title": "Example: it’s all gone wrong",
+   "date": "2026-12-25",
+   "kitchen": "home",
+   "cooks": 1,
+   "sim": 820,
+   "courses": [
+    {
+     "id": "main",
+     "name": "Main",
+     "at": "14:30"
+    },
+    {
+     "id": "pud",
+     "name": "Pudding",
+     "at": "16:30"
+    }
+   ],
+   "dishes": [
+    {
+     "id": "d00x4i",
+     "name": "Turkey",
+     "course": "main",
+     "early": 5,
+     "hold": 15,
+     "serveIn": "Carving board, then the big platter",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c00nsl",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": 28,
+       "where": "Fridge, bottom shelf. Out by 9:30 to lose its chill.",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s0054r",
+         "kind": "hands",
+         "mins": 20,
+         "who": "me",
+         "label": "Butter, season and stuff the neck",
+         "checks": [],
+         "from": "09:30"
+        },
+        {
+         "id": "s00ego",
+         "kind": "oven",
+         "mins": 180,
+         "who": "me",
+         "label": "",
+         "checks": [
+          {
+           "id": "k009sp",
+           "label": "Baste",
+           "after": 60,
+           "every": 60,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 160,
+         "need": "tin",
+         "size": "large",
+         "crisp": false
+        },
+        {
+         "id": "s00j4n",
+         "kind": "passive",
+         "mins": 45,
+         "who": "me",
+         "label": "Rest under foil",
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "finish": [
+      {
+       "id": "s00sgk",
+       "kind": "hands",
+       "mins": 15,
+       "who": "me",
+       "label": "Carve",
+       "checks": []
+      }
+     ]
+    },
+    {
+     "id": "d01ts9",
+     "name": "Roast potatoes",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Big white oval dish",
+     "recipe": "",
+     "notes": "Fat goes in the tin while the oven heats.",
+     "components": [
+      {
+       "id": "c01p4a",
+       "name": "",
+       "hold": 25,
+       "early": 15,
+       "height": "",
+       "where": "Veg rack",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s011sh",
+         "kind": "hands",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Peel and cut",
+         "checks": [],
+         "from": "11:00"
+        },
+        {
+         "id": "s016gg",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Parboil",
+         "checks": [],
+         "hob": "z1",
+         "kit": "bigpan"
+        },
+        {
+         "id": "s01b4e",
+         "kind": "passive",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam-dry and rough up",
+         "checks": []
+        },
+        {
+         "id": "s01kgc",
+         "kind": "oven",
+         "mins": 60,
+         "who": "cooks",
+         "label": "Roast in hot fat",
+         "checks": [
+          {
+           "id": "k01fsd",
+           "label": "Baste and turn",
+           "after": 20,
+           "every": 20,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin",
+         "size": "medium",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d02zrw",
+     "name": "Cabbage with pancetta and chestnuts",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Wide white bowl",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c02346",
+       "name": "Chestnuts",
+       "hold": 60,
+       "early": 30,
+       "height": "",
+       "where": "Vacuum packs, larder",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s01yg7",
+         "kind": "oven",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Roast",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      },
+      {
+       "id": "c02cg3",
+       "name": "Pancetta",
+       "hold": 30,
+       "early": 10,
+       "height": "",
+       "where": "Fridge, top shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s027s5",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Fry until crisp",
+         "checks": [],
+         "hob": "z3",
+         "kit": "fry"
+        }
+       ]
+      },
+      {
+       "id": "c02qfz",
+       "name": "Cabbage",
+       "hold": 0,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s02h42",
+         "kind": "hands",
+         "mins": 5,
+         "who": "anyone",
+         "label": "Shred",
+         "checks": [],
+         "from": "12:00"
+        },
+        {
+         "id": "s02ls1",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [],
+         "hob": "z4",
+         "kit": "basket"
+        }
+       ]
+      }
+     ],
+     "finish": [
+      {
+       "id": "s02v3y",
+       "kind": "hands",
+       "mins": 5,
+       "who": "anyone",
+       "label": "Toss together with a knob of butter",
+       "checks": []
+      }
+     ]
+    },
+    {
+     "id": "d03ifr",
+     "name": "Stuffing balls",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small white dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c03drs",
+       "name": "",
+       "hold": 90,
+       "early": 70,
+       "height": "",
+       "where": "Fridge, middle shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s034fv",
+         "kind": "hands",
+         "mins": 40,
+         "who": "anyone",
+         "label": "Mix and roll",
+         "checks": []
+        },
+        {
+         "id": "s0393u",
+         "kind": "oven",
+         "mins": 35,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 180,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d0413l",
+     "name": "Pigs in blankets",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small white dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c03wfn",
+       "name": "",
+       "hold": 15,
+       "early": 0,
+       "height": "",
+       "where": "Fridge, middle shelf",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s03n3p",
+         "kind": "hands",
+         "mins": 30,
+         "who": "anyone",
+         "label": "Wrap in bacon",
+         "checks": [],
+         "from": "09:00"
+        },
+        {
+         "id": "s03rro",
+         "kind": "oven",
+         "mins": 30,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d04jrg",
+     "name": "Honey-roast carrots",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Green dish",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c04f3h",
+       "name": "",
+       "hold": 20,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s045rk",
+         "kind": "hands",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Peel and quarter",
+         "checks": []
+        },
+        {
+         "id": "s04afj",
+         "kind": "oven",
+         "mins": 35,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d05739",
+     "name": "Sprouts",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Blue bowl",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c052fa",
+       "name": "",
+       "hold": 10,
+       "early": 0,
+       "height": "",
+       "where": "Veg drawer",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s04ofe",
+         "kind": "hands",
+         "mins": 15,
+         "who": "cooks",
+         "label": "Trim and halve",
+         "checks": [],
+         "from": "13:30"
+        },
+        {
+         "id": "s04xrc",
+         "kind": "oven",
+         "mins": 25,
+         "who": "cooks",
+         "label": "",
+         "checks": [
+          {
+           "id": "k04t3d",
+           "label": "Shake",
+           "after": 12,
+           "every": 0,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin-or-tray",
+         "size": "small",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d05uf2",
+     "name": "Bread sauce",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Small jug",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c05pr3",
+       "name": "",
+       "hold": 45,
+       "early": 30,
+       "height": "",
+       "where": "Fridge door; crumbs in the bread bin",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s05br7",
+         "kind": "hob",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Infuse the milk with onion and cloves",
+         "checks": [],
+         "hob": "solo",
+         "kit": "smallpan",
+         "from": "10:00"
+        },
+        {
+         "id": "s05gf6",
+         "kind": "passive",
+         "mins": 60,
+         "who": "anyone",
+         "label": "Leave to infuse",
+         "checks": []
+        },
+        {
+         "id": "s05l35",
+         "kind": "hob",
+         "mins": 15,
+         "who": "anyone",
+         "label": "Warm, then stir in the crumbs",
+         "checks": [],
+         "hob": "solo",
+         "kit": "smallpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d068ey",
+     "name": "Gravy",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Gravy boat",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c063qz",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": "",
+       "where": "Fridge door",
+       "madeAhead": "Base made from the giblets, in a jug",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s05z31",
+         "kind": "hob",
+         "mins": 20,
+         "who": "me",
+         "label": "Finish with the turkey juices",
+         "checks": [],
+         "hob": "z2",
+         "kit": "medpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d06meu",
+     "name": "Warm the plates",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c06hqv",
+       "name": "",
+       "hold": 30,
+       "early": 5,
+       "height": "",
+       "where": "Dresser, bottom cupboard",
+       "madeAhead": "",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s06d2w",
+         "kind": "oven",
+         "mins": 20,
+         "who": "anyone",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 70,
+         "need": "plates",
+         "size": "small",
+         "crisp": false
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d0752o",
+     "name": "Christmas pudding",
+     "course": "pud",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "Holly plate",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c070eq",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": "",
+       "where": "Larder, top shelf",
+       "madeAhead": "Made in November",
+       "bring": "",
+       "steps": [
+        {
+         "id": "s06vqr",
+         "kind": "hob",
+         "mins": 120,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [
+          {
+           "id": "k06r2s",
+           "label": "Top up the water",
+           "after": 40,
+           "every": 40,
+           "who": "anyone"
+          }
+         ],
+         "hob": "solo",
+         "kit": "steamer"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    }
+   ],
+   "tasks": [
+    {
+     "id": "t1",
+     "name": "Lay the table",
+     "by": "13:30",
+     "mins": 20,
+     "note": "Crackers are in the hall cupboard"
+    },
+    {
+     "id": "t2",
+     "name": "Open the red so it can breathe",
+     "by": "13:00",
+     "mins": 5,
+     "note": ""
+    },
+    {
+     "id": "t3",
+     "name": "Fill the water jugs",
+     "by": "14:20",
+     "mins": 5,
+     "note": ""
+    },
+    {
+     "id": "t4",
+     "name": "Empty the dishwasher",
+     "by": "",
+     "mins": 10,
+     "note": ""
+    },
+    {
+     "id": "t5",
+     "name": "Light the candles",
+     "by": "14:25",
+     "mins": 5,
+     "note": ""
+    }
+   ],
+   "rehearsal": {
+    "s0054r": {
+     "st": "done",
+     "start": 620,
+     "done": 645
+    },
+    "s00ego": {
+     "st": "started",
+     "start": 650
+    }
+   }
+  },
+  {
+   "id": "xmas-away",
+   "title": "Christmas Day away",
+   "date": "2026-12-27",
+   "kitchen": "away",
+   "cooks": 2,
+   "sim": null,
+   "courses": [
+    {
+     "id": "main",
+     "name": "Main",
+     "at": "13:30"
+    }
+   ],
+   "dishes": [
+    {
+     "id": "d081qe",
+     "name": "Ham",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c07x2g",
+       "name": "",
+       "hold": 30,
+       "early": 0,
+       "height": 15,
+       "where": "",
+       "madeAhead": "",
+       "steps": [
+        {
+         "id": "s07eel",
+         "kind": "hob",
+         "mins": 120,
+         "who": "anyone",
+         "label": "Steam",
+         "checks": [
+          {
+           "id": "k079qn",
+           "label": "Top up the water",
+           "after": 40,
+           "every": 40,
+           "who": "anyone"
+          }
+         ],
+         "hob": "r1",
+         "kit": "stock"
+        },
+        {
+         "id": "s07j2k",
+         "kind": "hands",
+         "mins": 15,
+         "who": "me",
+         "label": "Skin, score and glaze",
+         "checks": []
+        },
+        {
+         "id": "s07nqj",
+         "kind": "oven",
+         "mins": 40,
+         "who": "me",
+         "label": "",
+         "checks": [],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin",
+         "size": "large",
+         "crisp": false
+        },
+        {
+         "id": "s07seh",
+         "kind": "passive",
+         "mins": 20,
+         "who": "me",
+         "label": "Rest",
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d08ye5",
+     "name": "Roast potatoes",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c08tq6",
+       "name": "",
+       "hold": 0,
+       "early": 0,
+       "height": "",
+       "where": "",
+       "madeAhead": "",
+       "steps": [
+        {
+         "id": "s086ed",
+         "kind": "hands",
+         "mins": 20,
+         "who": "anyone",
+         "label": "Peel and cut",
+         "checks": []
+        },
+        {
+         "id": "s08b2c",
+         "kind": "hob",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Parboil",
+         "checks": [],
+         "hob": "r2",
+         "kit": "bigpan"
+        },
+        {
+         "id": "s08fqa",
+         "kind": "passive",
+         "mins": 10,
+         "who": "anyone",
+         "label": "Steam-dry",
+         "checks": []
+        },
+        {
+         "id": "s08p28",
+         "kind": "oven",
+         "mins": 60,
+         "who": "cooks",
+         "label": "",
+         "checks": [
+          {
+           "id": "k08ke9",
+           "label": "Baste and turn",
+           "after": 20,
+           "every": 20,
+           "who": "anyone"
+          }
+         ],
+         "oven": "auto",
+         "kit": "auto",
+         "temp": 200,
+         "need": "tin",
+         "size": "medium",
+         "crisp": true
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d09ce1",
+     "name": "Red cabbage",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c097q2",
+       "name": "",
+       "hold": 60,
+       "early": 0,
+       "height": "",
+       "where": "",
+       "madeAhead": "Braised, in the blue Le Creuset",
+       "steps": [
+        {
+         "id": "s09323",
+         "kind": "hob",
+         "mins": 25,
+         "who": "anyone",
+         "label": "Reheat gently",
+         "checks": [],
+         "hob": "r3",
+         "kit": "lc"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    },
+    {
+     "id": "d09qdw",
+     "name": "Bread sauce",
+     "course": "main",
+     "early": 0,
+     "hold": 0,
+     "serveIn": "",
+     "recipe": "",
+     "notes": "",
+     "components": [
+      {
+       "id": "c09lpy",
+       "name": "",
+       "hold": 45,
+       "early": 20,
+       "height": "",
+       "where": "",
+       "madeAhead": "Infused milk in a jar; crumbs in a bag",
+       "steps": [
+        {
+         "id": "s09h1z",
+         "kind": "hob",
+         "mins": 15,
+         "who": "anyone",
+         "label": "Warm, then stir in the crumbs",
+         "checks": [],
+         "hob": "r4",
+         "kit": "smallpan"
+        }
+       ]
+      }
+     ],
+     "finish": []
+    }
+   ],
+   "tasks": [
+    {
+     "id": "t1",
+     "name": "Lay the table",
+     "by": "13:00",
+     "mins": 20,
+     "note": ""
+    }
+   ]
+  }
+ ],
+ "mealId": "calm",
+ "jobs": {}
+}
