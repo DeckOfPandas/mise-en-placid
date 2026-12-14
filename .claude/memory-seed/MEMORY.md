@@ -1,0 +1,1 @@
+- [Read other worktrees](read-other-worktrees.md) — reading .claude/worktrees/* is allowed; just do it, never ask
