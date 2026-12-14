@@ -1,7 +1,7 @@
-# Tests the app on every PR and push; on main, then publishes only the app's own
-# files to GitHub Pages. Nothing else in the repo (docs, tests, the kit's tooling)
-# reaches the site. Pages publishes only once Settings → Pages → Source is
-# "GitHub Actions".
+# Tests the app on every PR and push. Publishing is by hand only: "Run workflow"
+# on main publishes the app's own files to GitHub Pages, and nothing else in the
+# repo (docs, tests, the kit's tooling). It needs Settings → Pages → Source set
+# to "GitHub Actions" first.
 name: Test and publish
 
 on:
@@ -29,7 +29,7 @@ jobs:
         run: node --test 'tests/**/*.test.js'
 
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     permissions:
