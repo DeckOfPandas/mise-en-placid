@@ -1,0 +1,274 @@
+# Mise en Placid — product spec
+
+*When do the potatoes go in?*
+
+A planner for cooking a big hosted meal, such as Christmas lunch. You describe what's on the menu as short chains of steps. It works backwards from when each course is served, picks an oven, shelf and piece of kit for every oven step, and shows the day as one timeline that anyone in the kitchen can read.
+
+Agreed with Helen on 11–14 December 2026 through many rounds of a clickable prototype (`prototype-v0.10.html`). The look is in DESIGN.md. This spec records the decisions. Where the prototype and this spec disagree, the spec wins. If neither covers something, ask Helen.
+
+## Who uses it, and where
+
+- **Helen plans it** on a laptop or iPad, in the days before.
+- **On the day**, a 13-inch iPad sits on the kitchen counter in **landscape** (about 1366×1024 CSS px). Helen and her helpers glance at it with full hands.
+- **Helpers** read the timeline and pick up jobs themselves. The app doesn't assign people or track who's doing what: the family can be trusted, and cooking together should feel like a democracy.
+- Phones are a nice-to-have. Every page must work at phone width, but nothing is designed for it.
+
+## Name and address
+
+- Name: **Mise en Placid**. Subtitle: *When do the potatoes go in?*
+- Repository: `DeckOfPandas/mise-en-placid`. Site: `https://deckofpandas.github.io/mise-en-placid/`
+
+## Words
+
+The prototype went through several rounds of naming. Use these words in the interface and the same ones in code.
+
+| Thing | Interface | Code |
+|---|---|---|
+| A plan for one meal | Plan | `plan` |
+| A course and when it's served | Course, **Serving time** | `course` |
+| One thing on the menu (turkey; cabbage with pancetta and chestnuts) | **Food** ("Add the foods for each course"). The page is **Food**; its list is headed "On the menu"; buttons say "+ Add to the menu", "Remove … from the menu" | `item` |
+| A strand of an item that comes together at the end | Part, headed **"For the chestnuts"** | `part` |
+| The final steps that bring the parts together | Finish and serve | `finish` |
+| One timed action | Step | `step` |
+| Something to do partway through a step (baste, turn, shake) | **Remember to…** | `reminder` |
+| Tins, trays, dishes, casseroles, pans, plates | **Kit** | `kit` |
+| A kitchen you cook in: ovens, shelves, hob | Kitchen | `kitchen` |
+| Non-cooking jobs: lay the table, open the red | Table and drinks jobs | `job` |
+| The oven planner | **Placido**, a character with a robot face (DESIGN.md) | `planner` |
+| Running through the day at a time other than now | **Rehearsal** ("Rehearsal time", "Rehearse", "(rehearsal)") | `rehearsal` |
+| The earliest a step may start | **Can be done early, from** 12:00 | `earliestFrom` |
+| How many people will definitely be cooking | **How many cooks can you count on?** | `cooks` |
+| A step's or job's progress | not started, **started**, **done** | `progress` |
+| A job whose latest start has passed and that hasn't started | **late** ("should have started 13:10") | `late` |
+
+"Dish" is a kind of kit (an ovenproof dish), never a menu item. Also avoid "component" (too scientific), "ovenware" (a department-store catalogue), "the planner" or "the robot" in the interface (it's Placido), and "pretend" (it's rehearsal).
+
+## Pages
+
+There are three pages, plus Save and load, plus **cook mode**. **Plan is the home page.** Food and Kitchen are smaller links in the header. The current page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
+
+Every page **opens at the top**, so a first-time visitor sees the name and what it's for. Only cook mode opens scrolled to now.
+
+### Plan (the day): `#plan`, default
+
+This is the source of truth on the day. It answers "what's happening, and what's next?" with no interpretation needed.
+
+- **Rows:** one per job, sorted by start time. As the day goes on, finished jobs drift off the top.
+  - **Left:** start time, title (the item, or "For the chestnuts" style for multi-part items), and a one-line instruction. For example: "Roast · Single oven, upper shelf · 200°C · medium roasting tin".
+  - **Right:** a bar on a shared timeline.
+- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
+- **Bars are told apart by shape, never colour alone:**
+  - oven: solid
+  - hob: striped
+  - hands-on: outlined
+  - rest or wait: hatched
+  - oven heating: thin pale bar
+  - wash: dashed light bar
+  - table job: dashed outline
+  - course served: dot
+  - Oven and hob bars carry an **in** marker (arrow) at the start and an **out** marker (square) at the end.
+  - Each **reminder** is a dot on its bar, at its time.
+  - There is no text on bars.
+- **Floating Key** button, bottom right, explaining every shape and marker.
+- **Sticky top strip:**
+  - **Placido's fix box**, only when something is broken (see "On the day").
+  - **Next**: up to two late jobs first, then the next two things, each with its time, a large instruction and a smaller detail. Then **Could do now**: up to three early-able jobs whose window is open.
+  - The **meal's name**, editable in place and obviously so (DESIGN.md). With two or more plans, a **Switch meal** picker sits beside it. A new or copied plan selects its name, ready to type over.
+  - **Start cooking**, which opens cook mode.
+  - Any-time jobs on one line.
+  - A "! 2 clashes: see Food" link, only when there are clashes.
+  - Two toggles:
+    - **Next 4 hours** (default) or **Whole day**. A whole day on one axis makes 5-minute bars invisible.
+    - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else.
+  - The time axis.
+- **Now line** (blue) and **served lines** (dashed pink) across all rows.
+- **Row states** come from ticks, not the clock (see "On the day" below): done rows are dimmed, started rows have a blue left edge, late rows are yellow. Rows that can't be ticked (oven on/off, wash, served) dim once their time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
+- **Each step and timed job has a tick circle** at the left of its row.
+- **Tap a row** to open a detail sheet:
+  - the full instruction and times
+  - for oven steps: oven, temperature and kit, each "Placido decides" or pinned, with a **Keep it here** button that pins the planner's current choice
+  - for hob steps: zone and pan
+  - "Ready at 14:15 (10 mins before it's needed; it holds 30)", with ±5 and ±15 minute nudges
+  - made ahead as, where to find it, serve in, notes, recipe link
+  - its reminders with times
+  - any clashes
+- **Kit used**, at the bottom of the page: every piece of kit the plan uses, in order of first use, with what goes in it and when. Helen packs from this list when cooking elsewhere.
+- **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
+  - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
+  - rehearsing: "Rehearsal time 13:20 · slide to rehearse · **Use real time**"
+  - moving the slider starts a rehearsal
+  - going back to real time clears the rehearsal's ticks
+  - on real time, ticks and lateness only apply on the plan's own date; on any other day the clock bar says "not this plan's day"
+
+### Cook mode: `#cook`
+
+The Plan page with **no other furniture whatsoever**, for the kitchen iPad on the day. Its own address, so it can be a home-screen icon.
+
+- Hidden: header, nav, rehearsal bar, footer, kit used, Start cooking, the meal switcher. The meal name shows but can't be edited.
+- Kept: the Next lines, the toggles, the axis, the rows and the floating **Key**.
+- A big **clock** at the top right (DESIGN.md), with "(rehearsal)" under it when not on real time.
+- Opens scrolled to now.
+- **Done ×**, bottom left, and Esc, go back to `#plan`.
+- **Keeps the screen awake** (Wake Lock API) while in cook mode, re-requested when the page becomes visible again.
+
+### Food (the editor): `#dishes` in the prototype, `#food` here (redirect `#menu` and `#dishes`)
+
+At the top:
+
+- A **fix box** like Plan's, when something is broken.
+- **Placido's verdict:** "Placido chose oven, shelf and kit for 8 steps." plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
+- If nothing fits, it offers a **suggestion** with a **Do it** button: "Nothing fits at these times. Smallest fix: have Turkey ready 15 mins earlier (it holds 30)."
+- Then the list of clashes (pink, "!") and things worth a look (yellow, "?"), or a single blue "No cooking space or equipment clashes." line.
+
+Plan bar:
+
+- **Which meal?** (only with two or more plans), **Meal name**, date, **How many cooks can you count on?** (default 1), **Which kitchen?**
+- **+ New plan**, **Copy this plan**, **Import a saved plan**, **Delete this plan**
+
+Courses: name, **Serving time**, add and remove.
+
+**On the menu:** "Add the foods for each course. Each food is a few steps, or a few parts with their own steps." Foods fold to one line each.
+
+- **Folded line:** item name, course, start → served, number of parts, and a "!" or "?" if it has issues.
+- **Open item:**
+  - name, course, serve in, recipe link, notes, and the item's issues
+  - **Parts**, each its own numbered card (DESIGN.md):
+    - a single-part item shows just "Steps", with no part name
+    - a multi-part item shows a numbered circle, "For the pancetta" and its times, e.g. "14:05 → ready 14:15, needed 14:25" ("Part 2 of 3" for screen readers)
+  - Each part has:
+    - the hold sentence: "Ready [30] mins earlier than it's needed, and holds for [60] mins."
+    - always shown: **Height of the food (cm)**, **Where is it?**, **Made ahead as**
+    - **steps**: one-line summaries; tap one to open its editor, one at a time, closed with **Done**
+    - at the foot, quiet text links: "+ Add a step to the chestnuts" and "Remove this part"
+  - **Reminders** hang under their step on a yellow rail, each starting "↳".
+  - **Finish and serve** (pink card): optional, "Ready [0] mins earlier than serving, and holds for [10] mins."
+  - **Every add button names its target:**
+    - "+ Add a step to the chestnuts"
+    - "+ Add a reminder to step 2"
+    - "+ Add another part to Cabbage with pancetta and chestnuts" (a button)
+    - "+ Add a finishing step" (a button)
+  - "Remove … from the menu" is a quiet text link.
+- **Sticky headers:** while editing, the item's header, and under it the current part's header, stay pinned at the top. Helen repeatedly lost her place before this.
+- **Open all / Close all.**
+
+Step fields:
+
+- **Type of action** (hands-on, oven, hob, rest or wait), **What needs doing**, **Time it takes (mins)**, **Can be done early, from** (a time of day, optional)
+- **oven:** **Which oven?** (Placido decides, or pinned), °C fan, **Kit** (Placido decides, or pinned)
+  - if the kit is left to Placido: **Kit needed** (roasting tin, tin or tray, baking tray, ovenproof dish, casserole, plates, anything ovenproof) and **Minimum size** (small, medium, large)
+  - **wants crisping**
+  - then "Goes in: Double oven, lower shelf, large roasting tin"
+- **hob:** **Which hob?**, pan
+- reminders: **Remember to…** [Baste] every / at … mins
+
+**Table and drinks jobs:** job, **Done by (optional)** (a time; blank means any time), **Time it takes (mins)**, note.
+
+### Kitchen: `#kitchen`
+
+- Title **Kitchens**, then "[Placido] Placido uses this equipment list to work out where what should go and when."
+- **Your kitchens:** a row of buttons, each showing the kitchen's name and "2 plans", plus **+ New kitchen**.
+- The selected kitchen underneath:
+  - **Kitchen name**, "Used by: …", **Copy this kitchen**, **Delete this kitchen**
+  - **Ovens:** **Oven name**, **Oven type** (fan, conventional, microwave combi, microwave only), inside width and depth in cm (faint hints "wall to wall", "door to back wall")
+    - **shelves:** **Shelf name**, headroom in cm (hint "to the shelf above"), crisps well (yes or no)
+    - a microwave-only oven says "Microwave only: Placido never roasts in it."
+  - **Hobs:** name, note. A bridge zone occupies two others (data only; no editor needed yet).
+- **Kit**, entered once and shared by every kitchen, since Helen brings her own when she cooks elsewhere:
+  - tins, dishes and trays: name, **Type**, size, outside width, depth and height in cm, handles included (hints "outside, handles in")
+  - pans: name, kind, size
+- Sizes start as placeholders. Helen will measure.
+
+### Save and load
+
+- **Autosave** to localStorage on every change.
+- **Download** a dated `.json` file of everything: kitchens, kit, plans and settings.
+- **Load** a file, or paste text. This must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
+- **Load the Christmas example:** the prototype's sample data, kept as a fixture.
+- **Start again from scratch.**
+
+### Removing things
+
+Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Remove** or **Keep it**. Focus starts on **Keep it**. Examples:
+
+- "Remove step 2 ("Roast") from Turkey?"
+- "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
+- "Remove Medium roasting tin from your kit? Steps that used it go back to letting the planner choose."
+- "Remove the plan "Christmas 2026"? There's no undo, so save a copy first if you might want it back."
+
+### A fresh browser
+
+Opens with a **skeleton**:
+
+- one plan, "New plan", with a Main course at 13:00
+- roast potatoes: peel and cut (20 mins) → parboil (hob, 10) → steam-dry (10) → roast (oven, 50, 200°C, roasting tin medium or bigger, wants crisping, with a "Shake" reminder at 25 mins)
+- "Lay the table" by 12:45
+- a generic "My kitchen" with one fan oven (two shelves) and four hob zones
+- five pieces of basic kit
+
+**+ New plan** creates the same skeleton in the current kitchen. Importing is the main way to bring back last year's plan.
+
+## On the day: early windows, cooks, ticks and fixes
+
+The plan shows each job at its **latest** start. That's honest, but not placid. These four pieces make the day forgiving, and keep the plan true when real life drifts.
+
+### Can be done early
+
+- Any step may have **"Can be done early, from [12:00]"**. Its window runs from then to its latest start. Done early, the result simply waits for the next step; where waiting matters, the part's "holds for" already covers it.
+- **On the plan:** a thin line runs back from the bar, through its centre, to the window's start, with a short upright cap there (no cap when the start is off the left edge). The row's time shows the latest start, with "from 12:00" small under it.
+- **Could do now** (in the Next strip): jobs not started, not late, whose window has opened, at most three, soonest deadline first, each "*Food*: *step* by 12:50". Hands-on jobs only appear when fewer hands-on jobs are under way than the cooks you can count on. Nothing already in the Next lines is repeated.
+
+### Cooks you can count on
+
+- Each plan says **how many cooks you can count on** (default 1). It's a guaranteed minimum; extra helpers are a bonus.
+- Placido treats hands-on steps as needing one cook each. Steps without a window are fixed; if more of them overlap than there are cooks, that's a yellow "?" naming them.
+- Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the yellow "?" outline: "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
+- Not pink: helpers often turn up.
+
+### Started and done
+
+- Steps and timed table jobs have a **tick circle**: empty (not started), half-filled blue (started), ink with a ✓ (done). Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
+- Rows are dimmed and drift off the top **because they're done**, never just because their time has passed.
+- **Late:** a job not started whose latest start has passed, and whose previous step is done, turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. A started job that's run past its time says "should be out by 13:30".
+- **Real starts move the plan:** a started or done step keeps its real times, and everything after it moves as it must. Its oven, shelf and kit stay put.
+- **Rehearsal ticks are separate** from real ones and are cleared when you go back to real time. In a rehearsal, anything not ticked is assumed to have gone to plan, so you only tick what you want to differ.
+
+### Placido, please fix this!
+
+- Whenever something is **broken** (pink: a food won't be ready by its serving time, or a clash), a pink box appears at the top of Plan, cook mode and Food: the problem in one sentence, and a big pink **Placido, please fix this!** button.
+- Pressing it turns the box blue with **one proposal, never a list**, and **Do it** / **Not now**:
+  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started.
+  - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6).
+  - **No fix:** say so plainly, with an **OK**.
+- Started and done steps never move. "Not now" keeps the pink box. Late-but-it-holds (yellow) never gets a button.
+
+## Visual design
+
+Designed, and recorded in **DESIGN.md**. Follow it. Helen will get a design review after she has used the built app, so build so that restyling never means restructuring: every colour, font and spacing value in `css/tokens.css`.
+
+The colour-blind rules are not optional: pink, yellow and blue, always with a symbol and words, and no red or green.
+
+## Wording
+
+- **All interface text lives in one strings module** (`js/strings.js`), keyed. Helen's wording is now **built into the prototype as its default text**: take every string from `prototype-v0.10.html` (the second argument of each `T(...)` and `Tp(...)` call, and the HTML text), and rename keys to the new words as you go. There's no separate wording file any more.
+- The prototype had a "wording mode" for Helen to rewrite text in place. **It is not part of the product.**
+- Handle singular and plural properly. The prototype says "1 have something pinned by you", which is wrong.
+- Copy style: British English, sentence case, no exclamation marks, numbers as digits. Times are 24-hour `14:30`. Durations are "mins" in labels and "minutes" in sentences. Temperatures are °C fan.
+
+## Deliberately not built (decided, don't re-add)
+
+- **Who does what:** no names, no "Helen only", no claiming. Ticks say a job has started or is done, never who's doing it.
+- **The job board** and **run sheet.** The Plan timeline replaced both.
+- **Packing lists** and "we bring it". The kit-used list replaces them.
+- **Shopping lists and ingredients.** Helen Triages Food already does shopping. A recipe link per item is the only connection for now.
+- **Live sync between devices.** One iPad is the hub. Files move plans between devices.
+- **Made-ahead prep days.** Out of scope for now. "Made ahead as" just records the state an item starts the day in.
+- **Wording mode.**
+
+## Later, not now
+
+- Pinning a step to a specific shelf, not just an oven and kit.
+- Editing hob bridges in the Kitchen page.
+- Fixes beyond "push serving back" and "ready earlier" (move to the hob, use a different kit).
+- Timers or sounds when something's due out.
+- A design review, after Helen has cooked with it.
+- kitchen-sync: linking items to Helen Triages Food recipes properly.

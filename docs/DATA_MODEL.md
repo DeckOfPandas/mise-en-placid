@@ -1,0 +1,124 @@
+# Mise en Placid — data model
+
+One JSON document holds everything. It lives in localStorage under `mise-en-placid`, and the same shape is what Download writes and Load reads.
+
+**The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
+
+## Schema 1
+
+All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
+
+```js
+{
+  app: "mise-en-placid",
+  schema: 1,
+  currentPlanId: "p_x1",
+
+  kitchens: [{
+    id, name,
+    ovens: [{
+      id, name,
+      kind: "fan" | "conventional" | "combi" | "microwave",   // "microwave" never roasts
+      widthCm, depthCm,                                       // inside, wall to wall
+      shelves: [{ id, name, headroomCm, crisps: true|false }]
+    }],
+    hobZones: [{ id, name, note, occupies: [zoneId, …] | undefined }]  // a bridge occupies two zones
+  }],
+
+  kit: [{                                                     // shared by every kitchen
+    id, name,
+    kind: "roastingTin" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "pan",
+    size: "small" | "medium" | "large",
+    widthCm, depthCm, heightCm,                               // outside, handles in; omitted for pans
+    noWash: true | undefined                                  // plates: reusing them doesn't create a wash job
+  }],
+
+  plans: [{
+    id, name, date: "YYYY-MM-DD" | "", kitchenId,
+    cooks: 1,                                                 // cooks you can count on
+    rehearsalTime: minutes | null,                            // null = real time; each plan has its own
+    progress: { [stepOrJobId]: Progress },                    // real ticks
+    rehearsalProgress: { [stepOrJobId]: Progress },           // cleared when going back to real time
+    courses: [{ id, name, servedAt: "HH:MM" }],
+    items: [{
+      id, name, courseId, serveIn, recipeUrl, notes,
+      parts: [{
+        id, name,                                             // name optional when there's one part
+        holdMins, readyEarlyMins,
+        heightCm,                                             // of the food; blank = low
+        whereToFind, madeAheadAs,
+        steps: [Step]
+      }],
+      finish: null | { holdMins, readyEarlyMins, steps: [Step] }
+    }],
+    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note }]   // null = any time
+  }],
+
+  ui: { planOrder: "time" | "kit", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }
+}
+
+Step = {
+  id, kind: "handsOn" | "oven" | "hob" | "rest", label, mins,
+  earliestFrom: "HH:MM" | null,           // can be done early, from
+  reminders: [{ id, label, afterMins, everyMins: number | null }],   // null = once
+
+  // oven steps only
+  ovenId: id | "auto",
+  kitId:  id | "auto",
+  tempC,                                   // fan
+  needs: "roastingTin" | "tinOrTray" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "any",
+  minSize: "small" | "medium" | "large",
+  wantsCrisping: true | false,
+  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability
+
+  // hob steps only
+  hobZoneId, kitId: id | null              // pan or casserole
+}
+```
+
+```js
+Progress = { state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null }
+```
+
+In `rehearsalProgress`, an explicit `notStarted` matters: it overrides the rehearsal's "assume it went to plan".
+
+The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
+
+"auto" means the planner chooses. Any other id means Helen has pinned it.
+
+## Importing prototype exports (`v: 4`)
+
+The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStorage key `hmd.proto.v1`, and exports the same object. Loading a `v:4` file must convert it to schema 1. The prototype already upgrades its own v1–v3 saves to v4, so v4 is the only prototype shape to support.
+
+| Prototype v4 | Schema 1 |
+|---|---|
+| `meals[]` | `plans[]` |
+| `meal.title`, `date`, `kitchen` | `plan.name`, `date`, `kitchenId` |
+| `meal.courses[].at` | `course.servedAt` |
+| `meal.dishes[]` | `plan.items[]` |
+| `dish.course`, `serveIn`, `recipe`, `notes` | `item.courseId`, `serveIn`, `recipeUrl`, `notes` |
+| `dish.components[]` | `item.parts[]` |
+| `component.hold`, `early`, `height`, `where`, `madeAhead` | `part.holdMins`, `readyEarlyMins`, `heightCm`, `whereToFind`, `madeAheadAs` |
+| `dish.finish[]` (steps) with `dish.hold`, `dish.early` | `item.finish = { holdMins, readyEarlyMins, steps }`, or `null` when empty |
+| step `kind`: `hands` / `oven` / `hob` / `passive` | `handsOn` / `oven` / `hob` / `rest` |
+| step `oven`, `kit`, `temp`, `need`, `size`, `crisp`, `pick` | `ovenId`, `kitId`, `tempC`, `needs`, `minSize`, `wantsCrisping`, `lastPlacement` |
+| step `need`: `tin` / `tin-or-tray` / `tray` / `dish` / `casserole` / `plates` / `any` | `roastingTin` / `tinOrTray` / `bakingTray` / `ovenproofDish` / `casserole` / `plates` / `any` |
+| hob step `hob`, `kit` (`''` = none) | `hobZoneId`, `kitId` (`null`) |
+| step `checks[]` with `label`, `after`, `every` (`''` = once) | `reminders[]` with `label`, `afterMins`, `everyMins` (`null`) |
+| step `who`, check `who` | drop |
+| `meal.tasks[]` with `by` (`''` = any time) | `plan.jobs[]` with `doneBy` (`null`) |
+| `kitchens` (an object keyed by id) | `kitchens` (an array) |
+| oven `w`, `d`, `shelves[].headroom`, `crisp` | `widthCm`, `depthCm`, `headroomCm`, `crisps` |
+| `kitchen.hobs[]` | `hobZones[]` |
+| `kit[]` `kind`: `tin` / `tray` / `dish` / `casserole` / `plates` / `pan`; `w`, `d`, `h` | `roastingTin` / `bakingTray` / `ovenproofDish` / `casserole` / `plates` / `pan`; `widthCm`, `depthCm`, `heightCm` |
+| `mealId` | `currentPlanId` |
+| `dayOrder`, `dayZoom`, `open`, `setupK` | `ui.planOrder`, `ui.planWindow`, `ui.openItems`, `ui.kitchenShown` |
+| `meal.sim` (older exports: a top-level `sim` for every plan) | `plan.rehearsalTime` |
+| `meal.cooks` | `plan.cooks` (default 1) |
+| step `from` | `earliestFrom` |
+| `meal.progress`, `meal.rehearsal`: `{ id: { st, start, done } }`, `st` = `todo` / `started` / `done` | `plan.progress`, `plan.rehearsalProgress`: `{ id: { state, startedAt, doneAt } }`, `notStarted` / `started` / `done` |
+| `jobs` (old claim state), `copy` (wording overrides), `packed` | drop |
+
+Empty strings for numbers (`hold: ''`) become `0`, except `heightCm` and `everyMins`, where blank means "none".
+
+Keep one real prototype export as a test fixture: the examples, from "Save and load → Load the Christmas example", then copy the text. It holds four plans: *a calm day* (early windows, a squeezed window), *mid-rehearsal* (ticks, a started turkey, a late job), *it's all gone wrong* (late, with a fix) and *Christmas Day away* (two cooks, not today).
