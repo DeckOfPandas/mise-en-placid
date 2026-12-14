@@ -138,7 +138,7 @@ export function dayHTML(plan, P, ui) {
   const { lo, hi } = timeWindow(rows, now, ui.planWindow);
   const span = hi - lo, pct = (m) => ((m - lo) / span * 100).toFixed(3) + '%';
   const axis = [];
-  for (let m = lo; m <= hi; m += 30) axis.push(`<span style="left:${pct(m)}">${hm(m)}</span>`);
+  for (let m = lo; m <= hi; m += 30) axis.push(`<span${m % 60 ? ' class="half"' : ''} style="left:${pct(m)}">${hm(m)}</span>`);
   let body;
   if (ui.planOrder === 'oven') {
     const groups = [];

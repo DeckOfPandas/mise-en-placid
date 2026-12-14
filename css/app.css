@@ -132,6 +132,16 @@ button.dmain:hover .dl { background: var(--paper); }
 .vl.serve { border-left: 2px dashed var(--pinkk); }
 .grph { padding: 14px 0 4px; font: 700 18px var(--font-text); border-bottom: 2px solid var(--line); }
 
+/* At phone width a row's label sits above its bar, so the bars keep the whole width. */
+@media (max-width: 700px) {
+  #v-plan { --label-column: 0px; }
+  .dmain { grid-template-columns: 1fr; }
+  .drow { z-index: 3; }
+  .dl { background: var(--bg); }
+  .dtrack { min-height: 32px; }
+  .axisrow .ax span.half { display: none; }
+}
+
 /* ---------- plan: kit used, key ---------- */
 .kitused { padding-bottom: 120px; }
 .kitused h2 { font-size: clamp(28px, 4vw, 40px); margin-top: 24px; }
