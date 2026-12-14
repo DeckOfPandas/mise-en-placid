@@ -1,0 +1,270 @@
+// The shell: routing, saving, theme, and re-rendering each page from state after every change.
+import { t } from './strings.js';
+import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
+import { compute, applyPicks } from './model/compute.js';
+import { useRealTime } from './model/progress.js';
+import { hm, toMin } from './model/time.js';
+import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems } from './views/plan.js';
+import { stepSheetHTML, saveLoadHTML } from './views/sheet.js';
+
+const THEME_KEY = 'mise-en-placid.theme';
+const EXAMPLE_URL = 'js/data/christmas-example.json';
+const $ = (s) => document.querySelector(s);
+
+/* ---------- state ---------- */
+
+let doc;
+// When saved data can't be read (say, from a newer version), never overwrite it by autosaving.
+let storageBlocked = false;
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  doc = saved ? load(saved) : skeleton();
+} catch (e) {
+  storageBlocked = true;
+  doc = skeleton();
+  console.error(e);
+}
+
+const save = () => { if (!storageBlocked) try { localStorage.setItem(STORAGE_KEY, serialize(doc)); } catch { /* full or private: carry on */ } };
+const currentPlan = () => doc.plans.find((p) => p.id === doc.currentPlanId) || doc.plans[0];
+const pad = (n) => String(n).padStart(2, '0');
+const clock = () => {
+  const d = new Date();
+  return { today: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, minutes: d.getHours() * 60 + d.getMinutes() };
+};
+const ui = () => (doc.ui ||= { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null });
+
+/* ---------- routing ---------- */
+
+const VIEWS = ['plan', 'food', 'kitchen'];
+const OLD = { '#menu': '#food', '#dishes': '#food', '#setup': '#kitchen' };
+if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
+const isCook = () => location.hash === '#cook';
+const view = () => { const h = location.hash.slice(1); return h === 'cook' ? 'plan' : VIEWS.includes(h) ? h : 'plan'; };
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let scrollToNow = isCook();
+
+/* ---------- theme ---------- */
+
+const themeNow = () => { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch { return 'auto'; } };
+function applyTheme() {
+  const theme = themeNow();
+  if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+  const radio = document.getElementById('theme-' + theme);
+  if (radio) radio.checked = true;
+}
+
+/* ---------- rendering ---------- */
+
+function fillStaticText() {
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', t(el.dataset.tAria));
+  $('#keyList').innerHTML = keyItems();
+}
+
+let sheetKey = null;
+
+function render() {
+  const plan = currentPlan(), v = view(), now = clock();
+  const P = compute(doc, plan, now);
+  applyPicks(plan, P.picks);
+  save();
+
+  document.body.classList.toggle('cook', isCook());
+  for (const x of VIEWS) {
+    $('#v-' + x).hidden = x !== v;
+    const a = document.querySelector(`nav.tabs a[href="#${x}"]`);
+    if (x === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+
+  const shown = plan.rehearsalTime ?? now.minutes;
+  $('#clockBar').hidden = v !== 'plan';
+  $('#clockTime').textContent = hm(shown);
+  $('#clockLbl').textContent = t(plan.rehearsalTime == null ? 'clock.real' : 'clock.label');
+  $('#clockMode').textContent = t(plan.rehearsalTime == null && P.now == null ? 'clock.notday' : 'clock.slide');
+  $('#realBtn').textContent = t(plan.rehearsalTime == null ? 'clock.rehearse' : 'clock.useReal');
+  const times = P.blocks.map((b) => b.start).concat(plan.courses.map((c) => toMin(c.servedAt))).filter((x) => x != null);
+  const range = $('#clockRange');
+  if (times.length) {
+    range.min = Math.floor((Math.min(...times) - 30) / 30) * 30;
+    range.max = Math.ceil((Math.max(...times) + 30) / 30) * 30;
+  }
+  range.value = shown;
+  const [h, m] = hm(shown).split(':');
+  $('#ccH').textContent = h;
+  $('#ccM').textContent = m;
+  $('#ccTag').hidden = plan.rehearsalTime == null;
+
+  if (v === 'plan') renderPlan(plan, P);
+  if (!$('#modal').hidden && sheetKey) {
+    const html = stepSheetHTML(P, sheetKey);
+    if (html) $('#modalBox').innerHTML = html; else closeSheet();
+  }
+}
+
+function renderPlan(plan, P) {
+  const u = ui();
+  $('#nextUp').innerHTML = nextHTML(plan, P);
+  $('#mealPick').innerHTML = mealHTML(doc, plan);
+  $('#anytime').innerHTML = anytimeHTML(plan);
+  $('#clashNote').innerHTML = clashHTML(P);
+  for (const b of document.querySelectorAll('[data-act=zoom]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow);
+  for (const b of document.querySelectorAll('[data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planOrder);
+  const day = dayHTML(plan, P, u);
+  $('#v-plan').style.setProperty('--tick', day.tickWidth);
+  $('#axis').innerHTML = day.axis;
+  $('#dayRows').innerHTML = day.rows;
+  $('#kitUsed').innerHTML = kitUsedHTML(P);
+  const title = $('#mealPick input');
+  if (title) title.style.width = Math.max(8, title.value.length + 1) + 'ch';
+  if (scrollToNow) {
+    scrollToNow = false;
+    requestAnimationFrame(() => {
+      const first = P.now == null ? null : [...document.querySelectorAll('#dayRows .drow')]
+        .find((el) => !el.classList.contains('past') && (el.classList.contains('late') || +el.dataset.end >= P.now));
+      const top = $('.daytop').offsetHeight;
+      if (first && u.planOrder === 'time') window.scrollTo({ top: first.getBoundingClientRect().top + scrollY - top - 6 });
+      else window.scrollTo({ top: 0 });
+    });
+  }
+}
+
+// Re-render, keeping focus on the same control.
+function rerender() {
+  const a = document.activeElement;
+  const sel = a && a !== document.body ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
+  render();
+  if (sel) document.querySelector(sel)?.focus({ preventScroll: true });
+}
+
+/* ---------- sheets ---------- */
+
+let opener = null;
+function showSheet(html, key = null) {
+  opener = document.activeElement;
+  sheetKey = key;
+  $('#modalBox').innerHTML = html;
+  $('#modal').hidden = false;
+  $('#modalBox [data-act=close]')?.focus();
+}
+function closeSheet() {
+  $('#modal').hidden = true;
+  sheetKey = null;
+  opener?.focus?.({ preventScroll: true });
+}
+const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textContent = msg; };
+
+function replaceDoc(next) {
+  doc = next;
+  storageBlocked = false;
+  closeSheet();
+  scrollToNow = true;
+  rerender();
+}
+
+function download() {
+  const blob = new Blob([serialize(doc)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today) });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function loadText(text) {
+  if (!text.trim()) return loadStatus(t('data.nothing'));
+  try { replaceDoc(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
+}
+
+/* ---------- cook mode keeps the screen awake ---------- */
+
+let wake = null;
+async function cookLock() {
+  try {
+    if (isCook() && !wake && navigator.wakeLock) {
+      wake = await navigator.wakeLock.request('screen');
+      wake.addEventListener('release', () => { wake = null; });
+    }
+    if (!isCook() && wake) { await wake.release(); wake = null; }
+  } catch { /* refused, e.g. low battery: the plan still works */ }
+}
+
+/* ---------- events ---------- */
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) { if (e.target.id === 'modal') closeSheet(); return; }
+  const plan = currentPlan(), u = ui();
+  switch (b.dataset.act) {
+    case 'bar': {
+      const P = compute(doc, plan, clock());
+      const html = stepSheetHTML(P, b.dataset.k);
+      if (html) showSheet(html, b.dataset.k);
+      return;
+    }
+    case 'close': return closeSheet();
+    case 'key': {
+      const box = $('#keyBox');
+      box.hidden = !box.hidden;
+      b.setAttribute('aria-expanded', !box.hidden);
+      return;
+    }
+    case 'zoom': u.planWindow = b.dataset.v; break;
+    case 'order': u.planOrder = b.dataset.v; scrollToNow = true; break;
+    case 'realtime':
+      if (plan.rehearsalTime == null) {
+        const P = compute(doc, plan, clock());
+        plan.rehearsalTime = Math.floor(Math.min(...P.blocks.map((x) => x.start)) / 5) * 5;
+      } else useRealTime(plan);
+      scrollToNow = true;
+      break;
+    case 'data': return showSheet(saveLoadHTML());
+    case 'download': return download();
+    case 'import': return loadText($('#importBox').value);
+    case 'example':
+      fetch(EXAMPLE_URL).then((r) => r.text()).then(loadText, (err) => loadStatus(String(err)));
+      return;
+    case 'reset': return replaceDoc(skeleton());
+    default: return;
+  }
+  rerender();
+});
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
+  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; }); return; }
+  if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(); }
+  if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(); }
+});
+
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'clockRange') { currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
+  if (el.matches('.mealtitle input')) el.style.width = Math.max(8, el.value.length + 1) + 'ch';
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('#modal').hidden) closeSheet();
+  else if (isCook()) location.hash = '#plan';
+});
+
+addEventListener('hashchange', () => {
+  if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
+  closeSheet();
+  window.scrollTo(0, 0);
+  scrollToNow = isCook();
+  cookLock();
+  render();
+});
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { cookLock(); render(); } });
+
+// On real time, the clock moves the plan on.
+setInterval(() => { if (currentPlan().rehearsalTime == null && $('#modal').hidden) rerender(); }, 30000);
+
+applyTheme();
+fillStaticText();
+cookLock();
+render();
