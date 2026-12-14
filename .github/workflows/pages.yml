@@ -1,0 +1,66 @@
+# Tests the app on every PR and push. Publishing is by hand only: "Run workflow"
+# on main publishes the app's own files to GitHub Pages, and nothing else in the
+# repo (docs, tests, the kit's tooling). It needs Settings → Pages → Source set
+# to "GitHub Actions" first.
+name: Test and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: App tests
+        run: node --test 'tests/**/*.test.js'
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The site is exactly this list: add a path here when the app gains one.
+      - name: Gather the app's files
+        id: gather
+        run: |
+          mkdir _site
+          for path in index.html manifest.webmanifest sw.js css js icons; do
+            if [ -e "$path" ]; then cp -R "$path" _site/; fi
+          done
+          if [ -f _site/index.html ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No index.html yet, so nothing was published."
+          fi
+      - if: steps.gather.outputs.ready == 'true'
+        uses: actions/configure-pages@v6
+      - if: steps.gather.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - if: steps.gather.outputs.ready == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v5
