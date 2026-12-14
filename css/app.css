@@ -50,7 +50,7 @@ nav.tabs .sep { width: 2px; height: 22px; background: var(--line); }
 .p-ok { background: var(--okbg); border-color: var(--ok); }
 .ico { font-weight: 800; }
 .btn { border: 2px solid var(--ink); background: var(--bg); border-radius: var(--radius); padding: 8px 14px; min-height: var(--touch); font-weight: 700; text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; }
-.btn.pink { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.btn.pink, .btn.danger { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .btn.ghost { border-color: var(--line); font-weight: 400; }
 
 /* ---------- plan: the sticky top strip ---------- */

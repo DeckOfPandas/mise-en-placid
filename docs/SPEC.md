@@ -54,7 +54,7 @@ Every page **opens at the top**, so a first-time visitor sees the name and what 
 This is the source of truth on the day. It answers "what's happening, and what's next?" with no interpretation needed.
 
 - **Rows:** one per job, sorted by start time. As the day goes on, finished jobs drift off the top.
-  - **Left:** start time, title (the item, or "For the chestnuts" style for multi-part items), and a one-line instruction. For example: "Roast · Single oven, upper shelf · 200°C · medium roasting tin".
+  - **Left:** start time, title (the item, or for a part of a multi-part item, the part with its item: "Chestnuts (for Cabbage with pancetta and chestnuts)"), and a one-line instruction. For example: "Roast · Single oven, upper shelf · 200°C · medium roasting tin".
   - **Right:** a bar on a shared timeline.
 - **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
 - **Bars are told apart by shape, never colour alone:**

@@ -5,7 +5,7 @@ import { compute, applyPicks } from './model/compute.js';
 import { useRealTime } from './model/progress.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems } from './views/plan.js';
-import { stepSheetHTML, saveLoadHTML } from './views/sheet.js';
+import { stepSheetHTML, saveLoadHTML, replaceHTML } from './views/sheet.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -150,11 +150,21 @@ function showSheet(html, key = null) {
 function closeSheet() {
   $('#modal').hidden = true;
   sheetKey = null;
+  pending = null;
   opener?.focus?.({ preventScroll: true });
 }
 const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textContent = msg; };
 
+// A load or fresh start waits here while the person confirms it.
+let pending = null;
+function askReplace(next) {
+  pending = next;
+  $('#modalBox').innerHTML = replaceHTML(doc.plans.length);
+  $('#modalBox [data-act=close]').focus();
+}
+
 function replaceDoc(next) {
+  pending = null;
   doc = next;
   storageBlocked = false;
   closeSheet();
@@ -173,7 +183,7 @@ function download() {
 
 function loadText(text) {
   if (!text.trim()) return loadStatus(t('data.nothing'));
-  try { replaceDoc(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
+  try { askReplace(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
 }
 
 /* ---------- cook mode keeps the screen awake ---------- */
@@ -224,7 +234,8 @@ document.addEventListener('click', (e) => {
     case 'example':
       fetch(EXAMPLE_URL).then((r) => r.text()).then(loadText, (err) => loadStatus(String(err)));
       return;
-    case 'reset': return replaceDoc(skeleton());
+    case 'reset': return askReplace(skeleton());
+    case 'replace': return pending && replaceDoc(pending);
     default: return;
   }
   rerender();

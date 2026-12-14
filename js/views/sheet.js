@@ -70,3 +70,11 @@ export function saveLoadHTML() {
       <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
     <p id="loadStatus" class="status" role="status"></p>`;
 }
+
+// Asked before a load or a fresh start replaces the plans in this browser.
+export function replaceHTML(plans) {
+  return `<h3 id="modalTitle">${esc(t('replace.title'))}</h3>
+    <p>${esc(t('replace.note', { n: plans }))}</p>
+    <div class="row"><button class="btn danger" type="button" data-act="replace">${esc(t('replace.yes'))}</button>
+      <button class="btn ghost" type="button" data-act="close">${esc(t('replace.no'))}</button></div>`;
+}

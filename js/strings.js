@@ -123,6 +123,10 @@ export const STRINGS = {
   'data.load': 'Load it',
   'data.example': 'Load the Christmas example',
   'data.reset': 'Start again from scratch',
+  'replace.title': 'Replace everything in this browser?', // temporary
+  'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
+  'replace.yes': 'Replace', // temporary
+  'replace.no': 'Keep what’s here', // temporary
   'data.nothing': 'Paste a saved plan, or choose a file, first.',
 
   'soon.food': 'The Food editor comes next. Until then, edit the menu in the prototype, then load it here with Save and load.', // temporary
