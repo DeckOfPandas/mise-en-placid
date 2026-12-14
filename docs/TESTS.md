@@ -1,0 +1,79 @@
+# Mise en Placid — tests to write first
+
+The test runner is Node's built-in one (`node --test`), with no npm packages. Tests cover the logic modules, which never touch the page.
+
+As in Helen's other projects, tests are **experiments**: write down how it should work, then make it work. Prefer a few precise tests with failure messages that explain themselves ("expected the medium roasting tin and the enamel tray to share a 46×40 shelf") over many vague ones.
+
+## Timing (`schedule.js`)
+
+- A single-part item with no finish ends its last step at `servedAt − readyEarlyMins`. Its steps run back to back, ending there.
+- With a finish: the finish ends at `served − finish.readyEarlyMins`, and each part ends at the finish's start minus its own `readyEarlyMins`.
+- Two courses: items work back from their own course.
+- Ready early by more than the hold raises a worth-a-look naming the part.
+- Reminders: `afterMins` 20 and `everyMins` 20 on a 60-min step give moments at +20 and +40, not +60. With `everyMins` null, once only.
+
+## Fit (`geometry.js`)
+
+- A large tin (44×32) fits a 46×40 shelf alone. Two of them don't fit together.
+- Two small pieces side by side fit only when one is turned round (21+23+2 gap = 46).
+- The 2 cm gap applies between pieces only, not against the oven walls (the inside measurements already allow for those).
+- Memoised results match unmemoised ones.
+
+## Planner (`planner.js`)
+
+Use the Christmas example fixture:
+
+- With nothing pinned, the turkey goes on the double oven's lower shelf, the only one with 28 cm of headroom.
+- With nothing pinned: no hard costs, and no two items are on the same shelf at the same time. (In the prototype, stuffing then potatoes use the single oven's upper shelf one after the other, which is fine.)
+- Pinning the potatoes (200°C) into the turkey's oven (160°C) so they overlap gives a clash; the single suggestion clears it. Take the exact times from the fixture's *calm day* plan in the prototype.
+- A pinned oven or kit is never moved.
+- A step wanting crisping isn't put on a shelf that doesn't crisp when a crisping shelf is free.
+- `lastPlacement` keeps an unchanged plan's choices stable when the solver runs again.
+- A step whose kit is too tall for every shelf gives a "Nowhere fits" clash, not a crash.
+- The solver stays within its node budget and returns its best arrangement found (time a large synthetic plan; it must stay under about 200 ms on a laptop).
+
+## Events (`events.js`)
+
+- First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.
+- A conventional oven shows +20°C in the text, never in the stored data.
+- Kit reused by two different parts creates a wash row between the uses. A gap under 10 mins raises a worth-a-look. Plates never create a wash row.
+- The hob bridge clashes with either of its zones.
+
+## Saving and loading (`store.js`)
+
+- A schema 1 document round-trips through download and load unchanged.
+- **The prototype's Christmas example (`v:4`) imports:** 2 plans; 11 items in the first; the cabbage keeps its 3 parts and its finish; reminders become `reminders` with `everyMins` null where blank; `who` fields are gone; kit is a single shared list; kitchens become an array.
+- A document from a future schema is refused with a clear message, not half-loaded.
+- Unknown fields survive a load-and-save.
+- A fresh browser gets the skeleton: one plan, roast potatoes, "My kitchen".
+
+## Windows and hands (`schedule.js` or `hands.js`)
+
+Use the fixture's *calm day* plan (one cook):
+
+- Pigs in blankets' wrapping, from 09:00, is fitted to start at 13:00, clear of the sprouts and the stuffing.
+- The sprouts' trimming, from 13:30, is squeezed to start at 13:30 exactly: critical, with a worth-a-look naming it.
+- Two fixed hands-on steps overlapping with one cook give one worth-a-look; with two cooks, none.
+- A step moved earlier pulls its part's earlier steps back with it.
+
+## Progress (`progress.js`)
+
+- *Mid-rehearsal* at 13:20: the turkey's roast is started at 10:30 and ends 13:30; "Lay the table" is late, "should have started 13:10"; unticked steps before 13:20 count as done.
+- *It's all gone wrong* at 13:40: the turkey (started 10:50) makes the Turkey item ready at 14:50, after its 14:30 serving: broken.
+- A started oven step keeps its oven, shelf and kit when placing runs again.
+- On real time, a plan dated another day has no now: nothing is late and nothing is assumed done.
+- Going back to real time clears rehearsal ticks, not real ones.
+
+## Placido's fix (`fix.js`)
+
+- *It's all gone wrong*: the fix moves Main to 14:50 and Pudding to 16:50; after applying it, nothing is late.
+- A plan with only a clash gets the "ready earlier" suggestion, not a serving change.
+- The fix never moves a started or done step.
+
+## A few smoke checks on the page (optional, later)
+
+If Helen wants them, add Playwright smoke tests at the end:
+
+- Plan renders the example with no console errors.
+- Tapping a row opens its detail sheet.
+- Removing a step asks first.

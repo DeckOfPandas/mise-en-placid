@@ -1,0 +1,174 @@
+# Mise en Placid — how the planner works
+
+These are the rules the prototype implements (`compute`, `timeBlocks`, `solve`, `costOf`, `fits`, `suggest` in `prototype-v0.10.html`). The numbers here have been checked against that code. They're tuning, not law, but change them only with a test that shows why.
+
+All of this is pure logic with no page access. It's the part of the app that most needs tests.
+
+## 1. Timing: work backwards
+
+For each item:
+
+1. `served` = its course's `servedAt`.
+2. If it has a **finish**, the finish's last step ends at `served − finish.readyEarlyMins`. Its steps then run backwards, end to start, each one ending where the next begins. `needed` = the finish's first start.
+   If there's no finish, `needed` = `served`.
+3. Each **part's** last step ends at `needed − part.readyEarlyMins`. Its steps then run backwards in the same way.
+
+So the chestnuts can roast early and wait, while the cabbage is steamed at the last minute.
+
+A part (or finish) whose `readyEarlyMins` is greater than its `holdMins` raises a **worth a look**: "Pancetta is ready 20 mins before it's needed but only holds 10".
+
+Each step becomes a **block** `{start, end}`.
+
+## 2. Placing oven steps: oven + shelf + kit, all at once
+
+The planner chooses the oven, shelf and kit together, because each depends on the others. Kit decides what fits on a shelf, and reusing kit creates a washing gap.
+
+**Candidates for an oven step** are every combination of oven, shelf and kit where:
+
+- the oven is the pinned one, or any oven except `microwave`
+- the kit is the pinned one, or any kit whose kind matches `needs` (`tinOrTray` accepts `roastingTin` and `bakingTray`; `any` accepts everything except `pan`) and whose size is at least `minSize`
+- `max(food height, kit height) ≤ shelf headroom`
+- the kit fits on the shelf on its own (section 3)
+
+**Search:** branch and bound. Take the steps with the fewest candidates first, breaking ties by longest step first. Within each step, try candidates cheapest first. Stop exploring at 25,000 nodes, keeping the best arrangement found so far. Cost is compared as `hard × 1000 + soft`, so any arrangement with fewer hard costs always wins.
+
+**Hard costs** (each must be zero for "Everything fits"):
+
+| Rule | Cost |
+|---|---|
+| Two overlapping steps in one oven more than 15°C apart | 1 per pair |
+| Kit that doesn't fit together on one shelf at the moment the later item goes in | 1 |
+| One piece of kit in use by two steps at once (including hob uses of a casserole) | 1 per pair |
+| A step with no candidates at all | 5 |
+
+**Soft costs** (smallest total wins):
+
+| Rule | Cost | Why |
+|---|---|---|
+| Sharing a shelf with an overlapping step | +4 | Spread out: dishes crisp better with room |
+| Sharing an oven (different shelf) with an overlapping step | +1 | Same, but milder |
+| Overlapping in one oven at temperatures 1–15°C apart | +10 | Works as a compromise, but not ideal |
+| Changing an oven's temperature within 10 mins of a dish coming out | +3 | No time to reach heat |
+| Wants crisping, but on a shelf that doesn't crisp | +8 | The double oven's lower shelf doesn't crisp much |
+| Reusing kit another step has finished with | +2 | Creates washing up |
+| …with less than 10 mins between the two uses | +5 more | Barely time to wash |
+| Kit larger than `minSize` | +0.3 per size step | Smallest adequate kit |
+| Different from `lastPlacement` | +0.5 | Things shouldn't jump about while Helen edits |
+
+After solving, store each auto step's choice as `lastPlacement`.
+
+Spreading out was Helen's explicit choice: cooking is more predictable when dishes aren't crammed together. Don't bring back a "fewest ovens on" preference.
+
+## 3. Does this kit fit on this shelf?
+
+This uses guillotine packing, with a **2 cm gap** between pieces of kit for airflow. There's no gap against the walls, because the inside measurements already allow for those:
+
+- Put one piece in a corner, in either orientation.
+- Split the remaining space into two rectangles, either way:
+  - the strip to its right at full depth, plus the space in front of it at its width
+  - or the strip to its right at its depth, plus the full-width space in front
+- Share the remaining pieces between the two rectangles, trying every split.
+- Recurse.
+
+It's exact enough for two or three pieces on a home oven shelf. Memoise on the sorted list of sizes plus the shelf size.
+
+## 4. Things the cook needs to do
+
+**Oven heat events,** worked out per oven from its placed steps in start order:
+
+- First use: **turn on** 15 mins before.
+- A new temperature: **turn up** 10 mins before, or **turn down** 5 mins before.
+- More than 45 mins idle after the last step ends: **turn off** at that end, and the next use turns it on again.
+- After the last use: **turn off**.
+- A conventional oven shows the fan temperature +20°C, e.g. "220°C (conventional; recipe says 200°C fan)".
+
+**Washing:** when two different steps use the same piece of kit one after the other (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
+
+**Reminders:** each reminder gives a 5-min moment at `step.start + afterMins`, then repeats every `everyMins` while it's still before the step ends.
+
+## 5. Clashes and things worth a look
+
+These are shown at the top of Food, and flagged on rows and folded items. Each one lists the blocks it concerns.
+
+**Clashes** (pink, "!"):
+
+- two temperatures more than 15°C apart in one oven
+- kit that doesn't fit side by side on a shelf
+- kit needed in two places at once
+- two steps on the same hob zone at once (a bridge occupies its two zones)
+- no oven shelf has room for a step
+- a step pinned to a microwave-only oven
+- a hob step with no zone
+
+**Worth a look** (yellow, "?"):
+
+- a compromise temperature (1–15°C apart)
+- wants crisping but placed on a shelf that doesn't crisp
+- held longer than it holds
+- under 10 mins to wash kit
+
+## 6. When nothing fits: one suggestion
+
+If the best arrangement still has hard costs:
+
+- For each part, or finish, that has an oven step, try making it ready earlier by 5, 10, … minutes, up to however long it holds minus its current ready-early time.
+- Re-solve each try with a 3,000-node budget.
+- For each part, stop at the first shift that reduces the hard count.
+- Offer the best overall: the fewest remaining clashes, then the smallest shift, then the lowest soft cost. Applying it adds the shift to that part's `readyEarlyMins`.
+
+If no single shift helps, say so, and suggest moving something to the hob, letting it hold longer, unpinning, or checking sizes in Kitchen.
+
+## 6a. Early windows and hands
+
+Runs after timing (section 1) and before placing (section 2).
+
+- A step's window is `[earliestFrom, latest start]`, only when `earliestFrom` is before the latest start.
+- Hands-on steps need one cook each. **Fixed** hands-on steps (no window) stay where they are. Where more of them overlap at a moment than `cooks`, raise one worth-a-look per group.
+- **Windowed** hands-on steps, latest first: try their latest start, then 5 minutes earlier, and so on, down to the window's start. Take the first start where the overlap with fixed and already-fitted hands-on steps is under `cooks`. Move the step there, and pull earlier steps of the same part back if they now overlap it.
+- If the step ends less than 5 minutes after its window opens, it's **critical**: no line on the plan, and a worth-a-look. If nothing fits, a worth-a-look ("Not enough hands…") and it stays at its latest start.
+- The result is each step's **latest start** from here on. Greedy is fine: the prototype does exactly this.
+
+## 6b. Progress
+
+Runs after 6a, before placing, so that placing, heat events and wash rows all follow what's really happening.
+
+- **Now** is the plan's rehearsal time, or the real time when today is the plan's date; otherwise there's no now, and nothing is late.
+- Each step's state comes from the plan's `progress` (or `rehearsalProgress` when rehearsing). In a rehearsal, an unticked step whose previous step is done counts as **done** if its latest end has passed, **started** at its latest start if that has passed, otherwise not started.
+- Walk each part's steps in order, then the finish (which can start once every part is ready):
+  - **done:** keeps its real start and end
+  - **started:** keeps its real start; ends after its duration, or at now if that's later (and it's then **overdue**)
+  - **not started:** starts at the later of its latest start and the previous step's end; if that's before now, it starts now, and it's **late** if the previous step is done and its latest start has passed
+- An item whose projected ready time is after its course's serving time is **broken** (pink): "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
+- Timed jobs work the same way on their own: latest start `doneBy − mins`.
+- **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`).
+
+## 6c. Placido, please fix this
+
+- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, re-running everything (with a smaller placing budget, 4,000 nodes). Accept the first where nothing is late and there are no more clashes than before. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven steps whose oven changed. "Do it" sets the courses' `servedAt`.
+- **Otherwise, if there's a clash:** section 6's single suggestion.
+- **Otherwise:** no fix; say so.
+
+## 7. The Plan page's rows and Next strip
+
+**Rows,** sorted by start, then end:
+
+- every step block
+- oven turn on/up/down (from the heat event to when the dish goes in) and turn off
+- wash rows
+- jobs with `doneBy` (from `doneBy − mins` to `doneBy`)
+- one "*Course* on the table" row per course
+
+Rows use projected times (6b). Late rows show their latest start as their time.
+
+**Next strip:** up to two late or overdue jobs first, then, from all the moments below, the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
+
+- step starts
+- oven steps' **in** and **out**
+- reminders
+- heat, off and wash events
+- job starts
+- served times
+
+**Could do now:** see SPEC.md.
+
+**Time window:** "Next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Whole day" shows the plan's full range, rounded out to half hours.
