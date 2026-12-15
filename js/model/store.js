@@ -1,7 +1,7 @@
 // The saved document: load, migrate, import the prototype's v4 exports, serialise, skeleton.
 // Unknown fields are always kept: a plan saved today must load next Christmas.
 import { t } from '../strings.js';
-import { uid } from './time.js';
+import { uid, dropSeconds } from './time.js';
 
 export const APP = 'mise-en-placid';
 export const SCHEMA = 1;
@@ -26,7 +26,15 @@ export function load(input) {
     if (!step) throw new LoadError(t('store.notAPlan'));
     x = step(x);
   }
+  for (const plan of x.plans) tidyTimes(plan);
   return x;
+}
+
+function tidyTimes(plan) {
+  const tidy = (o, field) => { if (o?.[field]) o[field] = dropSeconds(o[field]); };
+  for (const c of plan?.courses || []) tidy(c, 'servedAt');
+  for (const j of plan?.jobs || []) tidy(j, 'doneBy');
+  for (const i of plan?.items || []) for (const part of [...(i?.parts || []), i?.finish]) for (const s of part?.steps || []) tidy(s, 'earliestFrom');
 }
 
 export const serialize = (doc) => JSON.stringify(doc, null, 1);

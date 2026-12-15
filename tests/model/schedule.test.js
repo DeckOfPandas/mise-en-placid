@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { toMin } from '../../js/model/time.js';
 import { timeBlocks, reminderMoments } from '../../js/model/schedule.js';
 import { hm } from '../../js/model/time.js';
 import { christmas, planOf, itemOf } from '../helpers.js';
@@ -35,4 +36,9 @@ test('reminders repeat every so often while the step is still going, and only on
   assert.deepEqual(reminderMoments(block).map((m) => m.at - 600), [20, 40], 'expected +20 and +40, not +60, which is when it comes out');
   block.step.reminders[0].everyMins = null;
   assert.deepEqual(reminderMoments(block).map((m) => m.at - 600), [20], 'expected one reminder when it does not repeat');
+});
+
+test('a time with seconds means the same as without', () => {
+  assert.deepEqual(['14:30', '14:30:05', '14:30:05.123', '9:30'].map(toMin), [870, 870, 870, 570]);
+  assert.deepEqual(['14:30:', '14:30:5', 'half two', '', null].map(toMin), [null, null, null, null, null]);
 });

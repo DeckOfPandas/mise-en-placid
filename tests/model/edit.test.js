@@ -106,3 +106,11 @@ test('Let Placido choose everything unpins every oven step, and the plan still p
   const P = compute(doc, plan, OFF_DAY);
   assert.ok(P.place.get(turkey.id), 'expected Placido to find the turkey a place');
 });
+
+test('a time with seconds is kept as hours and minutes', () => {
+  const { plan } = fresh(), step = plan.items[0].parts[0].steps[0], job = plan.jobs[0];
+  edit.setField(plan, 'course', 'main', 'servedAt', '14:30:05');
+  edit.setField(plan, 'step', step.id, 'earliestFrom', '09:05:59.500');
+  edit.setField(plan, 'job', job.id, 'doneBy', '12:45');
+  assert.deepEqual([plan.courses[0].servedAt, step.earliestFrom, job.doneBy], ['14:30', '09:05', '12:45']);
+});

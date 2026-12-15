@@ -1,11 +1,13 @@
 // Changes made on the Food page. Each takes the document or plan and changes it in place.
-import { uid } from './time.js';
+import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
 import { t } from '../strings.js';
 
 const NUMBERS = new Set(['holdMins', 'readyEarlyMins', 'heightCm', 'mins', 'tempC', 'afterMins', 'everyMins', 'cooks']);
 // Blank means "none" for these, not 0.
 const BLANK_IS_NULL = new Set(['heightCm', 'everyMins', 'earliestFrom', 'doneBy', 'kitId', 'hobZoneId']);
+
+const TIMES = new Set(['servedAt', 'earliestFrom', 'doneBy']);
 
 const allSteps = (item) => [...item.parts.flatMap((p) => p.steps), ...(item.finish?.steps || [])];
 
@@ -66,6 +68,7 @@ export function setField(plan, kind, id, field, raw, stepId = null, kitchen = nu
   let value = raw;
   if (typeof raw === 'string' && BLANK_IS_NULL.has(field) && raw.trim() === '') value = null;
   else if (NUMBERS.has(field)) value = Math.max(0, +raw || 0);
+  else if (TIMES.has(field)) value = dropSeconds(raw);
   if (field === 'everyMins' && !value) value = null;
   if (field === 'cooks') value = Math.max(1, value);
   obj[field] = value;

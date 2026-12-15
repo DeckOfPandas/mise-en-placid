@@ -49,6 +49,8 @@ There are three pages, plus Save and load, plus **cook mode**. **Plan is the hom
 
 Every page **opens at the top**, so a first-time visitor sees the name and what it's for. Only cook mode opens scrolled to now.
 
+Times of day are hours and minutes. If a browser's time field gives seconds too, they're dropped.
+
 Pages redraw every 30 seconds on real time, and on coming back to the tab. **A redraw never disturbs the field someone is in:** what's typed stays, and an open date, time or choice picker stays open. Fields save on leaving them.
 
 ### Plan (the day): `#plan`, default
