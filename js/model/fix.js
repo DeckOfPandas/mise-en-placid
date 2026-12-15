@@ -53,10 +53,13 @@ export function applyFix(plan, fix) {
   if (fix.kind === 'push') {
     for (const c of fix.changes) { const course = plan.courses.find((x) => x.id === c.id); if (course) course.servedAt = c.at; }
   }
-  if (fix.kind === 'shift') {
-    const holder = fix.unitId.endsWith('~fin')
-      ? plan.items.find((i) => i.id + '~fin' === fix.unitId)?.finish
-      : plan.items.flatMap((i) => i.parts).find((p) => p.id === fix.unitId);
-    if (holder) holder.readyEarlyMins = (+holder.readyEarlyMins || 0) + fix.mins;
-  }
+  if (fix.kind === 'shift') nudgeReady(plan, fix.unitId, fix.mins);
+}
+
+// Have a part (or an item's finish) ready `mins` earlier; never later than just in time.
+export function nudgeReady(plan, unitId, mins) {
+  const holder = unitId.endsWith('~fin')
+    ? plan.items.find((i) => i.id + '~fin' === unitId)?.finish
+    : plan.items.flatMap((i) => i.parts).find((p) => p.id === unitId);
+  if (holder) holder.readyEarlyMins = Math.max(0, (+holder.readyEarlyMins || 0) + mins);
 }

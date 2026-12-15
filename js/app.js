@@ -1,11 +1,12 @@
 // The shell: routing, saving, theme, and re-rendering each page from state after every change.
 import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
-import { compute, applyPicks } from './model/compute.js';
-import { useRealTime } from './model/progress.js';
+import { compute, applyPicks, pin } from './model/compute.js';
+import { useRealTime, tick, untick } from './model/progress.js';
+import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
-import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems } from './views/plan.js';
-import { stepSheetHTML, saveLoadHTML } from './views/sheet.js';
+import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
+import { stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML } from './views/sheet.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -102,8 +103,14 @@ function render() {
   }
 }
 
+// Placido's one proposal, for the plan it was made for, until done or dismissed.
+let proposal = null;
+
 function renderPlan(plan, P) {
   const u = ui();
+  if (proposal && proposal.planId !== plan.id) proposal = null;
+  $('#fixBox').innerHTML = fixHTML(P, proposal);
+  if (!$('#fixBox').innerHTML) proposal = null;
   $('#nextUp').innerHTML = nextHTML(plan, P);
   $('#mealPick').innerHTML = mealHTML(doc, plan);
   $('#anytime').innerHTML = anytimeHTML(plan);
@@ -150,11 +157,21 @@ function showSheet(html, key = null) {
 function closeSheet() {
   $('#modal').hidden = true;
   sheetKey = null;
+  pending = null;
   opener?.focus?.({ preventScroll: true });
 }
 const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textContent = msg; };
 
+// A load or fresh start waits here while the person confirms it.
+let pending = null;
+function askReplace(next) {
+  pending = next;
+  $('#modalBox').innerHTML = replaceHTML(doc.plans.length);
+  $('#modalBox [data-act=close]').focus();
+}
+
 function replaceDoc(next) {
+  pending = null;
   doc = next;
   storageBlocked = false;
   closeSheet();
@@ -173,7 +190,7 @@ function download() {
 
 function loadText(text) {
   if (!text.trim()) return loadStatus(t('data.nothing'));
-  try { replaceDoc(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
+  try { askReplace(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
 }
 
 /* ---------- cook mode keeps the screen awake ---------- */
@@ -203,6 +220,20 @@ document.addEventListener('click', (e) => {
       return;
     }
     case 'close': return closeSheet();
+    case 'tick': {
+      const P = compute(doc, plan, clock());
+      if (tick(plan, P, b.dataset.id) === 'ask') {
+        const blk = P.blocks.find((x) => x.step.id === b.dataset.id);
+        return showSheet(tickedHTML(b.dataset.id, blk ? stepName(blk) : P.jobs.find((j) => j.job.id === b.dataset.id)?.job.name || ''));
+      }
+      break;
+    }
+    case 'untick': untick(plan, compute(doc, plan, clock()), b.dataset.id, b.dataset.to); closeSheet(); break;
+    case 'fixme': proposal = proposeFix(doc, plan, clock()); break;
+    case 'fixno': proposal = null; break;
+    case 'fixdo': if (proposal) applyFix(plan, proposal); proposal = null; break;
+    case 'nudge': nudgeReady(plan, b.dataset.u, +b.dataset.d); break;
+    case 'pin': pin(plan, compute(doc, plan, clock()), b.dataset.s); break;
     case 'key': {
       const box = $('#keyBox');
       box.hidden = !box.hidden;
@@ -224,7 +255,8 @@ document.addEventListener('click', (e) => {
     case 'example':
       fetch(EXAMPLE_URL).then((r) => r.text()).then(loadText, (err) => loadStatus(String(err)));
       return;
-    case 'reset': return replaceDoc(skeleton());
+    case 'reset': return askReplace(skeleton());
+    case 'replace': return pending && replaceDoc(pending);
     default: return;
   }
   rerender();

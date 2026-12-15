@@ -40,6 +40,14 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   return P;
 }
 
+// "Keep it here": pin the oven and kit Placido chose for a step. The shelf follows from lastPlacement.
+export function pin(plan, P, stepId) {
+  const b = P.blocks.find((x) => x.step.id === stepId), p = P.place.get(stepId);
+  if (!b || !p) return;
+  b.step.ovenId = p.oven.id;
+  b.step.kitId = p.kit.id;
+}
+
 export function applyPicks(plan, picks) {
   for (const item of plan.items) {
     for (const step of [...item.parts.flatMap((p) => p.steps), ...(item.finish?.steps || [])]) {

@@ -11,6 +11,29 @@ export const nowOf = (plan, clock) => plan.rehearsalTime != null ? plan.rehearsa
 
 export const ticksOf = (plan) => (plan.rehearsalTime != null ? plan.rehearsalProgress : plan.progress) || {};
 
+const storeOf = (plan) => plan.rehearsalTime != null ? (plan.rehearsalProgress ||= {}) : (plan.progress ||= {});
+const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id);
+
+// A tap on a tick circle: not started → started now → done now. A done one returns 'ask'.
+export function tick(plan, P, id) {
+  const cur = findTickable(P, id);
+  if (!cur || P.now == null) return 'none';
+  if (cur.state === 'done') return 'ask';
+  storeOf(plan)[id] = cur.state === 'started'
+    ? { state: 'done', startedAt: cur.actualStart ?? cur.start, doneAt: P.now }
+    : { state: 'started', startedAt: P.now, doneAt: null };
+  return 'ticked';
+}
+
+// Undo a done tick: back to started (keeping its real start) or to not started.
+export function untick(plan, P, id, to) {
+  const cur = findTickable(P, id), store = storeOf(plan);
+  if (to === 'started') store[id] = { state: 'started', startedAt: cur?.actualStart ?? cur?.start ?? P.now, doneAt: null };
+  // A rehearsal assumes unticked steps went to plan, so "not started" must be said.
+  else if (plan.rehearsalTime != null) store[id] = { state: 'notStarted' };
+  else delete store[id];
+}
+
 export function useRealTime(plan) {
   plan.rehearsalTime = null;
   plan.rehearsalProgress = {};
