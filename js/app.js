@@ -328,7 +328,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
-  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; }); return; }
+  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x); }); return; }
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(); }
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(); }
@@ -371,6 +371,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // On real time, the clock moves the plan on.
 setInterval(() => { if (currentPlan().rehearsalTime == null && $('#modal').hidden) rerender(); }, 30000);
 
+// Offline once loaded. Refused on file:// and in some private windows: the app still works online.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyTheme();
 fillStaticText();
 cookLock();
