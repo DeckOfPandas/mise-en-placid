@@ -100,8 +100,8 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
   - rehearsing: "Rehearsal time 13:20 · slide to rehearse · **Use real time**"
-  - moving the slider starts a rehearsal
-  - going back to real time clears the rehearsal's ticks
+  - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
+  - going back to real time clears the rehearsal's ticks, and asks first if there are any
   - on real time, ticks and lateness only apply on the plan's own date; on any other day the clock bar says "not this plan's day"
 
 ### Cook mode: `#cook`

@@ -7,7 +7,7 @@ import { useRealTime, tick, untick } from './model/progress.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -116,7 +116,7 @@ function drawPage(settled) {
   $('#clockBar').hidden = v !== 'plan';
   $('#clockTime').textContent = hm(shown);
   $('#clockLbl').textContent = t(plan.rehearsalTime == null ? 'clock.real' : 'clock.label');
-  $('#clockMode').textContent = t(plan.rehearsalTime == null && P.now == null ? 'clock.notday' : 'clock.slide');
+  $('#clockMode').textContent = t(plan.rehearsalTime != null ? 'clock.slide' : P.now == null ? 'clock.notday' : 'clock.onday');
   $('#realBtn').textContent = t(plan.rehearsalTime == null ? 'clock.rehearse' : 'clock.useReal');
   const times = P.blocks.map((b) => b.start).concat(plan.courses.map((c) => toMin(c.servedAt))).filter((x) => x != null);
   const range = $('#clockRange');
@@ -125,6 +125,8 @@ function drawPage(settled) {
     range.max = Math.ceil((Math.max(...times) + 30) / 30) * 30;
   }
   range.value = shown;
+  // On the day, a brush of the slider mustn't swap the real plan for a rehearsal.
+  range.disabled = plan.rehearsalTime == null && P.now != null;
   const [h, m] = hm(shown).split(':');
   $('#ccH').textContent = h;
   $('#ccM').textContent = m;
@@ -299,9 +301,11 @@ document.addEventListener('click', (e) => {
       if (plan.rehearsalTime == null) {
         const P = compute(doc, plan, clock());
         plan.rehearsalTime = Math.floor(Math.min(...P.blocks.map((x) => x.start)) / 5) * 5;
-      } else useRealTime(plan);
+      } else if (Object.keys(plan.rehearsalProgress || {}).length) return showSheet(realTimeHTML(Object.keys(plan.rehearsalProgress).length));
+      else useRealTime(plan);
       scrollToNow = true;
       break;
+    case 'realyes': useRealTime(plan); closeSheet(); scrollToNow = true; break;
     case 'data': return showSheet(saveLoadHTML());
     case 'download': return download();
     case 'downloadoriginal': return download(true);

@@ -16,6 +16,7 @@ export const STRINGS = {
   'clock.label': 'Rehearsal time',
   'clock.real': 'Real time',
   'clock.slide': 'slide to rehearse',
+  'clock.onday': 'today’s the day', // temporary
   'clock.notday': 'not this plan’s day · slide to rehearse',
   'clock.rehearse': 'Rehearse',
   'clock.useReal': 'Use real time',
@@ -140,6 +141,9 @@ export const STRINGS = {
   'notice.cantSave': 'This browser can’t save your plans, so your latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.', // temporary
   'notice.paused': 'A newer version of Mise en Placid has saved your plans in another tab, so nothing is being saved in this one. Download a copy if you’ve changed something here, then reload the page.', // temporary
   'notice.downloadCopy': 'Download a copy', // temporary
+  'realTime.title': 'Go back to real time?', // temporary
+  'realTime.note': { one: 'The 1 tick you made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks you made in this rehearsal go. Ticks made on the day aren’t touched.' }, // temporary
+  'realTime.no': 'Keep rehearsing', // temporary
   'replace.title': 'Replace everything in this browser?', // temporary
   'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
   'replace.yes': 'Replace', // temporary

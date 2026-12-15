@@ -106,6 +106,14 @@ export function fixHTML(P, proposal) {
     <button class="btn fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
 }
 
+// Asked before going back to real time drops the rehearsal's ticks.
+export function realTimeHTML(ticks) {
+  return `<h3 id="modalTitle">${esc(t('realTime.title'))}</h3>
+    <p>${esc(t('realTime.note', { n: ticks }))}</p>
+    <div class="row"><button class="btn danger" type="button" data-act="realyes">${esc(t('clock.useReal'))}</button>
+      <button class="btn ghost" type="button" data-act="close">${esc(t('realTime.no'))}</button></div>`;
+}
+
 // Asked before a load or a fresh start replaces the plans in this browser.
 export function replaceHTML(plans) {
   return `<h3 id="modalTitle">${esc(t('replace.title'))}</h3>
