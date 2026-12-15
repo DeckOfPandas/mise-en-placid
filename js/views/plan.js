@@ -123,7 +123,8 @@ function rowHTML(r, now, pct, span, lo) {
   const f = r.from != null ? Math.max(r.from, lo) : null;
   const win = f != null && f < r.start ? `<span class="dwin${r.from >= lo ? ' cap' : ''}" style="left:${pct(f)};width:${((r.start - f) / span * 100).toFixed(3)}%"></span>` : '';
   const ico = r.lvl === 'bad' ? `<b class="ico2" aria-label="${esc(t('day.clash'))}">!</b>` : r.lvl === 'warn' || r.late || r.overdue ? `<b class="ico2" aria-label="${esc(t('day.worth'))}">?</b>` : '';
-  const tick = r.tick ? `<span class="tick t-${r.state}${r.implicit ? ' imp' : ''}" role="img" aria-label="${esc(t('day.tickLabel', { title: r.title, state: t('day.state.' + r.state) }))}">${r.state === 'done' ? '✓' : ''}</span>` : '';
+  // Ticks count only on the plan's own day, or in a rehearsal: that is when there is a now.
+  const tick = r.tick ? `<button type="button" class="tick t-${r.state}${r.implicit ? ' imp' : ''}" data-act="tick" data-id="${esc(r.tick)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title: r.title, state: t('day.state.' + r.state) }))}">${r.state === 'done' ? '✓' : ''}</button>` : '';
   const open = r.key ? `<button type="button" class="dmain" data-act="bar" data-k="${esc(r.key)}">` : '<div class="dmain">';
   const cls = ['drow', 'k-' + r.kind, state, r.lvl, r.late || r.overdue ? 'late' : '', r.tick ? 'tk' : ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`

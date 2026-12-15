@@ -23,7 +23,8 @@ function stepLine(P, s) {
 
 const choice = (value, auto) => `${esc(value)} <span class="lead">· ${esc(t(auto ? 'sheet.placido' : 'sheet.pinned'))}</span>`;
 
-// Read-only for now: nudges, pinning and ticks come with "On the day".
+const NUDGES = [[-15, 'sheet.e15'], [-5, 'sheet.e5'], [5, 'sheet.l5'], [15, 'sheet.l15']];
+
 export function stepSheetHTML(P, key) {
   const b = P.blocks.find((x) => x.key === key);
   if (!b) return null;
@@ -51,8 +52,10 @@ export function stepSheetHTML(P, key) {
   return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(u.full)}</h3>
     <p style="margin:0">${esc(stepLine(P, s))}<br><b>${hm(b.start)}–${hm(b.end)}</b></p>
-    <p style="margin:14px 0 6px"><b>${esc(t('sheet.ready', { at: u.ready }))}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
+    ${p && (s.ovenId === 'auto' || s.kitId === 'auto') ? `<button type="button" class="btn" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
+    <p style="margin:14px 0 6px"><b>${esc(t('sheet.ready', { at: u.ready }))}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
+    <div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>
     ${reminders.length ? `<p style="margin:8px 0 0"><b>${esc(t('sheet.checks'))}</b> ${esc(reminders.map((r) => t('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', '))}</p>` : ''}
     ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : `<p><span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('sheet.ok'))}</span></p>`}`;
 }
@@ -69,6 +72,29 @@ export function saveLoadHTML() {
       <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button>
       <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
     <p id="loadStatus" class="status" role="status"></p>`;
+}
+
+// Asked when a done circle is tapped: ticks are easy to hit by mistake.
+export function tickedHTML(id, name) {
+  return `<h3 id="modalTitle">${esc(name)}</h3><p>${esc(t('tick.done'))}</p>
+    <div class="row"><button class="btn" type="button" data-act="close">${esc(t('tick.keep'))}</button>
+      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>
+      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t('tick.todo'))}</button></div>`;
+}
+
+// Placido's fix box: the first problem and the button, or the one proposal.
+export function fixHTML(P, proposal) {
+  const bad = P.issues.filter((i) => i.lvl === 'bad').sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0));
+  if (!bad.length) return '';
+  if (proposal) {
+    const [head, ...rest] = proposal.text.split(/(?<=\.) /);
+    const acts = proposal.kind === 'none'
+      ? `<button class="btn" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
+      : `<button class="btn pink" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
+    return `<div class="fixbox prop" role="status"><p><span class="who-bot">${BOT}</span> <b>${esc(head)}</b> ${esc(rest.join(' '))}</p><div class="fixacts">${acts}</div></div>`;
+  }
+  return `<div class="fixbox"><p><b class="ico" aria-hidden="true">!</b> <b>${esc(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
+    <button class="btn fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
 }
 
 // Asked before a load or a fresh start replaces the plans in this browser.
