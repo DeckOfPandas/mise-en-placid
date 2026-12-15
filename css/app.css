@@ -7,7 +7,7 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: .01
 h3 { font-family: var(--font-text); font-weight: 700; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-input[type=range] { accent-color: var(--ink); }
+input[type=checkbox], input[type=range] { accent-color: var(--ink); }
 :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); }
@@ -291,6 +291,25 @@ label.f.chk input { width: 24px; height: 24px; min-height: 0; }
   .chead { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
 }
 
+/* ---------- kitchen ---------- */
+#v-kitchen h3 { font-size: 20px; margin: 28px 0 8px; }
+#v-kitchen .kit-title { margin-top: 44px; }
+.kchips { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 10px 0 16px; }
+.kchip { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 8px 14px; min-height: 52px; text-align: left; cursor: pointer; }
+.kchip b { font: 700 17px var(--font-text); }
+.kchip small { color: var(--soft); }
+.kchip[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 -4px 0 var(--pink); }
+.kbar > label, .kbar > .sample { grid-column: 1 / -1; }
+#v-kitchen input[type=number] { width: 7.5em; }
+.kbar input.kname { font: 700 22px/1.1 var(--font-text); }
+.sample { font-size: 13px; color: var(--soft); margin: 6px 0 0; }
+.oven { border: 2px solid var(--line); border-left: var(--part-edge) solid var(--oven); border-radius: 14px; background: var(--panel); padding: 10px 16px 14px; }
+.oven .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.oven .grow, .shelves .grow { flex: 1 1 220px; }
+.oven input.name { font: 700 19px/1.2 var(--font-text); }
+.shelves { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.shelves li { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: var(--bg); border-radius: 12px; padding: 8px 12px; }
+
 /* ---------- footer, from Is It Rhubarb Yet ---------- */
 .site-footer { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 40px 0 64px; border-top: 1px solid var(--line); display: grid; justify-items: center; gap: 16px; text-align: center; color: var(--soft); font: 700 .75rem/1.4 var(--font-text); letter-spacing: .07em; text-transform: uppercase; }
 .site-footer p { margin: 0; }
@@ -301,7 +320,7 @@ label.f.chk input { width: 24px; height: 24px; min-height: 0; }
 .footer-icon { width: 2.2rem; height: 2.2rem; fill: currentColor; }
 .licence { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .licence span { white-space: nowrap; }
-.licence span:not(:last-child)::after { content: "·"; margin-left: 8px; }
+.licence > span:not(:last-child)::after { content: "·"; margin-left: 8px; }
 .site-footer .hearts { display: block; color: var(--pink); line-height: 0; margin-top: 16px; }
 .hearts svg { display: block; width: min(240px, 45vw); height: auto; }
 .switch { display: inline-flex; padding: 2px; margin: 0; border: 1px solid var(--line); border-radius: 999px; position: relative; }

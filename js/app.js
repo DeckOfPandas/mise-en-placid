@@ -9,6 +9,8 @@ import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyIt
 import { stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
+import * as kitchens from './model/kitchens.js';
+import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -104,6 +106,7 @@ function render() {
     $('#foodBody').innerHTML = foodHTML(doc, plan, P, { ...ui(), openStep }, proposal);
     pinParts();
   }
+  if (v === 'kitchen') $('#kitchenBody').innerHTML = kitchenHTML(doc, plan);
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey);
     if (html) $('#modalBox').innerHTML = html; else closeSheet();
@@ -179,7 +182,7 @@ const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textConten
 
 // A load or fresh start waits here while the person confirms it.
 let pending = null;
-// So does a removal: { kind, id, step }.
+// So does a removal: { kind, id, step }, or on the Kitchen page { kitchen, kind, id, oven }.
 let removing = null;
 function askReplace(next) {
   pending = next;
@@ -285,9 +288,26 @@ document.addEventListener('click', (e) => {
       const r = removing;
       closeSheet();
       if (!r) return;
-      if (r.kind === 'plan') edit.deletePlan(doc, r.id); else edit.remove(plan, r.kind, r.id, r.step);
+      if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
+      else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
+      else edit.remove(plan, r.kind, r.id, r.step);
       break;
     }
+    case 'kdel': {
+      const k = kitchens.shownKitchen(doc, plan).id;
+      const what = kitchenRemovalText(doc, k, b.dataset.kind, b.dataset.id, b.dataset.oven);
+      if (!what) return;
+      showSheet(removeHTML(what));
+      removing = { kitchen: k, kind: b.dataset.kind, id: b.dataset.id, oven: b.dataset.oven };
+      return;
+    }
+    case 'pickkitchen': u.kitchenShown = b.dataset.id; break;
+    case 'newkitchen': kitchens.newKitchen(doc); break;
+    case 'copykitchen': kitchens.copyKitchen(doc, kitchens.shownKitchen(doc, plan).id); break;
+    case 'addoven': kitchens.addOven(doc, kitchens.shownKitchen(doc, plan).id); break;
+    case 'addshelf': kitchens.addShelf(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven); break;
+    case 'addhob': kitchens.addHob(doc, kitchens.shownKitchen(doc, plan).id); break;
+    case 'addkit': kitchens.addKit(doc, b.dataset.kind); break;
     case 'toggle': (u.openItems ||= {})[b.dataset.id] = !u.openItems[b.dataset.id]; break;
     case 'openall': u.openItems = Object.fromEntries(plan.items.map((i) => [i.id, !!b.dataset.v])); break;
     case 'editstep': openStep = openStep === b.dataset.id ? null : b.dataset.id; break;
@@ -316,6 +336,11 @@ document.addEventListener('change', (e) => {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
     edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
     // After the focus has moved on, so Tab lands where it was going.
+    setTimeout(rerender);
+  }
+  if (el.dataset.kedit) {
+    const k = kitchens.shownKitchen(doc, currentPlan()).id;
+    kitchens.setField(doc, k, el.dataset.kedit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.oven);
     setTimeout(rerender);
   }
 });
