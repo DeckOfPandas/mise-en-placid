@@ -11,6 +11,7 @@ import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
+import { patch } from './views/patch.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -69,7 +70,9 @@ function fillStaticText() {
 
 let sheetKey = null;
 
-function render() {
+// settled: the field whose change is being drawn, if that is why.
+function render(settled) {
+  const draw = (sel, html) => patch($(sel), html, settled);
   const plan = currentPlan(), v = view(), now = clock();
   const P = compute(doc, plan, now);
   applyPicks(plan, P.picks);
@@ -101,15 +104,15 @@ function render() {
   $('#ccTag').hidden = plan.rehearsalTime == null;
 
   if (proposal && proposal.planId !== plan.id) proposal = null;
-  if (v === 'plan') renderPlan(plan, P);
+  if (v === 'plan') renderPlan(plan, P, draw);
   if (v === 'food') {
-    $('#foodBody').innerHTML = foodHTML(doc, plan, P, { ...ui(), openStep }, proposal);
+    draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
     pinParts();
   }
-  if (v === 'kitchen') $('#kitchenBody').innerHTML = kitchenHTML(doc, plan);
+  if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey);
-    if (html) $('#modalBox').innerHTML = html; else closeSheet();
+    if (html) draw('#modalBox', html); else closeSheet();
   }
 }
 
@@ -124,21 +127,22 @@ let proposal = null;
 // The one step open for editing on the Food page.
 let openStep = null;
 
-function renderPlan(plan, P) {
+function renderPlan(plan, P, draw) {
   const u = ui();
-  $('#fixBox').innerHTML = fixHTML(P, proposal);
-  if (!$('#fixBox').innerHTML) proposal = null;
-  $('#nextUp').innerHTML = nextHTML(plan, P);
-  $('#mealPick').innerHTML = mealHTML(doc, plan);
-  $('#anytime').innerHTML = anytimeHTML(plan);
-  $('#clashNote').innerHTML = clashHTML(P);
+  const fix = fixHTML(P, proposal);
+  draw('#fixBox', fix);
+  if (!fix) proposal = null;
+  draw('#nextUp', nextHTML(plan, P));
+  draw('#mealPick', mealHTML(doc, plan));
+  draw('#anytime', anytimeHTML(plan));
+  draw('#clashNote', clashHTML(P));
   for (const b of document.querySelectorAll('[data-act=zoom]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow);
   for (const b of document.querySelectorAll('[data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planOrder);
   const day = dayHTML(plan, P, u);
   $('#v-plan').style.setProperty('--tick', day.tickWidth);
-  $('#axis').innerHTML = day.axis;
-  $('#dayRows').innerHTML = day.rows;
-  $('#kitUsed').innerHTML = kitUsedHTML(P);
+  draw('#axis', day.axis);
+  draw('#dayRows', day.rows);
+  draw('#kitUsed', kitUsedHTML(P));
   const title = $('#mealPick input');
   if (title) title.style.width = Math.max(8, title.value.length + 1) + 'ch';
   if (scrollToNow) {
@@ -153,12 +157,12 @@ function renderPlan(plan, P) {
   }
 }
 
-// Re-render, keeping focus on the same control.
-function rerender() {
+// Re-render. A control that had to be replaced hands its focus to the one that took its place.
+function rerender(settled) {
   const a = document.activeElement;
   const sel = a && a !== document.body ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
-  render();
-  if (sel) document.querySelector(sel)?.focus({ preventScroll: true });
+  render(settled);
+  if (sel && document.activeElement !== a) document.querySelector(sel)?.focus({ preventScroll: true });
 }
 
 /* ---------- sheets ---------- */
@@ -329,19 +333,19 @@ document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x); }); return; }
-  if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(); }
-  if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(); }
-  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(); }
+  if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
+  if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
+  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
     edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
     // After the focus has moved on, so Tab lands where it was going.
-    setTimeout(rerender);
+    setTimeout(() => rerender(el));
   }
   if (el.dataset.kedit) {
     const k = kitchens.shownKitchen(doc, currentPlan()).id;
     kitchens.setField(doc, k, el.dataset.kedit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.oven);
-    setTimeout(rerender);
+    setTimeout(() => rerender(el));
   }
 });
 
@@ -358,6 +362,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 addEventListener('hashchange', () => {
+  // Going to another page is leaving the field, so what's typed in it counts.
+  document.activeElement?.blur();
   if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
   closeSheet();
   window.scrollTo(0, 0);

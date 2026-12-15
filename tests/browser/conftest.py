@@ -1,0 +1,118 @@
+"""The app in a real browser, for what Node can't reach: typing, focus, storage events and the service worker.
+
+Runs in WebKit (the engine nearest Safari) and Chromium. Needs Playwright, which the container has
+(WITH_PLAYWRIGHT=1). CI runs only the Node tests.
+"""
+import copy
+import functools
+import http.server
+import json
+import threading
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+sync_api = pytest.importorskip('playwright.sync_api')
+
+ROOT = Path(__file__).resolve().parents[2]
+KEY = 'mise-en-placid'
+LONDON = ZoneInfo('Europe/London')
+ON_THE_DAY = datetime(2026, 12, 25, 13, 20, tzinfo=LONDON)
+ANOTHER_DAY = datetime(2026, 12, 14, 19, 0, tzinfo=LONDON)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture(scope='session')
+def base():
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f'http://127.0.0.1:{server.server_address[1]}/'
+    server.shutdown()
+
+
+@pytest.fixture(scope='session')
+def playwright():
+    with sync_api.sync_playwright() as pw:
+        yield pw
+
+
+@pytest.fixture(scope='session', params=['webkit', 'chromium'])
+def browser(request, playwright):
+    b = getattr(playwright, request.param).launch()
+    yield b
+    b.close()
+
+
+@pytest.fixture(scope='session')
+def example(browser, base):
+    """The Christmas example as a saved document."""
+    page = browser.new_page()
+    page.goto(base + 'tests/')
+    text = page.evaluate("""async (base) => {
+        const { load, serialize } = await import(base + 'js/model/store.js');
+        return serialize(load(await (await fetch(base + 'js/data/christmas-example.json')).text()));
+    }""", base)
+    page.close()
+    return json.loads(text)
+
+
+class App:
+    """One browser context (one person's browser) with saved data already in it."""
+
+    def __init__(self, browser, base, saved=None, at=ANOTHER_DAY, size=(1366, 1024)):
+        self.base = base
+        self.context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, timezone_id='Europe/London',
+                                           locale='en-GB', service_workers='block', accept_downloads=True)
+        self.context.clock.install(time=at)
+        self.errors = []
+        if saved is not None:
+            page = self.context.new_page()
+            page.goto(base + 'tests/')
+            page.evaluate('([k, v]) => localStorage.setItem(k, v)', [KEY, saved])
+            page.close()
+
+    def open(self, hash='#plan', before=''):
+        page = self.context.new_page()
+        page.on('pageerror', lambda e: self.errors.append(str(e)))
+        if before:
+            page.add_init_script(before)
+        page.goto(self.base + 'index.html' + hash)
+        page.wait_for_function("document.querySelector('#clockTime').textContent !== '--:--'")
+        return page
+
+    @staticmethod
+    def saved(page, key=KEY):
+        return page.evaluate('(k) => localStorage.getItem(k)', key)
+
+
+@pytest.fixture
+def app(browser, base):
+    made = []
+
+    def make(saved=None, **more):
+        made.append(App(browser, base, json.dumps(saved) if isinstance(saved, dict) else saved, **more))
+        return made[-1]
+    yield make
+    for a in made:
+        a.context.close()
+
+
+@pytest.fixture
+def calm(example):
+    """The example on the calm day, on real time, with its first food open on the Food page."""
+    doc = copy.deepcopy(example)
+    doc['currentPlanId'] = 'calm'
+    plan = plan_of(doc)
+    plan.update(rehearsalTime=None, rehearsalProgress={})
+    doc['ui']['openItems'] = {plan['items'][0]['id']: True}
+    return doc
+
+
+def plan_of(doc, id=None):
+    return next(p for p in doc['plans'] if p['id'] == (id or doc['currentPlanId']))

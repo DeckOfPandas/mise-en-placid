@@ -14,6 +14,9 @@ says so: "this project overrides the kit's <rule>: …".
 - App tests: `node --test 'tests/**/*.test.js'` (Node's built-in runner; no
   npm packages). `tests/model/parity.test.js` runs the prototype in
   `docs/prototype-v0.10.html` as the reference for the planner.
+- Browser tests: `python3 -m pytest tests/browser` (WebKit and Chromium through
+  Playwright): typing, two tabs, saving and the service worker. CI doesn't run
+  them, so run them before a PR that touches `js/app.js` or `sw.js`.
 - `.github/workflows/pages.yml` runs the app tests on every PR and push.
   Publishing to GitHub Pages is by hand only (Helen runs it, from `main`,
   once there's an MVP), and publishes only the paths it lists (`index.html`,

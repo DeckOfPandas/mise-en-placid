@@ -49,6 +49,8 @@ There are three pages, plus Save and load, plus **cook mode**. **Plan is the hom
 
 Every page **opens at the top**, so a first-time visitor sees the name and what it's for. Only cook mode opens scrolled to now.
 
+Pages redraw every 30 seconds on real time, and on coming back to the tab. **A redraw never disturbs the field someone is in:** what's typed stays, and an open date, time or choice picker stays open. Fields save on leaving them.
+
 ### Plan (the day): `#plan`, default
 
 This is the source of truth on the day. It answers "what's happening, and what's next?" with no interpretation needed.

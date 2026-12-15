@@ -1,7 +1,7 @@
 // Keeps the app working offline once it has loaded. Network first, so a new version shows as soon as
 // the iPad is online; the cache when it isn't. SHELL is every file the app needs, and
 // tests/sw.test.js holds it to the files on disk. Change CACHE's number when SHELL changes.
-const CACHE = 'mise-en-placid-v1';
+const CACHE = 'mise-en-placid-v2';
 const SHELL = [
   "./",
   "index.html",
@@ -34,6 +34,7 @@ const SHELL = [
   "js/strings.js",
   "js/views/food.js",
   "js/views/kitchen.js",
+  "js/views/patch.js",
   "js/views/plan.js",
   "js/views/sheet.js"
 ];
