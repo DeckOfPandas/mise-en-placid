@@ -1,5 +1,5 @@
 // Keeps the app working offline once it has loaded. Network first, so a new version shows as soon as
-// the iPad is online; the cache when it isn't. SHELL is every file the app needs, and
+// the iPad is online; the cache when it isn't, or when the network is too slow. SHELL is every file the app needs, and
 // tests/sw.test.js holds it to the files on disk. Change CACHE's number when SHELL changes.
 const CACHE = 'mise-en-placid-v4';
 const SHELL = [
@@ -55,9 +55,32 @@ self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
   // kitchen-sink.html is a dev page: never cached, so it never works offline by accident.
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('/kitchen-sink.html')) return;
-  e.respondWith(fetch(req).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-    return res;
-  }).catch(async () => (await caches.match(req, { ignoreSearch: true }))
-    || (req.mode === 'navigate' ? caches.match('./') : Response.error())));
+  e.respondWith(answer(req));
 });
+
+// How long the network gets before the cached copy is used instead: a weak signal can hang for a minute.
+const LIMIT = 3000;
+let fromCache = false; // this opening of the app has found the network too slow, or gone
+
+async function answer(req) {
+  const opening = req.mode === 'navigate';
+  if (opening) fromCache = false;
+  const cache = await caches.open(CACHE);
+  const kept = await cache.match(req, { ignoreSearch: true }) || (opening ? await cache.match('./') : undefined);
+  if (kept && fromCache) return kept;
+  const load = async () => {
+    const res = await fetch(req);
+    await res.clone().blob(); // the whole of it: a weak signal can stall partway through a file
+    return res;
+  };
+  let timer;
+  const tooSlow = new Promise((_, no) => { if (kept) timer = setTimeout(() => no(new Error('slow')), LIMIT); });
+  try {
+    const res = await Promise.race([load(), tooSlow]);
+    if (res.ok) await cache.put(req, res.clone()).catch(() => {}); // full: the copy already kept still works
+    return res;
+  } catch {
+    fromCache = true;
+    return kept || Response.error();
+  } finally { clearTimeout(timer); }
+}

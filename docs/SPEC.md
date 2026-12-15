@@ -196,6 +196,10 @@ Step fields:
 - **Load the Christmas example:** the prototype's sample data, kept as a fixture.
 - **Start again from scratch.**
 
+### Offline and on weak wifi
+
+Once it has loaded, the app opens with no network. Online, it looks for a newer version first, but waits at most 3 seconds: then the whole of that opening comes from the copy kept on the device, and the next opening tries again.
+
 ### Removing things
 
 Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Remove** or **Keep it**. Focus starts on **Keep it**. Examples:
