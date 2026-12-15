@@ -7,3 +7,8 @@ __pycache__/
 .claude/worktrees/
 scripts/github.local.conf
 .devcontainer/kit.local.env
+
+# Review screenshots: tools/shots.py writes them; only the manifest is kept.
+screenshots/*
+!screenshots/MANIFEST.md
+screenshots.zip
