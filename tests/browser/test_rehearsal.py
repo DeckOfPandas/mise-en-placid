@@ -66,3 +66,13 @@ def test_going_back_with_no_ticks_does_not_ask(app, calm):
     page.locator(REAL).click()
     assert page.locator('#modal').is_hidden()
     assert saved_plan(a, page)['rehearsalTime'] is None
+
+
+def test_rehearsing_an_empty_plan_shows_a_time(app, calm):
+    plan_of(calm).update(items=[], jobs=[])
+    a = app(calm)
+    page = a.open('#plan')
+    page.locator(REAL).click()
+    assert page.locator('#clockTime').inner_text() == plan_of(calm)['courses'][0]['servedAt']
+    assert 'NaN' not in page.locator('body').inner_text()
+    assert a.errors == []

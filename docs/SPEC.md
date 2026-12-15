@@ -99,6 +99,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Kit used**, at the bottom of the page: every piece of kit the plan uses, in order of first use, with what goes in it and when. Helen packs from this list when cooking elsewhere.
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
+  - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
   - rehearsing: "Rehearsal time 13:20 · slide to rehearse · **Use real time**"
   - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
   - going back to real time clears the rehearsal's ticks, and asks first if there are any

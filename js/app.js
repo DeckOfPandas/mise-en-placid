@@ -3,7 +3,7 @@ import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { useRealTime, tick, untick } from './model/progress.js';
+import { useRealTime, rehearse, tick, untick } from './model/progress.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
@@ -299,8 +299,7 @@ document.addEventListener('click', (e) => {
     case 'order': u.planOrder = b.dataset.v; scrollToNow = true; break;
     case 'realtime':
       if (plan.rehearsalTime == null) {
-        const P = compute(doc, plan, clock());
-        plan.rehearsalTime = Math.floor(Math.min(...P.blocks.map((x) => x.start)) / 5) * 5;
+        rehearse(plan, compute(doc, plan, clock()), clock());
       } else if (Object.keys(plan.rehearsalProgress || {}).length) return showSheet(realTimeHTML(Object.keys(plan.rehearsalProgress).length));
       else useRealTime(plan);
       scrollToNow = true;
