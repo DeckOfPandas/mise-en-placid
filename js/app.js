@@ -1,6 +1,7 @@
 // The shell: routing, saving, theme, and re-rendering each page from state after every change.
 import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
+import { saver } from './model/saving.js';
 import { compute, applyPicks, pin } from './model/compute.js';
 import { useRealTime, tick, untick } from './model/progress.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
@@ -20,18 +21,30 @@ const $ = (s) => document.querySelector(s);
 /* ---------- state ---------- */
 
 let doc;
+const saved = saver({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) });
 // When saved data can't be read (say, from a newer version), never overwrite it by autosaving.
 let storageBlocked = false;
 try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  doc = saved ? load(saved) : skeleton();
+  doc = saved.open() || skeleton();
 } catch (e) {
   storageBlocked = true;
   doc = skeleton();
   console.error(e);
 }
 
-const save = () => { if (!storageBlocked) try { localStorage.setItem(STORAGE_KEY, serialize(doc)); } catch { /* full or private: carry on */ } };
+const save = () => { if (!storageBlocked) try { saved.save(doc); } catch { /* full or private: carry on */ } };
+
+// Another tab may have saved since: take that in before changing anything, so a change here adds to it.
+function takeNews() {
+  if (storageBlocked) return;
+  try {
+    const next = saved.news(doc);
+    if (!next) return;
+    const was = JSON.stringify(currentPlan());
+    doc = next;
+    if (JSON.stringify(currentPlan()) !== was) proposal = null;
+  } catch (e) { storageBlocked = true; console.error(e); }
+}
 const currentPlan = () => doc.plans.find((p) => p.id === doc.currentPlanId) || doc.plans[0];
 const pad = (n) => String(n).padStart(2, '0');
 const clock = () => {
@@ -198,6 +211,7 @@ function replaceDoc(next) {
   pending = null;
   doc = next;
   storageBlocked = false;
+  try { saved.replacing(); } catch { /* no storage at all: carry on */ }
   closeSheet();
   scrollToNow = true;
   rerender();
@@ -235,6 +249,7 @@ async function cookLock() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) { if (e.target.id === 'modal') closeSheet(); return; }
+  takeNews();
   const plan = currentPlan(), u = ui();
   switch (b.dataset.act) {
     case 'bar': {
@@ -333,25 +348,28 @@ document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x); }); return; }
+  takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
     edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
+    save();
     // After the focus has moved on, so Tab lands where it was going.
     setTimeout(() => rerender(el));
   }
   if (el.dataset.kedit) {
     const k = kitchens.shownKitchen(doc, currentPlan()).id;
     kitchens.setField(doc, k, el.dataset.kedit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.oven);
+    save();
     setTimeout(() => rerender(el));
   }
 });
 
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.id === 'clockRange') { currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
+  if (el.id === 'clockRange') { takeNews(); currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
   if (el.matches('.mealtitle input')) el.style.width = Math.max(8, el.value.length + 1) + 'ch';
 });
 
@@ -372,7 +390,9 @@ addEventListener('hashchange', () => {
   render();
 });
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { cookLock(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { cookLock(); takeNews(); render(); } });
+
+addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) { takeNews(); rerender(); } });
 
 // On real time, the clock moves the plan on.
 setInterval(() => { if (currentPlan().rehearsalTime == null && $('#modal').hidden) rerender(); }, 30000);

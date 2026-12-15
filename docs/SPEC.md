@@ -182,7 +182,8 @@ Step fields:
 
 ### Save and load
 
-- **Autosave** to localStorage on every change.
+- **Autosave** to localStorage on every change, and only on a change.
+- **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
 - **Download** a dated `.json` file of everything: kitchens, kit, plans and settings.
 - **Load** a file, or paste text. This must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
 - **Load the Christmas example:** the prototype's sample data, kept as a fixture.
