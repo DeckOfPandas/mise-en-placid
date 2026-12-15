@@ -104,3 +104,11 @@ export function replaceHTML(plans) {
     <div class="row"><button class="btn danger" type="button" data-act="replace">${esc(t('replace.yes'))}</button>
       <button class="btn ghost" type="button" data-act="close">${esc(t('replace.no'))}</button></div>`;
 }
+
+// Asked before anything is removed. showSheet focuses Keep it.
+export function removeHTML({ what, note }) {
+  return `<h3 id="modalTitle">${esc(t('confirm.title', { what }))}</h3>
+    ${note ? `<p>${esc(note)}</p>` : ''}
+    <div class="row"><button class="btn danger" type="button" data-act="delyes">${esc(t('confirm.yes'))}</button>
+      <button class="btn ghost" type="button" data-act="close">${esc(t('confirm.no'))}</button></div>`;
+}

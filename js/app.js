@@ -6,7 +6,9 @@ import { useRealTime, tick, untick } from './model/progress.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML } from './views/sheet.js';
+import { stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
+import { foodHTML, removalText } from './views/food.js';
+import * as edit from './model/edit.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -96,19 +98,31 @@ function render() {
   $('#ccM').textContent = m;
   $('#ccTag').hidden = plan.rehearsalTime == null;
 
+  if (proposal && proposal.planId !== plan.id) proposal = null;
   if (v === 'plan') renderPlan(plan, P);
+  if (v === 'food') {
+    $('#foodBody').innerHTML = foodHTML(doc, plan, P, { ...ui(), openStep }, proposal);
+    pinParts();
+  }
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey);
     if (html) $('#modalBox').innerHTML = html; else closeSheet();
   }
 }
 
+// A part's header pins under its item's, however many lines the item's name takes.
+function pinParts() {
+  for (const d of document.querySelectorAll('.dish.open')) d.style.setProperty('--item-head', d.querySelector('.dhead').offsetHeight + 'px');
+}
+addEventListener('resize', pinParts);
+
 // Placido's one proposal, for the plan it was made for, until done or dismissed.
 let proposal = null;
+// The one step open for editing on the Food page.
+let openStep = null;
 
 function renderPlan(plan, P) {
   const u = ui();
-  if (proposal && proposal.planId !== plan.id) proposal = null;
   $('#fixBox').innerHTML = fixHTML(P, proposal);
   if (!$('#fixBox').innerHTML) proposal = null;
   $('#nextUp').innerHTML = nextHTML(plan, P);
@@ -158,12 +172,15 @@ function closeSheet() {
   $('#modal').hidden = true;
   sheetKey = null;
   pending = null;
+  removing = null;
   opener?.focus?.({ preventScroll: true });
 }
 const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textContent = msg; };
 
 // A load or fresh start waits here while the person confirms it.
 let pending = null;
+// So does a removal: { kind, id, step }.
+let removing = null;
 function askReplace(next) {
   pending = next;
   $('#modalBox').innerHTML = replaceHTML(doc.plans.length);
@@ -257,6 +274,32 @@ document.addEventListener('click', (e) => {
       return;
     case 'reset': return askReplace(skeleton());
     case 'replace': return pending && replaceDoc(pending);
+    case 'del': {
+      const what = removalText(doc, plan, b.dataset.kind, b.dataset.id, b.dataset.step);
+      if (!what) return;
+      showSheet(removeHTML(what));
+      removing = { kind: b.dataset.kind, id: b.dataset.id, step: b.dataset.step };
+      return;
+    }
+    case 'delyes': {
+      const r = removing;
+      closeSheet();
+      if (!r) return;
+      if (r.kind === 'plan') edit.deletePlan(doc, r.id); else edit.remove(plan, r.kind, r.id, r.step);
+      break;
+    }
+    case 'toggle': (u.openItems ||= {})[b.dataset.id] = !u.openItems[b.dataset.id]; break;
+    case 'openall': u.openItems = Object.fromEntries(plan.items.map((i) => [i.id, !!b.dataset.v])); break;
+    case 'editstep': openStep = openStep === b.dataset.id ? null : b.dataset.id; break;
+    case 'addstep': openStep = edit.addStep(plan, b.dataset.owner).id; break;
+    case 'addreminder': edit.addReminder(plan, b.dataset.id); break;
+    case 'addpart': openStep = edit.addPart(plan, b.dataset.id).steps[0].id; break;
+    case 'additem': openStep = edit.addItem(doc, plan).parts[0].steps[0].id; break;
+    case 'addcourse': edit.addCourse(plan); break;
+    case 'addjob': edit.addJob(plan); break;
+    case 'autoall': edit.letPlacidoChoose(doc, plan); break;
+    case 'newplan': edit.newPlan(doc, plan); break;
+    case 'copyplan': edit.copyPlan(doc, plan); break;
     default: return;
   }
   rerender();
@@ -268,6 +311,13 @@ document.addEventListener('change', (e) => {
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; }); return; }
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(); }
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(); }
+  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(); }
+  if (el.dataset.edit) {
+    const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
+    edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
+    // After the focus has moved on, so Tab lands where it was going.
+    setTimeout(rerender);
+  }
 });
 
 document.addEventListener('input', (e) => {
