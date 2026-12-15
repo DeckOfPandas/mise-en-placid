@@ -57,6 +57,12 @@
   --bar-height: 22px;
   --label-column: min(420px, 42vw);
   --tick-size: 32px;
+  /* Food page: an item's name folded and open, a part's edge and number, and where a part's header pins. */
+  --item-name: 34px;
+  --item-name-open: 40px;
+  --part-edge: 8px;
+  --part-num: 34px;
+  --item-head: 72px;
   --cook-clock: 60px;
   --wordmark-bot: 64px;
 }
