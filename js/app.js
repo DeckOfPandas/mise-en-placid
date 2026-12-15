@@ -7,7 +7,7 @@ import { useRealTime, tick, untick } from './model/progress.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
+import { noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -21,29 +21,27 @@ const $ = (s) => document.querySelector(s);
 /* ---------- state ---------- */
 
 let doc;
-const saved = saver({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) });
-// When saved data can't be read (say, from a newer version), never overwrite it by autosaving.
-let storageBlocked = false;
+const saved = saver({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v),
+  removeItem: (k) => localStorage.removeItem(k) });
+let cantSave = false;
 try {
   doc = saved.open() || skeleton();
 } catch (e) {
-  storageBlocked = true;
   doc = skeleton();
   console.error(e);
 }
 
-const save = () => { if (!storageBlocked) try { saved.save(doc); } catch { /* full or private: carry on */ } };
+// Full, or a private window: the page says so, and the next redraw tries again.
+const save = () => { try { saved.save(doc); cantSave = false; } catch (e) { cantSave = true; console.error(e); } };
 
 // Another tab may have saved since: take that in before changing anything, so a change here adds to it.
 function takeNews() {
-  if (storageBlocked) return;
-  try {
-    const next = saved.news(doc);
-    if (!next) return;
-    const was = JSON.stringify(currentPlan());
-    doc = next;
-    if (JSON.stringify(currentPlan()) !== was) proposal = null;
-  } catch (e) { storageBlocked = true; console.error(e); }
+  let next = null;
+  try { next = saved.news(doc); } catch { /* no storage: save says so */ }
+  if (!next) return;
+  const was = JSON.stringify(currentPlan());
+  doc = next;
+  if (JSON.stringify(currentPlan()) !== was) proposal = null;
 }
 const currentPlan = () => doc.plans.find((p) => p.id === doc.currentPlanId) || doc.plans[0];
 const pad = (n) => String(n).padStart(2, '0');
@@ -85,11 +83,23 @@ let sheetKey = null;
 
 // settled: the field whose change is being drawn, if that is why.
 function render(settled) {
+  try { drawPage(settled); } catch (e) {
+    // Something in the plans that no page can draw: show a new one in their place, and keep them.
+    console.error(e);
+    try { saved.cantShow(); } catch { /* no storage, so nothing to keep */ }
+    doc = skeleton();
+    openStep = proposal = null;
+    drawPage();
+  }
+}
+
+function drawPage(settled) {
   const draw = (sel, html) => patch($(sel), html, settled);
   const plan = currentPlan(), v = view(), now = clock();
   const P = compute(doc, plan, now);
   applyPicks(plan, P.picks);
   save();
+  const notice = noticeHTML({ unread: saved.original() != null, paused: saved.isPaused(), cantSave });
 
   document.body.classList.toggle('cook', isCook());
   for (const x of VIEWS) {
@@ -97,6 +107,10 @@ function render(settled) {
     const a = document.querySelector(`nav.tabs a[href="#${x}"]`);
     if (x === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+
+  // In the sticky strip on Plan, or cook mode would open scrolled past it.
+  draw('#planNotice', v === 'plan' ? notice : '');
+  draw('#notice', v === 'plan' ? '' : notice);
 
   const shown = plan.rehearsalTime ?? now.minutes;
   $('#clockBar').hidden = v !== 'plan';
@@ -210,16 +224,16 @@ function askReplace(next) {
 function replaceDoc(next) {
   pending = null;
   doc = next;
-  storageBlocked = false;
   try { saved.replacing(); } catch { /* no storage at all: carry on */ }
   closeSheet();
   scrollToNow = true;
   rerender();
 }
 
-function download() {
-  const blob = new Blob([serialize(doc)], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today) });
+// Until the plan standing in for unreadable ones is changed, the originals are what there is to download.
+function download(original = saved.inPlace()) {
+  const blob = new Blob([original ? saved.original() : serialize(doc)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today, original) });
   document.body.append(a);
   a.click();
   a.remove();
@@ -290,6 +304,11 @@ document.addEventListener('click', (e) => {
       break;
     case 'data': return showSheet(saveLoadHTML());
     case 'download': return download();
+    case 'downloadoriginal': return download(true);
+    case 'forget':
+      showSheet(removeHTML({ what: t('notice.originals'), note: t('notice.forgetNote') }));
+      removing = { kind: 'originals' };
+      return;
     case 'import': return loadText($('#importBox').value);
     case 'example':
       fetch(EXAMPLE_URL).then((r) => r.text()).then(loadText, (err) => loadStatus(String(err)));
@@ -307,7 +326,8 @@ document.addEventListener('click', (e) => {
       const r = removing;
       closeSheet();
       if (!r) return;
-      if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
+      if (r.kind === 'originals') saved.forget();
+      else if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
       else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
       else edit.remove(plan, r.kind, r.id, r.step);
       break;

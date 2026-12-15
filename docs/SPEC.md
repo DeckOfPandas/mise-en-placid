@@ -187,6 +187,11 @@ Step fields:
 - **Autosave** to localStorage on every change, and only on a change.
 - **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
 - **Download** a dated `.json` file of everything: kitchens, kit, plans and settings.
+- **Nothing saved is lost in silence.** Each of these shows a box on every page, cook mode included, for as long as it's true (its look is for a later phase):
+  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The box offers **Download the originals** and **Remove the originals** (which asks first). Until something changes, Download in Save and load fetches the originals too.
+  - **The browser can't save** (full, or a private window): **Download a copy**.
+  - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
+- A damaged file is refused on loading, with nothing here changed.
 - **Load** a file, or paste text. This must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
 - **Load the Christmas example:** the prototype's sample data, kept as a fixture.
 - **Start again from scratch.**

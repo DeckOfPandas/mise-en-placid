@@ -132,6 +132,14 @@ export const STRINGS = {
   'data.load': 'Load it',
   'data.example': 'Load the Christmas example',
   'data.reset': 'Start again from scratch',
+  'notice.unread': 'The plans saved in this browser can’t be read, so this is a new one. The originals are kept safe, and nothing here writes over them.', // temporary
+  'notice.downloadOriginals': 'Download the originals', // temporary
+  'notice.forget': 'Remove the originals', // temporary
+  'notice.originals': 'the plans that can’t be read', // temporary
+  'notice.forgetNote': 'There’s no undo, so download them first if you might want them back.', // temporary
+  'notice.cantSave': 'This browser can’t save your plans, so your latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.', // temporary
+  'notice.paused': 'A newer version of Mise en Placid has saved your plans in another tab, so nothing is being saved in this one. Download a copy if you’ve changed something here, then reload the page.', // temporary
+  'notice.downloadCopy': 'Download a copy', // temporary
   'replace.title': 'Replace everything in this browser?', // temporary
   'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
   'replace.yes': 'Replace', // temporary
@@ -232,6 +240,7 @@ export const STRINGS = {
 
   'store.futureSchema': 'This file was saved by a newer version of Mise en Placid (schema {found}; this version reads up to {known}). Nothing was loaded.',
   'store.notAPlan': 'This doesn’t look like a Mise en Placid file. Nothing was loaded.',
+  'store.damaged': 'This is a Mise en Placid file, but it’s damaged. Nothing was loaded.', // temporary
   'store.badJson': 'This isn’t readable as a saved plan: {why}. Nothing was loaded.',
 
   'skeleton.plan': 'New plan',

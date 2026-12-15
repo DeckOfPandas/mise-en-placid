@@ -60,6 +60,15 @@ export function stepSheetHTML(P, key) {
     ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : `<p><span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('sheet.ok'))}</span></p>`}`;
 }
 
+// Trouble with saving: in the page rather than a sheet, for as long as it lasts.
+export function noticeHTML({ unread, paused, cantSave }) {
+  const box = (key, ...acts) => `<div class="fixbox" role="alert"><p><b class="ico" aria-hidden="true">!</b> ${esc(t(key))}</p>
+    <div class="fixacts">${acts.map(([act, label]) => `<button class="btn" type="button" data-act="${act}">${esc(t(label))}</button>`).join('')}</div></div>`;
+  return (cantSave ? box('notice.cantSave', ['download', 'notice.downloadCopy']) : '')
+    + (paused ? box('notice.paused', ['download', 'notice.downloadCopy']) : '')
+    + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
+}
+
 export function saveLoadHTML() {
   return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(t('data.title'))}</h3>
