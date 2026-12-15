@@ -10,12 +10,12 @@ const NEEDS = ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casse
 const SIZES = ['small', 'medium', 'large'];
 const KINDS = ['handsOn', 'oven', 'hob', 'rest'];
 
-const opt = (value, label, selected) => `<option value="${esc(value)}"${String(value) === String(selected ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
+export const opt = (value, label, selected) => `<option value="${esc(value)}"${String(value) === String(selected ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
 // Every editable field says what it edits: data-edit (kind), data-id, data-field, and data-step for a reminder.
 const at = (kind, id, field, stepId) => `data-edit="${kind}" data-id="${esc(id)}" data-field="${field}"${stepId ? ` data-step="${esc(stepId)}"` : ''}`;
-const input = (label, attrs, value, more = '') => `<label class="f${more.includes('grow') ? ' grow' : ''}">${esc(label)}<input ${attrs} value="${esc(value ?? '')}"${more.replace('grow', '')}></label>`;
-const number = (label, attrs, value, more = '') => input(label, `type="number" inputmode="numeric" min="0" step="5" ${attrs}`, value, more);
-const select = (label, attrs, options) => `<label class="f">${esc(label)}<select ${attrs}>${options}</select></label>`;
+export const input = (label, attrs, value, more = '') => `<label class="f${more.includes('grow') ? ' grow' : ''}">${esc(label)}<input ${attrs} value="${esc(value ?? '')}"${more.replace('grow', '')}></label>`;
+export const number = (label, attrs, value, more = '', step = 5) => input(label, `type="number" inputmode="numeric" min="0" step="${step}" ${attrs}`, value, more);
+export const select = (label, attrs, options) => `<label class="f">${esc(label)}<select ${attrs}>${options}</select></label>`;
 const pill = (i) => `<span class="pill ${i.lvl === 'bad' ? 'p-bad' : 'p-warn'}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${esc(i.msg)}</span>`;
 const del = (kind, id, label, cls = 'tl soft', stepId) => `<button type="button" class="${cls}" data-act="del" data-kind="${kind}" data-id="${esc(id)}"${stepId ? ` data-step="${esc(stepId)}"` : ''}>${esc(label)}</button>`;
 
@@ -122,7 +122,7 @@ function partHTML(P, item, part, i, openStep) {
     <div class="chead">${head}<span class="w">${esc(when)}</span></div>
     ${single ? '' : `<div class="row">${input(t('part.name'), a('name') + ` class="cname" placeholder="${esc(t('ph.part'))}"`, part.name, 'grow')}</div>`}
     <p class="holdline">${esc(t('part.ready1'))} <input type="number" step="5" min="0" inputmode="numeric" ${a('readyEarlyMins')} value="${esc(part.readyEarlyMins)}" aria-label="${esc(t('part.readyLabel'))}"> ${esc(t('part.ready2'))} <input type="number" step="5" min="0" inputmode="numeric" ${a('holdMins')} value="${esc(part.holdMins)}" aria-label="${esc(t('part.holdLabel'))}"> ${esc(t('part.ready3'))}</p>
-    <div class="g3">${number(t('part.height'), a('heightCm') + ` step="1" placeholder="${esc(t('ph.low'))}"`, part.heightCm)}
+    <div class="g3">${number(t('part.height'), a('heightCm') + ` placeholder="${esc(t('ph.low'))}"`, part.heightCm, '', 1)}
       ${input(t('part.where'), a('whereToFind'), part.whereToFind)}
       ${input(t('part.ahead'), a('madeAheadAs') + ` placeholder="${esc(t('ph.ahead'))}"`, part.madeAheadAs)}</div>
     ${stepsHTML(P, part.steps, openStep)}
