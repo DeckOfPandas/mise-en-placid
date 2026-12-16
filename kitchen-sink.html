@@ -207,7 +207,7 @@ html += section('Segmented toggles', 'Next 4 hours / Whole day and By time / By 
   `<div class="sink-row">${segs.join('')}</div><div class="sink-row" style="margin-top: var(--space-3)">${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-hover"')).join('')}${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-focus-visible"')).join('')}</div>`);
 
 html += section('Meal-name input', 'The plan’s name on Plan: at rest, hovered, focused; with the switch-plan menu.',
-  ['', 'is-hover', 'is-focus'].map((s) => `<div class="daybar">${mealHTML(doc, plan('calm')).replace('<input ', `<input class="${s}" `)}</div>`).join(''));
+  ['', 'is-hover', 'is-focus'].map((s) => `<div class="daybar">${mealHTML(doc, plan('calm')).replace('class="name"', `class="name ${s}"`)}</div>`).join(''));
 
 const openAll = Object.fromEntries(plan('calm').items.map((i) => [i.id, true]));
 const cabbage = plan('calm').items.find((i) => i.parts.length > 1);
