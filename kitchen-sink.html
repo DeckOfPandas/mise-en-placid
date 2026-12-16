@@ -26,6 +26,8 @@
   .sink-clock .cookclock { display: inline-flex; position: static; }
   .sink-keybox .keybox { position: static; display: block; max-width: 420px; }
   .sink-header header { position: static; }
+  .sink-clockbars .clock { margin-bottom: 14px; }
+  .sink-cook { display: block; width: 100%; height: 1024px; border: 2px solid var(--line); margin-bottom: 18px; }
 </style>
 </head>
 <body>
@@ -35,9 +37,11 @@ import { t } from './js/strings.js';
 import { load } from './js/model/store.js';
 import { compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
-import { dayHTML, mealHTML, keyItems, esc } from './js/views/plan.js';
-import { fixHTML, removeHTML, tickedHTML, stepSheetHTML } from './js/views/sheet.js';
+import { dayHTML, mealHTML, nextHTML, anytimeHTML, clashHTML, keyItems, esc } from './js/views/plan.js';
+import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML } from './js/views/sheet.js';
 import { foodHTML } from './js/views/food.js';
+import { kitchenHTML } from './js/views/kitchen.js';
+import { hm } from './js/model/time.js';
 
 // Forced states: copy every :hover, :focus-visible, :focus and :active rule onto .is-hover,
 // .is-focus-visible, .is-focus and .is-active, so a state shows without a pointer or keyboard.
@@ -174,6 +178,37 @@ html += section('Theme switch', 'Light, Auto, Dark checked in turn; then Auto wi
   return c.outerHTML;
 }).join('')}</div>`);
 
+// The clock bar, filled in as render() in js/app.js does.
+const clockBar = (time, mode, { rehearsing = false, disabled = false } = {}) => {
+  const c = index.querySelector('#clockBar').cloneNode(true), $ = (s) => c.querySelector(s);
+  $('#clockTime').textContent = hm(time);
+  $('#clockLbl').textContent = t(rehearsing ? 'clock.label' : 'clock.real');
+  $('#clockMode').textContent = t(mode);
+  $('#realBtn').textContent = t(rehearsing ? 'clock.useReal' : 'clock.rehearse');
+  const range = $('#clockRange');
+  range.setAttribute('min', 480); range.setAttribute('max', 1020); range.setAttribute('value', time);
+  range.toggleAttribute('disabled', disabled);
+  for (const e of [c, ...c.querySelectorAll('[id]')]) e.removeAttribute('id');
+  $('label').removeAttribute('for');
+  return c.outerHTML;
+};
+html += section('Clock bar', 'Another day; the plan’s own day, where only Rehearse starts a rehearsal; and rehearsing.',
+  `<div class="sink-clockbars">${clockBar(1020, 'clock.notday')}${clockBar(800, 'clock.onday', { disabled: true })}${clockBar(800, 'clock.slide', { rehearsing: true })}</div>`);
+
+// Fresh copies, so a time set here never reaches the sections above.
+const CHRISTMAS = { today: '2026-12-25', minutes: 13 * 60 + 20 };
+const scene = (id, change = () => {}, now = OFF) => {
+  const d = structuredClone(doc), p = d.plans.find((x) => x.id === id);
+  change(p);
+  d.currentPlanId = id;
+  return { d, p, P: compute(d, p, now), now };
+};
+const rehearseAt = (m) => (p) => { p.rehearsalTime = m; };
+const realDay = (p) => { p.rehearsalTime = null; };
+html += section('Next strip', 'What’s next, with Could do now; a late job; the real day at 13:20 with nothing ticked; and nothing left.',
+  [['calm 11:00', scene('calm', rehearseAt(660))], ['mid 13:20', scene('mid', rehearseAt(800))], ['calm on the day, 13:20, nothing ticked', scene('calm', realDay, CHRISTMAS)], ['calm 23:00', scene('calm', rehearseAt(1380))]]
+    .map(([label, s]) => `<p class="sink-cap">${esc(label)}</p><div class="nextgrid">${nextHTML(s.p, s.P)}</div>`).join(''));
+
 const clock = index.querySelector('.cookclock');
 const clockAt = (h, m, tag) => { const c = clock.cloneNode(true); c.querySelector('#ccH').textContent = h; c.querySelector('#ccM').textContent = m; if (!tag) c.querySelector('small').textContent = ''; c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); return c.outerHTML; };
 html += section('Cook-mode clock', 'Real time, then a rehearsal.', `<div class="sink-row sink-clock">${clockAt('13', '20', false)}${clockAt('13', '20', true)}</div>`);
@@ -183,7 +218,43 @@ const turkey = P('mid').blocks.find((b) => b.step.kind === 'oven');
 html += section('Boxes', 'The detail sheet, the tick “done” box and the confirm-removal box, as they sit over the page.',
   box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
+html += section('Save and load', 'The box; the two questions that can replace something; and the messages when saving goes wrong.',
+  box(saveLoadHTML()) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)) + '<br>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
+
+const kitchenDoc = structuredClone(doc);
+html += section('Kitchen page', 'The whole page, Home kitchen showing.', `<div id="v-kitchen">${kitchenHTML(kitchenDoc, kitchenDoc.plans[0])}</div>`);
+
+// Cook mode needs a body of its own, so each scene is a page in a frame: index.html's Plan section, filled in
+// as renderPlan() in js/app.js does, with no app behind it and no saved plans touched.
+const cookPage = ({ d, p, P: was, now }, proposal = null) => {
+  const page = index.cloneNode(true), $ = (s) => page.querySelector(s), u = { planOrder: 'time', planWindow: 'near' };
+  $('#v-plan').hidden = false;
+  $('#fixBox').innerHTML = fixHTML(was, proposal);
+  $('#nextUp').innerHTML = nextHTML(p, was);
+  $('#mealPick').innerHTML = mealHTML(d, p);
+  $('#mealPick input').style.width = p.name.length + 1 + 'ch';
+  $('#anytime').innerHTML = anytimeHTML(p);
+  $('#clashNote').innerHTML = clashHTML(was);
+  for (const b of page.querySelectorAll('[data-act=zoom], [data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow || b.dataset.v === u.planOrder);
+  const day = dayHTML(p, was, u), shown = p.rehearsalTime ?? now.minutes;
+  $('#v-plan').style.setProperty('--tick', day.tickWidth);
+  $('#axis').innerHTML = day.axis;
+  $('#dayRows').innerHTML = day.rows;
+  [$('#ccH').textContent, $('#ccM').textContent] = hm(shown).split(':');
+  $('#ccTag').hidden = p.rehearsalTime == null;
+  const links = [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
+  return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8">${links}</head><body class="cook">${$('#v-plan').outerHTML}</body></html>`;
+};
+const wrongScene = scene('wrong');
+const cooks = [['Calm day in real time, 25 December 13:20, nothing ticked', cookPage(scene('calm', realDay, CHRISTMAS))],
+  ['Mid-rehearsal, 13:20', cookPage(scene('mid', rehearseAt(800)))],
+  ['It’s all gone wrong, 13:40, with Placido’s proposal', cookPage(wrongScene, proposeFix(wrongScene.d, wrongScene.p, OFF))]];
+html += section('Cook mode, whole', 'From the top of the day: the app itself opens scrolled to now.',
+  cooks.map(([label]) => `<p class="sink-cap">${esc(label)}</p><iframe class="sink-cook" title="${esc(label)}"></iframe>`).join(''));
+
 document.getElementById('sink').innerHTML = html;
+await Promise.all([...document.querySelectorAll('.sink-cook')].map((f, i) => new Promise((ready) => { f.onload = ready; f.srcdoc = cooks[i][1]; })));
+await Promise.all([...document.querySelectorAll('.sink-cook')].map((f) => f.contentDocument.fonts.ready));
 forceStates();
 document.documentElement.dataset.sinkReady = '1';
 </script>

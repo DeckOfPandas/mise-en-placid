@@ -8,12 +8,15 @@
 It stages the files .github/workflows/pages.yml publishes (plus kitchen-sink.html) under
 /mise-en-placid/, serves them on a free port, and seeds every shot from the Christmas example.
 The clock is fixed (Playwright's clock API), fonts are waited for, and animation is off.
+Shots are at the iPad's density, 2 pixels a point: at 1 the fonts snap to different shapes.
 Main shots use WebKit, the engine nearest Safari; the forced hover and focus-visible variants
 use Chromium, because CSS.forcePseudoState is a Chromium DevTools call.
+Every cook-mode shot also comes as -deutan and -protan (complete red-green colour blindness,
+Machado 2009) and -glance (a third of the size, for what still reads across a kitchen).
 Writes screenshots/*.png (gitignored), rewrites the shot table in screenshots/MANIFEST.md,
 and zips the folder to screenshots.zip.
 """
-import argparse, copy, functools, http.server, json, re, shutil, sys, threading
+import argparse, base64, copy, functools, http.server, json, re, shutil, sys, threading
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -27,6 +30,12 @@ ON_THE_DAY = datetime(2026, 12, 25, 13, 20, tzinfo=LONDON)
 ANOTHER_DAY = datetime(2026, 12, 14, 19, 0, tzinfo=LONDON)
 SIZES = {'1366': (1366, 1024), '1024': (1024, 1366), '390': (390, 844)}
 SCHEMES = ('light', 'dark')
+DENSITY = 2
+TALLEST = 32767 // DENSITY  # WebKit draws no bigger picture: a taller page comes in parts, -part1, -part2 and so on
+COLOUR_BLIND = {
+    'deutan': ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881)),
+    'protan': ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
+}
 STORAGE_KEY, THEME_KEY = 'mise-en-placid', 'mise-en-placid.theme'
 PLANS = {'calm': 'calm-day', 'mid': 'mid-rehearsal', 'wrong': 'gone-wrong', 'xmas-away': 'christmas-away'}
 STILL = '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }'
@@ -36,9 +45,10 @@ STILL = '*, *::before, *::after { animation: none !important; transition: none !
 
 class Shot:
     def __init__(self, name, why, hash='plan', plan='calm', at=ANOTHER_DAY, setup=None, act=None,
-                 sizes=tuple(SIZES), full=True, seed=True, page='index.html', force=None):
+                 sizes=tuple(SIZES), full=True, seed=True, page='index.html', force=None, opened=False):
         self.name, self.why, self.hash, self.plan, self.at = name, why, hash, plan, at
         self.setup, self.act, self.sizes, self.full, self.seed, self.page, self.force = setup, act, sizes, full, seed, page, force
+        self.opened = opened
 
 
 def click(sel, then=None):
@@ -82,6 +92,31 @@ def real_time(doc, plan):
     next(p for p in doc['plans'] if p['id'] == plan)['rehearsalTime'] = None
 
 
+# When each step and timed job of the calm day starts and ends if all goes to plan: example_doc fills it in.
+AS_PLANNED = {}
+NOW = ON_THE_DAY.hour * 60 + ON_THE_DAY.minute
+
+
+def ticked_until(minutes):
+    """The calm day in real time, each step ticked as planned until someone stopped ticking."""
+    def setup(doc, plan):
+        real_time(doc, plan)
+        progress = next(p for p in doc['plans'] if p['id'] == plan)['progress'] = {}
+        for id, (start, end) in AS_PLANNED.items():
+            if end <= minutes: progress[id] = {'state': 'done', 'startedAt': start, 'doneAt': end}
+            elif start <= minutes: progress[id] = {'state': 'started', 'startedAt': start, 'doneAt': None}
+    return setup
+
+
+def forgotten_step(item, kind):
+    """A step that hasn't started at its own time, with everything before it done."""
+    def setup(doc, plan):
+        p = next(p for p in doc['plans'] if p['id'] == plan)
+        steps = next(i for i in p['items'] if i['name'] == item)['parts'][0]['steps']
+        p['rehearsalProgress'][next(s for s in steps if s['kind'] == kind)['id']] = {'state': 'notStarted'}
+    return setup
+
+
 def rehearse_at(minutes):
     def setup(doc, plan):
         next(p for p in doc['plans'] if p['id'] == plan)['rehearsalTime'] = minutes
@@ -101,6 +136,12 @@ def tick_a_few(page):
 CABBAGE = 'Cabbage with pancetta and chestnuts'
 
 
+def cook(name, what, **more):
+    """A cook-mode scene twice: the whole page from the top, and the screen as it really opens."""
+    return [Shot(f'cook-{name}', f'Cook mode, {what}.', hash='cook', sizes=('1366', '1024'), **more),
+            Shot(f'cook-{name}-opened', f'Cook mode as it opens, {what}.', hash='cook', sizes=('1366', '1024'), full=False, opened=True, **more)]
+
+
 def shots():
     out = []
     for plan, slug in PLANS.items():
@@ -115,7 +156,7 @@ def shots():
         if ticks:
             out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the tick "done" box, from tapping a done step.', plan=plan,
                             act=click('#dayRows .tick.t-done:not([disabled])'), full=False))
-        out += [Shot(f'cook-{slug}', f'Cook mode, {slug}.', hash='cook', plan=plan, sizes=('1366', '1024'))]
+        out += cook(slug, slug, plan=plan)
     out += [
         Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "Could do now".', full=False),
         Shot('plan-calm-day-early-windows', 'Calm day, Whole day: early-window lines, with and without their caps.',
@@ -155,6 +196,12 @@ def shots():
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),
         Shot('kitchen-sink', 'Every component in every state (kitchen-sink.html).', hash='', page='kitchen-sink.html'),
     ]
+    out += cook('real-day-no-ticks', 'the calm day in real time, 25 Dec 13:20, with nothing ticked', setup=ticked_until(0), at=ON_THE_DAY)
+    out += cook('real-day-some-ticks', 'the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten', setup=ticked_until(735), at=ON_THE_DAY)
+    out += cook('real-day-all-ticks', 'the calm day in real time, 25 Dec 13:20, everything due so far ticked', setup=ticked_until(NOW), at=ON_THE_DAY)
+    out += cook('late-step', 'mid-rehearsal at 13:20 with the roast potatoes not in: a step late at its own time', plan='mid', setup=forgotten_step('Roast potatoes', 'oven'))
+    out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step late at its own time (the roast potatoes).', plan='mid',
+                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.late.k-oven'), full=False)]
     for state in ('hover', 'focus-visible'):
         out += [
             Shot(f'forced-{state}-plan-calm-day', f'Plan, calm day: every link, button and input forced {state}.', force=state, sizes=('1366', '390')),
@@ -191,6 +238,13 @@ def example_doc(browser, base):
         const { load, serialize } = await import('./js/model/store.js');
         return serialize(load(await (await fetch('js/data/christmas-example.json')).text()));
     }""")
+    AS_PLANNED.update(page.evaluate("""async (text) => {
+        const { compute } = await import('./js/model/compute.js');
+        const doc = JSON.parse(text), plan = doc.plans.find((p) => p.id === 'calm');
+        plan.rehearsalTime = null;
+        const P = compute(doc, plan, { today: '', minutes: 0 });
+        return Object.fromEntries([...P.blocks.map((b) => [b.step.id, [b.start, b.end]]), ...P.jobs.filter((j) => !j.any).map((j) => [j.job.id, [j.start, j.end]])]);
+    }""", text))
     page.close()
     return json.loads(text)
 
@@ -199,7 +253,7 @@ def example_doc(browser, base):
 
 def take(browser, base, doc, shot, size, scheme):
     w, h = SIZES[size]
-    ctx = browser.new_context(viewport={'width': w, 'height': h}, color_scheme=scheme, reduced_motion='reduce',
+    ctx = browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=DENSITY, color_scheme=scheme, reduced_motion='reduce',
                               timezone_id='Europe/London', locale='en-GB', service_workers='block')
     seed = ''
     if shot.seed:
@@ -229,9 +283,34 @@ def take(browser, base, doc, shot, size, scheme):
         page.evaluate('window.scrollTo(0, 0)')
         page.wait_for_timeout(100)
     path = OUT / f'{shot.name}-{size}-{scheme}.png'
-    page.screenshot(path=str(path), full_page=shot.full)
+    for old in OUT.glob(f'{path.stem}-part*.png'): old.unlink()
+    tall = page.evaluate('document.documentElement.scrollHeight') if shot.full else 0
+    if tall > TALLEST:
+        path.unlink(missing_ok=True)
+        for n, y in enumerate(range(0, tall, TALLEST), 1):
+            page.screenshot(path=str(path.with_name(f'{path.stem}-part{n}.png')), full_page=True,
+                            clip={'x': 0, 'y': y, 'width': w, 'height': min(TALLEST, tall - y)})
+    else:
+        page.screenshot(path=str(path), full_page=shot.full)
     ctx.close()
     return errors
+
+
+def derive(browser, path, size):
+    """The colour-blind and glance versions of a cook-mode shot, made from its picture."""
+    w = SIZES[size][0]
+    image = 'data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode()
+    def save(name, width, density, style='', before=''):
+        page = browser.new_page(viewport={'width': width, 'height': 300}, device_scale_factor=density)
+        page.set_content(f'<body style="margin:0">{before}<img src="{image}" style="display:block;width:{width}px;{style}">')
+        page.evaluate("document.querySelector('img').decode()")
+        page.screenshot(path=str(path.with_name(f'{path.stem}-{name}.png')), full_page=True)
+        page.close()
+    for name, matrix in COLOUR_BLIND.items():
+        values = ' '.join(f'{r} {g} {b} 0 0' for r, g, b in matrix) + ' 0 0 0 1 0'
+        save(name, w, DENSITY, 'filter:url(#eyes)', '<svg width="0" height="0" style="position:absolute">'
+             f'<filter id="eyes" color-interpolation-filters="linearRGB"><feColorMatrix values="{values}"/></filter></svg>')
+    save('glance', round(w / 3), 1)
 
 
 def force(ctx, page, state):
@@ -250,7 +329,7 @@ def force(ctx, page, state):
 def table(all_shots):
     rows = ['| Shot | Sizes | Engine | Full page | What it is for |', '|---|---|---|---|---|']
     for s in all_shots:
-        rows.append(f'| `{s.name}-<size>-<scheme>.png` | {", ".join(s.sizes)} | {"Chromium" if s.force else "WebKit"} | {"yes" if s.full else "viewport"} | {s.why} |')
+        rows.append(f'| `{s.name}-<size>-<scheme>.png` | {", ".join(s.sizes)} | {"Chromium" if s.force else "WebKit"} | {"yes" if s.full else "as it opens" if s.opened else "viewport"} | {s.why} |')
     return '\n'.join(rows)
 
 
@@ -283,6 +362,7 @@ def main():
                 for scheme in SCHEMES:
                     try:
                         errors = take(engines['chromium' if shot.force else 'webkit'], base, doc, shot, size, scheme)
+                        if shot.hash == 'cook': derive(engines['chromium'], OUT / f'{shot.name}-{size}-{scheme}.png', size)
                         if errors: failed.append(f'{shot.name}-{size}-{scheme}: page error {errors[0]}')
                     except Exception as e:  # one broken shot must not lose the rest
                         failed.append(f'{shot.name}-{size}-{scheme}: {str(e).splitlines()[0]}')

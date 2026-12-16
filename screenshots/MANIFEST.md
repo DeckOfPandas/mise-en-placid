@@ -22,7 +22,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 **Every page:** the wordmark and Placido; the nav (Plan, Food, Kitchen, Save and load; current page underlined); the footer with the Light / Auto / Dark switch, the GitHub link, the licence line and the hearts.
 
 **Plan** (`js/views/plan.js`)
-- The clock bar: "Real time" or "Rehearsal time", the time, the slider (or "not this plan’s day"), Rehearse / Use real time.
+- The clock bar: "Real time" or "Rehearsal time", the time, the slider (off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
 - Placido’s fix box: broken (pink, with "+ n more"), proposal (blue, Do it / Not now), no single fix (blue, OK), gone after Do it.
 - The Next strip: up to two late, then the next two moments, then Could do now; "All done" when nothing is left.
 - The day bar: the meal-name input (dashed underline; solid on hover; pink on focus), Switch meal (only with two or more plans), Start cooking, anytime jobs, "n clashes" link to Food, Next 4 hours / Whole day, By time / By oven.
@@ -51,7 +51,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 **Kitchen** (`js/views/kitchen.js`): kitchen chips with plan counts, + New kitchen; name, Used by, Copy, Delete; ovens (type, inside sizes; a microwave-only oven’s note replaces its shelves); shelves (headroom, Crisps well); hob zones; kit: tins, dishes and trays, then pans.
 
-**Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read also gives the starter plan and stops autosaving, with nothing on screen to say so: there is nothing to shoot, and the review may want something there.
+**Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a box saying so, and a browser that can’t save says that too: both boxes are in the kitchen sink, under Save and load.
 
 **Not shot:** wake lock and offline (nothing visible); dragging the rehearsal slider (the rehearsal shots show its result); the iPad’s own pickers for time, date and select.
 
@@ -59,7 +59,9 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 ## Shots
 
-Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, the main one), 1024 (1024×1366) and 390 (390×844); schemes light and dark. "Viewport" shots are scrolled to the thing they show; the rest are full page.
+Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, the main one), 1024 (1024×1366) and 390 (390×844); schemes light and dark. Pictures are at the iPad's density, so a 1366 shot is 2732 pixels wide. "Viewport" shots are scrolled to the thing they show; "as it opens" is the first screen, left where the app scrolls to; the rest are full page, from the top. A page too tall for one picture comes as `-part1`, `-part2` and so on.
+
+Every cook-mode shot has three more beside it, ending `-deutan` and `-protan` (complete red-green colour blindness, the two kinds, by the same Machado 2009 matrices the review used) and `-glance` (a third of the size, at one pixel a point).
 
 <!-- shots:start -->
 | Shot | Sizes | Engine | Full page | What it is for |
@@ -71,6 +73,7 @@ Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, 
 | `plan-calm-day-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-calm-day-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
 | `cook-calm-day-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, calm-day. |
+| `cook-calm-day-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, calm-day. |
 | `plan-mid-rehearsal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, mid-rehearsal: at rest (Next 4 hours, by time). |
 | `plan-mid-rehearsal-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
 | `plan-mid-rehearsal-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
@@ -78,6 +81,7 @@ Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, 
 | `plan-mid-rehearsal-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-mid-rehearsal-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
 | `cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, mid-rehearsal. |
+| `cook-mid-rehearsal-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, mid-rehearsal. |
 | `plan-gone-wrong-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, gone-wrong: at rest (Next 4 hours, by time). |
 | `plan-gone-wrong-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
 | `plan-gone-wrong-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
@@ -85,12 +89,14 @@ Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, 
 | `plan-gone-wrong-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-gone-wrong-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
 | `cook-gone-wrong-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, gone-wrong. |
+| `cook-gone-wrong-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, gone-wrong. |
 | `plan-christmas-away-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, christmas-away: at rest (Next 4 hours, by time). |
 | `plan-christmas-away-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
 | `plan-christmas-away-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
 | `plan-christmas-away-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
 | `plan-christmas-away-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `cook-christmas-away-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, christmas-away. |
+| `cook-christmas-away-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, christmas-away. |
 | `plan-calm-day-could-now-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day at 11:00: the Next strip with "Could do now". |
 | `plan-calm-day-early-windows-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day, Whole day: early-window lines, with and without their caps. |
 | `plan-calm-day-sprouts-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day: the squeezed sprouts row (worth a look, dashed outline). |
@@ -121,6 +127,15 @@ Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, 
 | `fresh-plan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Plan. |
 | `fresh-food-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Food. |
 | `kitchen-sink-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Every component in every state (kitchen-sink.html). |
+| `cook-real-day-no-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, with nothing ticked. |
+| `cook-real-day-no-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, with nothing ticked. |
+| `cook-real-day-some-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten. |
+| `cook-real-day-some-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten. |
+| `cook-real-day-all-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
+| `cook-real-day-all-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
+| `cook-late-step-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, mid-rehearsal at 13:20 with the roast potatoes not in: a step late at its own time. |
+| `cook-late-step-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, mid-rehearsal at 13:20 with the roast potatoes not in: a step late at its own time. |
+| `plan-late-step-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, mid-rehearsal at 13:20: the row of a step late at its own time (the roast potatoes). |
 | `forced-hover-plan-calm-day-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Plan, calm day: every link, button and input forced hover. |
 | `forced-hover-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Cook mode, mid-rehearsal: everything forced hover. |
 | `forced-hover-food-cabbage-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Food, the cabbage open: everything forced hover. |
