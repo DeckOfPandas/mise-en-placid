@@ -8,11 +8,14 @@ import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents } from 
 
 export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
 
+// The kit a plan can use: all of it, but for what came with other plans, and what a loaded plan didn't have.
+export const kitOf = (doc, plan) => doc.kit.filter((x) => (!x.onlyFor || x.onlyFor.includes(plan.id)) && !plan.withoutKit?.includes(x.id));
+
 // clock: { today: 'YYYY-MM-DD', minutes }.
 export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
-  const kitchen = kitchenOf(doc, plan), kit = doc.kit;
+  const kitchen = kitchenOf(doc, plan), kit = kitOf(doc, plan);
   const byId = (list) => (id) => list.find((x) => x.id === id);
-  const oven = byId(kitchen.ovens), hob = byId(kitchen.hobZones), kitById = byId(kit);
+  const oven = byId(kitchen.ovens), hob = byId(kitchen.hobZones), kitById = byId(doc.kit);
   const issues = [];
   const issue = (lvl, msg, ids) => { const i = { lvl, msg, ids }; issues.push(i); return i; };
 

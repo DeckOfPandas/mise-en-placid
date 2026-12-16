@@ -294,6 +294,7 @@ label.f.chk input { width: 24px; height: 24px; min-height: 0; }
 .itemacts > span { display: flex; flex-wrap: wrap; gap: 8px; }
 .tasks { display: grid; gap: 8px; margin: 10px 0; }
 .task { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; background: var(--paper); border-radius: 12px; padding: 10px; }
+.task > .kitfor { flex-basis: 100%; }
 @media (max-width: 700px) {
   #v-food { --item-name: 26px; --item-name-open: 28px; }
   .dhead { flex-wrap: wrap; }

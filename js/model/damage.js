@@ -29,6 +29,9 @@ const plan = (p) => named(p) && list(p.courses, named, 1) && list(p.items, item)
   && list(p.jobs, named) && ticks(p.progress) && ticks(p.rehearsalProgress);
 const kitchen = (k) => named(k) && list(k.ovens, (o) => named(o) && list(o.shelves, named)) && list(k.hobZones, named);
 
+// Which plans a piece of kit is for, or which kit a plan does without.
+export const isIds = (x) => Array.isArray(x) && x.every((y) => typeof y === 'string');
+
 // What undoing a fix puts back (undo.js). One that isn't whole is dropped rather than the plan refused.
 export const isUndo = (u) => isObject(u) && ['servedAt', 'readyEarlyMins', 'placements', 'progress', 'rehearsalProgress'].every((k) => isObject(u[k]))
   && Object.values(u.servedAt).every(text) && Object.values(u.readyEarlyMins).every(simple) && Object.values(u.placements).every(text)

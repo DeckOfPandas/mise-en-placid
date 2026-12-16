@@ -214,10 +214,10 @@ def test_a_downloaded_file_is_added_to_what_is_here(app, example, tmp_path):
     assert page.locator('#loadStatus').inner_text().startswith('Added 4 plans')
     assert plans(here, page) == ['Sunday lunch'] + [p['name'] for p in example['plans']]
     page.locator('[data-act=import]').click()
-    assert page.locator('#loadStatus').inner_text().startswith('Already here')
+    assert page.locator('#loadStatus').inner_text().startswith('Already here, so not added')
     assert len(plans(here, page)) == 5
     page.locator('[data-act=close]').first.click()
-    assert page.locator(NAME).input_value() == plan_of(example)['name'], 'expected the plan the file had open'
+    assert page.locator(NAME).input_value() == 'Sunday lunch', 'expected the open plan to stay open'
     assert here.errors == [] and laptop.errors == []
 
 
@@ -272,3 +272,33 @@ def test_adding_to_plans_that_cannot_be_read_keeps_the_originals(app, calm, exam
     page.locator('[data-act=import]').click()
     assert a.saved(page, KEPT) == original
     assert plans(a, page) == [p['name'] for p in example['plans']]
+
+
+def test_a_changed_plan_is_added_with_the_time_and_one_tap_switches_to_it(app, example):
+    a = app(example)
+    page = a.open('#food')
+    other = copy.deepcopy(example)
+    plan_of(other)['courses'][0]['servedAt'] = '15:15'
+    name = plan_of(example)['name'] + ' (loaded 14 Dec 19:00)'
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(other))
+    page.locator('[data-act=import]').click()
+    said = page.locator('#loadStatus').inner_text()
+    assert 'Added 1 plan:' in said and name in said and 'Already here, so not added:' in said
+    assert page.locator(NAME).input_value() == plan_of(example)['name']
+    page.locator('[data-act=switchto]').click()
+    assert page.locator('#modal').is_hidden()
+    assert page.locator(NAME).input_value() == name
+    assert json.loads(a.saved(page))['currentPlanId'] == json.loads(a.saved(page))['plans'][-1]['id']
+    assert a.errors == []
+
+
+def test_loading_into_a_fresh_browser_opens_the_plan_the_file_had_open(app, example):
+    a = app()
+    page = a.open('#food')
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(example))
+    page.locator('[data-act=import]').click()
+    page.locator('[data-act=close]').first.click()
+    assert plans(a, page) == [p['name'] for p in example['plans']]
+    assert page.locator(NAME).input_value() == plan_of(example)['name']

@@ -157,13 +157,17 @@ export function copyPlan(doc, plan) {
   delete copy.undoAll;
   Object.assign(copy, { id: uid('p'), name: t('plan.copyName', { name: plan.name }), progress: {}, rehearsalProgress: {}, rehearsalTime: null });
   doc.plans.push(copy);
+  for (const x of doc.kit) if (x.onlyFor?.includes(plan.id)) x.onlyFor.push(copy.id);
   doc.currentPlanId = copy.id;
   return copy;
 }
 
+// Kit that came with the plan, and that no other plan uses, goes with it.
 export function deletePlan(doc, planId) {
   if (doc.plans.length < 2) return;
   doc.plans = doc.plans.filter((p) => p.id !== planId);
+  for (const x of doc.kit) if (x.onlyFor) x.onlyFor = x.onlyFor.filter((id) => id !== planId);
+  doc.kit = doc.kit.filter((x) => !x.onlyFor || x.onlyFor.length);
   if (!doc.plans.some((p) => p.id === doc.currentPlanId)) doc.currentPlanId = doc.plans[0].id;
 }
 

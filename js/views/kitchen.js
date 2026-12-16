@@ -32,13 +32,14 @@ function ovenHTML(o) {
       : `<ol class="shelves">${shelves}</ol><button class="btn add" type="button" data-act="addshelf" data-oven="${esc(o.id)}">${esc(t('shelf.add'))}</button>`}</article>`;
 }
 
-function kitRow(x) {
+// doc: to name the plans, for a piece that only some of them use.
+function kitRow(doc, x) {
   const a = (f) => at('kit', x.id, f), pan = x.kind === 'pan';
   return `<div class="task">${input(t('kit.name'), a('name'), x.name, 'grow')}
     ${select(t('kit.kind'), a('kind'), KIT_KINDS.map((k) => opt(k, t('kitKind.' + k), x.kind)).join(''))}
     ${select(t('kit.size'), a('size'), SIZES.map((k) => opt(k, t('size.' + k), x.size)).join(''))}
     ${pan ? '' : cm(t('kit.w'), a('widthCm'), x.widthCm, 'ph.kitWD') + cm(t('kit.d'), a('depthCm'), x.depthCm, 'ph.kitWD') + cm(t('kit.h'), a('heightCm'), x.heightCm, 'ph.kitH')}
-    ${del('kit', x.id, t('kit.remove'))}</div>`;
+    ${del('kit', x.id, t('kit.remove'))}${x.onlyFor ? `<p class="sample kitfor">${esc(t('kitchen.usedBy', { plans: doc.plans.filter((p) => x.onlyFor.includes(p.id)).map((p) => p.name).join(', ') }))}</p>` : ''}</div>`;
 }
 
 export function kitchenHTML(doc, plan) {
@@ -63,10 +64,10 @@ export function kitchenHTML(doc, plan) {
   <button class="btn add" type="button" data-act="addhob">${esc(t('hob.add'))}</button>
   <h2 class="kit-title">${esc(t('kit.title'))}</h2>
   <h3>${esc(t('kitchen.tins'))}</h3>
-  <div class="tasks">${doc.kit.filter((x) => x.kind !== 'pan').map(kitRow).join('')}</div>
+  <div class="tasks">${doc.kit.filter((x) => x.kind !== 'pan').map((x) => kitRow(doc, x)).join('')}</div>
   <button class="btn add" type="button" data-act="addkit" data-kind="tin">${esc(t('kit.addTin'))}</button>
   <h3>${esc(t('kitchen.pans'))}</h3>
-  <div class="tasks">${doc.kit.filter((x) => x.kind === 'pan').map(kitRow).join('')}</div>
+  <div class="tasks">${doc.kit.filter((x) => x.kind === 'pan').map((x) => kitRow(doc, x)).join('')}</div>
   <button class="btn add" type="button" data-act="addkit" data-kind="pan">${esc(t('kit.addPan'))}</button>`;
 }
 

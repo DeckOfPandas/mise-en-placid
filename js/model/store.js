@@ -2,7 +2,7 @@
 // Unknown fields are always kept: a plan saved today must load next Christmas.
 import { t } from '../strings.js';
 import { uid, dropSeconds } from './time.js';
-import { isWhole, isUndo, isUndoAll } from './damage.js';
+import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
 
 export const APP = 'mise-en-placid';
 export const SCHEMA = 1;
@@ -30,8 +30,10 @@ export function load(input) {
   if (!isWhole(x)) throw new LoadError(t('store.damaged'));
   if ('lastDownloaded' in x && !isStamp(x.lastDownloaded)) delete x.lastDownloaded;
   x.ui ||= { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null };
+  for (const piece of x.kit) if ('onlyFor' in piece && !isIds(piece.onlyFor)) delete piece.onlyFor;
   for (const plan of x.plans) {
     tidyTimes(plan);
+    if ('withoutKit' in plan && !isIds(plan.withoutKit)) delete plan.withoutKit;
     if ('undo' in plan && !isUndo(plan.undo)) delete plan.undo;
     if ('undoAll' in plan && !isUndoAll(plan.undoAll)) delete plan.undoAll;
   }

@@ -10,7 +10,7 @@ import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/f
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedText } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -209,7 +209,7 @@ function renderPlan(plan, P, draw) {
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
   'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
@@ -301,11 +301,14 @@ function loadText(text, use) {
 
 function addPlans(from) {
   takeNews();
-  const did = addFrom(doc, from);
+  const did = addFrom(doc, from, `${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${hm(clock().minutes)}`);
   undoable = proposal = openStep = null;
   scrollToNow = true;
   rerender();
-  loadStatus(addedText(did));
+  const said = $('#loadStatus');
+  if (!said) return;
+  said.innerHTML = addedHTML(did);
+  said.scrollIntoView({ block: 'nearest' });
 }
 
 /* ---------- cook mode keeps the screen awake ---------- */
@@ -400,6 +403,12 @@ document.addEventListener('click', (e) => {
       removing = { kind: 'originals' };
       return;
     case 'import': return loadText($('#importBox').value, addPlans);
+    case 'switchto':
+      if (doc.plans.some((p) => p.id === b.dataset.id)) doc.currentPlanId = b.dataset.id;
+      openStep = proposal = null;
+      scrollToNow = true;
+      closeSheet();
+      break;
     case 'importreplace': return loadText($('#importBox').value, askReplace);
     case 'example':
       fetch(EXAMPLE_URL).then((r) => r.text()).then((text) => loadText(text, addPlans), (err) => loadStatus(String(err)));

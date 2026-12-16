@@ -158,8 +158,10 @@ export const STRINGS = {
   'data.add': 'Add its plans', // temporary
   'data.example': 'Add the Christmas example', // temporary
   'data.inFile': { one: 'It has 1 plan: {names}. Add it to yours, or replace everything here with it.', other: 'It has {n} plans: {names}. Add them to yours, or replace everything here with them.' }, // temporary
-  'data.added': { one: 'Added {names}.', other: 'Added {n} plans: {names}.' }, // temporary
-  'data.already': 'Already here: {names}.', // temporary
+  'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' }, // temporary
+  'data.switch': 'Switch to this plan', // temporary
+  'data.switchLabel': 'Switch to this plan: {name}', // temporary
+  'data.already': 'Already here, so not added: {names}.', // temporary
   'data.kitchensAdded': 'Kitchens added: {names}.', // temporary
   'data.kitAdded': 'Kit added: {names}.', // temporary
   'data.replaceTitle': 'Replace everything', // temporary

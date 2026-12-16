@@ -88,7 +88,7 @@ export function saveLoadHTML(lastDownloaded) {
     <div class="row"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
       <button class="btn" type="button" data-act="import">${esc(t('data.add'))}</button>
       <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button></div>
-    <p id="loadStatus" class="status" role="status"></p>
+    <div id="loadStatus" class="status" role="status"></div>
     <h3 style="font-size:20px;margin-top:16px">${esc(t('data.replaceTitle'))}</h3>
     <p>${esc(t('data.replaceLead'))}</p>
     <div class="row"><button class="btn ghost" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
@@ -98,12 +98,13 @@ export function saveLoadHTML(lastDownloaded) {
 const listed = (names) => names.join(', ');
 // What a load did, or would add: the names in a file before it's added.
 export const inFileText = (doc) => t('data.inFile', { n: doc.plans.length, names: listed(doc.plans.map((p) => p.name)) });
-export const addedText = ({ added, already, kitchens, kit }) => [
-  added.length && t('data.added', { n: added.length, names: listed(added) }),
-  already.length && t('data.already', { names: listed(already) }),
-  kitchens.length && t('data.kitchensAdded', { names: listed(kitchens) }),
-  kit.length && t('data.kitAdded', { names: listed(kit) }),
-].filter(Boolean).join(' ');
+export function addedHTML({ added, already, kitchens, kit }) {
+  const rest = [already.length && t('data.already', { names: listed(already) }), kitchens.length && t('data.kitchensAdded', { names: listed(kitchens) }),
+    kit.length && t('data.kitAdded', { names: listed(kit) })].filter(Boolean);
+  return (added.length ? `<p>${esc(t('data.added', { n: added.length }))}</p><ul class="added">${added.map((p) => `<li>${esc(p.name)}
+      <button class="btn ghost" type="button" data-act="switchto" data-id="${esc(p.id)}" aria-label="${esc(t('data.switchLabel', { name: p.name }))}">${esc(t('data.switch'))}</button></li>`).join('')}</ul>` : '')
+    + rest.map((x) => `<p>${esc(x)}</p>`).join('');
+}
 
 // Asked when a done circle is tapped: ticks are easy to hit by mistake.
 export function tickedHTML(id, name, moment = false) {
