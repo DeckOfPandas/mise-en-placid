@@ -399,7 +399,7 @@ export const STRINGS = {
   'step.goesIn': 'Goes in:',
   'step.nowhere': 'Nowhere fits yet',
   'step.noFit': 'no shelf fits yet',
-  'step.hob': 'Which hob?',
+  'step.whichHob': 'Which hob?',
   'step.pan': 'Pan',
   'step.choose': 'Choose…',
   'step.none': 'None',

@@ -42,6 +42,7 @@ Use the Christmas example fixture:
 ## Saving and loading (`store.js`)
 
 - A schema 1 document round-trips through download and load unchanged.
+- One tap works the plan out once (`test_ticks.py`, in a browser).
 - **Loading a file adds its plans** (`adding.test.js`): nothing here changes, each plan cooks as it did where it came from, the same file twice adds nothing, and SPEC.md's rules for plans, kitchens and kit that are nearly the same.
 - **The prototype's Christmas example (`v:4`) imports:** 2 plans; 11 items in the first; the cabbage keeps its 3 parts and its finish; reminders become `reminders` with `everyMins` null where blank; `who` fields are gone; kit is a single shared list; kitchens become an array.
 - A document from a future schema is refused with a clear message, not half-loaded.

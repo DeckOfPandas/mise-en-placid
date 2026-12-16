@@ -4,7 +4,7 @@ import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from 
 import { saver } from './model/saving.js';
 import { addFrom } from './model/adding.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
+import { nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, refreshFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
@@ -83,6 +83,15 @@ function fillStaticText() {
 
 let sheetKey = null;
 
+// The plan as the page last drew it, so that a tap acts on what the person saw, at the time it is now, and a
+// tick is worked out once, when it's drawn. Anything that changes the plan without drawing it clears `drawn`.
+let drawn = null;
+function seen() {
+  const plan = currentPlan(), now = nowOf(plan, clock());
+  if (drawn?.plan !== plan || (drawn.P.now == null) !== (now == null)) drawn = { plan, P: compute(doc, plan, clock()) };
+  return { ...drawn.P, now };
+}
+
 // settled: the field whose change is being drawn, if that is why.
 function render(settled) {
   try { drawPage(settled); } catch (e) {
@@ -99,6 +108,7 @@ function drawPage(settled) {
   const draw = (sel, html) => patch($(sel), html, settled);
   const plan = currentPlan(), v = view(), now = clock();
   const P = compute(doc, plan, now);
+  drawn = { plan, P };
   applyPicks(plan, P.picks);
   save();
   const notice = noticeHTML({ unread: saved.original() != null, paused: saved.isPaused(), cantSave });
@@ -135,7 +145,7 @@ function drawPage(settled) {
   $('#ccTag').hidden = plan.rehearsalTime == null;
 
   // The clock and the ticks may have moved on since Placido offered it.
-  if (proposal) proposal = proposal.planId === plan.id ? refreshFix(doc, plan, now, proposal) : null;
+  if (proposal) proposal = proposal.planId === plan.id ? refreshFix(doc, plan, now, proposal, P) : null;
   if (v === 'plan') renderPlan(plan, P, draw);
   if (v === 'food') {
     draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
@@ -196,9 +206,10 @@ function renderPlan(plan, P, draw) {
 // the next change: an iPad may drop the page while someone looks up a recipe.
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
-// What can be pressed without changing the plan. Anything else ends the offer: taking the tick back would
+// What can be pressed without ending the offer: what doesn't change the plan, and what makes its own offer.
+// Anything else ends it: taking the tick back would
 // take the later change back too.
-const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
   'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
 const planChanged = () => { undoable = proposal = null; delete currentPlan().undo; };
 const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : currentPlan().undo ? 'undo.fixed' : null));
@@ -313,14 +324,13 @@ document.addEventListener('click', (e) => {
   if (!CHANGES_NOTHING.has(b.dataset.act)) planChanged();
   switch (b.dataset.act) {
     case 'bar': {
-      const P = compute(doc, plan, clock());
-      const html = stepSheetHTML(P, b.dataset.k);
+      const html = stepSheetHTML(seen(), b.dataset.k);
       if (html) showSheet(html, b.dataset.k);
       return;
     }
     case 'close': return closeSheet();
     case 'tick': {
-      const P = compute(doc, plan, clock()), was = snapshot(plan), did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish });
+      const P = seen(), was = snapshot(plan), did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish });
       if (did === 'ask') {
         const x = findTickable(P, b.dataset.id);
         return showSheet(tickedHTML(b.dataset.id, x.step ? stepName(x) : x.job?.name ?? x.text, isMoment(x)));
@@ -329,7 +339,7 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'untick': {
-      const P = compute(doc, plan, clock()), x = findTickable(P, b.dataset.id), was = snapshot(plan);
+      const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
       untick(plan, P, b.dataset.id, b.dataset.to);
       offerUndo(plan, was, b.dataset.to === 'started' ? 'undo.started' : x && isMoment(x) ? 'undo.notDone' : 'undo.notStarted');
       if (!$('#modal').hidden) closeSheet();
@@ -337,7 +347,7 @@ document.addEventListener('click', (e) => {
     }
     case 'confirmall': {
       const was = snapshot(plan);
-      confirmAll(plan, compute(doc, plan, clock()));
+      confirmAll(plan, seen());
       offerUndo(plan, was, 'undo.all');
       break;
     }
@@ -351,10 +361,10 @@ document.addEventListener('click', (e) => {
       }
       undoable = null;
       break;
-    case 'fixme': proposal = proposeFix(doc, plan, clock()); break;
+    case 'fixme': proposal = proposeFix(doc, plan, clock(), seen()); break;
     case 'fixno': proposal = null; break;
     case 'fixdo': {
-      const fix = proposal && refreshFix(doc, plan, clock(), proposal), was = snapshot(plan);
+      const fix = proposal && refreshFix(doc, plan, clock(), proposal, seen()), was = snapshot(plan);
       proposal = undoable = null;
       if (!fix) break;
       applyFix(plan, fix);
@@ -362,7 +372,7 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'nudge': nudgeReady(plan, b.dataset.u, +b.dataset.d); break;
-    case 'pin': pin(plan, compute(doc, plan, clock()), b.dataset.s); break;
+    case 'pin': pin(plan, seen(), b.dataset.s); break;
     case 'key': {
       const box = $('#keyBox');
       box.hidden = !box.hidden;
@@ -373,7 +383,7 @@ document.addEventListener('click', (e) => {
     case 'order': u.planOrder = b.dataset.v; scrollToNow = true; break;
     case 'realtime':
       if (plan.rehearsalTime == null) {
-        rehearse(plan, compute(doc, plan, clock()), clock());
+        rehearse(plan, seen(), clock());
       } else if (tickCount(plan.rehearsalProgress)) return showSheet(realTimeHTML(tickCount(plan.rehearsalProgress)));
       else useRealTime(plan);
       undoable = proposal = null;
@@ -450,6 +460,7 @@ document.addEventListener('change', (e) => {
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
   planChanged();
+  drawn = null;
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {

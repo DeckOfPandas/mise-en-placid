@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from .conftest import ON_THE_DAY, plan_of
+from .conftest import ON_THE_DAY, ROOT, plan_of
 
 UNDO = '#undoBar [data-act=undo]'
 
@@ -155,3 +155,39 @@ def test_a_proposal_survives_a_redraw_and_not_now_puts_it_away(wrong):
     assert page.locator('[data-act=fixdo]').count() == 0
     assert times(a, page) == ['14:30', '16:30']
     assert a.errors == []
+
+
+def test_each_tap_works_the_plan_out_once(app, calm, base):
+    a = app(calm, at=ON_THE_DAY)
+    source = (ROOT / 'js/model/compute.js').read_text()
+    name = 'export function compute(doc, plan, clock, { budget = BUDGET } = {}) {'
+    assert name in source
+    a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
+        body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
+    page = a.open('#cook')
+    for what in ('#dayRows .tick.t-notStarted', '#dayRows .tick.t-started', '[data-to=notStarted]', '[data-act=confirmall]', UNDO):
+        page.evaluate('globalThis.worked = 0')
+        page.locator(what).first.click()
+        assert page.evaluate('globalThis.worked') == 1, what
+
+
+def test_a_tick_is_made_at_the_time_it_is_not_when_the_page_was_drawn(app, calm):
+    a = app(calm, at=ON_THE_DAY)
+    page = a.open('#cook')
+    page.clock.pause_at(ON_THE_DAY.replace(second=50))
+    page.locator('#anytime [data-act=tick]').click()
+    page.clock.pause_at(ON_THE_DAY.replace(minute=21, second=5))
+    page.locator('#anytime [data-act=tick]').click()
+    job = next(j['id'] for j in plan_of(calm)['jobs'] if not j['doneBy'])
+    assert progress(a, page)[job] == {'state': 'done', 'startedAt': 800, 'doneAt': 801}
+
+
+def test_clearing_a_serving_time_shows_the_old_one_again(app, calm):
+    a = app(calm)
+    page = a.open('#food')
+    box = page.locator('[data-field=servedAt]').first
+    box.fill('')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert box.input_value() == '14:30'
+    assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'

@@ -38,7 +38,7 @@ import { load } from './js/model/store.js';
 import { compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
 import { dayHTML, mealHTML, nextHTML, anytimeHTML, clashHTML, keyItems, esc } from './js/views/plan.js';
-import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML } from './js/views/sheet.js';
+import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML, undoHTML } from './js/views/sheet.js';
 import { foodHTML } from './js/views/food.js';
 import { kitchenHTML } from './js/views/kitchen.js';
 import { hm } from './js/model/time.js';
@@ -205,7 +205,7 @@ const scene = (id, change = () => {}, now = OFF) => {
 };
 const rehearseAt = (m) => (p) => { p.rehearsalTime = m; };
 const realDay = (p) => { p.rehearsalTime = null; };
-html += section('Next strip', 'What’s next, with Could do now; a late job; the real day at 13:20 with nothing ticked; and nothing left.',
+html += section('Next strip', 'What’s next, with Could do now; a late job; the real day at 13:20 with nothing ticked, so flagged; and nothing left.',
   [['calm 11:00', scene('calm', rehearseAt(660))], ['mid 13:20', scene('mid', rehearseAt(800))], ['calm on the day, 13:20, nothing ticked', scene('calm', realDay, CHRISTMAS)], ['calm 23:00', scene('calm', rehearseAt(1380))]]
     .map(([label, s]) => `<p class="sink-cap">${esc(label)}</p><div class="nextgrid">${nextHTML(s.p, s.P)}</div>`).join(''));
 
@@ -215,11 +215,14 @@ html += section('Cook-mode clock', 'Real time, then a rehearsal.', `<div class="
 
 const box = (inner) => `<div class="sink-modal"><div class="sheetbox">${inner}</div></div>`;
 const turkey = P('mid').blocks.find((b) => b.step.kind === 'oven');
-html += section('Boxes', 'The detail sheet, the tick “done” box and the confirm-removal box, as they sit over the page.',
-  box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
+html += section('Undo', 'Over the foot of the page: for a few seconds after a tick, and after a fix until the next change.',
+  ['undo.ticked', 'undo.all', 'undo.fixed'].map((k) => `<div class="sink-row"><div class="undobar" style="position:static;transform:none;margin-bottom:12px">${undoHTML(k)}</div></div>`).join(''));
+
+html += section('Boxes', 'The detail sheet, the tick “done” box, the same for something with no length, and the confirm-removal box, as they sit over the page.',
+  box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(tickedHTML('x', 'Turn the Double oven off', true)) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
 html += section('Save and load', 'The box; the two questions that can replace something; and the messages when saving goes wrong.',
-  box(saveLoadHTML()) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)) + '<br>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
+  box(saveLoadHTML()) + '<br>' + box(saveLoadHTML('2026-12-16T14:05')) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)) + '<br>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
 
 const kitchenDoc = structuredClone(doc);
 html += section('Kitchen page', 'The whole page, Home kitchen showing.', `<div id="v-kitchen">${kitchenHTML(kitchenDoc, kitchenDoc.plans[0])}</div>`);

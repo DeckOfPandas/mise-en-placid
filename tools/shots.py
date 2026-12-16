@@ -92,8 +92,10 @@ def real_time(doc, plan):
     next(p for p in doc['plans'] if p['id'] == plan)['rehearsalTime'] = None
 
 
-# When each step and timed job of the calm day starts and ends if all goes to plan: example_doc fills it in.
+# When each step, timed job and moment of the calm day starts and ends if all goes to plan: example_doc fills it in.
 AS_PLANNED = {}
+# And where Placido puts each oven step: the app has always drawn a plan, and so kept this, before it's ticked.
+PLACED = {}
 NOW = ON_THE_DAY.hour * 60 + ON_THE_DAY.minute
 
 
@@ -101,7 +103,10 @@ def ticked_until(minutes):
     """The calm day in real time, each step ticked as planned until someone stopped ticking."""
     def setup(doc, plan):
         real_time(doc, plan)
-        progress = next(p for p in doc['plans'] if p['id'] == plan)['progress'] = {}
+        p = next(p for p in doc['plans'] if p['id'] == plan)
+        progress = p['progress'] = {}
+        for step in (s for i in p['items'] for part in i['parts'] for s in part['steps']):
+            if step['id'] in PLACED: step['lastPlacement'] = PLACED[step['id']]
         for id, (start, end) in AS_PLANNED.items():
             if end <= minutes: progress[id] = {'state': 'done', 'startedAt': start, 'doneAt': end}
             elif start <= minutes: progress[id] = {'state': 'started', 'startedAt': start, 'doneAt': None}
@@ -109,11 +114,23 @@ def ticked_until(minutes):
 
 
 def forgotten_step(item, kind):
-    """A step that hasn't started at its own time, with everything before it done."""
+    """A step someone has marked as not started after its time, with everything before it done."""
     def setup(doc, plan):
         p = next(p for p in doc['plans'] if p['id'] == plan)
         steps = next(i for i in p['items'] if i['name'] == item)['parts'][0]['steps']
         p['rehearsalProgress'][next(s for s in steps if s['kind'] == kind)['id']] = {'state': 'notStarted'}
+    return setup
+
+
+def said_not_started(item, label):
+    """The calm day in real time, ticked as planned, but for one step that someone has said isn't started."""
+    def setup(doc, plan):
+        ticked_until(NOW)(doc, plan)
+        p = next(p for p in doc['plans'] if p['id'] == plan)
+        steps = next(i for i in p['items'] if i['name'] == item)['parts'][0]['steps']
+        at = next(n for n, s in enumerate(steps) if s['label'] == label)
+        for s in steps[at + 1:]: p['progress'].pop(s['id'], None)
+        p['progress'][steps[at]['id']] = {'state': 'notStarted', 'saidAt': NOW}
     return setup
 
 
@@ -124,12 +141,13 @@ def rehearse_at(minutes):
 
 
 def tick_a_few(page):
-    """The cook's own ticks: two steps done, one started."""
+    """The cook's own ticks: two steps done, one started. Steps, because anything with no length takes one tap."""
+    steps = '#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) '
     for taps in (2, 1, 2):
-        page.locator('#dayRows .tick.t-notStarted:not([disabled])').first.click()
+        page.locator(steps + '.tick.t-notStarted:not([disabled])').first.click()
         if taps == 2:
             page.wait_for_timeout(100)
-            page.locator('#dayRows .tick.t-started:not(.imp):not([disabled])').last.click()
+            page.locator(steps + '.tick.t-started:not(.imp):not([disabled])').last.click()
         page.wait_for_timeout(100)
 
 
@@ -169,8 +187,8 @@ def shots():
         Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey).', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.late:has(.t-started)'), full=False),
         Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the pink fix box.', plan='wrong', full=False),
         Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s blue proposal.', plan='wrong', act=click('[data-act=fixme]'), full=False),
-        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Do it.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
-        Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20, with three real ticks.', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
+        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Do it, with "Plan changed. Undo".', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
+        Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three real ticks, the rest flagged "? not ticked".', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
         Shot('plan-real-time-another-day', 'Calm day in real time on 14 Dec 19:00: not this plan\'s day, ticks off.', setup=real_time),
         Shot('food-folded', 'Food: every item folded.', hash='food', setup=open_items()),
         Shot('food-single-part', 'Food: Roast potatoes open (one part, plain "Steps" tag).', hash='food', setup=open_items('Roast potatoes'),
@@ -192,15 +210,20 @@ def shots():
         Shot('kitchen-oven', 'Kitchen: an oven with its shelves.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home'), act=scroll_to('.oven'), full=False),
         Shot('kitchen-kit', 'Kitchen: the kit list.', hash='kitchen', act=scroll_to('.kit-title'), full=False),
         Shot('save-and-load', 'The Save and load box.', act=click('[data-act=data]'), full=False),
+        Shot('save-and-load-added', 'Save and load, after adding the example to a browser that already has a changed copy of it.', act=both(
+            click('[data-act=data]'), click('[data-act=example]')), setup=lambda d, p: d['plans'][0]['courses'][0].update(servedAt='15:00'), full=False),
         Shot('fresh-plan', 'A fresh browser: the starter plan on Plan.', seed=False),
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),
         Shot('kitchen-sink', 'Every component in every state (kitchen-sink.html).', hash='', page='kitchen-sink.html'),
     ]
-    out += cook('real-day-no-ticks', 'the calm day in real time, 25 Dec 13:20, with nothing ticked', setup=ticked_until(0), at=ON_THE_DAY)
+    out += cook('real-day-no-ticks', 'the calm day in real time, 25 Dec 13:20, with nothing ticked: flags, and the plan as it was', setup=ticked_until(0), at=ON_THE_DAY)
     out += cook('real-day-some-ticks', 'the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten', setup=ticked_until(735), at=ON_THE_DAY)
     out += cook('real-day-all-ticks', 'the calm day in real time, 25 Dec 13:20, everything due so far ticked', setup=ticked_until(NOW), at=ON_THE_DAY)
-    out += cook('late-step', 'mid-rehearsal at 13:20 with the roast potatoes not in: a step late at its own time', plan='mid', setup=forgotten_step('Roast potatoes', 'oven'))
-    out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step late at its own time (the roast potatoes).', plan='mid',
+    out += cook('real-day-caught-up', 'the same, after "Everything up to now went to plan", with Undo', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]'))
+    out += cook('real-day-not-started', 'the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn\'t started: late, with Placido\'s fix box', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY)
+    out += cook('real-day-proposal', 'the same, with Placido\'s proposal', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY, act=click('[data-act=fixme]'))
+    out += cook('late-step', 'mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step', plan='mid', setup=forgotten_step('Roast potatoes', 'oven'))
+    out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes).', plan='mid',
                  setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.late.k-oven'), full=False)]
     for state in ('hover', 'focus-visible'):
         out += [
@@ -238,13 +261,16 @@ def example_doc(browser, base):
         const { load, serialize } = await import('./js/model/store.js');
         return serialize(load(await (await fetch('js/data/christmas-example.json')).text()));
     }""")
-    AS_PLANNED.update(page.evaluate("""async (text) => {
+    planned, placed = page.evaluate("""async (text) => {
         const { compute } = await import('./js/model/compute.js');
         const doc = JSON.parse(text), plan = doc.plans.find((p) => p.id === 'calm');
         plan.rehearsalTime = null;
         const P = compute(doc, plan, { today: '', minutes: 0 });
-        return Object.fromEntries([...P.blocks.map((b) => [b.step.id, [b.start, b.end]]), ...P.jobs.filter((j) => !j.any).map((j) => [j.job.id, [j.start, j.end]])]);
-    }""", text))
+        return [Object.fromEntries([...P.blocks.map((b) => [b.step.id, [b.start, b.end]]), ...P.jobs.filter((j) => !j.any).map((j) => [j.job.id, [j.start, j.end]]),
+            ...[...P.extras, ...P.reminders].map((x) => [x.id, [x.at, x.at]])]), P.picks];
+    }""", text)
+    AS_PLANNED.update(planned)
+    PLACED.update(placed)
     page.close()
     return json.loads(text)
 

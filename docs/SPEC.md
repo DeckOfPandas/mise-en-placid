@@ -132,7 +132,7 @@ Plan bar:
 - **Which meal?** (only with two or more plans), **Meal name**, date, **How many cooks can you count on?** (default 1), **Which kitchen?**
 - **+ New plan**, **Copy this plan**, **Add plans from a file** (opens Save and load), **Delete this plan**
 
-Courses: name, **Serving time**, add and remove.
+Courses: name, **Serving time**, add and remove. Clearing a serving time keeps the old one, because a course is always served at some time.
 
 **On the menu:** "Add the foods for each course. Each food is a few steps, or a few parts with their own steps." Foods fold to one line each.
 

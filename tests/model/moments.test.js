@@ -139,3 +139,13 @@ test('a rehearsal assumes moments too, and flags none', () => {
   assert.deepEqual(nextStrip(plan, P).unticked, []);
   assert.ok(nextStrip(plan, P).next.every((e) => e.at > 795));
 });
+
+test('a reminder marked not done can be ticked from its late line, the only place it shows', () => {
+  const { plan, at } = realDay();
+  const baste = at('12:40').reminders.find((r) => hm(r.at) === '12:25');
+  untick(plan, at('12:40'), baste.id, 'notStarted');
+  assert.equal(nextStrip(plan, at('12:40')).late[0].id, baste.id);
+  assert.match(nextHTML(plan, at('12:40')), new RegExp(`data-act="tick" data-id="${baste.id}"`));
+  tick(plan, at('12:41'), baste.id);
+  assert.deepEqual(nextStrip(plan, at('12:41')).late, []);
+});

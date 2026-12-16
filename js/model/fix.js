@@ -61,8 +61,8 @@ function pushText(plan, P, tried) {
   return t('fix.push', first) + rest.map((x) => t('fix.pushOther', x)).join('') + moved.slice(0, 2).map((x) => ' ' + x).join('');
 }
 
-export function proposeFix(doc, plan, clock) {
-  const P = compute(doc, plan, clock), none = (key) => ({ planId: plan.id, kind: 'none', text: t(key) });
+export function proposeFix(doc, plan, clock, P = compute(doc, plan, clock)) {
+  const none = (key) => ({ planId: plan.id, kind: 'none', text: t(key) });
   // Found with a small budget; what's offered is what the page will draw with the whole of it.
   const settled = (change) => tryOut(doc, plan, P, clock, change);
 
@@ -95,9 +95,11 @@ export function proposeFix(doc, plan, clock) {
 }
 
 // The same proposal with the clock and the ticks as they are now, or null if it would no longer do.
-export function refreshFix(doc, plan, clock, fix) {
+// P: the plan as computed now, if it has been.
+export function refreshFix(doc, plan, clock, fix, P = null) {
   if (fix.kind === 'none') return fix;
-  const P = compute(doc, plan, clock), tried = tryOut(doc, plan, P, clock, fix.change);
+  P ||= compute(doc, plan, clock);
+  const tried = tryOut(doc, plan, P, clock, fix.change);
   return tried && offer(plan, P, fix.change, tried);
 }
 

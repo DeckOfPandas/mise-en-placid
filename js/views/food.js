@@ -73,7 +73,7 @@ function ovenFields(P, s) {
 
 function hobFields(P, s) {
   const a = (f) => at('step', s.id, f), pans = P.kit.filter((k) => k.kind === 'pan' || k.kind === 'casserole');
-  return select(t('step.hob'), a('hobZoneId'), opt('', t('step.choose'), s.hobZoneId) + P.kitchen.hobZones.map((h) => opt(h.id, h.name + (h.note ? ` (${h.note})` : ''), s.hobZoneId)).join(''))
+  return select(t('step.whichHob'), a('hobZoneId'), opt('', t('step.choose'), s.hobZoneId) + P.kitchen.hobZones.map((h) => opt(h.id, h.name + (h.note ? ` (${h.note})` : ''), s.hobZoneId)).join(''))
     + select(t('step.pan'), a('kitId'), opt('', t('step.none'), s.kitId) + pans.map((k) => opt(k.id, k.name, s.kitId)).join(''));
 }
 

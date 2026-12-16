@@ -95,14 +95,14 @@ export function nextStrip(plan, P) {
   const timeless = [...P.extras, ...P.reminders];
   const late = [
     ...P.blocks.filter((b) => b.late || b.overdue).map((b) => ({
-      at: b.late ? b.due : b.actualStart + b.dur, text: stepName(b), over: b.overdue,
+      id: b.step.id, state: b.state, at: b.late ? b.due : b.actualStart + b.dur, text: stepName(b), over: b.overdue,
       why: b.late ? t('next.late', { at: b.due }) : t('next.overdue', { verb: verb(b), at: b.actualStart + b.dur }),
     })),
     ...P.jobs.filter((j) => j.late || j.overdue).map((j) => ({
-      at: j.late ? j.latest : j.start + (+j.job.mins || 0), text: j.job.name, over: j.overdue,
+      id: j.job.id, state: j.state, at: j.late ? j.latest : j.start + (+j.job.mins || 0), text: j.job.name, over: j.overdue,
       why: j.late ? t('next.late', { at: j.latest }) : t('next.overdue', { verb: t('status.doneVerb'), at: j.start + (+j.job.mins || 0) }),
     })),
-    ...timeless.filter((x) => x.late).map((x) => ({ at: x.due, text: x.text, why: t('next.momentLate', { at: x.due }) })),
+    ...timeless.filter((x) => x.late).map((x) => ({ id: x.id, state: x.state, at: x.due, text: x.text, why: t('next.momentLate', { at: x.due }) })),
   ].sort((a, b) => a.at - b.at);
   const unticked = [
     ...P.blocks.filter((b) => b.unconfirmed).map((b) => ({ id: b.step.id, at: b.start, text: stepName(b), state: b.state, moment: isMoment(b) })),
@@ -126,7 +126,7 @@ const nextTick = (e) => `<button type="button" class="tick inl t-notStarted" dat
 
 export function nextHTML(plan, P) {
   const { late, unticked, next, could } = nextStrip(plan, P);
-  let html = late.slice(0, 2).map((l) => `<span class="t">${l.over ? hm(l.at) : pill('day.late')}</span><span class="a">${esc(l.text)} ${l.over ? pill('day.over') + ' ' : ''}<span class="d">${esc(l.why)}</span></span>`).join('');
+  let html = late.slice(0, 2).map((l) => `<span class="t">${l.over ? hm(l.at) : pill('day.late')}</span><span class="a">${tickHTML(l, l.text, P.now, ' inl')}${esc(l.text)} ${l.over ? pill('day.over') + ' ' : ''}<span class="d">${esc(l.why)}</span></span>`).join('');
   if (late.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreLate', { n: late.length - 2 }))}</span>`;
   html += unticked.slice(0, 2).map((u) => `<span class="t">${hm(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${notStartedHTML(u.id, u.text, u.moment)}</span>`).join('');
   if (unticked.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreUnticked', { n: unticked.length - 2 }))}</span>`;

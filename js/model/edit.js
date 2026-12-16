@@ -65,6 +65,8 @@ function rekind(step, kind, kitchen) {
 export function setField(plan, kind, id, field, raw, stepId = null, kitchen = null) {
   const obj = target(plan, kind, id, stepId);
   if (!obj) return;
+  // A course is always served at some time: with none, everything for it would be planned for midnight.
+  if (field === 'servedAt' && !String(raw).trim()) return;
   let value = raw;
   if (typeof raw === 'string' && BLANK_IS_NULL.has(field) && raw.trim() === '') value = null;
   else if (NUMBERS.has(field)) value = Math.max(0, +raw || 0);

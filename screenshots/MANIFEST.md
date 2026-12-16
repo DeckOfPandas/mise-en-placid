@@ -7,7 +7,7 @@ Every shot is taken twice, light and dark, from the Christmas example (`js/data/
 | Plan | Id | Rehearsal time | What it shows |
 |---|---|---|---|
 | Example: a calm day | `calm` | 11:00 | Could do now, early windows, the squeezed sprouts (worth a look) |
-| Example: mid-rehearsal | `mid` | 13:20 | started, done by the cook, assumed done, a late job (Lay the table); at 13:35 an overdue turkey |
+| Example: mid-rehearsal | `mid` | 13:20 | started, done by the cook, assumed done, a late job (Lay the table, marked as not started); at 13:35 an overdue turkey |
 | Example: it’s all gone wrong | `wrong` | 13:40 | the turkey will be late: a clash and Placido’s fix box |
 | Christmas Day away | `xmas-away` | none, 27 Dec | another kitchen, two cooks; off its day, so ticks are off |
 
@@ -24,25 +24,26 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 **Plan** (`js/views/plan.js`)
 - The clock bar: "Real time" or "Rehearsal time", the time, the slider (off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
 - Placido’s fix box: broken (pink, with "+ n more"), proposal (blue, Do it / Not now), no single fix (blue, OK), gone after Do it.
-- The Next strip: up to two late, then the next two moments, then Could do now; "All done" when nothing is left.
+- The Next strip: up to two late or running over, then up to two "? not ticked" (each with Not started or Not done) and how many more, then "Everything up to now went to plan", then the next two moments, each with a tick, then Could do now; "All done" when nothing is left.
 - The day bar: the meal-name input (dashed underline; solid on hover; pink on focus), Switch meal (only with two or more plans), Start cooking, anytime jobs, "n clashes" link to Food, Next 4 hours / Whole day, By time / By oven.
 - Rows, by time or grouped by oven: bars for oven, hob, hands-on, rest, heat, off, wash, job and serve; in and out markers on oven and hob; reminder dots; early-window lines (capped, or cut off at the view’s edge); the now line and the served line.
-- Row states: past (faded), current (blue edge), late or overdue (yellow with ?), clash (pink outline with !), worth a look (dashed yellow outline with ?).
-- Tick circles: not started, started (half blue), done (✓); assumed in a rehearsal (dotted); disabled off the plan’s day.
+- Row states: past (faded), current (blue edge), late or running over (yellow with ?), not ticked (yellow, "? not ticked", with a Not started or Not done button under it), clash (pink outline with !), worth a look (dashed yellow outline with ?).
+- Tick circles, on every row but a course being served: not started, started (half blue), done (✓); assumed, on the day or in a rehearsal (dotted); disabled off the plan’s day.
+- The undo bar, over the foot of the page (on every page): after a tick for 8 seconds, after a fix until the next change.
 - Kit used; the Key (button and box).
 
 **Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and "(rehearsal)" in a rehearsal; the Exit pill. It keeps the screen awake (nothing to see) and Esc leaves.
 
 **Boxes** (`js/views/sheet.js`, all in the bottom sheet)
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
-- The tick "done" box: Keep it done / Still going / Not started.
-- Save and load: Download, paste box, choose a file (loads at once), Load it, Load the Christmas example, Start again from scratch, status line.
-- Replace everything in this browser? (before a load or a fresh start).
+- The tick "done" box: Keep it done / Still going / Not started, or Keep it done / Not done for something with no length.
+- Save and load: Download, and when that was last done; Add plans from a file (paste box, choose a file, Add its plans, Add the Christmas example, status line); Replace everything (with the file, or Start again from scratch).
+- Replace everything in this browser? (before replacing with a file, or a fresh start).
 - Remove … ? with Remove / Keep it (Keep it focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 
 **Food** (`js/views/food.js`)
 - Placido’s verdict: how many steps it placed, how many are pinned, Let Placido choose everything (only with a pin); the fix box; the issue list (! ? ✓).
-- The plan bar: Which meal? (only with two or more), name, date, cooks, kitchen; + New plan, Copy, Import, Delete (only with two or more).
+- The plan bar: Which meal? (only with two or more), name, date, cooks, kitchen; + New plan, Copy, Add plans from a file, Delete (only with two or more).
 - Courses with serving times; + Add a course.
 - Items, folded or open (pink or yellow border with an issue); Open all / Close all; the open item’s header pins at the top.
 - Parts: a single part shows "Steps"; several are numbered "For the …"; the finishing card is pink; each part’s header pins under the item’s; the hold sentence.
@@ -107,8 +108,8 @@ Every cook-mode shot has three more beside it, ending `-deutan` and `-protan` (c
 | `plan-mid-rehearsal-overdue-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal moved to 13:35: an overdue step (the turkey). |
 | `plan-gone-wrong-fix-broken-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | It's all gone wrong: the pink fix box. |
 | `plan-gone-wrong-fix-proposal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | It's all gone wrong: Placido's blue proposal. |
-| `plan-gone-wrong-fix-done-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | It's all gone wrong: after Do it. |
-| `plan-real-time-on-the-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Calm day in real time, 25 Dec 13:20, with three real ticks. |
+| `plan-gone-wrong-fix-done-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | It's all gone wrong: after Do it, with "Plan changed. Undo". |
+| `plan-real-time-on-the-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Calm day in real time, 25 Dec 13:20: three real ticks, the rest flagged "? not ticked". |
 | `plan-real-time-another-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Calm day in real time on 14 Dec 19:00: not this plan's day, ticks off. |
 | `food-folded-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Food: every item folded. |
 | `food-single-part-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: Roast potatoes open (one part, plain "Steps" tag). |
@@ -124,18 +125,25 @@ Every cook-mode shot has three more beside it, ending `-deutan` and `-protan` (c
 | `kitchen-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with its shelves. |
 | `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit list. |
 | `save-and-load-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | The Save and load box. |
+| `save-and-load-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Save and load, after adding the example to a browser that already has a changed copy of it. |
 | `fresh-plan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Plan. |
 | `fresh-food-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Food. |
 | `kitchen-sink-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Every component in every state (kitchen-sink.html). |
-| `cook-real-day-no-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, with nothing ticked. |
-| `cook-real-day-no-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, with nothing ticked. |
+| `cook-real-day-no-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, with nothing ticked: flags, and the plan as it was. |
+| `cook-real-day-no-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, with nothing ticked: flags, and the plan as it was. |
 | `cook-real-day-some-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten. |
 | `cook-real-day-some-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten. |
 | `cook-real-day-all-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
 | `cook-real-day-all-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
-| `cook-late-step-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, mid-rehearsal at 13:20 with the roast potatoes not in: a step late at its own time. |
-| `cook-late-step-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, mid-rehearsal at 13:20 with the roast potatoes not in: a step late at its own time. |
-| `plan-late-step-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, mid-rehearsal at 13:20: the row of a step late at its own time (the roast potatoes). |
+| `cook-real-day-caught-up-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the same, after "Everything up to now went to plan", with Undo. |
+| `cook-real-day-caught-up-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the same, after "Everything up to now went to plan", with Undo. |
+| `cook-real-day-not-started-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn't started: late, with Placido's fix box. |
+| `cook-real-day-not-started-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn't started: late, with Placido's fix box. |
+| `cook-real-day-proposal-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the same, with Placido's proposal. |
+| `cook-real-day-proposal-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the same, with Placido's proposal. |
+| `cook-late-step-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step. |
+| `cook-late-step-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step. |
+| `plan-late-step-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes). |
 | `forced-hover-plan-calm-day-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Plan, calm day: every link, button and input forced hover. |
 | `forced-hover-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Cook mode, mid-rehearsal: everything forced hover. |
 | `forced-hover-food-cabbage-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Food, the cabbage open: everything forced hover. |
