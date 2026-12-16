@@ -76,8 +76,8 @@ test('every token used exists, and every token named is used', () => {
   assert.deepEqual([...named].filter((n) => !used.has(n) && !n.startsWith('--type-cook-')), []);
 });
 
-test('--line is for dividers: no control or field has it as its edge', () => {
+test('--line is for dividers: no control or field that works has it as its edge', () => {
   const edged = declared('css/app.css', read('css/app.css')).filter(([, , p, v]) => /^(border|outline)/.test(p) && v.includes('--line)'));
   assert.ok(edged.length > 5);
-  assert.deepEqual(edged.map(([, sel]) => sel).filter((sel) => /\.btn|\.quiet|\.toggle|row-btn|input|select|textarea|:where/.test(sel)), []);
+  assert.deepEqual(edged.map(([, sel]) => sel).filter((sel) => !sel.includes(':disabled') && /\.btn|\.quiet|\.toggle|row-btn|input|select|textarea|:where/.test(sel)), []);
 });

@@ -61,11 +61,11 @@ test('every button is exactly one of the six control styles', () => {
   assert.ok(seen > 500, `expected hundreds of buttons, saw ${seen}`);
 });
 
-test('every add looks the same, with no exceptions', () => {
+test('everything that adds looks the same; "Add its plans" carries out the box and the file above it', () => {
   let seen = 0;
   for (const [page, html] of Object.entries(pages()))
     for (const [, attrs, text] of html.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)) {
-      const adds = /^(\+|Add\b)/.test(text);
+      const adds = /^(\+|Add\b)/.test(text) && text !== STRINGS['data.add'];
       assert.equal(classes(attrs).includes('add'), adds, `${page}: “${text}”`);
       if (adds) { assert.match(text, /^\+ /, page); seen++; }
     }

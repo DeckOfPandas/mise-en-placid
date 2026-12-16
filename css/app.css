@@ -26,11 +26,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.primary { background: var(--pink); border-color: var(--ink-fixed); color: var(--ink-fixed); }
 .btn.add { border-style: dashed; }
 .btn:active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.btn:disabled { border: var(--border) dashed var(--edge); background: none; color: var(--soft); cursor: default; }
+.btn:disabled { border: var(--border) solid var(--line); background: none; color: var(--soft); cursor: default; }
+/* Dashed always means add. */
+.btn.add:disabled { border-style: dashed; }
 
 .quiet { display: inline-block; min-height: var(--control-height); min-width: var(--control-height); padding: calc((var(--control-height) - 1lh) / 2) 0; text-align: center; border: 0; background: none; color: var(--ink); font-weight: 700; text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
 .quiet:active { color: var(--pink-text); }
-.quiet:disabled { color: var(--soft); text-decoration: underline dashed var(--edge) 2px; cursor: default; }
+.quiet:disabled { color: var(--soft); text-decoration: underline var(--line) 2px; cursor: default; }
 
 /* Segments joined edge to edge: buttons with aria-pressed, or radios with labels. */
 .toggle { display: inline-flex; margin: 0; padding: 0 0 0 var(--border); border: 0; position: relative; }
@@ -39,7 +41,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .toggle > :is(button:last-child, label:last-of-type) { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 .toggle > :is(button:only-child) { border-radius: var(--radius-control); }
 .toggle > :is([aria-pressed=true], input:checked + label), .toggle > :is(button, label):active { background: var(--ink); color: var(--bg); }
-.toggle > button:disabled { border: var(--border) dashed var(--edge); background: none; color: var(--soft); cursor: default; }
+.toggle > button[aria-pressed]:disabled { border: var(--border) solid var(--line); background: none; color: var(--soft); cursor: default; }
 .toggle > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .toggle > button:focus-visible { position: relative; z-index: 1; }
 .toggle > input:focus-visible + label { position: relative; z-index: 1; outline: 3px solid var(--ok); outline-offset: 2px; }
@@ -47,7 +49,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .row-btn { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .row-btn:hover { background: var(--paper); }
 .row-btn:active { background: var(--pressed); }
-.row-btn:disabled { outline: var(--border) dashed var(--edge); background: none; color: var(--soft); cursor: default; }
+.row-btn:disabled { outline: var(--border) solid var(--line); background: none; color: var(--soft); cursor: default; }
 
 /* ---------- fields, at no specificity so that any class can change one ---------- */
 :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) { min-height: var(--control-height); padding: var(--space-1) var(--space-2); border: 0; border-bottom: var(--border) solid var(--edge); border-radius: 0; background: var(--paper); color: var(--ink); font: 400 var(--type-body) var(--font-text); }
@@ -245,21 +247,28 @@ button.tick:active { background: var(--pressed); color: var(--ink); }
 .cookclock, .btn.cookexit { display: none; }
 body.cook :is(header, #clockBar, .site-footer, #kitUsed, .startcook, select.mealpick, .mealtitle .pen) { display: none !important; }
 body.cook .mealtitle { pointer-events: none; }
-body.cook .mealtitle input { border-bottom-color: transparent; background: none; padding-left: 0; font-size: var(--cook-could); }
+body.cook .mealtitle input { border-bottom-color: transparent; background: none; max-width: 100%; padding-left: 0; font-size: var(--cook-could); }
 body.cook .cookclock { display: flex; flex-direction: column; align-items: flex-end; position: absolute; right: var(--gutter); top: var(--space-1); }
-body.cook #nextUp { padding-right: var(--cook-clock-room); min-height: calc(var(--cook-clock) + var(--space-1)); }
+/* Exit sits under the clock, beside Next, which keeps clear of both. Placido's box pushes Next below the clock by itself. */
+body.cook .daytop { --exit-top: calc(var(--cook-clock) + var(--space-1)); }
+body.cook .daytop:has(#ccTag:not([hidden])) { --exit-top: calc(var(--cook-clock) + var(--space-4)); }
+body.cook .daytop:has(#fixBox > .fixbox) { --exit-top: 0px; }
+body.cook .nextrow { position: relative; }
+body.cook #nextUp { padding-right: var(--cook-clock-room); min-height: calc(var(--exit-top) + var(--control-big)); }
+body.cook .btn.cookexit { display: inline-flex; position: absolute; right: 0; top: var(--exit-top); }
 .cc { font: 400 var(--type-cook-clock) var(--font-text); letter-spacing: -.02em; color: var(--ink); }
 .cc .colon { color: var(--pink); animation: ccblink 2s steps(1) infinite; }
 @keyframes ccblink { 50% { opacity: 0; } }
 .cookclock small { font: 400 var(--type-small) var(--font-mono); color: var(--pinkk); letter-spacing: .04em; }
 body.cook { --time-column: 64px; }
+/* No room beside Next: the clock and Exit have their own line above it. */
+@media (width < 600px) { body.cook #nextUp { padding: calc(var(--exit-top) + var(--control-big) + var(--space-2)) 0 0; } }
 body.cook .nextgrid :is(.t:not(.cdl), .a) { font: 700 var(--type-cook-could) var(--font-text); }
 body.cook :is(.dtitle, .dl .dt) { font-size: var(--cook-row); line-height: 1.25; }
 body.cook :is(.nextgrid .d, .dsub, .dstat, .dfrom, .daybar .anytime, .keybox ul) { font-size: var(--cook-detail); }
 body.cook .fixbtn { font: 700 var(--type-cook-row) var(--font-text); }
 body.cook .sheetbox #modalTitle { font: 700 var(--type-cook-next) var(--font-text); }
 body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
-body.cook .btn.cookexit { display: inline-flex; position: fixed; left: var(--space-3); bottom: var(--space-3); z-index: 9; box-shadow: 0 4px 14px var(--shadow); }
 
 /* ---------- sheets ---------- */
 .modal { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 40; padding: var(--space-3); }
@@ -268,6 +277,7 @@ body.cook .btn.cookexit { display: inline-flex; position: fixed; left: var(--spa
 .sheetbox h3:not(#modalTitle) { margin-top: var(--space-3); }
 .sheetbox .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; margin: var(--space-3) 0; }
 .sheetbox .row.mid { align-items: center; }
+.sheetbox .row.stack { flex-direction: column; align-items: flex-start; }
 .sheetbox textarea { width: 100%; min-height: 160px; font: 400 var(--type-small) var(--font-mono); }
 .sheetbox .close { float: right; }
 .sheetbox .what { margin: 0; }
@@ -279,6 +289,7 @@ body.cook .btn.cookexit { display: inline-flex; position: fixed; left: var(--spa
 .issues { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
 .issues .pill { white-space: normal; }
 .status { color: var(--bad); font-weight: 700; }
+.status.said { color: var(--ink); }
 .added li { margin: var(--space-2) 0; }
 .added .btn { margin-left: var(--space-1); }
 
@@ -300,10 +311,10 @@ body.cook .btn.cookexit { display: inline-flex; position: fixed; left: var(--spa
 .allbar { display: flex; gap: var(--space-3); margin: var(--space-1) 0 var(--space-2); }
 .comps { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
 /* Its header's corners, inside its edge. */
-.dish { --inside: calc(var(--radius-card) - var(--border-strong)); border: var(--border-strong) solid var(--edge); border-radius: var(--radius-card); background: var(--panel); }
+.dish { --inside: calc(var(--radius-card) - var(--border)); border: var(--border) solid var(--edge); border-radius: var(--radius-card); background: var(--panel); }
 .dish.is-bad { border-color: var(--bad); }
 .dish.is-warn { border-color: var(--warnline); }
-.dish.open { border-color: var(--ink); }
+.dish.open { --inside: calc(var(--radius-card) - var(--border-strong)); border: var(--border-strong) solid var(--ink); }
 .dhead { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: calc(var(--control) + var(--space-3)); padding: var(--space-2) var(--space-3); background: var(--panel); border-radius: var(--inside); }
 .dish.open .dhead { border-bottom: var(--border-hair) solid var(--line); border-radius: var(--inside) var(--inside) 0 0; }
 .chev { font: 700 var(--type-heading) var(--font-text); color: var(--ink); transition: transform .15s; }

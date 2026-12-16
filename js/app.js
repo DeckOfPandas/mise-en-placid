@@ -259,7 +259,8 @@ function closeSheet() {
   removing = null;
   opener?.focus?.({ preventScroll: true });
 }
-const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textContent = msg; };
+// said: what's in a file or what a load did, rather than something wrong.
+const loadStatus = (msg, said = false) => { const el = $('#loadStatus'); if (el) { el.textContent = msg; el.classList.toggle('said', said); } };
 
 // A load or fresh start waits here while the person confirms it.
 let pending = null;
@@ -312,6 +313,7 @@ function addPlans(from) {
   const said = $('#loadStatus');
   if (!said) return;
   said.innerHTML = addedHTML(did);
+  said.classList.add('said');
   said.scrollIntoView({ block: 'nearest' });
 }
 
@@ -477,7 +479,7 @@ document.addEventListener('focusout', (e) => { if (e.target.dataset?.field === '
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
-  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from))); }); return; }
+  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from), true)); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = undoable = proposal = null; return rerender(el); }

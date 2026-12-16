@@ -84,8 +84,8 @@ export function saveLoadHTML(lastDownloaded) {
     <h3>${esc(t('data.addTitle'))}</h3>
     <p>${esc(t('data.addLead'))}</p>
     <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
-    <div class="row"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
-      <button class="btn add" type="button" data-act="import">${esc(t('data.add'))}</button>
+    <div class="row stack"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
+      <button class="btn secondary" type="button" data-act="import">${esc(t('data.add'))}</button>
       <button class="btn add" type="button" data-act="example">${esc(t('data.example'))}</button></div>
     <div id="loadStatus" class="status" role="status"></div>
     <h3>${esc(t('data.replaceTitle'))}</h3>

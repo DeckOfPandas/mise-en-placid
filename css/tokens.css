@@ -10,7 +10,7 @@
   --ink: light-dark(#1c1714, #f3ede4);
   --ink-fixed: #1c1714;
   --soft: light-dark(#5e544b, #b9ae9f);
-  --line: light-dark(#d3cbb5, #332e2a);      /* dividers only */
+  --line: light-dark(#d3cbb5, #332e2a);      /* dividers, and anything disabled */
   --edge: light-dark(#807765, #8f8672);      /* anything you can press or type into */
   --pressed: light-dark(#d6caa6, #4a413a);   /* a pressed row or tick */
   --scrim: rgb(20 8 20 / .55);
@@ -98,7 +98,7 @@
   /* Borders */
   --border-hair: 1px;      /* dividers */
   --border: 2px;           /* controls and fields */
-  --border-strong: 3px;    /* cards and sheets */
+  --border-strong: 3px;    /* sheets, and the open food card */
   --nav-underline: 4px;
   --row-edge: 5px;
   --part-edge: 8px;        /* a part on Food, and an oven on Kitchen */

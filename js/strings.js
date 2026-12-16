@@ -154,7 +154,7 @@ export const STRINGS = {
   'data.addLead': 'Its plans are added to yours, with the kitchens and kit they need. Nothing you have here is changed.', // temporary
   'data.paste': 'Paste a saved plan',
   'data.file': 'Or choose a file',
-  'data.add': '+ Add its plans', // temporary
+  'data.add': 'Add its plans', // temporary
   'data.example': '+ Add the Christmas example', // temporary
   'data.inFile': { one: 'It has 1 plan: {names}. Add it to yours, or replace everything here with it.', other: 'It has {n} plans: {names}. Add them to yours, or replace everything here with them.' }, // temporary
   'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' }, // temporary

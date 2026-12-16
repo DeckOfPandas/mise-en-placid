@@ -115,7 +115,7 @@ The Plan page with **no other furniture whatsoever**, for the kitchen iPad on th
 - Kept: the Next lines, the toggles, the axis, the rows and the floating **Key**.
 - A big **clock** at the top right (DESIGN.md), with "(rehearsal)" under it when not on real time.
 - Opens scrolled to now.
-- **Exit cook mode**, bottom left, and Esc, go back to `#plan`.
+- **Exit cook mode**, under the clock, and Esc, go back to `#plan`.
 - **Keeps the screen awake** (Wake Lock API) while in cook mode, re-requested when the page becomes visible again.
 
 ### Food (the editor): `#dishes` in the prototype, `#food` here (redirect `#menu` and `#dishes`)
@@ -195,7 +195,7 @@ Step fields:
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
 - A damaged file is refused on loading, with nothing here changed.
-- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **+ Add its plans** adds them and lists what was added, each with **Switch to this plan**, and what was skipped as already here. The open plan stays open. Nothing already here is ever changed by it, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
+- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **Add its plans** adds them and lists what was added, each with **Switch to this plan**, and what was skipped as already here. The open plan stays open. Nothing already here is ever changed by it, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
   - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and ticks, real or rehearsed, don't count as differences: the ticks here are kept. A plan that used tins of another size does differ.
   - **A plan that's here but differs** is added beside the one here with when it was loaded: "Christmas 2026 (loaded 16 Dec 18:40)".
   - **A kitchen** with the same ovens, shelves and hob, with the same sizes, is the same kitchen. One that differs is added beside the one here, "(loaded)", and the loaded plan cooks in it.

@@ -86,7 +86,7 @@ Open the app once on good wifi first, and wait for the page to finish.
 | # | Question | Safari | Home Screen |
 |---|---|---|---|
 | 27 | Save and load → **Download**. Where does the file go? | | |
-| 28 | Change a serving time, then add that file back with **Choose file** and **+ Add its plans**. Is there a second plan, named with "(loaded" and the time, with the old serving time? Does **Switch to this plan** open it? | | |
+| 28 | Change a serving time, then add that file back with **Choose file** and **Add its plans**. Is there a second plan, named with "(loaded" and the time, with the old serving time? Does **Switch to this plan** open it? | | |
 
 **Keep a downloaded copy of your real plan.** As far as I know, Safari deletes a site's saved data after 7 days of using Safari without visiting it, and doesn't do that to Home Screen apps. So plan in the app you'll cook from, and download a copy after any big change.
 

@@ -270,7 +270,7 @@ html += section('Boxes', 'The detail sheet, the tick “done” box, the same fo
   box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(tickedHTML('x', 'Turn the Double oven off', true)) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
 html += section('What a load did', 'Under the buttons in Save and load.',
-  box(`<div class="status">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
+  box(`<div class="status said">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
 
 html += section('Save and load', 'The box; the two questions that can replace something; and the messages when saving goes wrong.',
   box(saveLoadHTML()) + '<br>' + box(saveLoadHTML('2026-12-16T14:05')) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)) + '<br>' + noticeHTML({ unread: true, paused: true, cantSave: true }));

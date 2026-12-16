@@ -65,7 +65,7 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--space-1` to `--space-4` | 4, 8, 16, 24 | Every gap, padding and margin. More than 24 is a multiple of 24, or a layout token named for its job |
 | `--radius-control`, `--radius-card`, `--radius-sheet` | 10, 16, 20 | A control, or a box inside a card; a box at the top level of a page; a sheet |
 | `--radius-pill`, `--radius-bar` | round, 4 | Pills and circles; timeline bars and checkboxes |
-| `--border-hair`, `--border`, `--border-strong` | 1, 2, 3 | Dividers; controls and fields; cards and sheets |
+| `--border-hair`, `--border`, `--border-strong` | 1, 2, 3 | Dividers; controls, fields and folded food cards; sheets, oven cards and the open food card |
 | `--nav-underline`, `--row-edge`, `--part-edge` | 4, 5, 8 | The current page; a row under way or late; a part on Food and an oven on Kitchen |
 | `--control`, `--control-big` | 48, 52 | How tall a control's tappable part is: 52 on Plan and in cook mode, and for every tick |
 | `--gutter` | 20 | The page's left and right edges |
@@ -82,7 +82,7 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--ink` | `#1c1714` | `#f3ede4` | Text, outlines, chosen segments |
 | `--ink-fixed` | `#1c1714` | `#1c1714` | Text and border on pink, in both themes |
 | `--soft` | `#5e544b` | `#b9ae9f` | Muted text |
-| `--line` | `#d3cbb5` | `#332e2a` | Dividers, and the outline of a card you can't press. Never the edge of anything you can |
+| `--line` | `#d3cbb5` | `#332e2a` | Dividers, the outline of a card you can't press, and the edge of anything disabled. Never the edge of anything you can press |
 | `--edge` | `#807765` | `#8f8672` | The edge of anything you can press or type into |
 | `--pressed` | `#d6caa6` | `#4a413a` | Pressed rows and ticks |
 | `--pink` | `#ff2d78` | `#ff2d78` | Rhubarb: fills, lines and outlines |
@@ -100,15 +100,15 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 
 | Style | Class | Look | Used for |
 |---|---|---|---|
-| Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | The one main action in view: "Do it", "Placido, please fix this!", "Start cooking", "Download", "Done" in the step editor, and the keep button in a confirm box. While Placido's box is showing, "Start cooking" is secondary |
+| Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | One per container: the page itself, and each box, sheet or editor. "Do it", "Placido, please fix this!", "Start cooking", "Download", "Done" in the step editor, and the keep button in a confirm box. "Start cooking" and Placido's box both belong to the page, so while the box is showing "Start cooking" is secondary |
 | Secondary | `.btn.secondary` | 2 px ink outline, ink text | Every other button |
-| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add, with no exceptions |
+| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add. "Add its plans" is secondary: it carries out the paste box and the file above it |
 | Quiet | `.quiet` | Bold ink text, 2 px pink underline | Links and low-stakes actions; every removal, as "✕ Remove …" |
 | Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles, the theme switch, the kitchen picker |
 | Row | `.row-btn` | A whole row you can press. A › sits straight after its text on Food | Plan rows, step rows, food cards |
 
 - **Pressed:** the first three and toggles turn ink with `--bg` text; quiet text turns `--pink-text`; rows and ticks take `--pressed`. Hover is never the only sign that something can be pressed.
-- **Disabled:** 2 px dashed `--edge` outline, `--soft` text, no fill.
+- **Disabled:** solid 2 px `--line` outline, `--soft` text, no fill. Dashed always means add, so a disabled add keeps its dashes, in `--line`.
 - **Focus:** a 3 px `--ok` ring.
 - **Not one of the six:** ticks, nav links, fields, checkboxes, the rehearsal slider, the clash note and the GitHub mark.
 - **Fields:** `--paper` fill, 2 px `--edge` underline, a small muted label above. Placeholders are muted italic. Selects, checkboxes, number fields (no spinners) and the file button are drawn to match, in both themes. A checkbox is 24 px in a 48 px target.
@@ -187,13 +187,13 @@ This is a placeholder drawn in the prototype. Helen may supply her own: a single
 - Nothing but the plan: top strip, toggles, axis, rows, the Key.
 - **Clock** at the top right: `--cook-clock`, mono, tabular figures, ink, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion.
 - **(rehearsal)** under it, small and mono, `--pinkk`, only when not on real time.
-- **Exit cook mode**: a secondary button, fixed bottom left. Esc also leaves.
+- **Exit cook mode**: a secondary button under the clock, in the pinned top, where it covers nothing. With Placido's box showing it's beside Next, below the box. Below 600 px wide it and the clock have their own line above Next. Esc also leaves.
 
 ## Food page (the editor)
 
 This page was the hardest. The pattern that works:
 
-- **Items** are cards (3 px `--edge` border, `--radius-card`, `--panel`). A folded item with an issue takes its status's colour; the open item's border is ink.
+- **Items** are cards (2 px `--edge` border, `--radius-card`, `--panel`). A folded item with an issue takes its status's colour; the open item's border is 3 px ink.
 - **Item names are loud:** `--text-title` in Anton, folded and open, with a › straight after that turns down when it's open. The open item's header stays pinned at the top while you scroll its parts.
 - **Parts are cards inside the item:**
   - 2 px `--line` border, 8 px ink left edge, `--radius-control`, `--bg` background (a step darker than the item), 24 px apart

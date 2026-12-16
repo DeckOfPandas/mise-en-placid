@@ -81,6 +81,69 @@ def test_every_rows_time_and_title_start_on_one_edge(app, calm, hash):
     assert page.locator('.k-serve').count() > 0
 
 
+COVERS = """() => {
+    const box = (e) => e.getBoundingClientRect(), exit = box(document.querySelector('.cookexit'));
+    const text = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; };
+    const hit = (b) => b.width && b.height && b.left < exit.right && b.right > exit.left && b.top < exit.bottom && b.bottom > exit.top;
+    const near = [...document.querySelectorAll('.daytop .tick, .daytop button, .daybar > *, .fixbox, .axisrow, .cookclock > :not([hidden]), .keybtn')].filter((e) => hit(box(e)));
+    return [...near, ...[...document.querySelectorAll('.nextgrid > *')].filter((e) => text(e).some(hit))].map((e) => e.outerHTML.slice(0, 80));
+}"""
+
+
+@pytest.mark.parametrize('size', SIZES)
+@pytest.mark.parametrize('plan, real', [('calm', True), ('calm', False), ('mid', False), ('wrong', False)])
+def test_exit_cook_mode_is_under_the_clock_and_covers_nothing(app, calm, example, plan, real, size):
+    doc = calm if real else copy.deepcopy(example)
+    doc['currentPlanId'] = plan
+    page = app(doc, at=ON_THE_DAY, size=size).open('#cook')
+    for step in ('as it opens', 'with the proposal'):
+        assert page.evaluate(COVERS) == [], step
+        assert page.evaluate("document.querySelector('.cookexit').getBoundingClientRect().bottom <= document.querySelector('.daybar').getBoundingClientRect().top")
+        clock, exit_ = page.locator('.cookclock .cc').bounding_box(), page.locator('.cookexit').bounding_box()
+        assert exit_['y'] >= clock['y'] + clock['height'] - 1
+        assert abs(exit_['x'] + exit_['width'] - clock['x'] - clock['width']) < 1
+        if not page.locator('[data-act=fixme]').count():
+            break
+        page.locator('[data-act=fixme]').click()
+    page.locator('.cookexit').click()
+    assert page.evaluate('location.hash') == '#plan'
+
+
+@pytest.mark.parametrize('size', SIZES)
+def test_the_plans_name_is_whole_in_cook_mode(app, calm, size):
+    name = app(calm, size=size).open('#cook').locator('.mealtitle input')
+    assert name.evaluate('(e) => e.scrollWidth <= e.clientWidth + 1')
+
+
+def test_a_disabled_button_is_not_dashed(app, calm):
+    plan_of(calm)['items'][0]['parts'][0]['readyEarlyMins'] = 0
+    page = app(calm).open('#plan')
+    page.locator('#dayRows .drow.k-oven .dmain').first.click()
+    off = page.locator('.nudge button:disabled')
+    assert off.count() > 0
+    assert off.first.evaluate('(e) => getComputedStyle(e).borderTopStyle') == 'solid'
+
+
+def test_what_a_load_did_is_in_ink_and_what_went_wrong_is_not(app, calm):
+    page = app(calm).open('#food')
+    page.locator('[data-act=data]').first.click()
+    colour = "(v) => { const i = document.body.appendChild(document.createElement('i')); i.style.color = `var(${v})`; return getComputedStyle(i).color; }"
+    said = '(e) => getComputedStyle(e).color'
+    load, status = page.locator('[data-act=import]'), page.locator('#loadStatus')
+    page.locator('#importBox').fill('not a plan')
+    load.click()
+    assert status.evaluate(said) == page.evaluate(colour, '--bad')
+    page.locator('[data-act=example]').click()
+    page.locator('#loadStatus p').first.wait_for()
+    assert status.evaluate(said) == page.evaluate(colour, '--ink')
+    load.click()
+    assert status.evaluate(said) == page.evaluate(colour, '--bad')
+    chooser, example = page.locator('#importFile').bounding_box(), page.locator('[data-act=example]').bounding_box()
+    at = load.bounding_box()
+    assert chooser['x'] == at['x'] == example['x']
+    assert chooser['y'] + chooser['height'] <= at['y'] < example['y']
+
+
 def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
     start = 'el => [el.classList.contains("primary"), el.classList.contains("secondary")]'
     assert app(calm).open('#plan').locator('.startcook').evaluate(start) == [True, False]

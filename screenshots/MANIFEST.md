@@ -32,7 +32,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - The undo bar, over the foot of the page (on every page): after a tick for 8 seconds, after "Everything up to now went to plan" until the next tick or change, after a fix until the next change.
 - Kit used; the Key (button and box).
 
-**Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and "(rehearsal)" in a rehearsal; the Exit cook mode button. It keeps the screen awake (nothing to see) and Esc leaves.
+**Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and "(rehearsal)" in a rehearsal; the Exit cook mode button under it. It keeps the screen awake (nothing to see) and Esc leaves.
 
 **Boxes** (`js/views/sheet.js`, all in the bottom sheet)
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
