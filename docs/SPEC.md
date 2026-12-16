@@ -80,7 +80,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - **Placido's fix box**, only when something is broken (see "On the day").
   - **Next**: up to two late or running-over jobs first, then the two latest that are "? not ticked" (and how many more), then the next two things, each with its time, a large instruction and a smaller detail. Then **Could do now**: up to three early-able jobs whose window is open.
   - The **meal's name**, editable in place and obviously so (DESIGN.md). With two or more plans, a **Switch meal** picker sits beside it. A new or copied plan selects its name, ready to type over.
-  - **Start cooking**, which opens cook mode.
+  - **Start cooking**, which opens cook mode. It's the pink button, unless Placido's box is showing: then the box's own button is.
   - Any-time jobs on one line.
   - A "! 2 clashes: see Food" link, only when there are clashes.
   - Two toggles:
@@ -115,7 +115,7 @@ The Plan page with **no other furniture whatsoever**, for the kitchen iPad on th
 - Kept: the Next lines, the toggles, the axis, the rows and the floating **Key**.
 - A big **clock** at the top right (DESIGN.md), with "(rehearsal)" under it when not on real time.
 - Opens scrolled to now.
-- **Done ×**, bottom left, and Esc, go back to `#plan`.
+- **Exit cook mode**, bottom left, and Esc, go back to `#plan`.
 - **Keeps the screen awake** (Wake Lock API) while in cook mode, re-requested when the page becomes visible again.
 
 ### Food (the editor): `#dishes` in the prototype, `#food` here (redirect `#menu` and `#dishes`)
@@ -130,7 +130,7 @@ At the top:
 Plan bar:
 
 - **Which meal?** (only with two or more plans), **Meal name**, date, **How many cooks can you count on?** (default 1), **Which kitchen?**
-- **+ New plan**, **Copy this plan**, **Add plans from a file** (opens Save and load), **Delete this plan**
+- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (opens Save and load), **✕ Remove this plan**
 
 Courses: name, **Serving time**, add and remove. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
 
@@ -146,15 +146,15 @@ Courses: name, **Serving time**, add and remove. Clearing a serving time keeps t
     - the hold sentence: "Ready [30] mins earlier than it's needed, and holds for [60] mins."
     - always shown: **Height of the food (cm)**, **Where is it?**, **Made ahead as**
     - **steps**: one-line summaries; tap one to open its editor, one at a time, closed with **Done**
-    - at the foot, quiet text links: "+ Add a step to the chestnuts" and "Remove this part"
+    - at the foot: "+ Add a step to the chestnuts" and "✕ Remove this part"
   - **Reminders** hang under their step on a yellow rail, each starting "↳".
   - **Finish and serve** (pink card): optional, "Ready [0] mins earlier than serving, and holds for [10] mins."
-  - **Every add button names its target:**
+  - **Every add button names its target,** and they all look the same (DESIGN.md, "Controls"):
     - "+ Add a step to the chestnuts"
     - "+ Add a reminder to step 2"
-    - "+ Add another part to Cabbage with pancetta and chestnuts" (a button)
-    - "+ Add a finishing step" (a button)
-  - "Remove … from the menu" is a quiet text link.
+    - "+ Add another part to Cabbage with pancetta and chestnuts"
+    - "+ Add a finishing step"
+  - Every removal is a quiet "✕ Remove …": a step, a part, a food "from the menu".
 - **Sticky headers:** while editing, the item's header, and under it the current part's header, stay pinned at the top. Helen repeatedly lost her place before this.
 - **Open all / Close all.**
 
@@ -173,9 +173,9 @@ Step fields:
 ### Kitchen: `#kitchen`
 
 - Title **Kitchens**, then "[Placido] Placido uses this equipment list to work out where what should go and when."
-- **Your kitchens:** a row of buttons, each showing the kitchen's name and "2 plans", plus **+ New kitchen**.
+- **Your kitchens:** a toggle, each showing the kitchen's name and "2 plans", plus **+ New kitchen**.
 - The selected kitchen underneath:
-  - **Kitchen name**, "Used by: …", **Copy this kitchen**, **Delete this kitchen**
+  - **Kitchen name**, "Used by: …", **Copy this kitchen**, **✕ Remove this kitchen**
   - **Ovens:** **Oven name**, **Oven type** (fan, conventional, microwave combi, microwave only), inside width and depth in cm (faint hints "wall to wall", "door to back wall")
     - **shelves:** **Shelf name**, headroom in cm (hint "to the shelf above"), crisps well (yes or no)
     - a microwave-only oven says "Microwave only: Placido never roasts in it."
@@ -195,7 +195,7 @@ Step fields:
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
 - A damaged file is refused on loading, with nothing here changed.
-- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **Add its plans** adds them and lists what was added, each with **Switch to this plan**, and what was skipped as already here. The open plan stays open. Nothing already here is ever changed by it, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
+- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **+ Add its plans** adds them and lists what was added, each with **Switch to this plan**, and what was skipped as already here. The open plan stays open. Nothing already here is ever changed by it, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
   - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and ticks, real or rehearsed, don't count as differences: the ticks here are kept. A plan that used tins of another size does differ.
   - **A plan that's here but differs** is added beside the one here with when it was loaded: "Christmas 2026 (loaded 16 Dec 18:40)".
   - **A kitchen** with the same ovens, shelves and hob, with the same sizes, is the same kitchen. One that differs is added beside the one here, "(loaded)", and the loaded plan cooks in it.
@@ -204,7 +204,7 @@ Step fields:
   - **The kit that comes is all the plan could have used,** not only what it does use, so Placido has the same choices on the day.
   - **A starter plan nobody has touched gives way** to the file, and then so does an untouched starter kitchen, and each untouched piece of starter kit. The plan the file had open is then the one that opens.
 - It must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
-- **Add the Christmas example:** the prototype's sample data, kept as a fixture, added the same way.
+- **+ Add the Christmas example:** the prototype's sample data, kept as a fixture, added the same way.
 - **Replace everything** is apart from adding, under its own heading: **Replace everything with the file**, or **Start again from scratch**. Each asks first.
 
 ### Offline and on weak wifi
@@ -213,7 +213,7 @@ Once it has loaded, the app opens with no network. Online, it looks for a newer 
 
 ### Removing things
 
-Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Remove** or **Keep it**. Focus starts on **Keep it**. Examples:
+Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Keep it**, first and pink, or **Remove**. Focus starts on **Keep it**. The word is always "remove". Examples:
 
 - "Remove step 2 ("Roast") from Turkey?"
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."

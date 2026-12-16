@@ -1,6 +1,6 @@
 // The Kitchen page: your kitchens, the shown kitchen's ovens, shelves and hob, then the kit every kitchen shares.
 import { t } from '../strings.js';
-import { esc } from './plan.js';
+import { esc, removal } from './plan.js';
 import { BOT } from './sheet.js';
 import { opt, input, number, select } from './food.js';
 import { shownKitchen } from '../model/kitchens.js';
@@ -11,7 +11,7 @@ const SIZES = ['small', 'medium', 'large'];
 
 // Every field says what it edits: data-kedit (kind), data-id, data-field, and data-oven for a shelf.
 const at = (kind, id, field, ovenId) => `data-kedit="${kind}" data-id="${esc(id)}" data-field="${field}"${ovenId ? ` data-oven="${esc(ovenId)}"` : ''}`;
-const del = (kind, id, label, ovenId) => `<button class="btn ghost" type="button" data-act="kdel" data-kind="${kind}" data-id="${esc(id)}"${ovenId ? ` data-oven="${esc(ovenId)}"` : ''}>${esc(label)}</button>`;
+const del = (kind, id, label, ovenId) => removal(`data-act="kdel" data-kind="${kind}" data-id="${esc(id)}"${ovenId ? ` data-oven="${esc(ovenId)}"` : ''}`, label);
 const cm = (label, attrs, value, hint) => number(label, attrs + (hint ? ` placeholder="${esc(t(hint))}"` : ''), value, '', 1);
 
 function ovenHTML(o) {
@@ -49,12 +49,12 @@ export function kitchenHTML(doc, plan) {
   const a = (f) => at('kitchen', k.id, f);
   return `<p class="lead"><span class="who-bot">${BOT}Placido</span> ${esc(t('kitchen.lead'))}</p>
   <h3>${esc(t('kitchen.yours'))}</h3>
-  <div class="kchips" role="group" aria-label="${esc(t('kitchen.yours'))}">${doc.kitchens.map((x) => `<button type="button" class="kchip" data-act="pickkitchen" data-id="${esc(x.id)}" aria-pressed="${x.id === k.id}"><b>${esc(x.name)}</b><small>${esc(t('kitchen.plans', { n: count(x.id) }))}</small></button>`).join('')}
+  <div class="kpick"><div class="toggle" role="group" aria-label="${esc(t('kitchen.yours'))}">${doc.kitchens.map((x) => `<button type="button" data-act="pickkitchen" data-id="${esc(x.id)}" aria-pressed="${x.id === k.id}"><b>${esc(x.name)}</b><small>${esc(t('kitchen.plans', { n: count(x.id) }))}</small></button>`).join('')}</div>
     <button class="btn add" type="button" data-act="newkitchen">${esc(t('kitchen.new'))}</button></div>
-  <div class="mealbar kbar">${input(t('kitchen.name'), a('name') + ' class="kname"', k.name)}
+  <div class="mealbar kbar">${input(t('kitchen.name'), a('name') + ' class="name"', k.name)}
     <p class="sample">${esc(usedBy.length ? t('kitchen.usedBy', { plans: usedBy.join(', ') }) : t('kitchen.unused'))}</p>
-    <div class="planacts"><button class="btn ghost" type="button" data-act="copykitchen">${esc(t('kitchen.copy'))}</button>
-      ${doc.kitchens.length > 1 ? del('kitchen', k.id, t('kitchen.delete')) : ''}</div></div>
+    <div class="planacts"><button class="btn secondary" type="button" data-act="copykitchen">${esc(t('kitchen.copy'))}</button>
+      ${doc.kitchens.length > 1 ? del('kitchen', k.id, t('kitchen.remove')) : ''}</div></div>
   <h3>${esc(t('kitchen.ovens'))}</h3>
   <div class="comps">${k.ovens.map(ovenHTML).join('')}</div>
   <p><button class="btn add" type="button" data-act="addoven">${esc(t('oven.add'))}</button></p>

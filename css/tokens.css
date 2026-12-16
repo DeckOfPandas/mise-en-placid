@@ -1,4 +1,5 @@
-/* Every colour, font and size. Nothing else in the app writes a colour down (docs/DESIGN.md). */
+/* Every size, space, radius and colour. Nothing else in the app writes one down (docs/DESIGN.md,
+   tests/tokens.test.js). kitchen-sink.html shows them all: tune them here and look there. */
 :root {
   color-scheme: light dark;
 
@@ -9,13 +10,16 @@
   --ink: light-dark(#1c1714, #f3ede4);
   --ink-fixed: #1c1714;
   --soft: light-dark(#5e544b, #b9ae9f);
-  --line: light-dark(#d3cbb5, #332e2a);
+  --line: light-dark(#d3cbb5, #332e2a);      /* dividers only */
+  --edge: light-dark(#807765, #8f8672);      /* anything you can press or type into */
+  --pressed: light-dark(#d6caa6, #4a413a);   /* a pressed row or tick */
   --scrim: rgb(20 8 20 / .55);
   --shadow: rgb(0 0 0 / .18);
 
   /* Rhubarb */
-  --pink: #ff2d78;
-  --pinkk: light-dark(#c4009a, #ff5fae);
+  --pink: #ff2d78;                           /* fills, lines and outlines */
+  --pink-text: light-dark(#c2185b, #ff7aa5); /* pink text */
+  --pinkk: light-dark(#c4009a, #ff5fae);     /* the served line and "(rehearsal)", until the status step */
 
   /* Status: pink, yellow, blue. Never red or green; always with a symbol. */
   --bad: light-dark(#c4009a, #ff5fae);
@@ -27,7 +31,7 @@
   --okbg: light-dark(#dde8fb, #10324d);
 
   /* Bars */
-  --oven: light-dark(#6d49d2, #a98bff);
+  --oven: light-dark(#6d49d2, #a98bff);      /* ovens only */
   --hob: light-dark(#c86000, #ff9a4d);
   --hob-stripe: rgb(255 255 255 / .3);
   --hands: light-dark(#00989d, #4fd1d6);
@@ -40,32 +44,97 @@
   --task: light-dark(#b37600, #e0b24d);
   --onoven: light-dark(#fbf3d9, #16110e);
 
-  /* Type */
+  /* Faces */
   --font-display: Anton, Impact, "Arial Narrow", sans-serif;
   --font-text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --text: 17px;
-  --text-small: 15px;
-  --text-tiny: 13px;
 
-  /* Sizes */
-  --page: 1240px;
-  --gutter: 20px;
-  --touch: 44px;
-  --radius: 10px;
-  --radius-card: 16px;
-  --bar-height: 22px;
-  --label-column: min(420px, 42vw);
-  --tick-size: 32px;
-  /* Food page: an item's name folded and open, a part's edge and number, and where a part's header pins. */
-  --item-name: 34px;
-  --item-name-open: 40px;
-  --part-edge: 8px;
-  --part-num: 34px;
-  --item-head: 72px;
+  /* Type: five steps, for sans and mono alike. Below 600px the display step drops (the foot of this file). */
+  --text-display: 44px;
+  --text-title: 28px;
+  --text-heading: 20px;
+  --text-body: 17px;
+  --text-small: 14px;
+  /* Cook mode's own. */
   --cook-clock: 60px;
-  --wordmark-bot: 64px;
+  --cook-late: 34px;
+  --cook-next: 30px;
+  --cook-could: 24px;
+  --cook-row: 21px;
+  --cook-detail: 16px;
+  /* A size with its one line height, for the font shorthand. */
+  --type-display: var(--text-display)/1.1;
+  --type-title: var(--text-title)/1.1;
+  --type-heading: var(--text-heading)/1.25;
+  --type-body: var(--text-body)/1.4;
+  --type-small: var(--text-small)/1.4;
+  --type-cook-clock: var(--cook-clock)/1;
+  --type-cook-late: var(--cook-late)/1.2;
+  --type-cook-next: var(--cook-next)/1.2;
+  --type-cook-could: var(--cook-could)/1.25;
+  --type-cook-row: var(--cook-row)/1.25;
+  --type-cook-detail: var(--cook-detail)/1.4;
+  /* The logo, and the status symbols and ticks, which the status step redraws. */
+  --logo-name: 36px;
+  --logo-second: 28px;
+  --logo-tagline: 14px;
+  --symbol: 20px;
+  --symbol-tick: 17px;
+  --symbol-small: 11px;
+
+  /* Space inside and between components. More than 24 is a multiple of 24, or layout, below. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+
+  /* Corners */
+  --radius-control: 10px;  /* a control, and a box inside a card */
+  --radius-card: 16px;     /* a box at the top level of a page */
+  --radius-sheet: 20px;
+  --radius-pill: 999px;    /* pills and circles */
+  --radius-bar: 4px;
+
+  /* Borders */
+  --border-hair: 1px;      /* dividers */
+  --border: 2px;           /* controls and fields */
+  --border-strong: 3px;    /* cards and sheets */
+  --nav-underline: 4px;
+  --row-edge: 5px;
+  --part-edge: 8px;        /* a part on Food, and an oven on Kitchen */
+
+  /* Heights: how tall, and how wide at least, the tappable part of a control is. --control-height is the one in force. */
+  --control: 48px;
+  --control-big: 52px;     /* on Plan and in cook mode, and every tick */
+  --control-height: var(--control);
+
+  /* Layout */
+  --page: 1240px;          /* Food's and Kitchen's column, with a gutter each side */
+  --gutter: 20px;
+  --label-column: min(420px, 42vw);
+  --time-column: 56px;     /* a row's time, at the size of its title */
+  --next-column: 80px;
+  --next-line: 32px;       /* one line of Next, where nothing can be ticked */
+  --cook-clock-room: 240px;
+  --sheet: 640px;
+  --key: 340px;
+  --field: 220px;          /* as narrow as a wide field goes */
+  --item-head: 72px;       /* where a part's header pins: app.js measures the food's header above it */
+  --part-num: 32px;
+  --tick-size: 32px;
+  --tick-inset: calc((var(--control-big) - var(--tick-size)) / 2);
+  --checkbox: 24px;
+  --bar-height: 22px;
+  --footer-icon: 35px;
+
+  /* The logo's own measures */
+  --logo-bot: 64px;
+  --logo-gap: 12px;
+  --logo-line-gap: 2px;
+  --logo-tagline-gap: 6px;
 }
+
+@media (width < 600px) { :root { --text-display: 28px; } }
 
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }

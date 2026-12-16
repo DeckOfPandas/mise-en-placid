@@ -1,0 +1,117 @@
+"""What only a drawn page shows: how big a control's tappable part is, what lines up, and what a press looks like."""
+import copy
+
+import pytest
+
+from .conftest import ON_THE_DAY, plan_of
+
+# Each control's tappable box: its own, its label's for a checkbox or radio, or its ::before's for a tick.
+SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea, [type=file]')].filter((e) => {
+    if (e.matches('.modal *') !== !!document.querySelector('.modal:not([hidden])')) return false;
+    return e.checkVisibility({ visibilityProperty: true }) && !e.matches('.toggle > input');
+}).flatMap((e) => {
+    const target = e.matches('[type=checkbox]') ? e.closest('label') : e;
+    let { width, height } = target.getBoundingClientRect();
+    if (e.matches('.tick')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
+    const need = e.matches('.tick') ? 52 : e.closest('header, footer, .modal:not(.cook *), .kitused') ? 48 : least;
+    return height >= need - .5 && width >= 47.5 ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
+})"""
+LEFT = "(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e); return e.getBoundingClientRect().left + parseFloat(s.paddingLeft); }"
+SIZES = [(1366, 1024), (1024, 1366), (390, 844)]
+
+
+@pytest.fixture
+def open_step(calm):
+    doc = copy.deepcopy(calm)
+    doc['ui']['openItems'] = {i['id']: True for i in plan_of(doc)['items']}
+    return doc
+
+
+@pytest.mark.parametrize('size', SIZES)
+@pytest.mark.parametrize('hash, least', [('#plan', 52), ('#cook', 52), ('#food', 48), ('#kitchen', 48)])
+def test_every_control_is_big_enough_to_tap(app, open_step, hash, least, size):
+    page = app(open_step, at=ON_THE_DAY, size=size).open(hash)
+    if hash == '#food':
+        page.locator('[data-act=editstep]').first.click()
+    assert page.evaluate("document.querySelectorAll('button').length") > 20
+    assert page.evaluate(SMALL, least) == []
+
+
+def test_a_sheets_controls_are_big_enough_to_tap(app, calm):
+    page = app(calm).open('#food')
+    page.locator('[data-act=data]').first.click()
+    page.wait_for_selector('.modal:not([hidden])')
+    assert page.evaluate(SMALL, 48) == []
+
+
+@pytest.mark.parametrize('size', SIZES)
+def test_no_two_ticks_in_next_can_be_tapped_at_once(app, calm, size):
+    page = app(calm, at=ON_THE_DAY, size=size).open('#cook')
+    middles = page.evaluate("[...document.querySelectorAll('.nextgrid .tick')].map((e) => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; })")
+    assert len(middles) > 1
+    assert all(b - a >= 52 - .5 for a, b in zip(middles, middles[1:])), middles
+
+
+@pytest.mark.parametrize('width', [1366, 1600])
+def test_each_page_has_one_left_edge(app, calm, width):
+    a = app(calm, size=(width, 1024))
+    page = a.open('#plan')
+    edges = {s: page.evaluate(LEFT, s) for s in ('header .top', '.daytop', '.rows', '.kitused')}
+    assert set(edges.values()) == {20}, edges
+    page.locator('#dayRows .tick').first.wait_for()
+    for hash, body in (('#food', '#v-food'), ('#kitchen', '#v-kitchen')):
+        other = a.open(hash)
+        assert other.evaluate(LEFT, 'header .top') == other.evaluate(LEFT, body), hash
+
+
+def test_the_clock_bar_lines_up_with_plan(app, calm):
+    plan_of(calm)['rehearsalTime'] = '11:00'
+    page = app(calm).open('#plan')
+    assert page.locator('#clockBar').is_visible()
+    assert page.evaluate(LEFT, '#clockBar .wrap') == 20
+
+
+@pytest.mark.parametrize('hash', ['#plan', '#cook'])
+def test_every_rows_time_and_title_start_on_one_edge(app, calm, hash):
+    page = app(calm, at=ON_THE_DAY).open(hash)
+    page.evaluate("document.querySelector('[data-act=window][data-v=all]')?.click()")
+    for part in ('.dt .time', '.dtitle'):
+        lefts = page.evaluate("(s) => [...document.querySelectorAll('#dayRows .drow ' + s)].map((e) => Math.round(e.getBoundingClientRect().left))", part)
+        assert len(lefts) > 10 and len(set(lefts)) == 1, (part, set(lefts))
+    assert page.locator('.k-serve').count() > 0
+
+
+def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
+    start = 'el => [el.classList.contains("primary"), el.classList.contains("secondary")]'
+    assert app(calm).open('#plan').locator('.startcook').evaluate(start) == [True, False]
+    wrong = copy.deepcopy(example)
+    wrong['currentPlanId'] = 'wrong'
+    page = app(wrong).open('#plan')
+    assert page.locator('.fixbox .btn.primary').count() == 1
+    assert page.locator('.startcook').evaluate(start) == [False, True]
+    page.locator('.fixbox .btn.primary').click()
+    page.locator('.fixbox.prop').wait_for()
+    assert page.locator('.fixbox .btn.primary').count() == 1
+    assert page.locator('.startcook').evaluate(start) == [False, True]
+    page.locator('.fixbox .btn.primary').click()
+    page.wait_for_function("!document.querySelector('.fixbox')")
+    assert page.locator('.startcook').evaluate(start) == [True, False]
+
+
+@pytest.mark.parametrize('hash, selector, turns', [
+    ('#plan', '.btn.primary', 'ink'), ('#food', '.btn.secondary', 'ink'), ('#food', '.btn.add', 'ink'),
+    ('#plan', '.toggle [aria-pressed=false]', 'ink'), ('#food', '.dhead', 'pressed'), ('#plan', '#dayRows button.tick', 'pressed'),
+])
+def test_a_press_shows(app, calm, hash, selector, turns):
+    page = app(calm, at=ON_THE_DAY).open(hash)
+    at = page.locator(f'.view:not([hidden]) {selector}').first
+    at.scroll_into_view_if_needed()
+    look = 'el => getComputedStyle(el).backgroundColor'
+    wanted = page.evaluate("(n) => { const i = document.body.appendChild(document.createElement('i')); i.style.color = `var(--${n})`; return getComputedStyle(i).color; }", turns)
+    box = at.bounding_box()
+    page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    assert at.evaluate(look) != wanted
+    page.mouse.down()
+    assert at.evaluate(look) == wanted
+    page.mouse.move(2, 2)
+    page.mouse.up()

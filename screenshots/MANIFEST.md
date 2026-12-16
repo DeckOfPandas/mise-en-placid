@@ -25,44 +25,44 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - The clock bar: "Real time" or "Rehearsal time", the time, the slider (off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
 - Placido’s fix box: broken (pink, with "+ n more"), proposal (blue, Do it / Not now), no single fix (blue, OK), gone after Do it.
 - The Next strip: up to two late or running over, then up to two "? not ticked" (each with Not started, Not done or Still going) and how many more, then "Everything up to now went to plan", then the next two moments, each with a tick, then Could do now; "All done" when nothing is left.
-- The day bar: the meal-name input (dashed underline; solid on hover; pink on focus), Switch meal (only with two or more plans), Start cooking, anytime jobs, "n clashes" link to Food, Next 4 hours / Whole day, By time / By oven.
+- The day bar: the meal-name input (tinted, underlined; pink underline on focus), Switch meal (only with two or more plans), Start cooking (pink, unless the fix box shows), anytime jobs, "n clashes" link to Food, Next 4 hours / Whole day, Order by time / Order by oven.
 - Rows, by time or grouped by oven: bars for oven, hob, hands-on, rest, heat, off, wash, job and serve; in and out markers on oven and hob; reminder dots; early-window lines (capped, or cut off at the view’s edge); the now line and the served line.
 - Row states: past (faded), current (blue edge), late or running over (yellow with ?), not ticked (yellow, "? not ticked", with a Not started, Not done or Still going button under it), clash (pink outline with !), worth a look (dashed yellow outline with ?).
 - Tick circles, on every row but a course being served: not started, started (half blue), done (✓); assumed, on the day or in a rehearsal (dotted); disabled off the plan’s day.
 - The undo bar, over the foot of the page (on every page): after a tick for 8 seconds, after "Everything up to now went to plan" until the next tick or change, after a fix until the next change.
 - Kit used; the Key (button and box).
 
-**Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and "(rehearsal)" in a rehearsal; the Exit pill. It keeps the screen awake (nothing to see) and Esc leaves.
+**Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and "(rehearsal)" in a rehearsal; the Exit cook mode button. It keeps the screen awake (nothing to see) and Esc leaves.
 
 **Boxes** (`js/views/sheet.js`, all in the bottom sheet)
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
 - The tick "done" box: Keep it done / Still going / Not started, or Keep it done / Not done for something with no length.
 - Save and load: Download, and when that was last done; Add plans from a file (paste box, choose a file, Add its plans, Add the Christmas example, then what was added, each with Switch to this plan, and what was already here); Replace everything (with the file, or Start again from scratch).
 - Replace everything in this browser? (before replacing with a file, or a fresh start).
-- Remove … ? with Remove / Keep it (Keep it focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
+- Remove … ? with Keep it / Remove (Keep it pink, first and focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 
 **Food** (`js/views/food.js`)
 - Placido’s verdict: how many steps it placed, how many are pinned, Let Placido choose everything (only with a pin); the fix box; the issue list (! ? ✓).
-- The plan bar: Which meal? (only with two or more), name, date, cooks, kitchen; + New plan, Copy, Add plans from a file, Delete (only with two or more).
+- The plan bar: Which meal? (only with two or more), name, date, cooks, kitchen; + New plan, Copy, Add plans from a file, Remove (only with two or more).
 - Courses with serving times; + Add a course.
 - Items, folded or open (pink or yellow border with an issue); Open all / Close all; the open item’s header pins at the top.
-- Parts: a single part shows "Steps"; several are numbered "For the …"; the finishing card is pink; each part’s header pins under the item’s; the hold sentence.
+- Parts: a single part shows "Steps"; several are numbered "For the …"; the finishing card’s edge is pink, the others’ ink; each part’s header pins under the item’s; the hold sentence.
 - Step rows (one line, ›); one step editor open at a time, by kind: hands-on; oven (Placido’s fields, Goes in or Nowhere fits yet); hob (zone, pan); rest (reminders).
 - Table and drinks jobs; + Add to the menu.
 
-**Kitchen** (`js/views/kitchen.js`): kitchen chips with plan counts, + New kitchen; name, Used by, Copy, Delete; ovens (type, inside sizes; a microwave-only oven’s note replaces its shelves); shelves (headroom, Crisps well); hob zones; kit: tins, dishes and trays, then pans.
+**Kitchen** (`js/views/kitchen.js`): the kitchen picker with plan counts, + New kitchen; name, Used by, Copy, Remove; ovens (type, inside sizes; a microwave-only oven’s note replaces its shelves); shelves (headroom, Crisps well); hob zones; kit: tins, dishes and trays, then pans.
 
 **Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a box saying so, and a browser that can’t save says that too: both boxes are in the kitchen sink, under Save and load.
 
 **Not shot:** wake lock and offline (nothing visible); dragging the rehearsal slider (the rehearsal shots show its result); the iPad’s own pickers for time, date and select.
 
-**Component sheet:** `kitchen-sink.html`, never linked, not published, not cached offline. It renders every component through the app’s own views and CSS, and forces hover, focus-visible and pressed by copying the app’s own `:hover`, `:focus-visible` and `:active` rules onto classes.
+**Component sheet:** `kitchen-sink.html`, never linked, not published, not cached offline. It starts with every token in `css/tokens.css` and the six control styles, then renders every component through the app’s own views and CSS, and forces hover, focus-visible and pressed by copying the app’s own `:hover`, `:focus-visible` and `:active` rules onto classes.
 
 ## Shots
 
 Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, the main one), 1024 (1024×1366) and 390 (390×844); schemes light and dark. Pictures are at the iPad's density, so a 1366 shot is 2732 pixels wide. "Viewport" shots are scrolled to the thing they show; "as it opens" is the first screen, left where the app scrolls to; the rest are full page, from the top. A page too tall for one picture comes as `-part1`, `-part2` and so on.
 
-Every cook-mode shot has three more beside it, ending `-deutan` and `-protan` (complete red-green colour blindness, the two kinds, by the same Machado 2009 matrices the review used) and `-glance` (a third of the size, at one pixel a point).
+Every cook-mode shot has three more beside it, ending `-deutan` and `-protan` (complete red-green colour blindness, the two kinds, by the same Machado 2009 matrices the review used) and `-glance` (a third of the size, at one pixel a point). The kitchen sink at 1366 has the `-deutan` and `-protan` pictures too.
 
 <!-- shots:start -->
 | Shot | Sizes | Engine | Full page | What it is for |

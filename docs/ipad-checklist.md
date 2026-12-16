@@ -7,7 +7,7 @@ iPad model: ____________ iPadOS version (Settings → General → About): ______
 ## 1. Set up
 
 1. In Safari, open `https://deckofpandas.github.io/mise-en-placid/`.
-2. Save and load → **Add the Christmas example**. Its plans join any of your own.
+2. Save and load → **+ Add the Christmas example**. Its plans join any of your own.
 3. On Food, change the meal name to **Safari copy**.
 4. Share → **Add to Home Screen**. Open it from the icon.
 
@@ -41,6 +41,8 @@ A screenshot of each is the best answer.
 | 12 | **Switch meal** on Plan, beside the meal name: does it look like part of the page? | |
 | 13 | The cooks and minutes fields: any little up and down arrows? Does a number pad come up? | |
 | 14 | **Choose file** in Save and load: how does it look, and can it find a file in the Files app? | |
+| 14a | Press and hold each of these, then slide off before letting go: a button, an underlined "✕ Remove …", a food on Food, a row on Plan, a tick. Does each one change colour while your finger is down? | |
+| 14b | Time fields, such as **Serving time**: hours and minutes only, in the same typewriter-like face as the clock? | |
 
 ## 4. Cook mode, with nothing ticked
 
@@ -61,7 +63,7 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 19 | Is anything hidden behind the status bar at the top or the bar at the bottom? | | |
 | 20 | Prop it where it will stand. From where you'd be cooking, which words can you read? | | |
 | 21 | With a wet or floury finger, do the circles work first time? | | |
-| 22 | Press **Done**. Try to drag the slider on Plan: does it stay put? | | |
+| 22 | Press **Exit cook mode**. Try to drag the slider on Plan: does it stay put? | | |
 | 22a | Before the fix in 16 there should be no pink box, only yellow "? not ticked" flags. Is that what you see? | | |
 | 22b | Press **Everything up to now went to plan**, then **Undo** at the foot of the screen. It should wait for you. Then tick one thing: is 8 seconds long enough to find that Undo? | | |
 | 22c | Scroll the hours in a **Serving time** picker, then go back to the time it had and leave it. Are the table jobs' times the same as before? | | |
@@ -84,7 +86,7 @@ Open the app once on good wifi first, and wait for the page to finish.
 | # | Question | Safari | Home Screen |
 |---|---|---|---|
 | 27 | Save and load → **Download**. Where does the file go? | | |
-| 28 | Change a serving time, then add that file back with **Choose file** and **Add its plans**. Is there a second plan, named with "(loaded" and the time, with the old serving time? Does **Switch to this plan** open it? | | |
+| 28 | Change a serving time, then add that file back with **Choose file** and **+ Add its plans**. Is there a second plan, named with "(loaded" and the time, with the old serving time? Does **Switch to this plan** open it? | | |
 
 **Keep a downloaded copy of your real plan.** As far as I know, Safari deletes a site's saved data after 7 days of using Safari without visiting it, and doesn't do that to Home Screen apps. So plan in the app you'll cook from, and download a copy after any big change.
 
