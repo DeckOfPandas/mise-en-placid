@@ -44,6 +44,11 @@ export const STRINGS = {
   'day.done': 'Nothing left to do but eat.',
   'day.late': 'late',
   'day.moreLate': 'and {n} more running late',
+  'day.over': 'running over', // temporary
+  'day.unticked': 'not ticked', // temporary
+  'day.moreUnticked': 'and {n} more not ticked', // temporary
+  'day.unticked.started': 'not ticked, so taken as started', // temporary
+  'day.unticked.done': 'not ticked, so taken as done', // temporary
   'day.hob': 'Hob',
   'day.else': 'Everything else',
   'day.clashes': { one: '! 1 clash: see Food', other: '! {n} clashes: see Food' }, // temporary: wording from SPEC.md, not the prototype
@@ -62,12 +67,15 @@ export const STRINGS = {
   'day.turnOff': 'Turn off',
   'day.tempShort': '{t}°C',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
+  'status.momentLate': 'Should have been done at {at|time}', // temporary
   'status.late': 'Should have started {at|time}',
   'status.overdue': 'Started {from|time} · should be {verb} by {at|time}',
   'status.started': 'Started {from|time} · {verb} at {at|time}',
   'status.done': 'Done {at|time}',
   'status.out': 'out',
   'status.doneVerb': 'done',
+  'next.momentLate': 'should have been done at {at|time}', // temporary
+  'next.tickLabel': 'Tick: {title}', // temporary
   'next.late': 'should have started {at|time}',
   'next.overdue': 'should be {verb} by {at|time}',
 
@@ -85,7 +93,8 @@ export const STRINGS = {
   'key.task': 'Table and drinks jobs',
   'key.early': 'Can be done early: any time from where the line starts',
   'key.ticks': 'Tap the circle when a job starts, and again when it’s done',
-  'key.late': 'Should have started by now',
+  'key.late': 'Should have started by now, and someone says it hasn’t', // temporary
+  'key.unticked': 'Its time has passed and nobody has ticked it, or ticked it as finished, so it’s taken to have gone to plan', // temporary
   'key.now': 'Now',
   'key.serve': 'A course goes on the table',
   'key.clash': 'Something’s broken: ask Placido to fix it',
@@ -119,19 +128,45 @@ export const STRINGS = {
   'tick.keep': 'Keep it done',
   'tick.started': 'Still going',
   'tick.todo': 'Not started',
+  'tick.all': 'Everything up to now went to plan',
+  'undo.ticked': 'Ticked.', // temporary
+  'undo.notStarted': 'Marked as not started.', // temporary
+  'undo.started': 'Marked as still going.', // temporary
+  'undo.all': 'All ticked.', // temporary
+  'undo.fixed': 'Plan changed.',
+  'undo.button': 'Undo',
+  'tick.notDone': 'Not done', // temporary
+  'tick.notDoneLabel': '{title}: not done', // temporary
+  'undo.notDone': 'Marked as not done.', // temporary
+  'tick.todoLabel': '{title}: not started', // temporary
+  'tick.startedLabel': '{title}: still going', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',
   'sheet.lineOther': '{step}, {mins} mins',
 
+  'add.loaded': 'loaded', // temporary
   'data.title': 'Save and load',
   'data.lead': 'Everything saves in this browser as you go. To keep a copy or move it to another device, download it.', // temporary: adapted from the prototype's copy-the-text line
   'data.download': 'Download',
-  'data.loadTitle': 'Load a saved copy',
+  'data.lastDownloaded': 'Last downloaded on {day} at {at}.', // temporary
+  'data.neverDownloaded': 'Not downloaded yet.', // temporary
+  'data.addTitle': 'Add plans from a file', // temporary
+  'data.addLead': 'Its plans are added to yours, with the kitchens and kit they need. Nothing you have here is changed.', // temporary
   'data.paste': 'Paste a saved plan',
   'data.file': 'Or choose a file',
-  'data.load': 'Load it',
-  'data.example': 'Load the Christmas example',
+  'data.add': 'Add its plans', // temporary
+  'data.example': 'Add the Christmas example', // temporary
+  'data.inFile': { one: 'It has 1 plan: {names}. Add it to yours, or replace everything here with it.', other: 'It has {n} plans: {names}. Add them to yours, or replace everything here with them.' }, // temporary
+  'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' }, // temporary
+  'data.switch': 'Switch to this plan', // temporary
+  'data.switchLabel': 'Switch to this plan: {name}', // temporary
+  'data.already': 'Already here, so not added: {names}.', // temporary
+  'data.kitchensAdded': 'Kitchens added: {names}.', // temporary
+  'data.kitAdded': 'Kit added: {names}.', // temporary
+  'data.replaceTitle': 'Replace everything', // temporary
+  'data.replaceLead': 'Takes away every plan, kitchen and piece of kit here. You’ll be asked first.', // temporary
+  'data.replaceWith': 'Replace everything with the file', // temporary
   'data.reset': 'Start again from scratch',
   'notice.unread': 'The plans saved in this browser can’t be read, so this is a new one. The originals are kept safe, and nothing here writes over them.', // temporary
   'notice.downloadOriginals': 'Download the originals', // temporary
@@ -232,6 +267,7 @@ export const STRINGS = {
   'fix.ok': 'OK',
   'fix.push':'Serve the {course|lower} at {at}, not {old}.',
   'fix.pushOther': ' {course} moves to {at}.',
+  'fix.pushJobs': { one: ' 1 table job moves too.', other: ' {n} table jobs move too.' }, // temporary
   'fix.pushMoved': '{unit} {verb} in the {oven} instead.',
   'fix.verbSingular': 'goes',
   'fix.verbPlural': 'go',
@@ -284,7 +320,7 @@ export const STRINGS = {
   'meal.kitchen': 'Which kitchen?',
   'plan.new': '+ New plan',
   'plan.copy': 'Copy this plan',
-  'plan.import': 'Import a saved plan',
+  'plan.import': 'Add plans from a file', // temporary
   'plan.delete': 'Delete this plan',
   'plan.copyName': 'Copy of {name}',
 
@@ -367,7 +403,7 @@ export const STRINGS = {
   'step.goesIn': 'Goes in:',
   'step.nowhere': 'Nowhere fits yet',
   'step.noFit': 'no shelf fits yet',
-  'step.hob': 'Which hob?',
+  'step.whichHob': 'Which hob?',
   'step.pan': 'Pan',
   'step.choose': 'Choose…',
   'step.none': 'None',
@@ -406,6 +442,7 @@ export const STRINGS = {
   'remove.courseNote': 'Anything in it moves to {other}.',
   'remove.job': '“{name}”',
   'remove.plan': 'the plan “{name}”',
+  'remove.planKit': { one: 'Only this plan uses {names}, so it goes too.', other: 'Only this plan uses {names}, so they go too.' }, // temporary
   'remove.planNote': 'There’s no undo, so save a copy first if you might want it back.',
   'remove.oven': 'the {oven} from {kitchen}',
   'remove.ovenNote': 'Anything pinned to it will need a new oven.',

@@ -12,6 +12,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
 {
   app: "mise-en-placid",
   schema: 1,
+  lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
   kitchens: [{
@@ -25,20 +26,21 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
     hobZones: [{ id, name, note, occupies: [zoneId, …] | undefined }]  // a bridge occupies two zones
   }],
 
-  kit: [{                                                     // shared by every kitchen
+  kit: [{                                                     // shared by every kitchen and, but for onlyFor and withoutKit, every plan
     id, name,
     kind: "roastingTin" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "pan",
     size: "small" | "medium" | "large",
     widthCm, depthCm, heightCm,                               // outside, handles in; omitted for pans
-    noWash: true | undefined                                  // plates: reusing them doesn't create a wash job
+    noWash: true | undefined,                                 // plates: reusing them doesn't create a wash job
+    onlyFor: [planId, …] | undefined                          // came with these plans, so only they use it
   }],
 
   plans: [{
     id, name, date: "YYYY-MM-DD" | "", kitchenId,
     cooks: 1,                                                 // cooks you can count on
     rehearsalTime: minutes | null,                            // null = real time; each plan has its own
-    progress: { [stepOrJobId]: Progress },                    // real ticks
-    rehearsalProgress: { [stepOrJobId]: Progress },           // cleared when going back to real time
+    progress: { [tickId]: Progress },                         // real ticks
+    rehearsalProgress: { [tickId]: Progress },                // cleared when going back to real time
     courses: [{ id, name, servedAt: "HH:MM" }],
     items: [{
       id, name, courseId, serveIn, recipeUrl, notes,
@@ -51,7 +53,15 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       }],
       finish: null | { holdMins, readyEarlyMins, steps: [Step] }
     }],
-    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note }]   // null = any time
+    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note,     // null = any time
+             courseId: id | undefined }],                     // none: the first course served at or after doneBy
+    withoutKit: [kitId, …] | undefined,                       // kit that was here when it was loaded, and isn't its own
+    undo: undefined | {                                       // what Placido's last fix changed, until the next change but a tick
+      servedAt: { [courseId]: "HH:MM" }, doneBy: { [jobId]: "HH:MM" | null }, readyEarlyMins: { [partId | itemId + "~fin"]: mins },
+      placements: { [stepId]: lastPlacement | null }, progress, rehearsalProgress,
+      then: { progress, rehearsalProgress }                   // the ticks just after the fix: any that differ now are kept
+    },
+    undoAll: undefined | { progress }                         // before "Everything up to now went to plan", until the next tick or change
   }],
 
   ui: { planOrder: "time" | "kit", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }
@@ -69,7 +79,7 @@ Step = {
   needs: "roastingTin" | "tinOrTray" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "any",
   minSize: "small" | "medium" | "large",
   wantsCrisping: true | false,
-  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability
+  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability, and where a begun step stays
 
   // hob steps only
   hobZoneId, kitId: id | null              // pan or casserole
@@ -77,10 +87,29 @@ Step = {
 ```
 
 ```js
-Progress = { state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null }
+Progress = {
+  state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null,
+  saidAt: minutes | undefined,             // when someone said it's not started or, once its time was up, still going
+  assumed: true | undefined                // nobody ticked it: written down when something moved the plan
+}
 ```
 
-In `rehearsalProgress`, an explicit `notStarted` matters: it overrides the rehearsal's "assume it went to plan".
+A `tickId` is a step's or job's id or, for a moment the plan works out, one built from the ids it depends on and never from its time, so that a tick survives the plan moving:
+
+| Moment | `tickId` |
+|---|---|
+| Oven on, up or down | `heat:<ovenId>:<stepId>`, the step it's for |
+| Oven off | `off:<ovenId>:<stepId>`, the last step out |
+| Washing up | `wash:<kitId>:<stepId>`, the step that used it |
+| A reminder | `check:<stepId>:<reminderId>:<n>`, `n` counting its repeats from 0 |
+
+If Placido moves a step to another oven before it starts, that oven's moments are new ones. Entries whose moment has gone are kept and ignored.
+
+An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. `assumed` marks one of those whose times were written down because a fix, or a change by hand, was about to move the plan they're worked out from; `doneAt` is then its planned end, even while it's `started`. It's still unconfirmed, and it counts as a tick only once someone confirms it.
+
+`notStarted` holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds. A change that puts something in the past before it came due writes one too.
+
+`started` with no `saidAt` is taken to be done, on the day, once its time is up. With one, it's still going if it was due to end at or before then.
 
 The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
 

@@ -1,5 +1,5 @@
 // Working backwards from serving times: each step becomes a block {start, end}.
-import { toMin, num } from './time.js';
+import { toMin, hm, num } from './time.js';
 import { t } from '../strings.js';
 
 const hasFinish = (item) => !!(item.finish && item.finish.steps.length);
@@ -32,6 +32,26 @@ export function unitsOf(plan) {
 }
 
 export const courseOf = (plan, id) => plan.courses.find((c) => c.id === id) || plan.courses[0];
+
+// The course a table job is for: the one it says, or the first served at or after it's done by. Null for an
+// any-time job, and for one after the last course.
+export function courseOfJob(plan, job) {
+  const by = toMin(job.doneBy);
+  if (by == null) return null;
+  const after = plan.courses.filter((c) => toMin(c.servedAt) >= by).sort((a, b) => toMin(a.servedAt) - toMin(b.servedAt));
+  return plan.courses.find((c) => c.id === job.courseId) || after[0] || null;
+}
+
+// Moves courses to new times, { courseId: "HH:MM" }, and each one's table jobs by as much. A job that's ticked
+// or held as it is (see holdAssumed) stays; a rehearsal's ticks don't count, because the day itself still moves.
+export function moveCourses(plan, servedAt) {
+  const jobs = plan.jobs.map((job) => [job, courseOfJob(plan, job)]), was = new Map(plan.courses.map((c) => [c, toMin(c.servedAt)]));
+  for (const c of plan.courses) if (servedAt[c.id]) c.servedAt = servedAt[c.id];
+  for (const [job, c] of jobs) {
+    const by = c && was.get(c) != null && toMin(c.servedAt) != null ? toMin(c.servedAt) - was.get(c) : 0;
+    if (by && !['started', 'done'].includes(plan.progress?.[job.id]?.state)) job.doneBy = hm(Math.max(0, toMin(job.doneBy) + by));
+  }
+}
 
 // shift: { unitId: extra mins ready early }, for trying out a fix.
 export function timeBlocks(plan, shift = {}) {
@@ -67,13 +87,15 @@ export function timeBlocks(plan, shift = {}) {
   return { blocks, units };
 }
 
-// Each reminder is a 5-min moment at start + afterMins, repeating every everyMins until the step ends.
+// Each reminder is a 5-min moment at start + afterMins, repeating every everyMins until the step ends. Its id
+// counts the repeats rather than naming the time, so a tick on it survives the step moving.
 export function reminderMoments(block) {
   const out = [];
   for (const reminder of block.step.reminders || []) {
+    let n = 0;
     const every = num(reminder.everyMins);
     for (let at = block.start + num(reminder.afterMins); at < block.end; at += every) {
-      out.push({ reminder, block, at, end: at + 5, key: `${block.key}#${reminder.id}@${at}` });
+      out.push({ reminder, block, at, end: at + 5, key: `${block.key}#${reminder.id}@${at}`, id: `check:${block.step.id}:${reminder.id}:${n++}` });
       if (!every) break;
     }
   }

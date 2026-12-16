@@ -2,7 +2,6 @@
 // The costs are tuning (docs/PLANNER.md); change one only with a test that shows why.
 import { overlap } from './time.js';
 import { fits } from './geometry.js';
-import { timeBlocks, unitsOf } from './schedule.js';
 
 export const SIZES = ['small', 'medium', 'large'];
 export const BUDGET = 25000;
@@ -17,8 +16,9 @@ export function candidates(kitchen, kit, block) {
   const ovens = s.ovenId === 'auto' ? kitchen.ovens.filter((o) => o.kind !== 'microwave') : kitchen.ovens.filter((o) => o.id === s.ovenId);
   const kits = s.kitId && s.kitId !== 'auto' ? kit.filter((x) => x.id === s.kitId)
     : kit.filter((x) => accepts(s.needs || 'any', x.kind) && SIZES.indexOf(x.size) >= min);
-  // A started or done step stays where it was.
-  const fixed = block.state && block.state !== 'notStarted' && s.lastPlacement ? s.lastPlacement.split('|') : null;
+  // A started or done step stays where it was, unless someone has since pinned it somewhere else.
+  const was = block.state && block.state !== 'notStarted' && s.lastPlacement ? s.lastPlacement.split('|') : null;
+  const fixed = was && ovens.some((o) => o.id === was[0]) && kits.some((k) => k.id === was[2]) ? was : null;
   const out = [];
   for (const oven of ovens) for (const shelf of oven.shelves || []) for (const k of kits) {
     if (fixed && (oven.id !== fixed[0] || shelf.id !== fixed[1] || k.id !== fixed[2])) continue;
@@ -91,22 +91,4 @@ export function solve(kitchen, kit, blocks, budget = BUDGET) {
     }
   })(0, 0, 0);
   return { ...(best || { cost: 0, hard: 0, soft: 0, place: new Map() }), nodes };
-}
-
-// When nothing fits: the smallest single "ready earlier" that helps. best is null when none does.
-export function suggest(plan, kitchen, kit) {
-  const base = solve(kitchen, kit, timeBlocks(plan).blocks);
-  if (!base.hard) return null;
-  let best = null;
-  for (const unit of unitsOf(plan)) {
-    if (!unit.steps.some((s) => s.kind === 'oven')) continue;
-    for (let d = 5; d <= unit.holdMins - unit.readyEarlyMins; d += 5) {
-      const r = solve(kitchen, kit, timeBlocks(plan, { [unit.id]: d }).blocks, 3000);
-      if (r.hard < base.hard) {
-        if (!best || r.hard < best.hard || (r.hard === best.hard && (d < best.mins || (d === best.mins && r.soft < best.soft)))) best = { unit, mins: d, hard: r.hard, soft: r.soft };
-        break;
-      }
-    }
-  }
-  return { base, best };
 }

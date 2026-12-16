@@ -1,59 +1,135 @@
-// Placido, please fix this: one proposal, never a list. Started and done steps never move.
+// Placido, please fix this: one proposal, never a list. Each is tried out on a copy of the plan, with the
+// clock and the ticks as they are, and offered only if it clears the problem and moves nothing that's begun.
 import { toMin, hm } from './time.js';
 import { t } from '../strings.js';
-import { compute, applyPicks } from './compute.js';
-import { suggest } from './planner.js';
+import { compute, applyPicks, samePlace } from './compute.js';
+import { holdAssumed, sayNotStarted, idOf } from './progress.js';
+import { moveCourses } from './schedule.js';
+import { byHand, landedInThePast } from './moving.js';
+import { snapshot, restore, keepForUndo, restoreFix } from './undo.js';
 
-const PUSH_LIMIT = 180, PUSH_BUDGET = 4000;
-const bad = (P) => P.issues.filter((i) => i.lvl === 'bad');
+const PUSH_LIMIT = 180, PUSH_BUDGET = 4000, SHIFT_BUDGET = 3000;
 
-export function proposeFix(doc, plan, clock) {
-  const P = compute(doc, plan, clock);
-  // What Placido sees is the plan as he last placed it.
-  const placed = structuredClone(plan);
-  applyPicks(placed, P.picks);
+// What's broken, the worst first: the first is the one the fix box shows.
+export const problems = (P) => P.issues.filter((i) => i.lvl === 'bad').sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0));
+const about = (i) => [...i.ids].sort().join();
+
+function clears(P, after) {
+  const [shown] = problems(P), was = new Set(problems(P).filter((i) => !i.late).map(about)), left = problems(after);
+  if (after.late.length || !left.every((i) => was.has(about(i)))) return false;
+  return !!shown && (shown.late || !left.some((i) => about(i) === about(shown)));
+}
+
+// What's ticked or assumed keeps its times, and a step its place; and nothing else is moved into the past.
+const keepsThePast = (P, after) => P.jobs.every((a, i) => {
+  const b = after.jobs[i];
+  return a.any || (a.state === b.state && (a.state === 'notStarted' || (a.start === b.start && a.end === b.end)));
+}) && P.blocks.every((a, i) => {
+  const b = after.blocks[i];
+  if (a.state === 'notStarted') return b.state === 'notStarted' && (P.now == null || b.start >= P.now);
+  return a.state === b.state && a.start === b.start && a.end === b.end && samePlace(P.place.get(a.step.id), after.place.get(b.step.id));
+});
+
+function tryOut(doc, plan, P, clock, change, budget) {
+  const tried = structuredClone(plan);
+  applyPicks(tried, P.picks);
+  holdAssumed(tried, P);
+  if (change.servedAt) moveCourses(tried, change.servedAt);
+  if (change.unitId) nudgeReady(tried, change.unitId, change.mins);
+  let after = compute(doc, tried, clock, { budget });
+  if (!keepsThePast(P, after) || !clears(P, after)) return null;
+  // A moment this puts in the past is late, as it would be moved by hand. It moves nothing, so the fix still holds.
+  const passed = tried.rehearsalTime == null ? landedInThePast(P, after) : [];
+  if (passed.length) {
+    sayNotStarted(tried, P.now, passed.map(idOf));
+    after = compute(doc, tried, clock, { budget });
+  }
+  return { plan: tried, P: after };
+}
+
+// The proposal: `plan` and `P` are the plan as it would be, for a view to draw before and after.
+function offer(plan, P, change, tried) {
+  const left = problems(tried.P).length, kind = change.unitId ? 'shift' : 'push';
+  const text = change.unitId ? shiftText(P, change) + (left ? '' : t('fix.shiftFits')) : pushText(plan, P, tried) + (left ? '' : t('fix.pushFits'));
+  return { planId: plan.id, kind, change, text: text + (left ? t('fix.shiftLeft', { n: left }) : ''), ...tried };
+}
+
+function shiftText(P, { unitId, mins }) {
+  const unit = P.units.find((u) => u.id === unitId);
+  return t('fix.shift', { unit: unit.full, mins, hold: unit.holdMins });
+}
+
+function pushText(plan, P, tried) {
+  const [first, ...rest] = plan.courses.map((c, i) => ({ course: c.name, old: c.servedAt, at: tried.plan.courses[i].servedAt })).filter((x) => x.old !== x.at);
+  const moved = [];
+  for (const b of P.blocks) {
+    if (b.step.kind !== 'oven' || b.state !== 'notStarted') continue;
+    const a = P.place.get(b.step.id), z = tried.P.place.get(b.step.id);
+    if (a && z && a.oven.id !== z.oven.id && !moved.some((x) => x.includes(b.unit.title))) {
+      const oven = z.oven.name.toLowerCase().startsWith('microwave') ? z.oven.name : z.oven.name.toLowerCase();
+      moved.push(t('fix.pushMoved', { unit: b.unit.title, verb: t(/s$/.test(b.unit.title) ? 'fix.verbPlural' : 'fix.verbSingular'), oven }));
+    }
+  }
+  const jobs = P.jobs.filter((j, i) => j.state === 'notStarted' && j.job.doneBy !== tried.plan.jobs[i].doneBy).length;
+  return t('fix.push', first) + rest.map((x) => t('fix.pushOther', x)).join('') + (jobs ? t('fix.pushJobs', { n: jobs }) : '') + moved.slice(0, 2).map((x) => ' ' + x).join('');
+}
+
+export function proposeFix(doc, plan, clock, P = compute(doc, plan, clock)) {
+  const none = (key) => ({ planId: plan.id, kind: 'none', text: t(key) });
+  // Found with a small budget; what's offered is what the page will draw with the whole of it.
+  const settled = (change) => tryOut(doc, plan, P, clock, change);
 
   if (P.late.length) {
     const from = Math.min(...P.late.map((x) => x.serve));
-    const before = bad(P).filter((i) => !i.late).length;
     for (let d = 5; d <= PUSH_LIMIT; d += 5) {
-      const tried = structuredClone(placed);
-      for (const c of tried.courses) { const at = toMin(c.servedAt); if (at != null && at >= from) c.servedAt = hm(at + d); }
-      const P2 = compute(doc, tried, clock, { budget: PUSH_BUDGET });
-      if (P2.late.length || bad(P2).length > before) continue;
-      const changes = plan.courses.map((c, i) => ({ course: c, old: c.servedAt, at: tried.courses[i].servedAt })).filter((x) => x.old !== x.at);
-      const [first, ...rest] = changes;
-      const moved = [];
-      for (const b of P.blocks) {
-        if (b.step.kind !== 'oven' || b.state !== 'notStarted') continue;
-        const a = P.place.get(b.step.id), z = P2.place.get(b.step.id);
-        if (a && z && a.oven.id !== z.oven.id && !moved.some((x) => x.includes(b.unit.title))) {
-          const oven = z.oven.name.toLowerCase().startsWith('microwave') ? z.oven.name : z.oven.name.toLowerCase();
-          moved.push(t('fix.pushMoved', { unit: b.unit.title, verb: t(/s$/.test(b.unit.title) ? 'fix.verbPlural' : 'fix.verbSingular'), oven }));
-        }
-      }
-      const text = t('fix.push', { course: first.course.name, at: first.at, old: first.old })
-        + rest.map((x) => t('fix.pushOther', { course: x.course.name, at: x.at })).join('')
-        + moved.slice(0, 2).map((x) => ' ' + x).join('') + t('fix.pushFits');
-      return { planId: plan.id, kind: 'push', changes: changes.map((x) => ({ id: x.course.id, at: x.at })), text };
+      const change = { servedAt: Object.fromEntries(plan.courses.filter((c) => toMin(c.servedAt) != null && toMin(c.servedAt) >= from).map((c) => [c.id, hm(toMin(c.servedAt) + d)])) };
+      const tried = tryOut(doc, plan, P, clock, change, PUSH_BUDGET) && settled(change);
+      if (tried) return offer(plan, P, change, tried);
     }
-    return { planId: plan.id, kind: 'none', text: t('fix.pushNone') };
+    return none('fix.pushNone');
   }
 
-  const sg = suggest(placed, P.kitchen, P.kit);
-  if (sg && sg.best) {
-    const { unit, mins, hard } = sg.best;
-    const text = t('fix.shift', { unit: unit.full, mins, hold: unit.holdMins }) + (hard ? t('fix.shiftLeft', { n: hard }) : t('fix.shiftFits'));
-    return { planId: plan.id, kind: 'shift', unitId: unit.id, mins, text };
+  // The smallest "ready earlier" that helps: fewest clashes left, then fewest minutes, then the best fit.
+  const involved = new Set(P.issues.filter((i) => i.lvl === 'bad').flatMap((i) => i.ids)), found = [];
+  for (const unit of P.units) {
+    const mine = P.blocks.filter((b) => b.unit === unit), todo = mine.filter((b) => b.state === 'notStarted');
+    if (!todo.some((b) => b.step.kind === 'oven') && !todo.some((b) => involved.has(b.key))) continue;
+    for (let mins = 5; mins <= unit.holdMins - unit.readyEarlyMins; mins += 5) {
+      const change = { unitId: unit.id, mins }, tried = tryOut(doc, plan, P, clock, change, SHIFT_BUDGET);
+      if (tried) { found.push({ change, left: problems(tried.P).length, soft: tried.P.solution.soft }); break; }
+    }
   }
-  return { planId: plan.id, kind: 'none', text: t('fix.none') };
+  found.sort((a, b) => a.left - b.left || a.change.mins - b.change.mins || a.soft - b.soft);
+  for (const { change } of found) {
+    const tried = settled(change);
+    if (tried) return offer(plan, P, change, tried);
+  }
+  return none('fix.none');
 }
 
+// The same proposal with the clock and the ticks as they are now, or null if it would no longer do.
+// P: the plan as computed now, if it has been.
+export function refreshFix(doc, plan, clock, fix, P = null) {
+  if (fix.kind === 'none') return fix;
+  P ||= compute(doc, plan, clock);
+  const tried = tryOut(doc, plan, P, clock, fix.change);
+  return tried && offer(plan, P, fix.change, tried);
+}
+
+// Makes the plan as proposed, and keeps what undoing it needs in the plan, until the plan next changes.
 export function applyFix(plan, fix) {
-  if (fix.kind === 'push') {
-    for (const c of fix.changes) { const course = plan.courses.find((x) => x.id === c.id); if (course) course.servedAt = c.at; }
-  }
-  if (fix.kind === 'shift') nudgeReady(plan, fix.unitId, fix.mins);
+  if (!fix.plan) return;
+  const was = snapshot(plan);
+  restore(plan, snapshot(fix.plan));
+  holdAssumed(plan, fix.P);
+  keepForUndo(plan, was);
+}
+
+// Undoing it moves the plan too, so what has happened since holds still.
+export function undoFix(doc, plan, clock) {
+  const was = plan.undo;
+  if (!was) return;
+  byHand(doc, plan, clock, () => { restoreFix(plan, was); delete plan.undo; });
 }
 
 // Have a part (or an item's finish) ready `mins` earlier; never later than just in time.

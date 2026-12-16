@@ -74,10 +74,11 @@ def test_a_value_the_app_corrects_is_shown_corrected(app, calm):
 
 
 def test_a_new_warning_above_the_field_does_not_disturb_it(app, calm):
-    """At 11:45 the potatoes go late, so their card gains a warning above the part being edited."""
+    """Someone has said the potatoes aren't started, so at 11:45 they go late and their card gains a warning above the part being edited."""
     plan = plan_of(calm)
     potatoes = next(i for i in plan['items'] if i['name'] == 'Roast potatoes')
     calm['ui']['openItems'] = {potatoes['id']: True}
+    plan['progress'] = {potatoes['parts'][0]['steps'][0]['id']: {'state': 'notStarted'}}
     page = app(calm, at=ON_THE_DAY.replace(hour=11, minute=44, second=50)).open('#food')
     card = '.dish.open .issues'
     where = page.locator('.dish.open [data-field=whereToFind]')

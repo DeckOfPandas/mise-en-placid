@@ -1,0 +1,46 @@
+// Taking back a tick or one of Placido's fixes: everything either can change, as it was.
+
+const holders = (plan) => plan.items.flatMap((i) => [...i.parts.map((p) => [p.id, p]), ...(i.finish ? [[i.id + '~fin', i.finish]] : [])]);
+const ovenSteps = (plan) => holders(plan).flatMap(([, h]) => h.steps).filter((s) => s.kind === 'oven');
+const ticks = (plan) => ({ progress: plan.progress || {}, rehearsalProgress: plan.rehearsalProgress || {} });
+
+export const snapshot = (plan) => structuredClone({
+  servedAt: Object.fromEntries(plan.courses.map((c) => [c.id, c.servedAt])),
+  doneBy: Object.fromEntries(plan.jobs.map((j) => [j.id, j.doneBy])),
+  readyEarlyMins: Object.fromEntries(holders(plan).map(([id, h]) => [id, h.readyEarlyMins])),
+  placements: Object.fromEntries(ovenSteps(plan).map((s) => [s.id, s.lastPlacement ?? null])),
+  ...ticks(plan),
+});
+
+// but: a Set of steps that stay in the oven, shelf and tin they have now.
+export function restore(plan, was, but = new Set()) {
+  const { servedAt, doneBy = {}, readyEarlyMins, placements, progress, rehearsalProgress } = structuredClone(was);
+  for (const c of plan.courses) if (c.id in servedAt) c.servedAt = servedAt[c.id];
+  for (const j of plan.jobs) if (j.id in doneBy) j.doneBy = doneBy[j.id];
+  for (const [id, h] of holders(plan)) if (id in readyEarlyMins) h.readyEarlyMins = readyEarlyMins[id];
+  for (const s of ovenSteps(plan)) {
+    if (but.has(s.id)) continue;
+    if (placements[s.id]) s.lastPlacement = placements[s.id];
+    else delete s.lastPlacement;
+  }
+  Object.assign(plan, { progress, rehearsalProgress });
+}
+
+// A fix's undo outlasts ticks, so it also keeps the ticks as they were just after the fix: `then`.
+export const keepForUndo = (plan, was) => { plan.undo = { ...was, then: structuredClone(ticks(plan)) }; };
+
+// Puts a fix back, keeping every tick made or taken away since, and the place of anything that has begun since.
+export function restoreFix(plan, was) {
+  const begun = new Set(), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const merged = (field) => {
+    const now = plan[field] || {}, then = was.then?.[field] || {}, out = {};
+    for (const id of new Set([...Object.keys(was[field]), ...Object.keys(now)])) {
+      if (same(now[id], then[id])) { if (was[field][id]) out[id] = was[field][id]; continue; }
+      if (!now[id]) continue;
+      out[id] = now[id];
+      if (now[id].state !== 'notStarted' && field === (plan.rehearsalTime == null ? 'progress' : 'rehearsalProgress')) begun.add(id);
+    }
+    return out;
+  };
+  restore(plan, { ...was, progress: merged('progress'), rehearsalProgress: merged('rehearsalProgress') }, begun);
+}

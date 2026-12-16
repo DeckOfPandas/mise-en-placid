@@ -180,3 +180,125 @@ def test_a_damaged_file_is_refused_and_nothing_changes(app, calm):
     page.locator('[data-act=import]').click()
     assert 'damaged' in page.locator('#loadStatus').inner_text()
     assert a.saved(page) == before
+
+
+def sheet(page):
+    page.locator('[data-act=data]').first.click()
+
+
+def plans(a, page):
+    return [p['name'] for p in json.loads(a.saved(page))['plans']]
+
+
+def test_a_downloaded_file_is_added_to_what_is_here(app, example, tmp_path):
+    """Laptop to iPad: download on one, choose the file on the other."""
+    laptop = app(example)
+    page = laptop.open('#food')
+    sheet(page)
+    assert 'Not downloaded yet' in page.locator('#lastDownload').inner_text()
+    text, name = downloaded(page, '#modalBox [data-act=download]')
+    assert 'Last downloaded on 14 December 2026 at 19:00' in page.locator('#lastDownload').inner_text()
+    file = tmp_path / name
+    file.write_text(text, encoding='utf-8')
+
+    here = app()
+    page = here.open('#food')
+    page.locator(NAME).fill('Sunday lunch')
+    page.locator(NAME).press('Enter')
+    page.clock.run_for(50)
+    sheet(page)
+    page.locator('#importFile').set_input_files(str(file))
+    page.wait_for_function("document.querySelector('#loadStatus').textContent.startsWith('It has 4 plans')")
+    assert plans(here, page) == ['Sunday lunch'], 'expected choosing a file to change nothing yet'
+    page.locator('[data-act=import]').click()
+    assert page.locator('#loadStatus').inner_text().startswith('Added 4 plans')
+    assert plans(here, page) == ['Sunday lunch'] + [p['name'] for p in example['plans']]
+    page.locator('[data-act=import]').click()
+    assert page.locator('#loadStatus').inner_text().startswith('Already here, so not added')
+    assert len(plans(here, page)) == 5
+    page.locator('[data-act=close]').first.click()
+    assert page.locator(NAME).input_value() == 'Sunday lunch', 'expected the open plan to stay open'
+    assert here.errors == [] and laptop.errors == []
+
+
+def test_when_it_was_downloaded_is_remembered(app, calm):
+    a = app(calm)
+    page = a.open('#food')
+    sheet(page)
+    downloaded(page, '#modalBox [data-act=download]')
+    page.reload()
+    page.locator(NAME).wait_for()
+    sheet(page)
+    assert '14 December 2026 at 19:00' in page.locator('#lastDownload').inner_text()
+
+
+def test_replacing_everything_asks_first(app, calm, example):
+    a = app()
+    page = a.open('#food')
+    page.locator(NAME).fill('Sunday lunch')
+    page.locator(NAME).press('Enter')
+    page.clock.run_for(50)
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(example))
+    page.locator('[data-act=importreplace]').click()
+    assert plans(a, page) == ['Sunday lunch']
+    page.locator('[data-act=close]').click()
+    assert plans(a, page) == ['Sunday lunch']
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(example))
+    page.locator('[data-act=importreplace]').click()
+    page.locator('[data-act=replace]').click()
+    assert plans(a, page) == [p['name'] for p in example['plans']]
+
+
+def test_the_example_is_added_too(app):
+    a = app()
+    page = a.open('#food')
+    page.locator(NAME).fill('Sunday lunch')
+    page.locator(NAME).press('Enter')
+    page.clock.run_for(50)
+    sheet(page)
+    page.locator('[data-act=example]').click()
+    page.wait_for_function("document.querySelector('#loadStatus').textContent.startsWith('Added')")
+    assert plans(a, page)[0] == 'Sunday lunch' and len(plans(a, page)) == 5
+
+
+def test_adding_to_plans_that_cannot_be_read_keeps_the_originals(app, calm, example):
+    original = cut_short(calm)
+    a = app(original)
+    page = a.open('#food')
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(example))
+    page.locator('[data-act=import]').click()
+    assert a.saved(page, KEPT) == original
+    assert plans(a, page) == [p['name'] for p in example['plans']]
+
+
+def test_a_changed_plan_is_added_with_the_time_and_one_tap_switches_to_it(app, example):
+    a = app(example)
+    page = a.open('#food')
+    other = copy.deepcopy(example)
+    plan_of(other)['courses'][0]['servedAt'] = '15:15'
+    name = plan_of(example)['name'] + ' (loaded 14 Dec 19:00)'
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(other))
+    page.locator('[data-act=import]').click()
+    said = page.locator('#loadStatus').inner_text()
+    assert 'Added 1 plan:' in said and name in said and 'Already here, so not added:' in said
+    assert page.locator(NAME).input_value() == plan_of(example)['name']
+    page.locator('[data-act=switchto]').click()
+    assert page.locator('#modal').is_hidden()
+    assert page.locator(NAME).input_value() == name
+    assert json.loads(a.saved(page))['currentPlanId'] == json.loads(a.saved(page))['plans'][-1]['id']
+    assert a.errors == []
+
+
+def test_loading_into_a_fresh_browser_opens_the_plan_the_file_had_open(app, example):
+    a = app()
+    page = a.open('#food')
+    sheet(page)
+    page.locator('#importBox').fill(json.dumps(example))
+    page.locator('[data-act=import]').click()
+    page.locator('[data-act=close]').first.click()
+    assert plans(a, page) == [p['name'] for p in example['plans']]
+    assert page.locator(NAME).input_value() == plan_of(example)['name']

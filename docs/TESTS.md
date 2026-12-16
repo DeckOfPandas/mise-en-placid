@@ -25,7 +25,7 @@ Use the Christmas example fixture:
 
 - With nothing pinned, the turkey goes on the double oven's lower shelf, the only one with 28 cm of headroom.
 - With nothing pinned: no hard costs, and no two items are on the same shelf at the same time. (In the prototype, stuffing then potatoes use the single oven's upper shelf one after the other, which is fine.)
-- Pinning the potatoes (200°C) into the turkey's oven (160°C) so they overlap gives a clash; the single suggestion clears it. Take the exact times from the fixture's *calm day* plan in the prototype.
+- Pinning the potatoes (200°C) into the turkey's oven (160°C) so they overlap gives a clash; the smallest "ready earlier" clears it (`fix.test.js`). Take the exact times from the fixture's *calm day* plan in the prototype.
 - A pinned oven or kit is never moved.
 - A step wanting crisping isn't put on a shelf that doesn't crisp when a crisping shelf is free.
 - `lastPlacement` keeps an unchanged plan's choices stable when the solver runs again.
@@ -42,6 +42,8 @@ Use the Christmas example fixture:
 ## Saving and loading (`store.js`)
 
 - A schema 1 document round-trips through download and load unchanged.
+- One tap works the plan out once (`test_ticks.py`, in a browser).
+- **Loading a file adds its plans** (`adding.test.js`): nothing here changes, each plan cooks as it did where it came from, the same file twice adds nothing, and SPEC.md's rules for plans, kitchens and kit that are nearly the same. The Christmas example comes out with the same schedule, ovens, shelves and tins in a fresh browser and beside kit with the same names at other sizes, and the plans already there don't change.
 - **The prototype's Christmas example (`v:4`) imports:** 2 plans; 11 items in the first; the cabbage keeps its 3 parts and its finish; reminders become `reminders` with `everyMins` null where blank; `who` fields are gone; kit is a single shared list; kitchens become an array.
 - A document from a future schema is refused with a clear message, not half-loaded.
 - Unknown fields survive a load-and-save.
@@ -60,6 +62,14 @@ Use the fixture's *calm day* plan (one cook):
 
 - *Mid-rehearsal* at 13:20: the turkey's roast is started at 10:30 and ends 13:30; "Lay the table" is late, "should have started 13:10"; unticked steps before 13:20 count as done.
 - *It's all gone wrong* at 13:40: the turkey (started 10:50) makes the Turkey item ready at 14:50, after its 14:30 serving: broken.
+- On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and a "not ticked" flag on each that's begun.
+- "Not started" on one of them makes it late and moves what follows it.
+- A step ticked as started and never as finished (`unfinished.test.js`).
+- What holds still (`moving.test.js`): the same days, moved by Placido's fix and by hand; and what lands in the past is late, not assumed.
+- Table jobs move with their course (`jobs.test.js`).
+- Undoing a fix keeps the ticks made since (`undo.test.js`).
+- Catching up, settling earlier steps, and undoing each of them exactly (`catchup.test.js`).
+- Moments: one tap, an identity that survives the plan moving, five minutes in Next and then a flag (`moments.test.js`).
 - A started oven step keeps its oven, shelf and kit when placing runs again.
 - On real time, a plan dated another day has no now: nothing is late and nothing is assumed done.
 - Going back to real time clears rehearsal ticks, not real ones.
@@ -68,7 +78,9 @@ Use the fixture's *calm day* plan (one cook):
 
 - *It's all gone wrong*: the fix moves Main to 14:50 and Pudding to 16:50; after applying it, nothing is late.
 - A plan with only a clash gets the "ready earlier" suggestion, not a serving change.
-- The fix never moves a started or done step.
+- Over a day under way at several times, rehearsing or not, with nothing, some things or everything ticked: no kind of fix moves anything ticked or assumed, leaves the problem it was asked about, or starts anything in the past.
+- Undo after a fix gives back exactly the plan there was.
+- The proposal's plan is what "Do it" gives. One left on screen goes once it would no longer work.
 
 ## A few smoke checks on the page (optional, later)
 

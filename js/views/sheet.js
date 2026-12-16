@@ -2,6 +2,7 @@
 import { t } from '../strings.js';
 import { hm } from '../model/time.js';
 import { tempText, whereText } from '../model/events.js';
+import { problems } from '../model/fix.js';
 import { esc } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg>';
@@ -69,31 +70,57 @@ export function noticeHTML({ unread, paused, cantSave }) {
     + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
 }
 
-export function saveLoadHTML() {
+// When the plans here were last downloaded: "2026-12-16T14:05", local time.
+export function downloadedText(stamp) {
+  if (!stamp) return t('data.neverDownloaded');
+  const [day, at] = stamp.split('T'), [y, m, d] = day.split('-').map(Number);
+  return t('data.lastDownloaded', { day: new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), at });
+}
+
+export function saveLoadHTML(lastDownloaded) {
   return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(t('data.title'))}</h3>
     <p>${esc(t('data.lead'))}</p>
-    <div class="row"><button class="btn pink" type="button" data-act="download">${esc(t('data.download'))}</button></div>
-    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.loadTitle'))}</h3>
+    <div class="row"><button class="btn pink" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${esc(downloadedText(lastDownloaded))}</span></div>
+    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.addTitle'))}</h3>
+    <p>${esc(t('data.addLead'))}</p>
     <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
     <div class="row"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
-      <button class="btn" type="button" data-act="import">${esc(t('data.load'))}</button>
-      <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button>
-      <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
-    <p id="loadStatus" class="status" role="status"></p>`;
+      <button class="btn" type="button" data-act="import">${esc(t('data.add'))}</button>
+      <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button></div>
+    <div id="loadStatus" class="status" role="status"></div>
+    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.replaceTitle'))}</h3>
+    <p>${esc(t('data.replaceLead'))}</p>
+    <div class="row"><button class="btn ghost" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
+      <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>`;
+}
+
+const listed = (names) => names.join(', ');
+// What a load did, or would add: the names in a file before it's added.
+export const inFileText = (doc) => t('data.inFile', { n: doc.plans.length, names: listed(doc.plans.map((p) => p.name)) });
+export function addedHTML({ added, already, kitchens, kit }) {
+  const rest = [already.length && t('data.already', { names: listed(already) }), kitchens.length && t('data.kitchensAdded', { names: listed(kitchens) }),
+    kit.length && t('data.kitAdded', { names: listed(kit) })].filter(Boolean);
+  return (added.length ? `<p>${esc(t('data.added', { n: added.length }))}</p><ul class="added">${added.map((p) => `<li>${esc(p.name)}
+      <button class="btn ghost" type="button" data-act="switchto" data-id="${esc(p.id)}" aria-label="${esc(t('data.switchLabel', { name: p.name }))}">${esc(t('data.switch'))}</button></li>`).join('')}</ul>` : '')
+    + rest.map((x) => `<p>${esc(x)}</p>`).join('');
 }
 
 // Asked when a done circle is tapped: ticks are easy to hit by mistake.
-export function tickedHTML(id, name) {
+export function tickedHTML(id, name, moment = false) {
   return `<h3 id="modalTitle">${esc(name)}</h3><p>${esc(t('tick.done'))}</p>
     <div class="row"><button class="btn" type="button" data-act="close">${esc(t('tick.keep'))}</button>
-      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>
-      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t('tick.todo'))}</button></div>`;
+      ${moment ? '' : `<button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>`}
+      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button></div>`;
 }
+
+// Over the foot of the page, so that nothing under a finger moves when it comes and goes.
+export const undoHTML = (said) => (said
+  ? `<span>${esc(t(said))}</span> <button class="btn" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
 
 // Placido's fix box: the first problem and the button, or the one proposal.
 export function fixHTML(P, proposal) {
-  const bad = P.issues.filter((i) => i.lvl === 'bad').sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0));
+  const bad = problems(P);
   if (!bad.length) return '';
   if (proposal) {
     const [head, ...rest] = proposal.text.split(/(?<=\.) /);

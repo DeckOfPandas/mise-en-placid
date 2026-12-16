@@ -44,3 +44,14 @@ test('names typed by people are escaped', () => {
   assert.ok(!mealHTML(doc, plan).includes('<img'), 'expected the plan name escaped');
   assert.ok(dayHTML(plan, P, UI).rows.includes('Turkey &quot;&amp; friends&quot;'), 'expected the item name escaped in the rows');
 });
+
+test('a hob step with no name is "on the hob", not a question', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm');
+  const step = plan.items.flatMap((i) => i.parts.flatMap((p) => p.steps)).find((s) => s.kind === 'hob');
+  step.label = '';
+  const P = compute(doc, plan, OFF_DAY), b = P.blocks.find((x) => x.step === step);
+  for (const html of [dayHTML(plan, P, { planOrder: 'time', planWindow: 'all' }).rows, stepSheetHTML(P, b.key).split('<dl')[0]]) {
+    assert.match(html, /On the hob/);
+    assert.doesNotMatch(html, /Which hob/);
+  }
+});

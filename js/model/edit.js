@@ -2,6 +2,7 @@
 import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
 import { t } from '../strings.js';
+import { moveCourses } from './schedule.js';
 
 const NUMBERS = new Set(['holdMins', 'readyEarlyMins', 'heightCm', 'mins', 'tempC', 'afterMins', 'everyMins', 'cooks']);
 // Blank means "none" for these, not 0.
@@ -65,12 +66,15 @@ function rekind(step, kind, kitchen) {
 export function setField(plan, kind, id, field, raw, stepId = null, kitchen = null) {
   const obj = target(plan, kind, id, stepId);
   if (!obj) return;
+  // A course is always served at some time: with none, everything for it would be planned for midnight.
+  if (field === 'servedAt' && !String(raw).trim()) return;
   let value = raw;
   if (typeof raw === 'string' && BLANK_IS_NULL.has(field) && raw.trim() === '') value = null;
   else if (NUMBERS.has(field)) value = Math.max(0, +raw || 0);
   else if (TIMES.has(field)) value = dropSeconds(raw);
   if (field === 'everyMins' && !value) value = null;
   if (field === 'cooks') value = Math.max(1, value);
+  if (field === 'servedAt') { moveCourses(plan, { [id]: value }); return; }
   obj[field] = value;
   if (kind === 'step' && field === 'kind') rekind(obj, value, kitchen);
 }
@@ -133,6 +137,7 @@ export function remove(plan, kind, id, stepId = null) {
   if (kind === 'course' && plan.courses.length > 1) {
     plan.courses = plan.courses.filter((c) => c.id !== id);
     for (const item of plan.items) if (item.courseId === id) item.courseId = plan.courses[0].id;
+    for (const job of plan.jobs) if (job.courseId === id) delete job.courseId;
   }
   if (kind === 'job') plan.jobs = plan.jobs.filter((j) => j.id !== id);
 }
@@ -148,15 +153,24 @@ export function newPlan(doc, plan) {
 
 export function copyPlan(doc, plan) {
   const copy = structuredClone(plan);
+  delete copy.undo;
+  delete copy.undoAll;
   Object.assign(copy, { id: uid('p'), name: t('plan.copyName', { name: plan.name }), progress: {}, rehearsalProgress: {}, rehearsalTime: null });
   doc.plans.push(copy);
+  for (const x of doc.kit) if (x.onlyFor?.includes(plan.id)) x.onlyFor.push(copy.id);
   doc.currentPlanId = copy.id;
   return copy;
 }
 
+// Kit that came with a plan, and that no other plan uses: it goes when the plan does.
+export const kitOnlyFor = (doc, planId) => doc.kit.filter((x) => x.onlyFor?.includes(planId) && x.onlyFor.every((id) => id === planId));
+
 export function deletePlan(doc, planId) {
   if (doc.plans.length < 2) return;
+  const going = kitOnlyFor(doc, planId);
   doc.plans = doc.plans.filter((p) => p.id !== planId);
+  doc.kit = doc.kit.filter((x) => !going.includes(x));
+  for (const x of doc.kit) if (x.onlyFor) x.onlyFor = x.onlyFor.filter((id) => id !== planId);
   if (!doc.plans.some((p) => p.id === doc.currentPlanId)) doc.currentPlanId = doc.plans[0].id;
 }
 

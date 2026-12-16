@@ -30,7 +30,7 @@ test('"Not started" in a rehearsal is kept explicitly, and going back to real ti
   const { doc, plan, id } = rehearsal();
   untick(plan, compute(doc, plan, OFF_DAY), id, 'notStarted');
   // Without it, a rehearsal assumes an unticked step went to plan.
-  assert.deepEqual(plan.rehearsalProgress[id], { state: 'notStarted' });
+  assert.deepEqual(plan.rehearsalProgress[id], { state: 'notStarted', saidAt: 660 });
   useRealTime(plan);
   assert.deepEqual(plan.rehearsalProgress, {});
 });

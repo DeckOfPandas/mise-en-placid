@@ -114,3 +114,15 @@ test('a time with seconds is kept as hours and minutes', () => {
   edit.setField(plan, 'job', job.id, 'doneBy', '12:45');
   assert.deepEqual([plan.courses[0].servedAt, step.earliestFrom, job.doneBy], ['14:30', '09:05', '12:45']);
 });
+
+test('clearing a serving time keeps the old one; clearing any other time clears it', () => {
+  const doc = christmas(), plan = doc.plans[0], course = plan.courses[0], was = course.servedAt;
+  for (const blank of ['', ' ']) {
+    edit.setField(plan, 'course', course.id, 'servedAt', blank);
+    assert.equal(course.servedAt, was);
+  }
+  edit.setField(plan, 'course', course.id, 'servedAt', '15:00');
+  assert.equal(course.servedAt, '15:00');
+  edit.setField(plan, 'job', plan.jobs[0].id, 'doneBy', '');
+  assert.equal(plan.jobs[0].doneBy, null);
+});

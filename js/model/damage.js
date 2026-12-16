@@ -24,10 +24,22 @@ const named = (x) => id(x) && tidy(x) && has(x, 'name');
 const steps = (x) => list(x.steps, step) && tidy(x);
 const item = (i) => named(i) && list(i.parts, (p) => id(p) && steps(p), 1) && (i.finish == null || (isObject(i.finish) && steps(i.finish)));
 const ticks = (x) => x == null || (isObject(x) && Object.values(x).every((y) => isObject(y) && STATES.includes(y.state)
-  && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt)));
+  && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt) && simple(y.saidAt)));
 const plan = (p) => named(p) && list(p.courses, named, 1) && list(p.items, item)
   && list(p.jobs, named) && ticks(p.progress) && ticks(p.rehearsalProgress);
 const kitchen = (k) => named(k) && list(k.ovens, (o) => named(o) && list(o.shelves, named)) && list(k.hobZones, named);
+
+// Which plans a piece of kit is for, or which kit a plan does without.
+export const isIds = (x) => Array.isArray(x) && x.every((y) => typeof y === 'string');
+
+// What undoing a fix puts back (undo.js). One that isn't whole is dropped rather than the plan refused.
+export const isUndo = (u) => isObject(u) && ['servedAt', 'readyEarlyMins', 'placements', 'progress', 'rehearsalProgress'].every((k) => isObject(u[k]))
+  && Object.values(u.servedAt).every(text) && Object.values(u.readyEarlyMins).every(simple) && Object.values(u.placements).every(text)
+  && (u.doneBy == null || (isObject(u.doneBy) && Object.values(u.doneBy).every(text)))
+  && ticks(u.progress) && ticks(u.rehearsalProgress)
+  && (u.then == null || (isObject(u.then) && ticks(u.then.progress) && ticks(u.then.rehearsalProgress)));
+// What undoing "Everything up to now went to plan" puts back.
+export const isUndoAll = (u) => isObject(u) && isObject(u.progress) && ticks(u.progress);
 
 export const isWhole = (doc) => list(doc.plans, plan, 1) && list(doc.kitchens, kitchen, 1) && list(doc.kit, named)
   && (doc.ui == null || (isObject(doc.ui) && (doc.ui.openItems == null || isObject(doc.ui.openItems))));
