@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute, applyPicks } from '../../js/model/compute.js';
-import { proposeFix, applyFix, refreshFix, problems } from '../../js/model/fix.js';
+import { proposeFix, applyFix, undoFix, refreshFix, problems } from '../../js/model/fix.js';
 import { tick, untick, confirmAll, useRealTime } from '../../js/model/progress.js';
-import { snapshot, restore } from '../../js/model/undo.js';
 import { hm } from '../../js/model/time.js';
 import { christmas, planOf, itemOf, stepOf, realDay, OFF_DAY } from '../helpers.js';
 
@@ -132,11 +131,11 @@ test('undoing a fix restores serving times, oven, shelf and tin choices, and tic
   for (const [name, doc, plan, clock] of days()) {
     const fix = proposeFix(doc, plan, clock);
     if (fix.kind === 'none') continue;
-    const was = structuredClone(plan), before = compute(doc, plan, clock), kept = snapshot(plan);
+    const was = structuredClone(plan), before = compute(doc, plan, clock);
     applyFix(plan, fix);
     drawn(doc, plan, clock);
     assert.notDeepEqual(plan, was);
-    restore(plan, kept);
+    undoFix(doc, plan, clock);
     assert.deepEqual(plan, was, name);
     const after = compute(doc, plan, clock);
     assert.deepEqual(after.blocks.map((b) => `${b.start} ${place(after, b)}`), before.blocks.map((b) => `${b.start} ${place(before, b)}`), name);

@@ -83,7 +83,9 @@ export function sayNotStarted(plan, now, ids) {
 export const tickCount = (ticks) => Object.values(ticks || {}).filter((x) => !x.assumed).length;
 
 // "Everything up to now went to plan": returns how many it confirmed.
+// It's undone from the plan, until the next tick or change: there's a lot to check.
 export function confirmAll(plan, P) {
+  plan.undoAll = { progress: structuredClone(plan.progress || {}) };
   const store = storeOf(plan), all = [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
   for (const x of all) store[idOf(x)] = asPlanned(x);
   return all.length;
@@ -112,6 +114,7 @@ export function useRealTime(plan) {
   plan.rehearsalTime = null;
   plan.rehearsalProgress = {};
   if (plan.undo) plan.undo.rehearsalProgress = {};
+  if (plan.undo?.then) plan.undo.then.rehearsalProgress = {};
 }
 
 // "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh.

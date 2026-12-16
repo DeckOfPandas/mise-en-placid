@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, untick, confirmAll } from '../../js/model/progress.js';
 import { snapshot, restore } from '../../js/model/undo.js';
+import { load, serialize } from '../../js/model/store.js';
 import { hm } from '../../js/model/time.js';
 import { nextHTML } from '../../js/views/plan.js';
 import { realDay } from '../helpers.js';
@@ -87,7 +88,6 @@ test('undo puts back exactly what a tick changed: ticks and places', () => {
   for (const change of [
     (P) => tick(plan, P, block(P, 'Roast potatoes', null, 'oven').step.id),
     (P) => untick(plan, P, block(P, 'Roast potatoes', 'Parboil').step.id, 'notStarted'),
-    (P) => confirmAll(plan, P),
   ]) {
     const was = structuredClone(plan), P = at('13:20'), before = snapshot(plan);
     change(P);
@@ -97,6 +97,15 @@ test('undo puts back exactly what a tick changed: ticks and places', () => {
     assert.deepEqual(plan, was);
   }
   assert.equal(hm(block(at('13:20'), 'Roast potatoes').start), '11:45');
+});
+
+test('catching up keeps what undoing it needs in the plan', () => {
+  const { doc, plan, at, block } = realDay();
+  tick(plan, at('13:20'), block(at('13:20'), 'Turkey', null, 'oven').step.id);
+  const was = structuredClone(plan.progress);
+  confirmAll(plan, at('13:20'));
+  assert.ok(Object.keys(plan.progress).length > 10);
+  assert.deepEqual(load(serialize(doc)).plans.find((p) => p.id === plan.id).undoAll, { progress: was });
 });
 
 test('undo of a rehearsal tick leaves the real ones alone', () => {

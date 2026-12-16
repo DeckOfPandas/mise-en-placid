@@ -32,7 +32,11 @@ const kitchen = (k) => named(k) && list(k.ovens, (o) => named(o) && list(o.shelv
 // What undoing a fix puts back (undo.js). One that isn't whole is dropped rather than the plan refused.
 export const isUndo = (u) => isObject(u) && ['servedAt', 'readyEarlyMins', 'placements', 'progress', 'rehearsalProgress'].every((k) => isObject(u[k]))
   && Object.values(u.servedAt).every(text) && Object.values(u.readyEarlyMins).every(simple) && Object.values(u.placements).every(text)
-  && ticks(u.progress) && ticks(u.rehearsalProgress);
+  && (u.doneBy == null || (isObject(u.doneBy) && Object.values(u.doneBy).every(text)))
+  && ticks(u.progress) && ticks(u.rehearsalProgress)
+  && (u.then == null || (isObject(u.then) && ticks(u.then.progress) && ticks(u.then.rehearsalProgress)));
+// What undoing "Everything up to now went to plan" puts back.
+export const isUndoAll = (u) => isObject(u) && isObject(u.progress) && ticks(u.progress);
 
 export const isWhole = (doc) => list(doc.plans, plan, 1) && list(doc.kitchens, kitchen, 1) && list(doc.kit, named)
   && (doc.ui == null || (isObject(doc.ui) && (doc.ui.openItems == null || isObject(doc.ui.openItems))));

@@ -265,6 +265,7 @@ export const STRINGS = {
   'fix.ok': 'OK',
   'fix.push':'Serve the {course|lower} at {at}, not {old}.',
   'fix.pushOther': ' {course} moves to {at}.',
+  'fix.pushJobs': { one: ' 1 table job moves too.', other: ' {n} table jobs move too.' }, // temporary
   'fix.pushMoved': '{unit} {verb} in the {oven} instead.',
   'fix.verbSingular': 'goes',
   'fix.verbPlural': 'go',

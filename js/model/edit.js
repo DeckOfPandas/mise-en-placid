@@ -2,6 +2,7 @@
 import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
 import { t } from '../strings.js';
+import { moveCourses } from './schedule.js';
 
 const NUMBERS = new Set(['holdMins', 'readyEarlyMins', 'heightCm', 'mins', 'tempC', 'afterMins', 'everyMins', 'cooks']);
 // Blank means "none" for these, not 0.
@@ -73,6 +74,7 @@ export function setField(plan, kind, id, field, raw, stepId = null, kitchen = nu
   else if (TIMES.has(field)) value = dropSeconds(raw);
   if (field === 'everyMins' && !value) value = null;
   if (field === 'cooks') value = Math.max(1, value);
+  if (field === 'servedAt') { moveCourses(plan, { [id]: value }); return; }
   obj[field] = value;
   if (kind === 'step' && field === 'kind') rekind(obj, value, kitchen);
 }
@@ -135,6 +137,7 @@ export function remove(plan, kind, id, stepId = null) {
   if (kind === 'course' && plan.courses.length > 1) {
     plan.courses = plan.courses.filter((c) => c.id !== id);
     for (const item of plan.items) if (item.courseId === id) item.courseId = plan.courses[0].id;
+    for (const job of plan.jobs) if (job.courseId === id) delete job.courseId;
   }
   if (kind === 'job') plan.jobs = plan.jobs.filter((j) => j.id !== id);
 }
@@ -151,6 +154,7 @@ export function newPlan(doc, plan) {
 export function copyPlan(doc, plan) {
   const copy = structuredClone(plan);
   delete copy.undo;
+  delete copy.undoAll;
   Object.assign(copy, { id: uid('p'), name: t('plan.copyName', { name: plan.name }), progress: {}, rehearsalProgress: {}, rehearsalTime: null });
   doc.plans.push(copy);
   doc.currentPlanId = copy.id;

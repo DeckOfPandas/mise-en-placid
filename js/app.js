@@ -6,7 +6,7 @@ import { addFrom } from './model/adding.js';
 import { compute, applyPicks, pin } from './model/compute.js';
 import { nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
-import { proposeFix, applyFix, refreshFix, nudgeReady } from './model/fix.js';
+import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
@@ -203,27 +203,28 @@ function renderPlan(plan, P, draw) {
 
 /* ---------- undo ---------- */
 
-// The last tick, for a few seconds: { planId, said, was, fixUndo }. A fix keeps its own undo in the plan, until
-// the next change: an iPad may drop the page while someone looks up a recipe.
+// The last tick, for a few seconds: { planId, said, was, undoAll }. Two last longer, so they're kept in the plan,
+// where a reload doesn't lose them: plan.undoAll, for "Everything up to now went to plan", until the next tick or
+// change; and plan.undo, for a fix, until the next change. A tick leaves a fix's alone.
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
-// What can be pressed without ending the offer: what doesn't change the plan, and what makes its own offer.
-// Anything else ends it: taking the tick back would
-// take the later change back too.
-const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+// What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
+const CHANGES_NOTHING = new Set(['newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
   'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
   delete currentPlan().undo;
+  delete currentPlan().undoAll;
   return holdStill(doc, currentPlan(), clock(), own);
 }
-const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : currentPlan().undo ? 'undo.fixed' : null));
+const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said
+  : currentPlan().undoAll && currentPlan().rehearsalTime == null ? 'undo.all' : currentPlan().undo ? 'undo.fixed' : null));
 
 // Takes the plan as it was before a tick; call it once the tick is made.
 function offerUndo(plan, was, said) {
-  undoable = { planId: plan.id, said, was, fixUndo: plan.undo };
-  delete plan.undo;
+  undoable = { planId: plan.id, said, was, undoAll: plan.undoAll };
+  delete plan.undoAll;
   if (proposal?.kind === 'none') proposal = null;
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => { undoable = null; drawUndo(); }, UNDO_MS);
@@ -351,30 +352,25 @@ document.addEventListener('click', (e) => {
       if (!$('#modal').hidden) closeSheet();
       break;
     }
-    case 'confirmall': {
-      const was = snapshot(plan);
-      confirmAll(plan, seen());
-      offerUndo(plan, was, 'undo.all');
-      break;
-    }
+    case 'confirmall': confirmAll(plan, seen()); undoable = null; break;
     case 'undo':
       if (undoable?.planId === plan.id) {
         restore(plan, undoable.was);
-        if (undoable.fixUndo) plan.undo = undoable.fixUndo;
-      } else if (plan.undo) {
-        restore(plan, plan.undo);
-        delete plan.undo;
-      }
+        if (undoable.undoAll) plan.undoAll = undoable.undoAll;
+      } else if (plan.undoAll && plan.rehearsalTime == null) {
+        plan.progress = plan.undoAll.progress;
+        delete plan.undoAll;
+      } else undoFix(doc, plan, clock());
       undoable = null;
       break;
     case 'fixme': proposal = proposeFix(doc, plan, clock(), seen()); break;
     case 'fixno': proposal = null; break;
     case 'fixdo': {
-      const fix = proposal && refreshFix(doc, plan, clock(), proposal, seen()), was = snapshot(plan);
+      const fix = proposal && refreshFix(doc, plan, clock(), proposal, seen());
       proposal = undoable = null;
       if (!fix) break;
+      delete plan.undoAll;
       applyFix(plan, fix);
-      plan.undo = was;
       break;
     }
     case 'nudge': nudgeReady(plan, b.dataset.u, +b.dataset.d); break;
@@ -460,17 +456,27 @@ document.addEventListener('click', (e) => {
   rerender();
 });
 
+// A serving time picker gives every time it passes on the way to the one that's wanted. Each is worked out from
+// the plan as it was when the field was entered, or the jobs and steps moved by each would never quite go back.
+let retiming = null;
+document.addEventListener('focusout', (e) => { if (e.target.dataset?.field === 'servedAt') retiming = null; });
+
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from))); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
+  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = undoable = proposal = null; return rerender(el); }
+  if (el.dataset.field === 'servedAt') {
+    const plan = currentPlan();
+    if (retiming?.plan === plan && retiming.id === el.dataset.id) restore(plan, retiming.was);
+    else retiming = { plan, id: el.dataset.id, was: snapshot(plan) };
+  }
   const own = el.dataset.edit === 'job' && el.dataset.field === 'doneBy' ? el.dataset.id : null;
   const held = planChanged(own);
   drawn = null;
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
-  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
     edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);

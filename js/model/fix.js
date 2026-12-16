@@ -4,8 +4,9 @@ import { toMin, hm } from './time.js';
 import { t } from '../strings.js';
 import { compute, applyPicks, samePlace } from './compute.js';
 import { holdAssumed, sayNotStarted, idOf } from './progress.js';
-import { landedInThePast } from './moving.js';
-import { snapshot, restore } from './undo.js';
+import { moveCourses } from './schedule.js';
+import { byHand, landedInThePast } from './moving.js';
+import { snapshot, restore, keepForUndo, restoreFix } from './undo.js';
 
 const PUSH_LIMIT = 180, PUSH_BUDGET = 4000, SHIFT_BUDGET = 3000;
 
@@ -33,7 +34,7 @@ function tryOut(doc, plan, P, clock, change, budget) {
   const tried = structuredClone(plan);
   applyPicks(tried, P.picks);
   holdAssumed(tried, P);
-  for (const c of tried.courses) if (change.servedAt?.[c.id]) c.servedAt = change.servedAt[c.id];
+  if (change.servedAt) moveCourses(tried, change.servedAt);
   if (change.unitId) nudgeReady(tried, change.unitId, change.mins);
   let after = compute(doc, tried, clock, { budget });
   if (!keepsThePast(P, after) || !clears(P, after)) return null;
@@ -69,7 +70,8 @@ function pushText(plan, P, tried) {
       moved.push(t('fix.pushMoved', { unit: b.unit.title, verb: t(/s$/.test(b.unit.title) ? 'fix.verbPlural' : 'fix.verbSingular'), oven }));
     }
   }
-  return t('fix.push', first) + rest.map((x) => t('fix.pushOther', x)).join('') + moved.slice(0, 2).map((x) => ' ' + x).join('');
+  const jobs = P.jobs.filter((j, i) => j.state === 'notStarted' && j.job.doneBy !== tried.plan.jobs[i].doneBy).length;
+  return t('fix.push', first) + rest.map((x) => t('fix.pushOther', x)).join('') + (jobs ? t('fix.pushJobs', { n: jobs }) : '') + moved.slice(0, 2).map((x) => ' ' + x).join('');
 }
 
 export function proposeFix(doc, plan, clock, P = compute(doc, plan, clock)) {
@@ -114,7 +116,21 @@ export function refreshFix(doc, plan, clock, fix, P = null) {
   return tried && offer(plan, P, fix.change, tried);
 }
 
-export const applyFix = (plan, fix) => { if (fix.plan) restore(plan, snapshot(fix.plan)); };
+// Makes the plan as proposed, and keeps what undoing it needs in the plan, until the plan next changes.
+export function applyFix(plan, fix) {
+  if (!fix.plan) return;
+  const was = snapshot(plan);
+  restore(plan, snapshot(fix.plan));
+  holdAssumed(plan, fix.P);
+  keepForUndo(plan, was);
+}
+
+// Undoing it moves the plan too, so what has happened since holds still.
+export function undoFix(doc, plan, clock) {
+  const was = plan.undo;
+  if (!was) return;
+  byHand(doc, plan, clock, () => { restoreFix(plan, was); delete plan.undo; });
+}
 
 // Have a part (or an item's finish) ready `mins` earlier; never later than just in time.
 export function nudgeReady(plan, unitId, mins) {
