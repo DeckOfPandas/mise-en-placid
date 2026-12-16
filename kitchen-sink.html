@@ -10,24 +10,34 @@
 <link rel="stylesheet" href="css/app.css">
 <style>
   /* This page's own layout only. Every component below is styled by the app's CSS. */
-  body { padding-bottom: 80px; }
+  body { padding-bottom: calc(3 * var(--space-4)); }
   .sink { width: min(100% - 32px, 1240px); margin: 0 auto; }
-  .sink-h { font: 400 34px/1.1 var(--font-display); margin: 48px 0 6px; border-top: 2px solid var(--line); padding-top: 18px; }
-  .sink-note { color: var(--soft); margin: 0 0 14px; max-width: 80ch; }
-  .sink-grid { display: grid; grid-template-columns: 170px repeat(4, minmax(0, 1fr)); gap: 10px 16px; align-items: center; }
-  .sink-grid > .sink-lbl { font: 500 13px var(--font-mono); color: var(--soft); }
-  .sink-cap { font: 500 13px var(--font-mono); color: var(--soft); margin: 18px 0 4px; }
-  .sink-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .sink-h { font: 400 var(--type-title) var(--font-display); margin: calc(2 * var(--space-4)) 0 var(--space-2); border-top: var(--border) solid var(--line); padding-top: var(--space-3); }
+  .sink-sub { margin: var(--space-4) 0 var(--space-2); }
+  .sink-note { color: var(--soft); margin: 0 0 var(--space-3); max-width: 80ch; }
+  .sink-grid { display: grid; grid-template-columns: 120px repeat(5, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); align-items: center; }
+  .sink-lbl, .sink-cap { font: 400 var(--type-small) var(--font-mono); color: var(--soft); overflow-wrap: anywhere; }
+  .sink-cap { margin: var(--space-3) 0 var(--space-1); }
+  .sink-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+  .sink-type { display: grid; grid-template-columns: 220px repeat(3, minmax(0, 1fr)); gap: var(--space-3); align-items: baseline; }
+  .sink-scale { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3); align-items: end; }
+  .sink-scale > span, .sink-swatches > span { display: grid; gap: var(--space-1); justify-items: start; }
+  .sink-corner { width: 72px; height: 48px; background: var(--paper); border: var(--border) solid var(--ink); }
+  .sink-edge { width: 72px; border-top: 0 solid var(--ink); }
+  .sink-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-3); }
+  .sink-swatches i { width: 100%; height: 48px; border-radius: var(--radius-control); border: var(--border-hair) solid var(--line); }
+  .sink-swatches b { font: 400 var(--type-small) var(--font-text); }
+  .sink-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); align-items: end; }
   .sink-plan { position: relative; }
-  .sink-plan .drow { margin-bottom: 4px; }
-  .sink-ticks .tick { position: static; }
-  .sink-modal { position: relative; display: block; inset: auto; background: var(--scrim); padding: 20px; border-radius: 20px; }
+  .sink-plan .drow { margin-bottom: var(--space-1); }
+  .sink-ticks .tick { position: relative; left: 0; top: 0; }
+  .sink-modal { position: relative; display: block; inset: auto; background: var(--scrim); padding: var(--space-4); border-radius: var(--radius-sheet); }
   .sink-modal .sheetbox { margin: 0 auto; max-height: none; }
   .sink-clock .cookclock { display: inline-flex; position: static; }
   .sink-keybox .keybox { position: static; display: block; max-width: 420px; }
   .sink-header header { position: static; }
-  .sink-clockbars .clock { margin-bottom: 14px; }
-  .sink-cook { display: block; width: 100%; height: 1024px; border: 2px solid var(--line); margin-bottom: 18px; }
+  .sink-clockbars .clock { margin-bottom: var(--space-3); }
+  .sink-cook { display: block; width: 100%; height: 1024px; border: var(--border) solid var(--line); margin-bottom: var(--space-3); }
 </style>
 </head>
 <body>
@@ -37,11 +47,10 @@ import { t } from './js/strings.js';
 import { load } from './js/model/store.js';
 import { compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
-import { dayHTML, mealHTML, nextHTML, anytimeHTML, clashHTML, keyItems, esc } from './js/views/plan.js';
+import { dayHTML, mealHTML, nextHTML, anytimeHTML, clashHTML, keyItems, esc, removal, timeHTML } from './js/views/plan.js';
 import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML, undoHTML, addedHTML } from './js/views/sheet.js';
 import { foodHTML } from './js/views/food.js';
 import { kitchenHTML } from './js/views/kitchen.js';
-import { hm } from './js/model/time.js';
 
 // Forced states: copy every :hover, :focus-visible, :focus and :active rule onto .is-hover,
 // .is-focus-visible, .is-focus and .is-active, so a state shows without a pointer or keyboard.
@@ -72,9 +81,9 @@ const fill = (root) => {
 const frag = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d; };
 const pick = (html, sel) => frag(html).querySelector(sel)?.outerHTML || `<p class="sink-note">(no ${esc(sel)} in this example)</p>`;
 const section = (title, note, body) => `<h2 class="sink-h">${esc(title)}</h2><p class="sink-note">${esc(note)}</p>${body}`;
-const STATES = ['', 'is-hover', 'is-focus-visible', 'is-active'];
-const stateGrid = (rows) => `<div class="sink-grid"><span></span>${['rest', 'hover', 'focus-visible', 'pressed'].map((s) => `<span class="sink-lbl">${s}</span>`).join('')}`
-  + rows.map(([label, make]) => `<span class="sink-lbl">${esc(label)}</span>${STATES.map((s) => `<span>${make(s)}</span>`).join('')}`).join('') + '</div>';
+const STATES = [['', ''], ['is-hover', ''], ['is-active', ''], ['is-focus-visible', ''], ['', ' disabled']];
+const stateGrid = (rows) => `<div class="sink-grid"><span></span>${['at rest', 'hovered', 'pressed', 'focused', 'disabled'].map((s) => `<span class="sink-lbl">${s}</span>`).join('')}`
+  + rows.map(([label, make]) => `<span class="sink-lbl">${esc(label)}</span>${STATES.map(([s, d]) => `<span>${make(s, d)}</span>`).join('')}`).join('') + '</div>';
 
 const [indexText, exampleText] = await Promise.all([fetch('index.html').then((r) => r.text()), fetch('js/data/christmas-example.json').then((r) => r.text())]);
 const index = fill(new DOMParser().parseFromString(indexText, 'text/html').body);
@@ -90,23 +99,71 @@ const plan$ = (inner, tick = calm.tickWidth) => `<div id="v-plan" class="sink-pl
 const row = (sel, html = allRows) => pick(html, sel);
 let html = '';
 
+// ---------- the tokens, read from css/tokens.css so that nothing here can drift from it ----------
+const TOKENS = [...document.styleSheets].find((s) => s.href?.endsWith('/tokens.css'));
+const root = [...TOKENS.cssRules].find((r) => r.selectorText === ':root').style;
+const names = [...root].filter((n) => n.startsWith('--'));
+const named = (prefix, not = /^$/) => names.filter((n) => n.startsWith(prefix) && !not.test(n));
+const probe = document.body.appendChild(document.createElement('i'));
+const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+// What a colour token comes out as in this theme, over the page: [r, g, b], or null when it isn't a colour.
+const rgb = (token) => {
+  if (!/^(light-dark|rgb|#)/.test(root.getPropertyValue(token).trim())) return null;
+  canvas.globalCompositeOperation = 'copy';
+  for (const c of token === '--bg' ? ['--bg'] : ['--bg', token]) {
+    probe.style.color = `var(${c})`;
+    canvas.fillStyle = getComputedStyle(probe).color;
+    canvas.fillRect(0, 0, 1, 1);
+    canvas.globalCompositeOperation = 'source-over';
+  }
+  return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+};
+const light = (c) => c.map((v) => v / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+const contrast = (a, b) => { const [hi, lo] = [light(rgb(a)), light(rgb(b))].sort((x, y) => y - x); return (hi + .05) / (lo + .05); };
+const value = (n) => root.getPropertyValue(n).trim();
+const lbl = (s) => `<span class="sink-lbl">${esc(s)}</span>`;
+
+html += section('Tokens', 'Every named value in css/tokens.css, as this theme draws it. Change one there and the whole app follows.', '');
+html += '<h3 class="sink-sub">Type</h3>' + ['display', 'title', 'heading', 'body', 'small'].map((s) => `<div class="sink-type">${lbl(`--text-${s} ${value('--text-' + s)}`)}
+  ${['display', 'text', 'mono'].map((f) => `<span style="font: var(--type-${s}) var(--font-${f})">${f === 'mono' ? '13:20' : 'Roast potatoes'}</span>`).join('')}</div>`).join('');
+html += '<h3 class="sink-sub">Cook mode’s type</h3>' + named('--cook-', /room/).map((n) => `<div class="sink-type">${lbl(`${n} ${value(n)}`)}
+  <span style="font: 700 ${`var(--type-${n.slice(2)})`} var(--font-text)">Roast potatoes</span><span style="font: ${`var(--type-${n.slice(2)})`} var(--font-mono)">13:20</span></div>`).join('');
+html += '<h3 class="sink-sub">Space, corners, borders and heights</h3><div class="sink-scale">'
+  + named('--space-').map((n) => `<span>${lbl(`${n} ${value(n)}`)}<i style="width: var(${n}); height: var(${n}); background: var(--pink)"></i></span>`).join('')
+  + named('--radius-').map((n) => `<span>${lbl(`${n} ${value(n)}`)}<i class="sink-corner" style="border-radius: var(${n})"></i></span>`).join('')
+  + ['--border-hair', '--border', '--border-strong', '--nav-underline', '--row-edge', '--part-edge'].map((n) => `<span>${lbl(`${n} ${value(n)}`)}<i class="sink-edge" style="border-top-width: var(${n})"></i></span>`).join('')
+  + ['--control', '--control-big'].map((n) => `<span>${lbl(`${n} ${value(n)}`)}<i style="width: var(${n}); height: var(${n}); background: var(--paper)"></i></span>`).join('') + '</div>';
+html += '<h3 class="sink-sub">Colours, each with its contrast against the page</h3><div class="sink-swatches">' + names.filter((n) => rgb(n))
+  .map((n) => `<span><i style="background: var(${n})"></i>${lbl(n)}<b>${contrast(n, '--bg').toFixed(2)}:1</b></span>`).join('') + '</div>';
+const surfaces = ['--bg', '--panel', '--paper', '--warnbg', '--badbg', '--okbg', '--warn', '--pressed'];
+html += `<h3 class="sink-sub">--edge on each surface</h3><p class="sink-note">At least 3:1 wherever something is pressed or typed into. Nothing with this edge sits on --warn or --pressed.</p>
+  <div class="sink-swatches">${surfaces.map((n) => `<span><i style="background: var(${n}); border: var(--border) solid var(--edge)"></i>${lbl(n)}<b data-edge-on="${n}">${contrast('--edge', n).toFixed(2)}:1</b></span>`).join('')}</div>`;
+
+const step = pick(foodHTML(doc, plan('calm'), P('calm'), { openItems: { [plan('calm').items[0].id]: true } }, null), '.sline');
+html += section('Controls: six styles', 'Every control in the app is one of these. Pressed is :active, forced here.', stateGrid([
+  ['primary', (s, d) => `<button class="btn primary ${s}" type="button"${d}>${esc(t('fix.do'))}</button>`],
+  ['secondary', (s, d) => `<button class="btn secondary ${s}" type="button"${d}>${esc(t('fix.no'))}</button>`],
+  ['add', (s, d) => `<button class="btn add ${s}" type="button"${d}>${esc(t('job.add'))}</button>`],
+  ['quiet', (s, d) => removal(d, t('part.remove')).replace('class="quiet"', `class="quiet ${s}"`)],
+  ['toggle', (s, d) => `<span class="toggle"><button type="button" aria-pressed="true"${d}>${esc(t('nav.plan'))}</button><button class="${s}" type="button" aria-pressed="false"${d}>${esc(t('nav.food'))}</button></span>`],
+  ['row', (s, d) => step.replace('class="sline row-btn"', `class="sline row-btn ${s}"${d}`)],
+  ['tick (not one of the six)', (s, d) => `<span class="sink-ticks"><button class="tick t-notStarted ${s}" type="button" aria-label="tick"${d}></button></span>`],
+]));
+
+const field = (label, inner) => `<label class="f">${esc(label)}${inner}</label>`;
+html += section('Fields and native controls', 'Empty, with a placeholder, filled, focused. No spinners, and no white or grey boxes from the browser.', `<div class="sink-fields">
+  ${field('Text, empty', '<input>')}${field('Text, placeholder', `<input placeholder="${esc(t('ph.ahead'))}">`)}${field('Text, filled', '<input value="Wide white bowl">')}${field('Text, focused', '<input class="is-focus is-focus-visible" value="Peel and cut">')}
+  ${field('Number, empty', '<input type="number">')}${field('Number, placeholder', `<input type="number" placeholder="${esc(t('ph.low'))}">`)}${field('Number, filled', '<input type="number" value="30">')}${field('A name', '<input class="name" value="Chestnuts">')}
+  ${field('Time, empty', '<input type="time" step="60">')}${field('Time, filled', '<input type="time" step="60" value="14:30">')}${field('Date', '<input type="date" value="2026-12-25">')}${field('Select', `<select><option>${esc(t('kind.oven'))}</option></select>`)}
+  <label class="f chk"><input type="checkbox">Not ticked</label><label class="f chk"><input type="checkbox" checked>${esc(t('step.crisp'))}</label><label class="f chk"><input type="checkbox" class="is-focus-visible" checked>Focused</label><span><input type="file" aria-label="File"></span>
+  <textarea aria-label="Empty"></textarea><textarea placeholder="A placeholder" aria-label="Placeholder"></textarea><textarea aria-label="Filled">{ "app": "mise-en-placid" }</textarea><input type="range" aria-label="Slider"></div>
+  <p class="holdline">${esc(t('part.ready1'))} <input type="number" value="30"> ${esc(t('part.ready2'))} <input type="number" value="60" class="is-focus is-focus-visible"> ${esc(t('part.ready3'))}</p>`);
+
 // The wordmark and nav, from index.html, with Plan as the current page.
 const header = index.querySelector('header').cloneNode(true);
 header.querySelector('a[href="#plan"]').setAttribute('aria-current', 'page');
 html += section('Wordmark and nav', 'From index.html. Plan is the current page; Food is forced hovered, Kitchen forced focus-visible.', `<div class="sink-header">${header.outerHTML}</div>`);
 html = html.replace('href="#food" data-t="nav.food"', 'href="#food" class="is-hover" data-t="nav.food"').replace('href="#kitchen" data-t="nav.kitchen"', 'href="#kitchen" class="is-focus-visible" data-t="nav.kitchen"');
-
-html += section('Buttons and links', 'Each in its forced states. Pressed is :active; toggles also have aria-pressed, below.', stateGrid([
-  ['primary .btn.pink', (s) => `<button class="btn pink ${s}" type="button">${esc(t('fix.do'))}</button>`],
-  ['plain .btn', (s) => `<button class="btn ${s}" type="button">${esc(t('fix.no'))}</button>`],
-  ['quiet .btn.ghost', (s) => `<button class="btn ghost ${s}" type="button">${esc(t('plan.copy'))}</button>`],
-  ['add .btn.add', (s) => `<button class="btn add ${s}" type="button">${esc(t('item.addFinish'))}</button>`],
-  ['fix .btn.fixbtn', (s) => `<button class="btn fixbtn ${s}" type="button">${esc(t('fix.button'))}</button>`],
-  ['text link .tl', (s) => `<button class="tl ${s}" type="button">${esc(t('part.addStep', { name: 'the chestnuts' }))}</button>`],
-  ['quiet link .tl.soft', (s) => `<button class="tl soft ${s}" type="button">${esc(t('part.remove'))}</button>`],
-  ['start cook mode', (s) => `<a class="btn pink startcook ${s}" href="#cook">${esc(t('cook.start'))}</a>`],
-  ['key button', (s) => `<button class="keybtn ${s}" type="button" style="position:static">${esc(t('key.button'))}</button>`],
-]));
 
 html += section('Bars, one row of each kind', 'Real rows from the calm day (whole day): oven and hob bars carry in and out markers; reminder dots sit on the bar.',
   plan$(['oven', 'hob', 'handsOn', 'rest', 'heat', 'off', 'wash', 'job', 'serve'].map((k) => `<p class="sink-cap">k-${k}</p>` + row(`.drow.k-${k}`, calm.rows)).join('')
@@ -134,44 +191,35 @@ html += section('Status pills', 'Pink !, yellow ?, blue ✓, always with a symbo
   <span class="pill p-warn"><b class="ico" aria-hidden="true">?</b>Worth a look: no slack left</span>
   <span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('planner.ok'))}</span>
   <span class="pill p-warn latepill"><b class="ico" aria-hidden="true">?</b>${esc(t('day.late'))}</span></div>
-  <ul class="issuelist" style="margin-top:14px"><li class="bad"><b class="ico">!</b><span>A clash, as listed on Food</span></li><li class="warn"><b class="ico">?</b><span>Worth a look, as listed on Food</span></li><li class="ok"><b class="ico">✓</b><span>${esc(t('planner.ok'))}</span></li></ul>`);
+  <ul class="issuelist" style="margin-top: var(--space-3)"><li class="bad"><b class="ico">!</b><span>A clash, as listed on Food</span></li><li class="warn"><b class="ico">?</b><span>Worth a look, as listed on Food</span></li><li class="ok"><b class="ico">✓</b><span>${esc(t('planner.ok'))}</span></li></ul>`);
 
 const pWrong = P('wrong');
 html += section('Placido’s fix box', 'It’s all gone wrong: broken; Placido’s proposal; and when no single change fixes it.',
   fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') }));
 
-const segs = [...index.querySelectorAll('.daybar .seg')].map((s) => {
+const segs = [...index.querySelectorAll('.daybar .toggle')].map((s) => {
   const c = s.cloneNode(true);
   c.querySelector('button').setAttribute('aria-pressed', 'true');
   c.querySelectorAll('button')[1].setAttribute('aria-pressed', 'false');
   return c.outerHTML;
 });
 html += section('Segmented toggles', 'Next 4 hours / Whole day and By time / By oven: the first pressed; then forced hover and focus-visible on the other.',
-  `<div class="sink-row">${segs.join('')}</div><div class="sink-row" style="margin-top:12px">${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-hover"')).join('')}${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-focus-visible"')).join('')}</div>`);
-
-html += section('Quiet inputs', 'A small muted label over an underlined field: empty, focused, filled; a select; a checkbox.', `<div class="g3">
-  <label class="f">${esc(t('item.recipe'))}<input placeholder="${esc(t('ph.url'))}"></label>
-  <label class="f">${esc(t('step.what'))}<input class="is-focus is-focus-visible" value="Peel and cut"></label>
-  <label class="f">${esc(t('item.serve'))}<input value="Wide white bowl"></label>
-  <label class="f">${esc(t('step.kind'))}<select><option>${esc(t('kind.oven'))}</option></select></label>
-  <label class="f">${esc(t('step.kind'))} (focused)<select class="is-focus is-focus-visible"><option>${esc(t('kind.hob'))}</option></select></label>
-  <label class="f chk"><input type="checkbox" checked>${esc(t('step.crisp'))}</label></div>
-  <p class="holdline">${esc(t('part.ready1'))} <input type="number" value="30"> ${esc(t('part.ready2'))} <input type="number" value="60" class="is-focus"> ${esc(t('part.ready3'))}</p>`);
+  `<div class="sink-row">${segs.join('')}</div><div class="sink-row" style="margin-top: var(--space-3)">${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-hover"')).join('')}${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-focus-visible"')).join('')}</div>`);
 
 html += section('Meal-name input', 'The plan’s name on Plan: at rest, hovered, focused; with the switch-plan menu.',
-  ['', 'is-hover', 'is-focus'].map((s) => `<div class="daybar">${mealHTML(doc, plan('calm')).replace('<input ', `<input class="${s}" `)}</div>`).join(''));
+  ['', 'is-hover', 'is-focus'].map((s) => `<div class="daybar">${mealHTML(doc, plan('calm')).replace('class="name"', `class="name ${s}"`)}</div>`).join(''));
 
 const openAll = Object.fromEntries(plan('calm').items.map((i) => [i.id, true]));
 const cabbage = plan('calm').items.find((i) => i.parts.length > 1);
 const food = foodHTML(doc, plan('calm'), P('calm'), { openItems: openAll, openStep: cabbage.parts[0].steps[0].id }, null);
 const foodFolded = foodHTML(doc, plan('calm'), P('calm'), { openItems: {} }, null);
 html += section('Food: items and part cards', 'An item folded; a single-part item open (plain “Steps” tag); the cabbage open with numbered parts, a step editor and the pink finishing card.',
-  `<div id="v-food">${pick(foodFolded, '.dish')}<div class="comps" style="margin-top:16px">${frag(food).querySelectorAll('.dish')[1].outerHTML}${frag(food).querySelector(`.dish:has([data-id="${cabbage.id}"])`).outerHTML}</div></div>`);
+  `<div id="v-food">${pick(foodFolded, '.dish')}<div class="comps" style="margin-top: var(--space-3)">${frag(food).querySelectorAll('.dish')[1].outerHTML}${frag(food).querySelector(`.dish:has([data-id="${cabbage.id}"])`).outerHTML}</div></div>`);
 
 html += section('Step summary rows', 'One-line rows: at rest, hovered, focus-visible.',
-  `<div class="part"><ol class="steps">${[...frag(food).querySelectorAll('.dish')[1].querySelectorAll('.sline')].slice(0, 3).map((b, i) => `<li>${b.outerHTML.replace('class="sline"', `class="sline ${['', 'is-hover', 'is-focus-visible'][i]}"`)}</li>`).join('')}</ol></div>`);
+  `<div class="part"><ol class="steps">${[...frag(food).querySelectorAll('.dish')[1].querySelectorAll('.sline')].slice(0, 3).map((b, i) => `<li>${b.outerHTML.replace('class="sline row-btn"', `class="sline row-btn ${['', 'is-hover', 'is-focus-visible'][i]}"`)}</li>`).join('')}</ol></div>`);
 
-const theme = index.querySelector('fieldset.switch.theme');
+const theme = index.querySelector('fieldset.theme');
 html += section('Theme switch', 'Light, Auto, Dark checked in turn; then Auto with focus-visible.', `<div class="sink-row">${['light', 'auto', 'dark', 'auto'].map((v, n) => {
   const c = theme.cloneNode(true);
   for (const i of c.querySelectorAll('input')) { i.name = 'sink-theme-' + n; i.checked = i.value === v; if (i.checked) i.setAttribute('checked', ''); else i.removeAttribute('checked'); const l = c.querySelector(`label[for="${i.id}"]`); i.id += '-' + n; l.htmlFor = i.id; if (n === 3 && i.value === v) i.classList.add('is-focus-visible'); }
@@ -181,7 +229,7 @@ html += section('Theme switch', 'Light, Auto, Dark checked in turn; then Auto wi
 // The clock bar, filled in as render() in js/app.js does.
 const clockBar = (time, mode, { rehearsing = false, disabled = false } = {}) => {
   const c = index.querySelector('#clockBar').cloneNode(true), $ = (s) => c.querySelector(s);
-  $('#clockTime').textContent = hm(time);
+  $('#clockTime').innerHTML = timeHTML(time);
   $('#clockLbl').textContent = t(rehearsing ? 'clock.label' : 'clock.real');
   $('#clockMode').textContent = t(mode);
   $('#realBtn').textContent = t(rehearsing ? 'clock.useReal' : 'clock.rehearse');
@@ -210,19 +258,19 @@ html += section('Next strip', 'What’s next, with Could do now; a late job; the
     .map(([label, s]) => `<p class="sink-cap">${esc(label)}</p><div class="nextgrid">${nextHTML(s.p, s.P)}</div>`).join(''));
 
 const clock = index.querySelector('.cookclock');
-const clockAt = (h, m, tag) => { const c = clock.cloneNode(true); c.querySelector('#ccH').textContent = h; c.querySelector('#ccM').textContent = m; if (!tag) c.querySelector('small').textContent = ''; c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); return c.outerHTML; };
-html += section('Cook-mode clock', 'Real time, then a rehearsal.', `<div class="sink-row sink-clock">${clockAt('13', '20', false)}${clockAt('13', '20', true)}</div>`);
+const clockAt = (m, tag) => { const c = clock.cloneNode(true); c.querySelector('#cookTime').innerHTML = timeHTML(m, 'colon'); if (!tag) c.querySelector('small').textContent = ''; c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); return c.outerHTML; };
+html += section('Cook-mode clock', 'Real time, then a rehearsal.', `<div class="sink-row sink-clock">${clockAt(800, false)}${clockAt(800, true)}</div>`);
 
 const box = (inner) => `<div class="sink-modal"><div class="sheetbox">${inner}</div></div>`;
 const turkey = P('mid').blocks.find((b) => b.step.kind === 'oven');
 html += section('Undo', 'Over the foot of the page: for a few seconds after a tick; after confirming everything, until the next tick or change; and after a fix, until the next change.',
-  ['undo.ticked', 'undo.all', 'undo.fixed'].map((k) => `<div class="sink-row"><div class="undobar" style="position:static;transform:none;margin-bottom:12px">${undoHTML(k)}</div></div>`).join(''));
+  ['undo.ticked', 'undo.all', 'undo.fixed'].map((k) => `<div class="sink-row"><div class="undobar" style="position: static; transform: none; margin-bottom: var(--space-3)">${undoHTML(k)}</div></div>`).join(''));
 
 html += section('Boxes', 'The detail sheet, the tick “done” box, the same for something with no length, and the confirm-removal box, as they sit over the page.',
   box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(tickedHTML('x', 'Turn the Double oven off', true)) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
 html += section('What a load did', 'Under the buttons in Save and load.',
-  box(`<div class="status">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
+  box(`<div class="status said">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
 
 html += section('Save and load', 'The box; the two questions that can replace something; and the messages when saving goes wrong.',
   box(saveLoadHTML()) + '<br>' + box(saveLoadHTML('2026-12-16T14:05')) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)) + '<br>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
@@ -247,7 +295,7 @@ const cookPage = ({ d, p, P: was, now }, proposal = null) => {
   $('#v-plan').style.setProperty('--tick', day.tickWidth);
   $('#axis').innerHTML = day.axis;
   $('#dayRows').innerHTML = day.rows;
-  [$('#ccH').textContent, $('#ccM').textContent] = hm(shown).split(':');
+  $('#cookTime').innerHTML = timeHTML(shown, 'colon');
   $('#ccTag').hidden = p.rehearsalTime == null;
   const links = [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
   return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8">${links}</head><body class="cook">${$('#v-plan').outerHTML}</body></html>`;

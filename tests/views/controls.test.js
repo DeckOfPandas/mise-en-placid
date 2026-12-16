@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { compute } from '../../js/model/compute.js';
+import { STRINGS } from '../../js/strings.js';
+import { foodHTML } from '../../js/views/food.js';
+import { kitchenHTML } from '../../js/views/kitchen.js';
+import { anytimeHTML, dayHTML, kitUsedHTML, mealHTML, nextHTML, timed, timeHTML } from '../../js/views/plan.js';
+import { addedHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, stepSheetHTML, tickedHTML, undoHTML } from '../../js/views/sheet.js';
+import { christmas, OFF_DAY } from '../helpers.js';
+
+const boxes = (doc) => ({
+  'save and load': saveLoadHTML(null),
+  notices: noticeHTML({ unread: true, paused: false, cantSave: false }) + noticeHTML({ unread: false, paused: true, cantSave: true }),
+  added: addedHTML({ added: doc.plans, already: [], kitchens: [], kit: [] }),
+  ticked: tickedHTML('x', 'Roast potatoes'),
+  undo: undoHTML('undo.ticked'),
+  'real time': realTimeHTML(3),
+  replace: replaceHTML(2),
+  remove: removeHTML({ what: 'the turkey', note: '' }),
+});
+
+// Everything the app draws from the example, by name.
+function pages() {
+  const doc = christmas(), out = { 'index.html': readFileSync('index.html', 'utf8') };
+  for (const plan of doc.plans) {
+    const P = compute(doc, plan, OFF_DAY), openItems = Object.fromEntries(plan.items.map((i) => [i.id, true]));
+    for (const planOrder of ['time', 'oven']) {
+      const d = dayHTML(plan, P, { planOrder, planWindow: 'all' });
+      out[`${plan.id}: day by ${planOrder}`] = Object.values(d).filter((v) => typeof v === 'string').join('');
+    }
+    out[`${plan.id}: top`] = nextHTML(plan, P) + mealHTML(doc, plan) + anytimeHTML(plan, P);
+    out[`${plan.id}: kit used`] = kitUsedHTML(P);
+    out[`${plan.id}: fix`] = fixHTML(P, null) ?? '';
+    out[`${plan.id}: sheets`] = P.blocks.map((b) => stepSheetHTML(P, b.key)).join('');
+    out[`${plan.id}: food`] = P.blocks.map((b) => foodHTML(doc, plan, P, { openItems, openStep: b.step.id }, null)).join('');
+  }
+  for (const k of doc.kitchens) { doc.ui.kitchenShown = k.id; out[`kitchen ${k.name}`] = kitchenHTML(doc, doc.plans[0]); }
+  return { ...out, ...boxes(doc) };
+}
+
+const classes = (attrs) => (attrs.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);
+const tags = (html) => [...html.matchAll(/<(button|a)\b([^>]*)>/g)].map(([tag, name, attrs]) => ({ tag, name, cls: classes(attrs) }));
+// Every button inside a toggle.
+const segments = (html) => new Set([...html.matchAll(/<(span|div|fieldset)\b[^>]*class="[^"]*\btoggle\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)].flatMap((m) => tags(m[2]).map((x) => x.tag)));
+// The ticks and the nav have looks of their own.
+const OWN = ['tick', 'lnk'];
+
+test('every button is exactly one of the six control styles', () => {
+  let seen = 0;
+  for (const [page, html] of Object.entries(pages())) {
+    const inToggle = segments(html);
+    for (const { tag, name, cls } of tags(html)) {
+      if ((name !== 'button' && !cls.includes('btn')) || cls.some((c) => OWN.includes(c))) continue;
+      const styles = ['primary', 'secondary', 'add', 'quiet', 'row-btn'].filter((s) => cls.includes(s));
+      if (inToggle.has(tag)) styles.push('toggle');
+      assert.equal(styles.length, 1, `${page}: ${tag} is ${styles.join(' and ') || 'none of them'}`);
+      seen++;
+    }
+  }
+  assert.ok(seen > 500, `expected hundreds of buttons, saw ${seen}`);
+});
+
+test('everything that adds looks the same; "Add its plans" carries out the box and the file above it', () => {
+  let seen = 0;
+  for (const [page, html] of Object.entries(pages()))
+    for (const [, attrs, text] of html.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)) {
+      const adds = /^(\+|Add\b)/.test(text) && text !== STRINGS['data.add'];
+      assert.equal(classes(attrs).includes('add'), adds, `${page}: “${text}”`);
+      if (adds) { assert.match(text, /^\+ /, page); seen++; }
+    }
+  assert.ok(seen > 100, `expected many adds, saw ${seen}`);
+});
+
+test('a confirm box offers to keep things first, in pink, and the other way second', () => {
+  const all = boxes(christmas());
+  for (const name of ['ticked', 'real time', 'replace', 'remove']) {
+    const said = [...all[name].matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)/g)].map((m) => [m[1], m[2]]);
+    assert.ok(said.length > 1, name);
+    assert.match(said[0][1], /^Keep /, `${name}: expected the first button to keep`);
+    assert.match(said[0][0], /\bprimary\b/, name);
+    for (const [cls, text] of said.slice(1)) assert.match(cls, /\bsecondary\b/, `${name}: ${text}`);
+  }
+});
+
+test('every removal looks the same, and nothing is "deleted"', () => {
+  let seen = 0;
+  for (const [page, html] of Object.entries(pages()))
+    for (const [tag] of html.matchAll(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Remove(?:(?!<\/button>)[\s\S])*<\/button>/g)) {
+      if (page === 'remove') continue; // the confirm box's own button
+      assert.match(tag, /class="quiet"[^>]*><span aria-hidden="true">✕<\/span> Remove/, `${page}: ${tag}`);
+      seen++;
+    }
+  assert.ok(seen > 50, `expected many removals, saw ${seen}`);
+  assert.deepEqual(Object.entries(STRINGS).filter(([, s]) => /\bdelet/i.test(JSON.stringify(s))), []);
+});
+
+test('a standalone time is drawn by one function, hours and minutes only', () => {
+  assert.equal(timeHTML(845), '<time class="time">14:05</time>');
+  assert.equal(timeHTML(845, 'colon'), '<time class="time">14<span class="colon">:</span>05</time>');
+  assert.equal(timed('moment.job', { by: 780 }), 'done by <time class="time">13:00</time>');
+});
+
+test('rows, Next, Kit used, sheets and food headers draw their times that way', () => {
+  const all = pages();
+  for (const page of ['calm: day by time', 'calm: top', 'calm: kit used', 'calm: sheets', 'calm: food']) assert.match(all[page], /<time class="time[ "]/, page);
+  assert.doesNotMatch(all['calm: kit used'].replace(/<time.*?<\/time>/g, ''), /\d\d:\d\d/, 'expected no other time in Kit used');
+});

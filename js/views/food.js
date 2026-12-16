@@ -1,9 +1,9 @@
 // The Food page: Placido's verdict, the plan bar, courses, the menu's items, and the table jobs.
 import { t } from '../strings.js';
-import { hm } from '../model/time.js';
+import { toMin } from '../model/time.js';
 import { whereText } from '../model/events.js';
 import { findStep, findPart, kitOnlyFor } from '../model/edit.js';
-import { esc } from './plan.js';
+import { esc, removal, timeHTML, timed } from './plan.js';
 import { BOT, fixHTML } from './sheet.js';
 
 const NEEDS = ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'any'];
@@ -17,7 +17,7 @@ export const input = (label, attrs, value, more = '') => `<label class="f${more.
 export const number = (label, attrs, value, more = '', step = 5) => input(label, `type="number" inputmode="numeric" min="0" step="${step}" ${attrs}`, value, more);
 export const select = (label, attrs, options) => `<label class="f">${esc(label)}<select ${attrs}>${options}</select></label>`;
 const pill = (i) => `<span class="pill ${i.lvl === 'bad' ? 'p-bad' : 'p-warn'}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${esc(i.msg)}</span>`;
-const del = (kind, id, label, cls = 'tl soft', stepId) => `<button type="button" class="${cls}" data-act="del" data-kind="${kind}" data-id="${esc(id)}"${stepId ? ` data-step="${esc(stepId)}"` : ''}>${esc(label)}</button>`;
+const del = (kind, id, label, stepId) => removal(`data-act="del" data-kind="${kind}" data-id="${esc(id)}"${stepId ? ` data-step="${esc(stepId)}"` : ''}`, label);
 
 // Issues about any of these units, or any of their steps.
 const issuesOf = (P, unitIds) => P.issues.filter((i) => i.ids.some((x) => unitIds.some((u) => x === u || x.startsWith(u + '/'))));
@@ -31,7 +31,7 @@ function verdictHTML(P, proposal) {
     ? sorted.map((i) => `<li class="${i.lvl}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b><span><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${esc(i.msg)}</span></li>`).join('')
     : `<li class="ok"><b class="ico" aria-hidden="true">✓</b><span>${esc(t('planner.ok'))}</span></li>`;
   return `<div class="planner"><p><b class="who-bot">${BOT}${esc(t('planner.title'))}</b> ${esc(t('planner.chose', { n: chosen }))}${pinned ? ' ' + esc(t('planner.pins', { n: pinned })) : ''}</p>
-    ${pinned ? `<button class="btn" type="button" data-act="autoall">${esc(t('planner.autoall'))}</button>` : ''}</div>
+    ${pinned ? `<button class="btn secondary" type="button" data-act="autoall">${esc(t('planner.autoall'))}</button>` : ''}</div>
     ${fixHTML(P, proposal)}<ul class="issuelist">${list}</ul>`;
 }
 
@@ -39,21 +39,21 @@ function planBarHTML(doc, plan) {
   const many = doc.plans.length > 1;
   return `<div class="mealbar">
     ${many ? `<label class="f wide">${esc(t('meal.which'))}<select data-plan-pick>${doc.plans.map((p) => opt(p.id, p.name, plan.id)).join('')}</select></label>` : ''}
-    ${input(t('meal.name'), at('plan', plan.id, 'name'), plan.name)}
+    ${input(t('meal.name'), at('plan', plan.id, 'name') + ' class="name"', plan.name)}
     ${input(t('meal.date'), `type="date" ${at('plan', plan.id, 'date')}`, plan.date)}
     ${input(t('meal.cooks'), `type="number" inputmode="numeric" min="1" step="1" ${at('plan', plan.id, 'cooks')}`, plan.cooks || 1)}
     ${select(t('meal.kitchen'), at('plan', plan.id, 'kitchenId'), doc.kitchens.map((k) => opt(k.id, k.name, plan.kitchenId)).join(''))}
     <div class="planacts"><button class="btn add" type="button" data-act="newplan">${esc(t('plan.new'))}</button>
-      <button class="btn ghost" type="button" data-act="copyplan">${esc(t('plan.copy'))}</button>
-      <button class="btn ghost" type="button" data-act="data">${esc(t('plan.import'))}</button>
-      ${many ? `<button class="btn ghost" type="button" data-act="del" data-kind="plan" data-id="${esc(plan.id)}">${esc(t('plan.delete'))}</button>` : ''}</div></div>`;
+      <button class="btn secondary" type="button" data-act="copyplan">${esc(t('plan.copy'))}</button>
+      <button class="btn add" type="button" data-act="data">${esc(t('plan.import'))}</button>
+      ${many ? del('plan', plan.id, t('plan.remove')) : ''}</div></div>`;
 }
 
 function coursesHTML(plan) {
   return `<h3>${esc(t('food.courses'))}</h3><div class="courses">${plan.courses.map((c) => `<div class="course">
     ${input(t('course.name'), at('course', c.id, 'name'), c.name)}
     ${input(t('course.at'), `type="time" step="60" ${at('course', c.id, 'servedAt')}`, c.servedAt)}
-    ${plan.courses.length > 1 ? del('course', c.id, t('course.remove'), 'btn ghost') : ''}</div>`).join('')}
+    ${plan.courses.length > 1 ? del('course', c.id, t('course.remove')) : ''}</div>`).join('')}
     <button class="btn add" type="button" data-act="addcourse">${esc(t('course.add'))}</button></div>`;
 }
 
@@ -87,8 +87,8 @@ function stepSummary(P, s, n) {
   }
   if (s.kind === 'hob') where = [P.hob(s.hobZoneId)?.name, P.kitById(s.kitId)?.name.toLowerCase()].filter(Boolean).join(' · ');
   const rem = remindersText(s);
-  return `<button type="button" class="sline" data-act="editstep" data-id="${esc(s.id)}" aria-label="${esc(t('step.edit', { n }))}"><span class="sn">${n}</span><span class="sw k-${s.kind}" aria-hidden="true"><span class="dbar"></span></span>
-    <span class="st"><b>${esc(s.label || t('kind.' + s.kind))}</b> <span class="sm">${esc(t('step.minsShort', { n: s.mins }))}</span>${s.earliestFrom ? ` <span class="sm">${esc(t('step.fromShort', { at: s.earliestFrom }))}</span>` : ''}${where ? ` <span class="sd">· ${esc(where)}</span>` : ''}${rem ? `<span class="sr">↳ ${esc(rem)}</span>` : ''}</span><span class="se" aria-hidden="true">›</span></button>`;
+  return `<button type="button" class="sline row-btn" data-act="editstep" data-id="${esc(s.id)}" aria-label="${esc(t('step.edit', { n }))}"><span class="sn">${n}</span><span class="sw k-${s.kind}" aria-hidden="true"><span class="dbar"></span></span>
+    <span class="st"><b>${esc(s.label || t('kind.' + s.kind))}</b> <span class="sm">${esc(t('step.minsShort', { n: s.mins }))}</span>${toMin(s.earliestFrom) != null ? ` <span class="sm">${timed('step.fromShort', { at: toMin(s.earliestFrom) })}</span>` : ''}${where ? ` <span class="sd">· ${esc(where)}</span>` : ''}${rem ? `<span class="sr">↳ ${esc(rem)}</span>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 
 function stepEditor(P, s, n) {
@@ -97,7 +97,7 @@ function stepEditor(P, s, n) {
     ${input(t('reminder.label'), at('reminder', r.id, 'label', s.id) + ` placeholder="${esc(t('ph.check'))}"`, r.label, 'grow')}
     ${number(t('reminder.after'), at('reminder', r.id, 'afterMins', s.id), r.afterMins)}
     ${number(t('reminder.then'), at('reminder', r.id, 'everyMins', s.id) + ` placeholder="${esc(t('ph.once'))}"`, r.everyMins)}
-    ${del('reminder', r.id, t('reminder.remove'), 'btn ghost', s.id)}</div>`).join('');
+    ${del('reminder', r.id, t('reminder.remove'), s.id)}</div>`).join('');
   return `<span class="shead">${esc(t('step.n', { n }))}</span>
     ${select(t('step.kind'), a('kind'), KINDS.map((k) => opt(k, t('kind.' + k), s.kind)).join(''))}
     ${input(t('step.what'), a('label') + ` placeholder="${esc(t(s.kind === 'oven' ? 'ph.roast' : 'ph.what'))}"`, s.label, 'grow')}
@@ -105,7 +105,7 @@ function stepEditor(P, s, n) {
     ${input(t('step.from'), `type="time" step="60" ${a('earliestFrom')}`, s.earliestFrom)}
     ${s.kind === 'oven' ? ovenFields(P, s) : s.kind === 'hob' ? hobFields(P, s) : ''}
     ${s.kind === 'handsOn' ? '' : `<div class="checks">${reminders}<div><button class="btn add" type="button" data-act="addreminder" data-id="${esc(s.id)}">${esc(t('step.addReminder', { n }))}</button></div></div>`}
-    <div class="stepacts">${del('step', s.id, t('step.remove', { n }), 'btn ghost')}<button class="btn pink" type="button" data-act="editstep" data-id="${esc(s.id)}">${esc(t('step.done'))}</button></div>`;
+    <div class="stepacts">${del('step', s.id, t('step.remove', { n }))}<button class="btn primary" type="button" data-act="editstep" data-id="${esc(s.id)}">${esc(t('step.done'))}</button></div>`;
 }
 
 const stepsHTML = (P, steps, openStep) => `<ol class="steps">${steps.map((s, i) => s.id === openStep
@@ -114,28 +114,28 @@ const stepsHTML = (P, steps, openStep) => `<ol class="steps">${steps.map((s, i) 
 function partHTML(P, item, part, i, openStep) {
   const single = item.parts.length === 1 && !item.finish, n = item.parts.length;
   const u = P.units.find((x) => x.id === part.id), name = part.name || item.name;
-  const when = u ? t('part.when', { start: u.start, ready: u.ready }) + (u.needed !== u.served ? t('part.needed', { at: u.needed }) : '') : '';
+  const when = u ? timed('part.when', { start: u.start, ready: u.ready }) + (u.needed !== u.served ? timed('part.needed', { at: u.needed }) : '') : '';
   const head = single ? `<span class="tag">${esc(t('part.single'))}</span>`
     : `<span class="pnum" aria-hidden="true">${i + 1}</span><b>${esc(t('part.for', { name }))}</b><span class="vh">${esc(t('part.of', { i: i + 1, n }))}</span>`;
   const a = (f) => at('part', part.id, f);
   return `<section class="part${single ? ' single' : ''}">
-    <div class="chead">${head}<span class="w">${esc(when)}</span></div>
-    ${single ? '' : `<div class="row">${input(t('part.name'), a('name') + ` class="cname" placeholder="${esc(t('ph.part'))}"`, part.name, 'grow')}</div>`}
+    <div class="chead">${head}<span class="w">${when}</span></div>
+    ${single ? '' : `<div class="row">${input(t('part.name'), a('name') + ` class="name" placeholder="${esc(t('ph.part'))}"`, part.name, 'grow')}</div>`}
     <p class="holdline">${esc(t('part.ready1'))} <input type="number" step="5" min="0" inputmode="numeric" ${a('readyEarlyMins')} value="${esc(part.readyEarlyMins)}" aria-label="${esc(t('part.readyLabel'))}"> ${esc(t('part.ready2'))} <input type="number" step="5" min="0" inputmode="numeric" ${a('holdMins')} value="${esc(part.holdMins)}" aria-label="${esc(t('part.holdLabel'))}"> ${esc(t('part.ready3'))}</p>
     <div class="g3">${number(t('part.height'), a('heightCm') + ` placeholder="${esc(t('ph.low'))}"`, part.heightCm, '', 1)}
       ${input(t('part.where'), a('whereToFind'), part.whereToFind)}
       ${input(t('part.ahead'), a('madeAheadAs') + ` placeholder="${esc(t('ph.ahead'))}"`, part.madeAheadAs)}</div>
     ${stepsHTML(P, part.steps, openStep)}
-    <div class="partfoot"><button class="tl" type="button" data-act="addstep" data-owner="${esc(part.id)}">${esc(t('part.addStep', { name: single ? name : t('part.the', { name }) }))}</button>
+    <div class="partfoot"><button class="btn add" type="button" data-act="addstep" data-owner="${esc(part.id)}">${esc(t('part.addStep', { name: single ? name : t('part.the', { name }) }))}</button>
       ${n > 1 ? del('part', part.id, t('part.remove')) : ''}</div></section>`;
 }
 
 function finishHTML(P, item, openStep) {
   const u = P.units.find((x) => x.id === item.id + '~fin'), a = (f) => at('finish', item.id, f);
-  return `<section class="part fin"><div class="chead"><span class="tag">${esc(t('fin.tag'))}</span><b>${esc(t('fin.title'))}</b><span class="w">${u ? `${hm(u.start)} → ${hm(u.ready)}` : ''}</span></div>
+  return `<section class="part fin"><div class="chead"><span class="tag">${esc(t('fin.tag'))}</span><b>${esc(t('fin.title'))}</b><span class="w">${u ? `${timeHTML(u.start)} → ${timeHTML(u.ready)}` : ''}</span></div>
     <p class="holdline">${esc(t('part.ready1'))} <input type="number" step="5" min="0" inputmode="numeric" ${a('readyEarlyMins')} value="${esc(item.finish.readyEarlyMins)}" aria-label="${esc(t('part.readyLabel'))}"> ${esc(t('fin.ready2'))} <input type="number" step="5" min="0" inputmode="numeric" ${a('holdMins')} value="${esc(item.finish.holdMins)}" aria-label="${esc(t('part.holdLabel'))}"> ${esc(t('part.ready3'))}</p>
     ${stepsHTML(P, item.finish.steps, openStep)}
-    <div class="partfoot"><button class="tl" type="button" data-act="addstep" data-owner="${esc(item.id)}~fin">${esc(t('fin.addMore'))}</button></div></section>`;
+    <div class="partfoot"><button class="btn add" type="button" data-act="addstep" data-owner="${esc(item.id)}~fin">${esc(t('fin.addMore'))}</button></div></section>`;
 }
 
 function itemHTML(P, plan, item, open, openStep) {
@@ -144,7 +144,7 @@ function itemHTML(P, plan, item, open, openStep) {
   const lvl = issues.some((i) => i.lvl === 'bad') ? 'is-bad' : issues.length ? 'is-warn' : '';
   const course = plan.courses.find((c) => c.id === item.courseId) || plan.courses[0];
   const start = Math.min(...units.map((u) => u.start)), n = item.parts.length;
-  const meta = [course?.name, units.length ? `${hm(start)} → ${hm(units[0].served)}` : '', n > 1 ? t('item.parts', { n }) : ''].filter(Boolean).join(' · ');
+  const meta = [esc(course?.name), units.length ? `${timeHTML(start)} → ${timeHTML(units[0].served)}` : '', n > 1 ? esc(t('item.parts', { n })) : ''].filter(Boolean).join(' · ');
   const ico = lvl === 'is-bad' ? `<b class="ico2 bad" aria-label="${esc(t('day.clash'))}">!</b>` : lvl ? `<b class="ico2" aria-label="${esc(t('day.worth'))}">?</b>` : '';
   const a = (f) => at('item', item.id, f);
   const body = !open ? '' : `<div class="dbody">
@@ -160,8 +160,8 @@ function itemHTML(P, plan, item, open, openStep) {
       ${item.finish ? '' : `<button class="btn add" type="button" data-act="addstep" data-owner="${esc(item.id)}~fin">${esc(t('item.addFinish'))}</button>`}</span>
       ${del('item', item.id, t('item.remove', { item: item.name }))}</div></div>`;
   return `<article class="dish ${lvl}${open ? ' open' : ''}">
-    <button type="button" class="dhead" data-act="toggle" data-id="${esc(item.id)}" aria-expanded="${open}"><span class="chev" aria-hidden="true">›</span>
-      <span class="dn">${ico}${esc(item.name)}</span><span class="meta">${esc(meta)}</span></button>${body}</article>`;
+    <button type="button" class="dhead row-btn" data-act="toggle" data-id="${esc(item.id)}" aria-expanded="${open}"><span class="dn">${ico}${esc(item.name)}&nbsp;<span class="chev" aria-hidden="true">›</span></span>
+      <span class="meta">${meta}</span></button>${body}</article>`;
 }
 
 function jobsHTML(plan) {
@@ -171,7 +171,7 @@ function jobsHTML(plan) {
       ${input(t('job.by'), `type="time" step="60" ${a('doneBy')}`, j.doneBy)}
       ${number(t('job.mins'), a('mins'), j.mins)}
       ${input(t('job.note'), a('note'), j.note, 'grow')}
-      ${del('job', j.id, t('job.remove'), 'btn ghost')}</div>`;
+      ${del('job', j.id, t('job.remove'))}</div>`;
   }).join('')}</div><button class="btn add" type="button" data-act="addjob">${esc(t('job.add'))}</button>`;
 }
 
@@ -180,9 +180,9 @@ export function foodHTML(doc, plan, P, ui, proposal) {
   const open = ui.openItems || {};
   return verdictHTML(P, proposal) + planBarHTML(doc, plan) + coursesHTML(plan)
     + `<h3>${esc(t('food.menu'))}</h3>
-    <div class="allbar"><button type="button" data-act="openall" data-v="1">${esc(t('food.openAll'))}</button><button type="button" data-act="openall" data-v="">${esc(t('food.closeAll'))}</button></div>
+    <div class="allbar"><button type="button" class="quiet" data-act="openall" data-v="1">${esc(t('food.openAll'))}</button><button type="button" class="quiet" data-act="openall" data-v="">${esc(t('food.closeAll'))}</button></div>
     <div class="comps">${plan.items.map((item) => itemHTML(P, plan, item, !!open[item.id], ui.openStep)).join('')}</div>
-    <p><button class="btn pink" type="button" data-act="additem">${esc(t('food.add'))}</button></p>`
+    <p><button class="btn add" type="button" data-act="additem">${esc(t('food.add'))}</button></p>`
     + jobsHTML(plan);
 }
 

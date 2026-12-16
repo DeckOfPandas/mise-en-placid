@@ -129,7 +129,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 | Small | 14 | Field labels, row detail, status lines, axis |
 | Cook mode | 34 / 30 / 24 / 21 / 16 | Late title / next-job title and time / could do now / row title / row detail |
 
-- Every time of day is IBM Plex Mono, through one shared component, including times inside sentences and inputs. Times never show seconds.
+- Every standalone time of day is IBM Plex Mono, through one shared component, including time inputs. Times inside sentences follow in January. Times never show seconds.
 - Mono follows the same size steps as the sans.
 - Anton is for titles and the short capital labels ("NEXT", "LATE").
 
@@ -181,10 +181,20 @@ Answered from the code (docs/review-answers.md):
 Raised by the code, and decided on 16 December:
 
 - **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not ticked". The plan is not rebuilt around it until someone says "Not started".
-- **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same food.
+- **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same part.
 - **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad.
 - **Times in sentences.** Standalone times are mono now; times inside sentences follow in January.
 - **Build order.** Small fixes (done), tick and fix logic, tokens, status, cook mode, then stop before the 25th. Plan details, Food and Kitchen in January.
+
+* **Started but not finished.** A step ticked as started and never ticked as finished is treated as finished on time and flagged "? not ticked". It runs over only when someone says "Still going".
+* **What holds still.** A ticked or unconfirmed step never moves, whether the plan is moved by Placido's fix or by a serving time changed by hand.
+* **Table jobs move with their course.** The course is worked out from the job's time for now. A picker on Food follows in January.
+* **Undo.** After a single tick it shows for 8 seconds. After "Everything up to now went to plan" it stays until the next tick or change to the plan. After Placido's fix it stays until the plan is edited, a serving time is changed or another fix is applied; a tick does not end it.
+* **Loading a newer copy of a plan.** Both are kept. The loaded one is named with when it was loaded and has a "Switch to this plan" button. A loaded plan must come out exactly as it did where it was made, so kit of a different size is added beside the kit already here, not merged with it.
+
+- **Kit that arrives with a loaded plan.** A loaded piece of kit that differs from the kit already here is used only by the plans it came with, and those plans do not use differing kit that was already here. Kitchen says which plans use it. Merging two entries for the same tin waits for January.
+- **A step pushed into the past.** When a change to the plan, by hand or by Placido, puts a step that was not yet due into the past, that step is late and not started. Placido never proposes a fix that does this, and "Everything up to now went to plan" does not settle it.
+- **Loading does not switch plans.** The plan that is open stays open; "Switch to this plan" opens a loaded one. An untouched starter plan gives way to the file.
 
 For later phases:
 
@@ -192,6 +202,8 @@ For later phases:
 - [ ] Food: the open card as "D" on the canvas (parts as tabs joined to their panel, steps running down the left, a landscape editor on the right, names edited in place). Drawn, awaiting a yes.
 - [ ] Kitchen: tables in place of one-line cards, and a read-back of what fits each shelf.
 - [ ] Dark-theme values for every role above.
+
+* [ ] Cook mode: where the list of rows starts, given that a long step such as a three-hour roast is always under way. To discuss before the cook-mode step.
 
 ### Boards on the canvas that are superseded
 

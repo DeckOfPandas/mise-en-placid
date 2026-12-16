@@ -22,8 +22,7 @@ export const STRINGS = {
   'clock.useReal': 'Use real time',
 
   'cook.start': 'Start cooking',
-  'cook.exit': 'Done',
-  'cook.exitLabel': 'Leave cook mode',
+  'cook.exit': 'Exit cook mode',
   'cook.rehearsal': '(rehearsal)',
 
   'meal.meal': 'Meal name',
@@ -156,7 +155,7 @@ export const STRINGS = {
   'data.paste': 'Paste a saved plan',
   'data.file': 'Or choose a file',
   'data.add': 'Add its plans', // temporary
-  'data.example': 'Add the Christmas example', // temporary
+  'data.example': '+ Add the Christmas example', // temporary
   'data.inFile': { one: 'It has 1 plan: {names}. Add it to yours, or replace everything here with it.', other: 'It has {n} plans: {names}. Add them to yours, or replace everything here with them.' }, // temporary
   'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' }, // temporary
   'data.switch': 'Switch to this plan', // temporary
@@ -257,7 +256,7 @@ export const STRINGS = {
   'moment.noHob': 'hob?',
   'moment.reminder': '{label}: {unit}',
   'moment.reminderDefault': 'Check',
-  'moment.job': 'done by {by}',
+  'moment.job': 'done by {by|time}',
   'moment.served': '{course} on the table',
 
   'fix.button': 'Placido, please fix this!',
@@ -320,14 +319,14 @@ export const STRINGS = {
   'meal.kitchen': 'Which kitchen?',
   'plan.new': '+ New plan',
   'plan.copy': 'Copy this plan',
-  'plan.import': 'Add plans from a file', // temporary
-  'plan.delete': 'Delete this plan',
+  'plan.import': '+ Add plans from a file', // temporary
+  'plan.remove': 'Remove this plan',
   'plan.copyName': 'Copy of {name}',
 
   'food.courses': 'Courses',
   'course.name': 'Course',
   'course.at': 'Serving time',
-  'course.remove': 'Remove',
+  'course.remove': 'Remove course', // temporary
   'course.add': '+ Add a course',
   'course.new': 'Course',
 
@@ -391,7 +390,7 @@ export const STRINGS = {
   'step.mins': 'Time it takes (mins)',
   'step.from': 'Can be done early, from',
   'step.minsShort': '{n} mins',
-  'step.fromShort': '· from {at}',
+  'step.fromShort': '· from {at|time}',
   'step.ovenWhich': 'Which oven?',
   'step.placido': 'Placido decides',
   'step.pinned': 'Pinned: {name}',
@@ -423,7 +422,7 @@ export const STRINGS = {
   'job.by': 'Done by (optional)',
   'job.mins': 'Time it takes (mins)',
   'job.note': 'Note',
-  'job.remove': 'Remove',
+  'job.remove': 'Remove job', // temporary
   'job.add': '+ Add a job',
   'job.new': 'New job',
 
@@ -465,7 +464,7 @@ export const STRINGS = {
   'kitchen.unused': 'No plan uses this kitchen yet.',
   'kitchen.copy': 'Copy this kitchen',
   'kitchen.copyName': 'Copy of {name}',
-  'kitchen.delete': 'Delete this kitchen',
+  'kitchen.remove': 'Remove this kitchen',
   'kitchen.ovens': 'Ovens and shelves',
   'kitchen.hobs': 'Hobs',
   'kitchen.tins': 'Tins, dishes and trays',
@@ -486,12 +485,12 @@ export const STRINGS = {
   'shelf.name': 'Shelf name',
   'shelf.headroom': 'Headroom (cm)',
   'shelf.crisp': 'Crisps well',
-  'shelf.remove': 'Remove',
+  'shelf.remove': 'Remove shelf', // temporary
   'shelf.add': '+ Add a shelf',
   'shelf.newName': 'Shelf',
   'hob.zone': 'Zone',
   'hob.note': 'Note',
-  'hob.remove': 'Remove',
+  'hob.remove': 'Remove zone', // temporary
   'hob.add': '+ Add a hob zone',
   'hob.newName': 'New zone',
 
@@ -502,7 +501,7 @@ export const STRINGS = {
   'kit.w': 'Width',
   'kit.d': 'Depth',
   'kit.h': 'Height',
-  'kit.remove': 'Remove',
+  'kit.remove': 'Remove', // beside every tin: the row says which
   'kit.addTin': '+ Add a tin or dish',
   'kit.addPan': '+ Add a pan',
   'kit.newTin': 'New tin',
@@ -520,15 +519,16 @@ export const STRINGS = {
   'ph.kitH': 'outside, cm',
 };
 
-const FILTERS = { time: hm, lower: (v) => String(v).toLowerCase() };
+const FILTERS = { lower: (v) => String(v).toLowerCase() };
 
-export function t(key, vars = {}) {
+// time: how a {…|time} is written, for a caller that draws its times (timed(), in views/plan.js).
+export function t(key, vars = {}, time = hm) {
   let s = STRINGS[key];
   if (s == null) throw new Error(`No string for "${key}"`);
   if (typeof s === 'object') s = vars.n === 1 ? s.one : s.other;
   return s.replace(/\{(\w+)(?:\|(\w+))?\}/g, (_, name, filter) => {
     const v = vars[name];
     if (v == null) throw new Error(`String "${key}" needs {${name}}`);
-    return filter ? FILTERS[filter](v) : String(v);
+    return filter === 'time' ? time(v) : filter ? FILTERS[filter](v) : String(v);
   });
 }

@@ -82,6 +82,12 @@ Use the fixture's *calm day* plan (one cook):
 - Undo after a fix gives back exactly the plan there was.
 - The proposal's plan is what "Do it" gives. One left on screen goes once it would no longer work.
 
+## Tokens and controls
+
+- No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The shapes of the timeline marks are let off until the status step.
+- Every button is exactly one of the six control styles; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
+- In a browser (`browser/test_controls.py`): how big every control's tappable part is, that no two ticks in Next overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+
 ## A few smoke checks on the page (optional, later)
 
 If Helen wants them, add Playwright smoke tests at the end:

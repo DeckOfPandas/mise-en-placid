@@ -1,9 +1,8 @@
 // The sheets that rise from the bottom: a step's details, and Save and load.
 import { t } from '../strings.js';
-import { hm } from '../model/time.js';
 import { tempText, whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
-import { esc } from './plan.js';
+import { esc, removal, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -47,24 +46,24 @@ export function stepSheetHTML(P, key) {
   if (part?.whereToFind) facts.push([t('sheet.find'), esc(part.whereToFind)]);
   if (item.serveIn) facts.push([t('sheet.serve'), esc(item.serveIn)]);
   if (item.notes) facts.push([t('sheet.note'), esc(item.notes)]);
-  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), `<a href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>`]);
+  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>`]);
   const reminders = P.reminders.filter((r) => r.block === b);
   const pill = (i) => `<span class="pill ${i.lvl === 'bad' ? 'p-bad' : 'p-warn'}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b>${esc(i.msg)}</span>`;
-  return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
+  return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(u.full)}</h3>
-    <p style="margin:0">${esc(stepLine(P, s))}<br><b>${hm(b.start)}–${hm(b.end)}</b></p>
+    <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
-    ${p && (s.ovenId === 'auto' || s.kitId === 'auto') ? `<button type="button" class="btn" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
-    <p style="margin:14px 0 6px"><b>${esc(t('sheet.ready', { at: u.ready }))}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
-    <div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>
-    ${reminders.length ? `<p style="margin:8px 0 0"><b>${esc(t('sheet.checks'))}</b> ${esc(reminders.map((r) => t('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', '))}</p>` : ''}
+    ${p && (s.ovenId === 'auto' || s.kitId === 'auto') ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
+    <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
+    <div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>
+    ${reminders.length ? `<p class="remind"><b>${esc(t('sheet.checks'))}</b> ${reminders.map((r) => timed('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', ')}</p>` : ''}
     ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : `<p><span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('sheet.ok'))}</span></p>`}`;
 }
 
 // Trouble with saving: in the page rather than a sheet, for as long as it lasts.
 export function noticeHTML({ unread, paused, cantSave }) {
   const box = (key, ...acts) => `<div class="fixbox" role="alert"><p><b class="ico" aria-hidden="true">!</b> ${esc(t(key))}</p>
-    <div class="fixacts">${acts.map(([act, label]) => `<button class="btn" type="button" data-act="${act}">${esc(t(label))}</button>`).join('')}</div></div>`;
+    <div class="fixacts">${acts.map(([act, label]) => (act === 'forget' ? removal('data-act="forget"', t(label)) : `<button class="btn secondary" type="button" data-act="${act}">${esc(t(label))}</button>`)).join('')}</div></div>`;
   return (cantSave ? box('notice.cantSave', ['download', 'notice.downloadCopy']) : '')
     + (paused ? box('notice.paused', ['download', 'notice.downloadCopy']) : '')
     + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
@@ -78,21 +77,21 @@ export function downloadedText(stamp) {
 }
 
 export function saveLoadHTML(lastDownloaded) {
-  return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
+  return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(t('data.title'))}</h3>
     <p>${esc(t('data.lead'))}</p>
-    <div class="row"><button class="btn pink" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${esc(downloadedText(lastDownloaded))}</span></div>
-    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.addTitle'))}</h3>
+    <div class="row mid"><button class="btn primary" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${esc(downloadedText(lastDownloaded))}</span></div>
+    <h3>${esc(t('data.addTitle'))}</h3>
     <p>${esc(t('data.addLead'))}</p>
     <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
-    <div class="row"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
-      <button class="btn" type="button" data-act="import">${esc(t('data.add'))}</button>
-      <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button></div>
+    <div class="row stack"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
+      <button class="btn secondary" type="button" data-act="import">${esc(t('data.add'))}</button>
+      <button class="btn add" type="button" data-act="example">${esc(t('data.example'))}</button></div>
     <div id="loadStatus" class="status" role="status"></div>
-    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.replaceTitle'))}</h3>
+    <h3>${esc(t('data.replaceTitle'))}</h3>
     <p>${esc(t('data.replaceLead'))}</p>
-    <div class="row"><button class="btn ghost" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
-      <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>`;
+    <div class="row"><button class="btn secondary" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
+      <button class="btn secondary" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>`;
 }
 
 const listed = (names) => names.join(', ');
@@ -102,21 +101,21 @@ export function addedHTML({ added, already, kitchens, kit }) {
   const rest = [already.length && t('data.already', { names: listed(already) }), kitchens.length && t('data.kitchensAdded', { names: listed(kitchens) }),
     kit.length && t('data.kitAdded', { names: listed(kit) })].filter(Boolean);
   return (added.length ? `<p>${esc(t('data.added', { n: added.length }))}</p><ul class="added">${added.map((p) => `<li>${esc(p.name)}
-      <button class="btn ghost" type="button" data-act="switchto" data-id="${esc(p.id)}" aria-label="${esc(t('data.switchLabel', { name: p.name }))}">${esc(t('data.switch'))}</button></li>`).join('')}</ul>` : '')
+      <button class="btn secondary" type="button" data-act="switchto" data-id="${esc(p.id)}" aria-label="${esc(t('data.switchLabel', { name: p.name }))}">${esc(t('data.switch'))}</button></li>`).join('')}</ul>` : '')
     + rest.map((x) => `<p>${esc(x)}</p>`).join('');
 }
 
 // Asked when a done circle is tapped: ticks are easy to hit by mistake.
 export function tickedHTML(id, name, moment = false) {
   return `<h3 id="modalTitle">${esc(name)}</h3><p>${esc(t('tick.done'))}</p>
-    <div class="row"><button class="btn" type="button" data-act="close">${esc(t('tick.keep'))}</button>
-      ${moment ? '' : `<button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>`}
-      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button></div>`;
+    <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('tick.keep'))}</button>
+      ${moment ? '' : `<button class="btn secondary" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>`}
+      <button class="btn secondary" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button></div>`;
 }
 
 // Over the foot of the page, so that nothing under a finger moves when it comes and goes.
 export const undoHTML = (said) => (said
-  ? `<span>${esc(t(said))}</span> <button class="btn" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
+  ? `<span>${esc(t(said))}</span> <button class="btn secondary" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
 
 // Placido's fix box: the first problem and the button, or the one proposal.
 export function fixHTML(P, proposal) {
@@ -125,34 +124,34 @@ export function fixHTML(P, proposal) {
   if (proposal) {
     const [head, ...rest] = proposal.text.split(/(?<=\.) /);
     const acts = proposal.kind === 'none'
-      ? `<button class="btn" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
-      : `<button class="btn pink" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
+      ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
+      : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
     return `<div class="fixbox prop" role="status"><p><span class="who-bot">${BOT}</span> <b>${esc(head)}</b> ${esc(rest.join(' '))}</p><div class="fixacts">${acts}</div></div>`;
   }
   return `<div class="fixbox"><p><b class="ico" aria-hidden="true">!</b> <b>${esc(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
-    <button class="btn fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
+    <button class="btn primary fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
 }
 
 // Asked before going back to real time drops the rehearsal's ticks.
 export function realTimeHTML(ticks) {
   return `<h3 id="modalTitle">${esc(t('realTime.title'))}</h3>
     <p>${esc(t('realTime.note', { n: ticks }))}</p>
-    <div class="row"><button class="btn danger" type="button" data-act="realyes">${esc(t('clock.useReal'))}</button>
-      <button class="btn ghost" type="button" data-act="close">${esc(t('realTime.no'))}</button></div>`;
+    <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('realTime.no'))}</button>
+      <button class="btn secondary" type="button" data-act="realyes">${esc(t('clock.useReal'))}</button></div>`;
 }
 
 // Asked before a load or a fresh start replaces the plans in this browser.
 export function replaceHTML(plans) {
   return `<h3 id="modalTitle">${esc(t('replace.title'))}</h3>
     <p>${esc(t('replace.note', { n: plans }))}</p>
-    <div class="row"><button class="btn danger" type="button" data-act="replace">${esc(t('replace.yes'))}</button>
-      <button class="btn ghost" type="button" data-act="close">${esc(t('replace.no'))}</button></div>`;
+    <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('replace.no'))}</button>
+      <button class="btn secondary" type="button" data-act="replace">${esc(t('replace.yes'))}</button></div>`;
 }
 
 // Asked before anything is removed. showSheet focuses Keep it.
 export function removeHTML({ what, note }) {
   return `<h3 id="modalTitle">${esc(t('confirm.title', { what }))}</h3>
     ${note ? `<p>${esc(note)}</p>` : ''}
-    <div class="row"><button class="btn danger" type="button" data-act="delyes">${esc(t('confirm.yes'))}</button>
-      <button class="btn ghost" type="button" data-act="close">${esc(t('confirm.no'))}</button></div>`;
+    <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('confirm.no'))}</button>
+      <button class="btn secondary" type="button" data-act="delyes">${esc(t('confirm.yes'))}</button></div>`;
 }

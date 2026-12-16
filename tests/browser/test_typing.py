@@ -8,10 +8,10 @@ from .conftest import ON_THE_DAY, plan_of
 REFRESH = 31_000
 BACK_TO_TAB = "document.dispatchEvent(new Event('visibilitychange'))"
 FIELDS = [
-    ('#food', '.dish.open input.name', None),
+    ('#food', '.dish.open input.name[data-edit=item]', None),
     ('#food', 'li.open input[data-field=label]', '.dish.open .sline'),
     ('#food', '[data-edit=plan][data-field=name]', None),
-    ('#kitchen', 'input.kname', None),
+    ('#kitchen', '.kbar input.name', None),
     ('#plan', '.mealtitle input', None),
 ]
 
@@ -56,11 +56,11 @@ def test_a_date_time_or_choice_field_is_never_replaced_while_it_has_focus(app, c
 
 def test_leaving_one_field_does_not_replace_the_next(app, calm):
     page = app(calm).open('#food')
-    page.locator('.dish.open input.name').fill('Goose')
+    page.locator('.dish.open input.name[data-edit=item]').fill('Goose')
     page.evaluate("window.mine = document.querySelector('.dish.open select')")
     page.keyboard.press('Tab')
     page.clock.run_for(50)
-    assert page.locator('.dish.open .dn').inner_text() == 'Goose'
+    assert page.locator('.dish.open .dn').inner_text().startswith('Goose')
     assert page.evaluate("document.activeElement === window.mine && window.mine.isConnected")
 
 

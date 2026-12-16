@@ -59,7 +59,7 @@ def test_a_tab_that_heard_nothing_still_adds_to_the_newer_save(app, calm):
 def test_a_change_in_the_other_tab_leaves_the_field_being_typed_in(app, calm):
     a = app(calm)
     one, two = a.open('#food'), a.open('#food')
-    item = one.locator('.dish.open input.name')
+    item = one.locator('.dish.open input.name[data-edit=item]')
     item.focus()
     item.press('End')
     one.keyboard.type(' typed')

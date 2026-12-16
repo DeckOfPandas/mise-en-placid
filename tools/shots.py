@@ -13,6 +13,7 @@ Main shots use WebKit, the engine nearest Safari; the forced hover and focus-vis
 use Chromium, because CSS.forcePseudoState is a Chromium DevTools call.
 Every cook-mode shot also comes as -deutan and -protan (complete red-green colour blindness,
 Machado 2009) and -glance (a third of the size, for what still reads across a kitchen).
+The kitchen sink at 1366 comes as -deutan and -protan too.
 Writes screenshots/*.png (gitignored), rewrites the shot table in screenshots/MANIFEST.md,
 and zips the folder to screenshots.zip.
 """
@@ -32,6 +33,7 @@ SIZES = {'1366': (1366, 1024), '1024': (1024, 1366), '390': (390, 844)}
 SCHEMES = ('light', 'dark')
 DENSITY = 2
 TALLEST = 32767 // DENSITY  # WebKit draws no bigger picture: a taller page comes in parts, -part1, -part2 and so on
+SINK_PART = 8000  # short enough for Chromium to redraw in colour-blind colours
 COLOUR_BLIND = {
     'deutan': ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881)),
     'protan': ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
@@ -313,19 +315,20 @@ def take(browser, base, doc, shot, size, scheme):
     path = OUT / f'{shot.name}-{size}-{scheme}.png'
     for old in OUT.glob(f'{path.stem}-part*.png'): old.unlink()
     tall = page.evaluate('document.documentElement.scrollHeight') if shot.full else 0
-    if tall > TALLEST:
+    most = SINK_PART if shot.page == 'kitchen-sink.html' else TALLEST
+    if tall > most:
         path.unlink(missing_ok=True)
-        for n, y in enumerate(range(0, tall, TALLEST), 1):
+        for n, y in enumerate(range(0, tall, most), 1):
             page.screenshot(path=str(path.with_name(f'{path.stem}-part{n}.png')), full_page=True,
-                            clip={'x': 0, 'y': y, 'width': w, 'height': min(TALLEST, tall - y)})
+                            clip={'x': 0, 'y': y, 'width': w, 'height': min(most, tall - y)})
     else:
         page.screenshot(path=str(path), full_page=shot.full)
     ctx.close()
     return errors
 
 
-def derive(browser, path, size):
-    """The colour-blind and glance versions of a cook-mode shot, made from its picture."""
+def derive(browser, path, size, glance=True):
+    """The colour-blind and glance versions of a shot, made from its picture."""
     w = SIZES[size][0]
     image = 'data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode()
     def save(name, width, density, style='', before=''):
@@ -338,7 +341,7 @@ def derive(browser, path, size):
         values = ' '.join(f'{r} {g} {b} 0 0' for r, g, b in matrix) + ' 0 0 0 1 0'
         save(name, w, DENSITY, 'filter:url(#eyes)', '<svg width="0" height="0" style="position:absolute">'
              f'<filter id="eyes" color-interpolation-filters="linearRGB"><feColorMatrix values="{values}"/></filter></svg>')
-    save('glance', round(w / 3), 1)
+    if glance: save('glance', round(w / 3), 1)
 
 
 def force(ctx, page, state):
@@ -391,6 +394,8 @@ def main():
                     try:
                         errors = take(engines['chromium' if shot.force else 'webkit'], base, doc, shot, size, scheme)
                         if shot.hash == 'cook': derive(engines['chromium'], OUT / f'{shot.name}-{size}-{scheme}.png', size)
+                        if shot.name == 'kitchen-sink' and size == '1366':
+                            for part in sorted(OUT.glob(f'kitchen-sink-1366-{scheme}-part?.png')): derive(engines['chromium'], part, size, glance=False)
                         if errors: failed.append(f'{shot.name}-{size}-{scheme}: page error {errors[0]}')
                     except Exception as e:  # one broken shot must not lose the rest
                         failed.append(f'{shot.name}-{size}-{scheme}: {str(e).splitlines()[0]}')

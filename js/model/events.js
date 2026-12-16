@@ -142,7 +142,7 @@ export function moments(plan, P) {
     ev.push({ id: r.id, slot: true, at: r.at, text: r.text, detail: p ? whereText(p) : '' });
   }
   for (const x of P.extras) if (open(x)) ev.push({ id: x.id, slot: true, at: x.at, text: x.text, detail: x.type === 'wash' ? x.detail : '' });
-  for (const j of P.jobs) if (!j.any && j.state === 'notStarted' && !j.late) ev.push({ id: j.job.id, slot: !+j.job.mins, at: j.start, text: j.job.name, detail: t('moment.job', { by: j.job.doneBy }) });
+  for (const j of P.jobs) if (!j.any && j.state === 'notStarted' && !j.late) ev.push({ id: j.job.id, slot: !+j.job.mins, at: j.start, text: j.job.name, by: toMin(j.job.doneBy), detail: t('moment.job', { by: toMin(j.job.doneBy) }) });
   for (const c of plan.courses) ev.push({ at: toMin(c.servedAt), serve: true, slot: true, text: t('moment.served', { course: c.name }), detail: '' });
   return ev.filter((e) => e.at != null).sort((a, b) => a.at - b.at || (a.serve ? 1 : 0) - (b.serve ? 1 : 0));
 }

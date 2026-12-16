@@ -9,7 +9,7 @@ import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
-import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
+import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName, timeHTML } from './views/plan.js';
 import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
@@ -115,6 +115,7 @@ function drawPage(settled) {
   const notice = noticeHTML({ unread: saved.original() != null, paused: saved.isPaused(), cantSave });
 
   document.body.classList.toggle('cook', isCook());
+  document.body.dataset.view = v;
   for (const x of VIEWS) {
     $('#v-' + x).hidden = x !== v;
     const a = document.querySelector(`nav.tabs a[href="#${x}"]`);
@@ -127,7 +128,7 @@ function drawPage(settled) {
 
   const shown = plan.rehearsalTime ?? now.minutes;
   $('#clockBar').hidden = v !== 'plan';
-  $('#clockTime').textContent = hm(shown);
+  draw('#clockTime', timeHTML(shown));
   $('#clockLbl').textContent = t(plan.rehearsalTime == null ? 'clock.real' : 'clock.label');
   $('#clockMode').textContent = t(plan.rehearsalTime != null ? 'clock.slide' : P.now == null ? 'clock.notday' : 'clock.onday');
   $('#realBtn').textContent = t(plan.rehearsalTime == null ? 'clock.rehearse' : 'clock.useReal');
@@ -140,9 +141,7 @@ function drawPage(settled) {
   range.value = shown;
   // On the day, a brush of the slider mustn't swap the real plan for a rehearsal.
   range.disabled = plan.rehearsalTime == null && P.now != null;
-  const [h, m] = hm(shown).split(':');
-  $('#ccH').textContent = h;
-  $('#ccM').textContent = m;
+  draw('#cookTime', timeHTML(shown, 'colon'));
   $('#ccTag').hidden = plan.rehearsalTime == null;
 
   // The clock and the ticks may have moved on since Placido offered it.
@@ -176,6 +175,9 @@ function renderPlan(plan, P, draw) {
   const fix = fixHTML(P, proposal);
   draw('#fixBox', fix);
   if (!fix) proposal = null;
+  // One main action at a time: putting things right comes before cooking.
+  $('.startcook').classList.toggle('primary', !fix);
+  $('.startcook').classList.toggle('secondary', !!fix);
   draw('#nextUp', nextHTML(plan, P));
   draw('#mealPick', mealHTML(doc, plan));
   draw('#anytime', anytimeHTML(plan, P));
@@ -257,7 +259,8 @@ function closeSheet() {
   removing = null;
   opener?.focus?.({ preventScroll: true });
 }
-const loadStatus = (msg) => { const el = $('#loadStatus'); if (el) el.textContent = msg; };
+// said: what's in a file or what a load did, rather than something wrong.
+const loadStatus = (msg, said = false) => { const el = $('#loadStatus'); if (el) { el.textContent = msg; el.classList.toggle('said', said); } };
 
 // A load or fresh start waits here while the person confirms it.
 let pending = null;
@@ -310,6 +313,7 @@ function addPlans(from) {
   const said = $('#loadStatus');
   if (!said) return;
   said.innerHTML = addedHTML(did);
+  said.classList.add('said');
   said.scrollIntoView({ block: 'nearest' });
 }
 
@@ -475,7 +479,7 @@ document.addEventListener('focusout', (e) => { if (e.target.dataset?.field === '
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
-  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from))); }); return; }
+  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from), true)); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = undoable = proposal = null; return rerender(el); }
@@ -537,6 +541,8 @@ setInterval(() => { if (currentPlan().rehearsalTime == null && $('#modal').hidde
 
 // Offline once loaded. Refused on file:// and in some private windows: the app still works online.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// iOS shows :active only on a page that listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 applyTheme();
 fillStaticText();
 cookLock();
