@@ -194,8 +194,10 @@ function renderPlan(plan, P, draw) {
     requestAnimationFrame(() => {
       const first = P.now == null ? null : [...document.querySelectorAll('#dayRows .drow')]
         .find((el) => !el.classList.contains('past') && ((el.classList.contains('late') && !el.classList.contains('unticked')) || +el.dataset.end >= P.now));
-      const top = $('.daytop').offsetHeight;
-      if (first && u.planOrder === 'time') window.scrollTo({ top: first.getBoundingClientRect().top + scrollY - top - 6 });
+      const strip = $('.daytop'), top = strip.offsetHeight;
+      // Not pinned, on a phone, the strip would be scrolled away, with what's next and any notice in it.
+      const pinned = getComputedStyle(strip).position === 'sticky';
+      if (pinned && first && u.planOrder === 'time') window.scrollTo({ top: first.getBoundingClientRect().top + scrollY - top - 6 });
       else window.scrollTo({ top: 0 });
     });
   }

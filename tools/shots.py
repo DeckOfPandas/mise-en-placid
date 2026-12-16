@@ -65,7 +65,7 @@ def scroll_to(sel, above=0):
         page.locator(sel).first.wait_for()
         page.evaluate("""([sel, above]) => {
             const el = document.querySelector(sel), sticky = document.querySelector('#v-plan:not([hidden]) .daytop');
-            const top = el.getBoundingClientRect().top + scrollY - (sticky ? sticky.offsetHeight : 0) - above - 8;
+            const top = el.getBoundingClientRect().top + scrollY - (sticky && getComputedStyle(sticky).position === 'sticky' ? sticky.offsetHeight : 0) - above - 8;
             window.scrollTo(0, Math.max(0, top));
         }""", [sel, above])
         page.wait_for_timeout(100)
@@ -143,7 +143,7 @@ def rehearse_at(minutes):
 def tick_a_few(page):
     """The cook's own ticks: two steps done, one started. Steps, because anything with no length takes one tap.
 
-    The clicks are sent straight to the ticks: at phone width the pinned top of Plan can cover every row."""
+    The clicks are sent straight to the ticks, because the pinned top of Plan can cover a row."""
     steps = '#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) '
     for taps in (2, 1, 2):
         page.locator(steps + '.tick.t-notStarted:not([disabled])').first.dispatch_event('click')
