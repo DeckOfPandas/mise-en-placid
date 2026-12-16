@@ -76,7 +76,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - Each **reminder** is a dot on its bar, at its time.
   - There is no text on bars.
 - **Floating Key** button, bottom right, explaining every shape and marker.
-- **Sticky top strip:**
+- **Sticky top strip** (below 600 px wide it scrolls with the page, because pinned it could fill a phone's screen):
   - **Placido's fix box**, only when something is broken (see "On the day").
   - **Next**: up to two late or running-over jobs first, then the two latest that are "? not ticked" (and how many more), then the next two things, each with its time, a large instruction and a smaller detail. Then **Could do now**: up to three early-able jobs whose window is open.
   - The **meal's name**, editable in place and obviously so (DESIGN.md). With two or more plans, a **Switch meal** picker sits beside it. A new or copied plan selects its name, ready to type over.
