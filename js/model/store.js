@@ -28,7 +28,7 @@ export function load(input) {
     x = step(x);
   }
   if (!isWhole(x)) throw new LoadError(t('store.damaged'));
-  x.ui ||= {};
+  x.ui ||= { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null };
   for (const plan of x.plans) tidyTimes(plan);
   return x;
 }

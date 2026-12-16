@@ -83,3 +83,9 @@ test('seconds already saved in a plan are dropped on loading it', () => {
   assert.deepEqual([plan.courses[0].servedAt, plan.jobs[0].doneBy, same.parts[0].steps[0].earliestFrom, same.finish.steps[0].earliestFrom],
     ['14:30', '13:00', '11:00', '12:00']);
 });
+
+test('a file with no record of what was showing opens as a fresh one does', () => {
+  const doc = christmas();
+  delete doc.ui;
+  assert.deepEqual(load(doc).ui, { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null });
+});
