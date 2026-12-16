@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute, applyPicks } from '../../js/model/compute.js';
-import { suggest } from '../../js/model/planner.js';
 import { christmas, planOf, stepOf, OFF_DAY } from '../helpers.js';
 import { overlap } from '../../js/model/time.js';
 
@@ -25,17 +24,13 @@ test('with nothing pinned, everything fits and no two items share a shelf at the
   }
 });
 
-test('pinning the potatoes (200°C) into the turkey\'s oven (160°C) clashes, and the single suggestion clears it', () => {
+test('pinning the potatoes (200°C) into the turkey\'s oven (160°C) clashes', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   // Turkey roasts 10:25–13:25 at 160°C; the potatoes roast 13:15–14:15 at 200°C: 10 mins together.
   stepOf(plan, 'Roast potatoes').ovenId = 'double';
   const P = compute(doc, plan, OFF_DAY);
   assert.ok(P.issues.some((i) => i.lvl === 'bad' && /Double oven: Turkey at 160°C and Roast potatoes at 200°C overlap 13:15–13:25/.test(i.msg)),
     `expected a temperature clash in the double oven; got: ${P.issues.map((i) => i.msg).join(' / ')}`);
-  const sg = suggest(plan, P.kitchen, doc.kit);
-  assert.equal(sg.best.unit.title, 'Turkey');
-  assert.equal(sg.best.mins, 10, 'expected the smallest fix: the turkey ready 10 mins earlier');
-  assert.equal(sg.best.hard, 0, 'expected the suggestion to clear every clash');
 });
 
 test('a pinned oven or kit is never moved', () => {

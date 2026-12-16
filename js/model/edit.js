@@ -148,6 +148,7 @@ export function newPlan(doc, plan) {
 
 export function copyPlan(doc, plan) {
   const copy = structuredClone(plan);
+  delete copy.undo;
   Object.assign(copy, { id: uid('p'), name: t('plan.copyName', { name: plan.name }), progress: {}, rehearsalProgress: {}, rehearsalTime: null });
   doc.plans.push(copy);
   doc.currentPlanId = copy.id;

@@ -93,3 +93,65 @@ def test_undo_goes_when_the_plan_changes_some_other_way(day):
     page.clock.run_for(50)
     assert page.locator(UNDO).count() == 0
     assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '15:00'
+
+
+@pytest.fixture
+def wrong(app, example):
+    example = json.loads(json.dumps(example))
+    example['currentPlanId'] = 'wrong'
+    a = app(example)
+    return a, a.open('#plan')
+
+
+def times(a, page):
+    return [c['servedAt'] for c in plan_of(json.loads(a.saved(page)))['courses']]
+
+
+def test_a_fix_can_be_undone_even_after_a_reload(wrong):
+    a, page = wrong
+    before = json.loads(a.saved(page))
+    page.locator('[data-act=fixme]').click()
+    page.locator('[data-act=fixdo]').click()
+    assert times(a, page) == ['14:50', '16:50']
+    assert 'Plan changed.' in page.locator('#undoBar').inner_text()
+    page.clock.run_for(60_000)
+    page.reload()
+    page.wait_for_function("document.querySelector('#clockTime').textContent !== '--:--'")
+    page.locator(UNDO).click()
+    assert plan_of(json.loads(a.saved(page))) == plan_of(before)
+    assert page.locator(UNDO).count() == 0
+    assert page.locator('[data-act=fixme]').count() == 1
+
+
+def test_the_next_change_ends_the_offer_to_undo_a_fix(wrong):
+    a, page = wrong
+    page.locator('[data-act=fixme]').click()
+    page.locator('[data-act=fixdo]').click()
+    page.locator('#mealPick input').fill('Goose')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert page.locator(UNDO).count() == 0
+    assert 'undo' not in plan_of(json.loads(a.saved(page)))
+
+
+def test_undoing_a_tick_made_after_a_fix_leaves_the_fix_undoable(wrong):
+    a, page = wrong
+    page.locator('[data-act=fixme]').click()
+    page.locator('[data-act=fixdo]').click()
+    page.locator('#dayRows .tick.t-notStarted').first.click()
+    assert 'Ticked.' in page.locator('#undoBar').inner_text()
+    page.locator(UNDO).click()
+    assert 'Plan changed.' in page.locator('#undoBar').inner_text()
+    page.locator(UNDO).click()
+    assert times(a, page) == ['14:30', '16:30']
+
+
+def test_a_proposal_survives_a_redraw_and_not_now_puts_it_away(wrong):
+    a, page = wrong
+    page.locator('[data-act=fixme]').click()
+    page.clock.run_for(31_000)
+    assert page.locator('[data-act=fixdo]').count() == 1
+    page.locator('[data-act=fixno]').click()
+    assert page.locator('[data-act=fixdo]').count() == 0
+    assert times(a, page) == ['14:30', '16:30']
+    assert a.errors == []

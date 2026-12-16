@@ -25,7 +25,7 @@ Use the Christmas example fixture:
 
 - With nothing pinned, the turkey goes on the double oven's lower shelf, the only one with 28 cm of headroom.
 - With nothing pinned: no hard costs, and no two items are on the same shelf at the same time. (In the prototype, stuffing then potatoes use the single oven's upper shelf one after the other, which is fine.)
-- Pinning the potatoes (200°C) into the turkey's oven (160°C) so they overlap gives a clash; the single suggestion clears it. Take the exact times from the fixture's *calm day* plan in the prototype.
+- Pinning the potatoes (200°C) into the turkey's oven (160°C) so they overlap gives a clash; the smallest "ready earlier" clears it (`fix.test.js`). Take the exact times from the fixture's *calm day* plan in the prototype.
 - A pinned oven or kit is never moved.
 - A step wanting crisping isn't put on a shelf that doesn't crisp when a crisping shelf is free.
 - `lastPlacement` keeps an unchanged plan's choices stable when the solver runs again.
@@ -72,7 +72,9 @@ Use the fixture's *calm day* plan (one cook):
 
 - *It's all gone wrong*: the fix moves Main to 14:50 and Pudding to 16:50; after applying it, nothing is late.
 - A plan with only a clash gets the "ready earlier" suggestion, not a serving change.
-- The fix never moves a started or done step.
+- Over a day under way at several times, rehearsing or not, with nothing, some things or everything ticked: no kind of fix moves anything ticked or assumed, leaves the problem it was asked about, or starts anything in the past.
+- Undo after a fix gives back exactly the plan there was.
+- The proposal's plan is what "Do it" gives. One left on screen goes once it would no longer work.
 
 ## A few smoke checks on the page (optional, later)
 

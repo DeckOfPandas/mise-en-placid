@@ -61,6 +61,18 @@ function settleBefore(store, P, cur, by) {
   }
 }
 
+// What's assumed takes its times from the plan, so before a fix moves the plan they're written down as they are.
+// `assumed` keeps them flagged and unconfirmed.
+export function holdAssumed(plan, P) {
+  const store = storeOf(plan);
+  for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
+    if (x.implicit) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true };
+  }
+}
+
+// How many ticks someone has made, not counting what's only assumed.
+export const tickCount = (ticks) => Object.values(ticks || {}).filter((x) => !x.assumed).length;
+
 // "Everything up to now went to plan": returns how many it confirmed.
 export function confirmAll(plan, P) {
   const store = storeOf(plan), all = [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
@@ -87,6 +99,7 @@ export function rehearse(plan, P, clock) {
 export function useRealTime(plan) {
   plan.rehearsalTime = null;
   plan.rehearsalProgress = {};
+  if (plan.undo) plan.undo.rehearsalProgress = {};
 }
 
 // "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh.
@@ -97,10 +110,13 @@ export function project(plan, blocks, units, now, issue) {
   // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
   const effective = (id, due, mins, ready, slot = 0) => {
-    const x = ticks[id];
-    if (x && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
-    if (now == null || !ready || !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
-    return { state: due + mins <= now ? 'done' : 'started', startedAt: due, doneAt: due + mins, implicit: true };
+    const x = ticks[id], held = x?.assumed;
+    if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
+    if (now == null || !ready) return NOT_STARTED;
+    const asBefore = held && x.startedAt <= now;
+    if (!asBefore && !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
+    const startedAt = asBefore ? x.startedAt : due, doneAt = (asBefore && x.doneAt) ?? due + mins;
+    return { state: doneAt <= now ? 'done' : 'started', startedAt, doneAt, implicit: true };
   };
   const run = (chain, after, prevDone) => {
     let prevEnd = after;
@@ -109,7 +125,7 @@ export function project(plan, blocks, units, now, issue) {
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d; }
-      else if (e.state === 'started') { ps = e.startedAt; pe = ps + d; if (now != null && now > pe) { b.overdue = true; pe = now; } }
+      else if (e.state === 'started') { ps = e.startedAt; pe = e.implicit ? e.doneAt : ps + d; if (now != null && now > pe) { b.overdue = true; pe = now; } }
       else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d; }
       b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing;
       b.due = due; b.actualStart = ps; b.start = ps; b.end = pe;
@@ -143,7 +159,7 @@ export function project(plan, blocks, units, now, issue) {
     const slot = mins ? 0 : MOMENT_MINS, x = effective(job.id, latest, mins, true, slot);
     let ps, pe, isLate = false, overdue = false;
     if (x.state === 'done') { ps = x.startedAt ?? latest; pe = x.doneAt ?? by; }
-    else if (x.state === 'started') { ps = x.startedAt; pe = ps + mins; if (now != null && now > pe) { overdue = true; pe = now; } }
+    else if (x.state === 'started') { ps = x.startedAt; pe = x.implicit ? x.doneAt : ps + mins; if (now != null && now > pe) { overdue = true; pe = now; } }
     else { ps = latest; if (now != null && ps < now && (x !== NOT_STARTED || latest + slot <= now)) { isLate = true; ps = now; } pe = ps + mins; }
     if (isLate) issue('warn', t('issue.jobLate', { job: job.name, at: latest }), ['job:' + job.id]);
     return { job, state: x.state, implicit: !!x.implicit, unconfirmed: !!x.implicit && !rehearsing, start: ps, end: pe, due: latest, latest, by, late: isLate, overdue };
@@ -156,15 +172,18 @@ export function project(plan, blocks, units, now, issue) {
 export function projectMoments(plan, P) {
   const now = P.now, ticks = ticksOf(plan), rehearsing = plan.rehearsalTime != null;
   for (const x of [...P.extras, ...P.reminders]) {
-    const e = ticks[x.id], passed = now != null && x.at + MOMENT_MINS <= now;
+    const e = ticks[x.id], held = e?.assumed && now != null && e.startedAt <= now, passed = held || (now != null && x.at + MOMENT_MINS <= now);
     Object.assign(x, { due: x.at, state: 'notStarted', implicit: false, unconfirmed: false, late: false });
     if (x.block?.state === 'done') x.state = 'done';
-    else if (e?.state === 'done') {
+    else if (e?.state === 'done' && !e.assumed) {
       x.state = 'done';
       x.doneAt = e.doneAt ?? x.at;
       if (!x.block) { x.at = x.doneAt; x.end = Math.max(x.at, x.end); }
     } else if (saidNotStarted(e, x.due)) x.late = now != null && x.due < now;
-    else if (passed) Object.assign(x, { state: 'done', implicit: true, unconfirmed: !rehearsing });
+    else if (passed) {
+      Object.assign(x, { state: 'done', implicit: true, unconfirmed: !rehearsing });
+      if (held && !x.block) { x.at = e.startedAt; x.end = Math.max(x.at, x.end); }
+    }
   }
   for (const r of P.reminders) r.text = t('moment.reminder', { label: r.reminder.label || t('moment.reminderDefault'), unit: r.block.unit.title });
 }

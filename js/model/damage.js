@@ -24,10 +24,15 @@ const named = (x) => id(x) && tidy(x) && has(x, 'name');
 const steps = (x) => list(x.steps, step) && tidy(x);
 const item = (i) => named(i) && list(i.parts, (p) => id(p) && steps(p), 1) && (i.finish == null || (isObject(i.finish) && steps(i.finish)));
 const ticks = (x) => x == null || (isObject(x) && Object.values(x).every((y) => isObject(y) && STATES.includes(y.state)
-  && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt)));
+  && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt) && simple(y.saidAt)));
 const plan = (p) => named(p) && list(p.courses, named, 1) && list(p.items, item)
   && list(p.jobs, named) && ticks(p.progress) && ticks(p.rehearsalProgress);
 const kitchen = (k) => named(k) && list(k.ovens, (o) => named(o) && list(o.shelves, named)) && list(k.hobZones, named);
+
+// What undoing a fix puts back (undo.js). One that isn't whole is dropped rather than the plan refused.
+export const isUndo = (u) => isObject(u) && ['servedAt', 'readyEarlyMins', 'placements', 'progress', 'rehearsalProgress'].every((k) => isObject(u[k]))
+  && Object.values(u.servedAt).every(text) && Object.values(u.readyEarlyMins).every(simple) && Object.values(u.placements).every(text)
+  && ticks(u.progress) && ticks(u.rehearsalProgress);
 
 export const isWhole = (doc) => list(doc.plans, plan, 1) && list(doc.kitchens, kitchen, 1) && list(doc.kit, named)
   && (doc.ui == null || (isObject(doc.ui) && (doc.ui.openItems == null || isObject(doc.ui.openItems))));

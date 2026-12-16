@@ -51,7 +51,11 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       }],
       finish: null | { holdMins, readyEarlyMins, steps: [Step] }
     }],
-    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note }]   // null = any time
+    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note }],  // null = any time
+    undo: undefined | {                                       // what Placido's last fix changed, until the next change
+      servedAt: { [courseId]: "HH:MM" }, readyEarlyMins: { [partId | itemId + "~fin"]: mins },
+      placements: { [stepId]: lastPlacement | null }, progress, rehearsalProgress
+    }
   }],
 
   ui: { planOrder: "time" | "kit", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }
@@ -69,7 +73,7 @@ Step = {
   needs: "roastingTin" | "tinOrTray" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "any",
   minSize: "small" | "medium" | "large",
   wantsCrisping: true | false,
-  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability
+  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability, and where a begun step stays
 
   // hob steps only
   hobZoneId, kitId: id | null              // pan or casserole
@@ -79,7 +83,8 @@ Step = {
 ```js
 Progress = {
   state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null,
-  saidAt: minutes | undefined              // notStarted only: when someone said so
+  saidAt: minutes | undefined,             // notStarted only: when someone said so
+  assumed: true | undefined                // nobody ticked it: written down when a fix moved the plan
 }
 ```
 
@@ -94,7 +99,9 @@ A `tickId` is a step's or job's id or, for a moment the plan works out, one buil
 
 If Placido moves a step to another oven before it starts, that oven's moments are new ones. Entries whose moment has gone are kept and ignored.
 
-An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. It holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds.
+An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. `assumed` marks one of those whose times were written down because a fix was about to move the serving time they're worked out from; `doneAt` is then its planned end, even while it's `started`. It's still unconfirmed, and it counts as a tick only once someone confirms it.
+
+`notStarted` holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds.
 
 The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
 

@@ -109,11 +109,11 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 
 ## 6. When nothing fits: one suggestion
 
-If the best arrangement still has hard costs:
+If there's a clash and nothing is late:
 
-- For each part, or finish, that has an oven step, try making it ready earlier by 5, 10, … minutes, up to however long it holds minus its current ready-early time.
-- Re-solve each try with a 3,000-node budget.
-- For each part, stop at the first shift that reduces the hard count.
+- For each part, or finish, with an oven step that hasn't started, or with a step in the clash that hasn't, try making it ready earlier by 5, 10, … minutes, up to however long it holds minus its current ready-early time.
+- Try each on a copy of the plan (section 6c) with a 3,000-node budget.
+- For each part, stop at the first shift that passes 6c's checks.
 - Offer the best overall: the fewest remaining clashes, then the smallest shift, then the lowest soft cost. Applying it adds the shift to that part's `readyEarlyMins`.
 
 If no single shift helps, say so, and suggest moving something to the hob, letting it hold longer, unpinning, or checking sizes in Kitchen.
@@ -142,13 +142,18 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 - **Moments** (heat, off and wash events, reminders, and jobs of no length) are due for 5 minutes from their time, then count as done, unconfirmed on the day. A ticked one keeps its real time; the rest follow the steps they're for. A late one (`notStarted` after its time) moves nothing. A done step's reminders are done.
 - **Ticking a step** also marks the earlier steps of its part done and, for a finishing step, every part's steps. They keep the times they were assumed or really had, cut off where the next step starts. One nobody said had begun gets no length, so it can't clash with what happened.
 - Timed jobs work the same way on their own: due at `doneBy − mins`.
-- **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`).
+- **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`), unless someone has since pinned it elsewhere.
 
 ## 6c. Placido, please fix this
 
-- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, re-running everything (with a smaller placing budget, 4,000 nodes). Accept the first where nothing is late and there are no more clashes than before. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven steps whose oven changed. "Do it" sets the courses' `servedAt`.
+- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven steps whose oven changed. "Do it" makes the plan the tried copy.
 - **Otherwise, if there's a clash:** section 6's single suggestion.
 - **Otherwise:** no fix; say so.
+- **Trying one out:** copy the plan; keep every current placement; write down the times of everything that's assumed (`assumed` in `progress`), because they're worked out from the serving time; make the change; run everything with the same clock. It passes if:
+  - every step that has begun, ticked or assumed, has the same times, oven, shelf and kit as before
+  - no other step now starts before now, where it would be taken to have happened
+  - nothing is late, the first problem is gone, and no clash is new
+- What's offered has been tried with the full placing budget, so it's what the page will show. The proposal carries that plan (`plan`) and its timing (`P`), for a view to draw before and after.
 
 ## 7. The Plan page's rows and Next strip
 

@@ -266,9 +266,13 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - Whenever something is **broken** (pink: a food won't be ready by its serving time, or a clash), a pink box appears at the top of Plan, cook mode and Food: the problem in one sentence, and a big pink **Placido, please fix this!** button.
 - Pressing it turns the box blue with **one proposal, never a list**, and **Do it** / **Not now**:
   - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started.
-  - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6).
+  - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6), of something that hasn't started.
   - **No fix:** say so plainly, with an **OK**.
-- Started and done steps never move. "Not now" keeps the pink box. Late-but-it-holds (yellow) never gets a button.
+- **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "? not ticked". The same in a rehearsal. Nothing is moved into the past either.
+- **Every proposal is tried first**, from the day as it stands: the clock and the ticks. It's offered only if it clears the problem in the box and makes no new one. Any other clash it leaves is said: "That still leaves 1 clash." Left on screen, it's checked again at each redraw, and goes if it would no longer work.
+- **Plan changed. Undo:** after **Do it**, the bar at the foot of the page offers **Undo** until the next change to the plan, even after a reload. It puts back the serving times, the oven, shelf and tin choices, and the ticks, exactly.
+- **Not yet:** a table job doesn't move with its course, because a job doesn't say which course it's for.
+- "Not now" keeps the pink box. Late-but-it-holds (yellow) never gets a button.
 
 ## Visual design
 

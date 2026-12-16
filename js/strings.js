@@ -133,6 +133,7 @@ export const STRINGS = {
   'undo.notStarted': 'Marked as not started.', // temporary
   'undo.started': 'Marked as still going.', // temporary
   'undo.all': 'All ticked.', // temporary
+  'undo.fixed': 'Plan changed.',
   'undo.button': 'Undo',
   'tick.notDone': 'Not done', // temporary
   'tick.notDoneLabel': '{title}: not done', // temporary

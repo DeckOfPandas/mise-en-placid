@@ -23,11 +23,12 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   const solution = solve(kitchen, kit, blocks, budget);
   const place = solution.place;
 
-  // Placido's choices for steps that leave something to him, to keep as lastPlacement.
+  // Placido's choices to keep as lastPlacement: for steps that leave something to him, and for any that has
+  // begun, whose shelf must not change now.
   const picks = {};
   for (const b of blocks) {
     const p = place.get(b.step.id);
-    if (b.step.kind === 'oven' && p && (b.step.ovenId === 'auto' || b.step.kitId === 'auto')) picks[b.step.id] = pickOf(p);
+    if (b.step.kind === 'oven' && p && (b.step.ovenId === 'auto' || b.step.kitId === 'auto' || b.state !== 'notStarted')) picks[b.step.id] = pickOf(p);
   }
 
   const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, picks, issues };
@@ -40,6 +41,8 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   projectMoments(plan, P);
   return P;
 }
+
+export const samePlace = (a, b) => (a && b ? pickOf(a) === pickOf(b) : !a && !b);
 
 // "Keep it here": pin the oven and kit Placido chose for a step. The shelf follows from lastPlacement.
 export function pin(plan, P, stepId) {

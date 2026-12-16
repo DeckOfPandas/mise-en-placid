@@ -3,9 +3,9 @@ import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment } from './model/progress.js';
+import { useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
-import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
+import { proposeFix, applyFix, refreshFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
 import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML } from './views/sheet.js';
@@ -133,7 +133,8 @@ function drawPage(settled) {
   $('#ccM').textContent = m;
   $('#ccTag').hidden = plan.rehearsalTime == null;
 
-  if (proposal && proposal.planId !== plan.id) proposal = null;
+  // The clock and the ticks may have moved on since Placido offered it.
+  if (proposal) proposal = proposal.planId === plan.id ? refreshFix(doc, plan, now, proposal) : null;
   if (v === 'plan') renderPlan(plan, P, draw);
   if (v === 'food') {
     draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
@@ -190,19 +191,22 @@ function renderPlan(plan, P, draw) {
 
 /* ---------- undo ---------- */
 
-// The last tick, for a few seconds: { planId, said, was }.
+// The last tick, for a few seconds: { planId, said, was, fixUndo }. A fix keeps its own undo in the plan, until
+// the next change: an iPad may drop the page while someone looks up a recipe.
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without changing the plan. Anything else ends the offer: taking the tick back would
 // take the later change back too.
-const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'undo', 'fixme', 'fixno', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
   'forget', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
-const planChanged = () => { undoable = null; };
-const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : null));
+const planChanged = () => { undoable = proposal = null; delete currentPlan().undo; };
+const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : currentPlan().undo ? 'undo.fixed' : null));
 
 // Takes the plan as it was before a tick; call it once the tick is made.
 function offerUndo(plan, was, said) {
-  undoable = { planId: plan.id, said, was };
+  undoable = { planId: plan.id, said, was, fixUndo: plan.undo };
+  delete plan.undo;
+  if (proposal?.kind === 'none') proposal = null;
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => { undoable = null; drawUndo(); }, UNDO_MS);
 }
@@ -320,12 +324,25 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'undo':
-      if (undoable?.planId === plan.id) restore(plan, undoable.was);
+      if (undoable?.planId === plan.id) {
+        restore(plan, undoable.was);
+        if (undoable.fixUndo) plan.undo = undoable.fixUndo;
+      } else if (plan.undo) {
+        restore(plan, plan.undo);
+        delete plan.undo;
+      }
       undoable = null;
       break;
     case 'fixme': proposal = proposeFix(doc, plan, clock()); break;
     case 'fixno': proposal = null; break;
-    case 'fixdo': if (proposal) applyFix(plan, proposal); proposal = null; break;
+    case 'fixdo': {
+      const fix = proposal && refreshFix(doc, plan, clock(), proposal), was = snapshot(plan);
+      proposal = undoable = null;
+      if (!fix) break;
+      applyFix(plan, fix);
+      plan.undo = was;
+      break;
+    }
     case 'nudge': nudgeReady(plan, b.dataset.u, +b.dataset.d); break;
     case 'pin': pin(plan, compute(doc, plan, clock()), b.dataset.s); break;
     case 'key': {
@@ -339,11 +356,12 @@ document.addEventListener('click', (e) => {
     case 'realtime':
       if (plan.rehearsalTime == null) {
         rehearse(plan, compute(doc, plan, clock()), clock());
-      } else if (Object.keys(plan.rehearsalProgress || {}).length) return showSheet(realTimeHTML(Object.keys(plan.rehearsalProgress).length));
+      } else if (tickCount(plan.rehearsalProgress)) return showSheet(realTimeHTML(tickCount(plan.rehearsalProgress)));
       else useRealTime(plan);
+      undoable = proposal = null;
       scrollToNow = true;
       break;
-    case 'realyes': useRealTime(plan); closeSheet(); scrollToNow = true; break;
+    case 'realyes': useRealTime(plan); undoable = proposal = null; closeSheet(); scrollToNow = true; break;
     case 'data': return showSheet(saveLoadHTML());
     case 'download': return download();
     case 'downloadoriginal': return download(true);

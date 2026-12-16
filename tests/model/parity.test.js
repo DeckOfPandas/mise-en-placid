@@ -28,10 +28,12 @@ for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
   });
 }
 
-test('it\'s all gone wrong: Placido\'s fix matches the prototype\'s word for word', () => {
+// The prototype also moves steps it assumed had happened, and so has to move the carrots. This never does.
+test('it\'s all gone wrong: Placido\'s fix matches the prototype\'s, but for the carrots it has no need to move', () => {
   const proto = prototype(JSON.parse(fixtureText));
   proto.setMeal('wrong');
   const want = proto.proposeFix(proto.S.meals.find((x) => x.id === 'wrong'));
   const doc = christmas();
-  assert.equal(proposeFix(doc, doc.plans.find((p) => p.id === 'wrong'), OFF_DAY).text, want.text);
+  assert.equal(proposeFix(doc, doc.plans.find((p) => p.id === 'wrong'), OFF_DAY).text, want.text.replace(' Honey-roast carrots go in the double oven instead.', ''));
+  assert.match(want.text, /Honey-roast carrots/);
 });

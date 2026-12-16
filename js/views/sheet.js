@@ -2,6 +2,7 @@
 import { t } from '../strings.js';
 import { hm } from '../model/time.js';
 import { tempText, whereText } from '../model/events.js';
+import { problems } from '../model/fix.js';
 import { esc } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg>';
@@ -97,7 +98,7 @@ export const undoHTML = (said) => (said
 
 // Placido's fix box: the first problem and the button, or the one proposal.
 export function fixHTML(P, proposal) {
-  const bad = P.issues.filter((i) => i.lvl === 'bad').sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0));
+  const bad = problems(P);
   if (!bad.length) return '';
   if (proposal) {
     const [head, ...rest] = proposal.text.split(/(?<=\.) /);
