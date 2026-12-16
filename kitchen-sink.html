@@ -239,6 +239,7 @@ const rehearseAt = (m) => (p) => { p.rehearsalTime = m; };
 const realDay = (p) => { p.rehearsalTime = null; };
 
 const real = scene('calm', realDay, CHRISTMAS), strip = nextStrip(real.p, real.P);
+const soon = scene('calm', realDay, { ...CHRISTMAS, minutes: 628 }), early = nextStrip(soon.p, soon.P);
 const onDay = dayHTML(real.p, real.P, { planOrder: 'time', planWindow: 'near' });
 const cap = (s) => `<p class="sink-cap">${esc(s)}</p>`, next = (inner) => `<div class="nextgrid">${inner}</div>`;
 const potatoes = real.P.blocks.find((b) => b.unit.item.name === 'Roast potatoes' && b.step.kind === 'hob');
@@ -261,7 +262,7 @@ html += section('Status', 'Each status has one look, told apart by its shape bef
   + '<h3 class="sink-sub">Broken, and Placido</h3>' + fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') })
   + clashHTML(pWrong)
   + '<h3 class="sink-sub">In Next</h3>' + cap('the band, then a Next line with something at stake') + next(bandHTML(strip.unticked.length, false) + lineHTML(strip.line, 800))
-  + cap('a Next line for something that has just come due') + next(lineHTML({ ...strip.unticked.find((u) => !u.moment && u.id !== strip.line.id), stake: null }, 800))
+  + cap('the same with time to spare') + next(lineHTML(early.line, 628)) + cap('a Next line for something that has just come due') + next(lineHTML({ ...strip.unticked.find((u) => !u.moment && u.id !== strip.line.id), stake: null }, 800))
   + cap('all three at once: broken, late, not confirmed') + fixHTML(allThree.P, null) + next(nextHTML(allThree.p, allThree.P))
   + '<h3 class="sink-sub">The answer box, for each kind</h3>' + `<div class="sink-answers">${[[under, stepName(under)], [over, stepName(over)], [noLength, noLength.text, true], [{ ...over, unfinished: true }, stepName(over)]]
     .map(([x, name, moment = false]) => `<div class="sheetbox">${answerHTML(x, 'x', name, moment)}</div>`).join('')}</div>`

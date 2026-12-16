@@ -19,22 +19,31 @@ function worst(plan, id, now, as) {
     .sort((a, b) => b.mins - a.mins || toMin(a.course.servedAt) - toMin(b.course.servedAt))[0];
 }
 
-// The unconfirmed step that would make the meal latest: { step, course, mins }, or null. It must have mattered
-// while it was taken as under way, and it keeps mattering after. Of each part, only the latest step in the oven
-// or on the hob counts once it's over: its first step would always look worst, and is settled with the later one.
+// How long `b` could still wait before its course would be later than `late` minutes: it and all that follows it in
+// its food have to fit in what's left.
+function spare(P, b, course, late, now) {
+  const chain = P.blocks.filter((x) => x.unit === b.unit), after = b.unit.finish ? [] : P.blocks.filter((x) => x.unit.item === b.unit.item && x.unit.finish);
+  const takes = [...chain.slice(chain.indexOf(b)), ...after].reduce((sum, x) => sum + x.dur, 0);
+  return Math.max(0, toMin(course.servedAt) + late - now - takes);
+}
+
+// The unconfirmed step the meal most depends on, or null: { step, course, mins } when its course would be `mins` late if
+// it hasn't started, or { step, course, spare, late } when there are `spare` minutes before it would be. late: how late
+// the course already is. Of each part, its latest step in the oven or on the hob always counts, until someone answers:
+// an earlier one would always look worst, and is settled with the later one. Any other step counts only while it's taken
+// as under way and would make a course later than it is.
 export function atStake(plan, P) {
   if (P.now == null || plan.rehearsalTime != null) return null;
-  const open = P.blocks.filter((b) => b.unconfirmed && !b.unfinished), latest = new Map();
+  const open = P.blocks.filter((b) => b.unconfirmed && !b.unfinished && b.dur), latest = new Map();
   for (const b of open) if (b.step.kind === 'oven' || b.step.kind === 'hob') latest.set(b.unit, b);
-  const asIs = new Map();
-  const as = (now) => asIs.get(now) || asIs.set(now, lateness(plan, now)).get(now);
-  const found = [];
+  if (!open.length) return null;
+  const as = lateness(plan, P.now), found = [];
   for (const b of open) {
-    if (latest.get(b.unit) !== b && (latest.has(b.unit) || b.state !== 'started')) continue;
-    const underWay = Math.min(P.now, b.end - 1);
-    if (underWay <= b.due || !worst(plan, b.step.id, underWay, as(underWay))) continue;
-    const x = worst(plan, b.step.id, P.now, as(P.now));
+    const hot = latest.get(b.unit) === b;
+    if (!hot && (latest.has(b.unit) || b.state !== 'started')) continue;
+    const x = worst(plan, b.step.id, P.now, as), course = plan.courses.find((c) => c.id === b.unit.item.courseId);
     if (x) found.push({ step: b, ...x });
+    else if (hot && toMin(course?.servedAt) != null) found.push({ step: b, course, late: as[course.id] || 0, spare: spare(P, b, course, as[course.id] || 0, P.now) });
   }
-  return found.sort((a, b) => b.mins - a.mins)[0] || null;
+  return found.sort((a, b) => (b.mins ?? -b.spare) - (a.mins ?? -a.spare))[0] || null;
 }

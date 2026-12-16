@@ -123,7 +123,7 @@ export function timeWindow(rows, now, mode) {
 
 // Late first; then the one unconfirmed job that keeps the Next line (`line`), and how many there are in all; then the
 // next two moments; then up to three things that could be done now. A job keeps the line for JUST_PASSED minutes after
-// it came due, or for as long as the meal depends on it (stake.js).
+// it came due. One the meal depends on (stake.js) keeps it until someone answers.
 const JUST_PASSED = 15;
 export function nextStrip(plan, P) {
   const now = P.now, ev = moments(plan, P);
@@ -172,6 +172,11 @@ function duration(mins) {
   return !h ? t('next.mins', { n: m }) : m ? t('next.hoursMins', { hours, mins: t('next.mins', { n: m }) }) : hours;
 }
 
+function stakeText({ course, mins, spare, late }) {
+  if (mins != null) return t('next.stake', { course: course.name, late: duration(mins) });
+  return t(`next.spare${late ? 'Later' : ''}${spare ? '' : 'None'}`, { course: course.name, spare: duration(spare) });
+}
+
 const lateHTML = (l, now) => `<div class="lateband">${badge('ask', { big: true })}<b class="caps">${esc(t('day.late'))}</b><span class="a">${esc(l.text)} <span class="d">${esc(l.why)}</span></span>${tickHTML(l, l.text, now, ' inl')}</div>`;
 
 // "The band": how many aren't confirmed, and the one button for all of them. small: a broken box and a late band are showing too.
@@ -180,7 +185,7 @@ export const bandHTML = (n, small) => `<div class="band${small ? ' small' : ''}"
 
 // "The Next line": the one unconfirmed job that keeps the first place.
 export const lineHTML = (u, now) => `<div class="nextline${u.stake ? ' stake' : ''}"><span class="t">${timeHTML(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, now, ' inl')}${badge('ask')}${esc(u.text)}
-    ${saysHTML(u.id, u.text, u)}${u.stake ? `<span class="d">${esc(t('next.stake', { course: u.stake.course.name, late: duration(u.stake.mins) }))}</span>` : ''}</span></div>`;
+    ${saysHTML(u.id, u.text, u)}${u.stake ? `<span class="d">${esc(stakeText(u.stake))}</span>` : ''}</span></div>`;
 
 export function nextHTML(plan, P) {
   const { late, unticked, line, next, could } = nextStrip(plan, P);

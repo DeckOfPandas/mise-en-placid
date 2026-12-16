@@ -70,7 +70,7 @@ Use the fixture's *calm day* plan (one cook):
 - Undoing a fix keeps the ticks made since (`undo.test.js`).
 - Catching up, settling earlier steps, and undoing each of them exactly (`catchup.test.js`).
 - Moments: one tap, an identity that survives the plan moving, five minutes in Next and then not confirmed (`moments.test.js`).
-- The Next line (`stake.test.js`): a turkey due in at 10:30 with no tick keeps it, with its minutes late growing, until someone answers or ticks a later step; a job nothing hangs on keeps it for 15 minutes.
+- The Next line (`stake.test.js`): a turkey due in at 10:30 with no tick keeps it from 10:31, its time to spare running down and then its minutes late growing, until someone answers or ticks a later step; the time to spare is right to the minute; a job nothing hangs on keeps it for 15 minutes.
 - A started oven step keeps its oven, shelf and kit when placing runs again.
 - On real time, a plan dated another day has no now: nothing is late and nothing is assumed done.
 - Going back to real time clears rehearsal ticks, not real ones.

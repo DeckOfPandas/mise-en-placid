@@ -278,9 +278,12 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
     - with no length: **Yes, it's done**, **Not done**
   - "Yes" confirms what was assumed, at its planned times.
   - Only **Not started** makes it late, and only then does the plan move.
-  - **The Next line** asks about one of them, with a **Not started** button (**Not done**, or **Still going**, where that fits). There are two reasons to ask:
-    - it came due in the last 15 minutes
-    - it was taken as under way, and a course would be later than it already is if it hadn't started: "If it hasn't started, the main will be 16 mins late." That one is tinted yellow and has no time limit. It stays after its own end, until someone answers or ticks a later step of the same part. Of each part, only the latest oven or hob step is asked about once it's over. If several qualify, it's the one that would make the meal latest.
+  - **The Next line** asks about one of them, with a **Not started** button (**Not done**, or **Still going**, where that fits). What it asks about, the first that applies:
+    - **what the meal depends on**, tinted yellow, with no time limit:
+      - an oven or hob step, from the minute after it's due until someone answers it or ticks a later step of the same part, even after its own end. Of each part, only the latest one
+      - any other step, while it's taken as under way and a course would be later than it already is if it hadn't started
+    - **what came due in the last 15 minutes**, whatever it is
+  - It says what hangs on it: "If it hasn't started, you have 24 mins before the main is late." Once that has run out: "If it hasn't started, the main will be 11 mins late." If the course is late already, it's "before the main is later still". If several qualify, it's the one with the most minutes late or, failing that, the least time to spare.
   - Those sums leave out the oven search: they go by the times alone.
   - What comes after a step that isn't done waits for it, and isn't assumed.
 - **Started but never finished:** on the day, a step or timed job ticked as started, whose time is up with no second tick, is taken to have finished on time, and is not confirmed in the same way. Only **Still going** makes it late, and what follows then waits for it. A rehearsal has it run over without being told.

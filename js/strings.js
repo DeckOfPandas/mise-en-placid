@@ -82,6 +82,10 @@ export const STRINGS = {
   'next.late': 'should have started {at|time}',
   'next.overdue': 'should be {verb} by {at|time}',
   'next.stake': 'If it hasn’t started, the {course|lower} will be {late} late.',
+  'next.spare': 'If it hasn’t started, you have {spare} before the {course|lower} is late.',
+  'next.spareNone': 'If it hasn’t started, start it now or the {course|lower} will be late.', // temporary
+  'next.spareLater': 'If it hasn’t started, you have {spare} before the {course|lower} is later still.', // temporary
+  'next.spareLaterNone': 'If it hasn’t started, start it now or the {course|lower} will be later still.', // temporary
   'next.mins': { one: '1 min', other: '{n} mins' },
   'next.hours': { one: '1 hour', other: '{n} hours' }, // temporary
   'next.hoursMins': '{hours} {mins}', // temporary
