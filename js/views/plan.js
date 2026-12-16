@@ -3,6 +3,7 @@
 import { t } from '../strings.js';
 import { hm, toMin } from '../model/time.js';
 import { moments, whereText, kitOfBlock } from '../model/events.js';
+import { isMoment, MOMENT_MINS } from '../model/progress.js';
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,6 +20,8 @@ function status(x, oven, latest, dur) {
   if (x.state === 'done' && !x.implicit) return t('status.done', { at: x.end });
   return '';
 }
+
+const momentStatus = (x) => (x.late ? t('status.momentLate', { at: x.due }) : x.doneAt != null ? t('status.done', { at: x.doneAt }) : '');
 
 // One row per step, oven event, wash, timed job and served course, sorted by start.
 export function planRows(plan, P) {
@@ -46,18 +49,19 @@ export function planRows(plan, P) {
     });
   }
   for (const x of P.extras) {
-    if (x.type === 'wash') rows.push({ kind: 'wash', start: x.at, end: x.end, title: x.text, sub: x.detail, lane: 'prep' });
+    const ticks = { tick: x.id, moment: true, state: x.state, implicit: x.implicit, unconfirmed: x.unconfirmed, late: x.late, stat: momentStatus(x) };
+    if (x.type === 'wash') rows.push({ ...ticks, kind: 'wash', start: x.at, end: x.end, title: x.text, sub: x.detail, lane: 'prep' });
     else {
       const temp = x.tempC != null ? tempShort(x.oven, x.tempC) : '';
       const sub = x.type === 'off' ? t('day.turnOff') : x.type === 'on' ? t('day.turnOn', { temp }) : t(x.up ? 'day.turnUp' : 'day.turnDown', { temp });
-      rows.push({ kind: x.type === 'off' ? 'off' : 'heat', start: x.at, end: x.type === 'off' ? x.at : x.end, title: x.oven.name, sub, lane: 'temp:' + x.oven.id });
+      rows.push({ ...ticks, kind: x.type === 'off' ? 'off' : 'heat', start: x.at, end: x.type === 'off' ? x.at : x.end, title: x.oven.name, sub, lane: 'temp:' + x.oven.id });
     }
   }
   for (const j of P.jobs) {
     if (j.any) continue;
     rows.push({
       kind: 'job', start: j.start, end: j.end, at: j.late ? j.latest : j.start, title: j.job.name, sub: j.job.note || '', lane: 'prep',
-      tick: j.job.id, state: j.state, implicit: j.implicit, unconfirmed: j.unconfirmed, late: j.late, overdue: j.overdue,
+      tick: j.job.id, moment: isMoment(j), state: j.state, implicit: j.implicit, unconfirmed: j.unconfirmed, late: j.late, overdue: j.overdue,
       stat: status({ ...j, actualStart: j.start }, false, j.latest, +j.job.mins || 0), lvl: '',
     });
   }
@@ -85,8 +89,10 @@ export function timeWindow(rows, now, mode) {
 // things that could be done now.
 export function nextStrip(plan, P) {
   const now = P.now, ev = moments(plan, P);
-  const next = (now == null ? ev : ev.filter((e) => e.at >= now)).slice(0, 2);
+  const still = now == null ? [] : ev.filter((e) => e.slot && e.at < now && now < e.at + MOMENT_MINS);
+  const next = [...still, ...(now == null ? ev : ev.filter((e) => e.at >= now)).slice(0, 2)];
   const verb = (b) => t(b.step.kind === 'oven' ? 'status.out' : 'status.doneVerb');
+  const timeless = [...P.extras, ...P.reminders];
   const late = [
     ...P.blocks.filter((b) => b.late || b.overdue).map((b) => ({
       at: b.late ? b.due : b.actualStart + b.dur, text: stepName(b), over: b.overdue,
@@ -96,10 +102,12 @@ export function nextStrip(plan, P) {
       at: j.late ? j.latest : j.start + (+j.job.mins || 0), text: j.job.name, over: j.overdue,
       why: j.late ? t('next.late', { at: j.latest }) : t('next.overdue', { verb: t('status.doneVerb'), at: j.start + (+j.job.mins || 0) }),
     })),
+    ...timeless.filter((x) => x.late).map((x) => ({ at: x.due, text: x.text, why: t('next.momentLate', { at: x.due }) })),
   ].sort((a, b) => a.at - b.at);
   const unticked = [
-    ...P.blocks.filter((b) => b.unconfirmed).map((b) => ({ id: b.step.id, at: b.start, text: stepName(b), state: b.state })),
-    ...P.jobs.filter((j) => j.unconfirmed).map((j) => ({ id: j.job.id, at: j.start, text: j.job.name, state: j.state })),
+    ...P.blocks.filter((b) => b.unconfirmed).map((b) => ({ id: b.step.id, at: b.start, text: stepName(b), state: b.state, moment: isMoment(b) })),
+    ...P.jobs.filter((j) => j.unconfirmed).map((j) => ({ id: j.job.id, at: j.start, text: j.job.name, state: j.state, moment: isMoment(j) })),
+    ...timeless.filter((x) => x.unconfirmed).map((x) => ({ id: x.id, at: x.at, text: x.text, state: x.state, moment: true })),
   ].sort((a, b) => b.at - a.at);
   const cooks = Math.max(1, +plan.cooks || 1);
   const busy = now == null ? 0 : P.blocks.filter((b) => b.step.kind === 'handsOn' && b.state === 'started').length + P.jobs.filter((j) => j.state === 'started').length;
@@ -113,16 +121,17 @@ export function nextStrip(plan, P) {
 const pill = (key) => `<span class="pill p-warn latepill"><b class="ico" aria-hidden="true">?</b>${esc(t(key))}</span>`;
 // Ticks count only when there's a now: on the plan's own day, or in a rehearsal.
 const tickHTML = (x, title, now, where = '') => `<button type="button" class="tick${where} t-${x.state}${x.implicit || x.unconfirmed ? ' imp' : ''}" data-act="tick" data-id="${esc(x.id)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title, state: t((x.unconfirmed ? 'day.unticked.' : 'day.state.') + x.state) }))}">${x.state === 'done' ? '✓' : ''}</button>`;
-const notStartedHTML = (id, title) => `<button type="button" class="btn ghost notyet" data-act="untick" data-id="${esc(id)}" data-to="notStarted" aria-label="${esc(t('tick.todoLabel', { title }))}">${esc(t('tick.todo'))}</button>`;
+const notStartedHTML = (id, title, moment) => `<button type="button" class="btn ghost notyet" data-act="untick" data-id="${esc(id)}" data-to="notStarted" aria-label="${esc(t(moment ? 'tick.notDoneLabel' : 'tick.todoLabel', { title }))}">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button>`;
+const nextTick = (e) => `<button type="button" class="tick inl t-notStarted" data-act="tick" data-id="${esc(e.id)}"${e.finish ? ' data-finish="1"' : ''} aria-label="${esc(t('next.tickLabel', { title: e.text }))}"></button>`;
 
 export function nextHTML(plan, P) {
   const { late, unticked, next, could } = nextStrip(plan, P);
   let html = late.slice(0, 2).map((l) => `<span class="t">${l.over ? hm(l.at) : pill('day.late')}</span><span class="a">${esc(l.text)} ${l.over ? pill('day.over') + ' ' : ''}<span class="d">${esc(l.why)}</span></span>`).join('');
   if (late.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreLate', { n: late.length - 2 }))}</span>`;
-  html += unticked.slice(0, 2).map((u) => `<span class="t">${hm(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${notStartedHTML(u.id, u.text)}</span>`).join('');
+  html += unticked.slice(0, 2).map((u) => `<span class="t">${hm(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${notStartedHTML(u.id, u.text, u.moment)}</span>`).join('');
   if (unticked.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreUnticked', { n: unticked.length - 2 }))}</span>`;
   if (unticked.length) html += `<span class="t"></span><span class="a"><button type="button" class="btn" data-act="confirmall">${esc(t('tick.all'))}</button></span>`;
-  if (next.length) html += next.map((e) => `<span class="t">${hm(e.at)}</span><span class="a">${esc(e.text)}${e.detail ? ` <span class="d">${esc(e.detail)}</span>` : ''}</span>`).join('');
+  if (next.length) html += next.map((e) => `<span class="t">${hm(e.at)}</span><span class="a">${e.id && P.now != null ? nextTick(e) : ''}${esc(e.text)}${e.detail ? ` <span class="d">${esc(e.detail)}</span>` : ''}</span>`).join('');
   else if (!late.length && !unticked.length) html += `<span class="t"></span><span class="a">${esc(t('day.done'))}</span>`;
   if (could.length) html += `<span class="t cdl">${esc(t('day.could'))}</span><span class="cd">${could.map((b) => `${esc(stepName(b))} <span class="cdby">${esc(t('day.by', { at: b.latest }))}</span>`).join(' · ')}</span>`;
   return html;
@@ -143,7 +152,7 @@ function rowHTML(r, now, pct, span, lo) {
   return `<div class="${cls}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`
     + `<span class="dl"><span class="dt">${hm(r.at ?? r.start)}${r.from != null ? `<small class="dfrom">${esc(t('day.from', { at: r.from }))}</small>` : ''}</span>`
     + `<span class="dtitle">${ico}${esc(r.title)}</span>${r.unconfirmed ? `<span class="dstat">${pill('day.unticked')}</span>` : ''}${r.stat ? `<span class="dstat">${esc(r.stat)}</span>` : ''}${r.sub ? `<span class="dsub">${esc(r.sub)}</span>` : ''}</span>`
-    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}${r.unconfirmed ? notStartedHTML(r.tick, r.title) : ''}</div>`;
+    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}${r.unconfirmed ? notStartedHTML(r.tick, r.title, r.moment) : ''}</div>`;
 }
 
 // The axis, the rows (by time, or grouped by oven) and the now and served lines.
@@ -185,9 +194,9 @@ export function kitUsedHTML(P) {
     + `<ul class="kitlist">${list.map((x) => `<li><b>${esc(x.kit.name)}</b><span>${x.bs.map((b) => `${esc(b.unit.title)} ${hm(b.start)}–${hm(b.end)}`).join(' · ')}</span></li>`).join('')}</ul>`;
 }
 
-export function anytimeHTML(plan) {
-  const any = plan.jobs.filter((j) => !toMin(j.doneBy));
-  return any.length ? `<b>${esc(t('day.anytime'))}</b> ${esc(any.map((j) => j.name.toLowerCase()).join('; '))}` : '';
+export function anytimeHTML(plan, P) {
+  const any = P.jobs.filter((j) => j.any);
+  return any.length ? `<b>${esc(t('day.anytime'))}</b> ${any.map((j) => `<span class="anyjob">${tickHTML({ id: j.job.id, state: j.state }, j.job.name, P.now, ' inl')}${esc(j.job.name.toLowerCase())}</span>`).join(' ')}` : '';
 }
 
 export function clashHTML(P) {

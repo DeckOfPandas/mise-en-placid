@@ -3,7 +3,7 @@ import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { useRealTime, rehearse, tick, untick, confirmAll } from './model/progress.js';
+import { useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
@@ -165,7 +165,7 @@ function renderPlan(plan, P, draw) {
   if (!fix) proposal = null;
   draw('#nextUp', nextHTML(plan, P));
   draw('#mealPick', mealHTML(doc, plan));
-  draw('#anytime', anytimeHTML(plan));
+  draw('#anytime', anytimeHTML(plan, P));
   draw('#clashNote', clashHTML(P));
   for (const b of document.querySelectorAll('[data-act=zoom]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow);
   for (const b of document.querySelectorAll('[data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planOrder);
@@ -298,18 +298,18 @@ document.addEventListener('click', (e) => {
     }
     case 'close': return closeSheet();
     case 'tick': {
-      const P = compute(doc, plan, clock()), was = snapshot(plan), did = tick(plan, P, b.dataset.id);
+      const P = compute(doc, plan, clock()), was = snapshot(plan), did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish });
       if (did === 'ask') {
-        const blk = P.blocks.find((x) => x.step.id === b.dataset.id);
-        return showSheet(tickedHTML(b.dataset.id, blk ? stepName(blk) : P.jobs.find((j) => j.job.id === b.dataset.id)?.job.name || ''));
+        const x = findTickable(P, b.dataset.id);
+        return showSheet(tickedHTML(b.dataset.id, x.step ? stepName(x) : x.job?.name ?? x.text, isMoment(x)));
       }
       if (did === 'ticked') offerUndo(plan, was, 'undo.ticked');
       break;
     }
     case 'untick': {
-      const was = snapshot(plan);
-      untick(plan, compute(doc, plan, clock()), b.dataset.id, b.dataset.to);
-      offerUndo(plan, was, b.dataset.to === 'started' ? 'undo.started' : 'undo.notStarted');
+      const P = compute(doc, plan, clock()), x = findTickable(P, b.dataset.id), was = snapshot(plan);
+      untick(plan, P, b.dataset.id, b.dataset.to);
+      offerUndo(plan, was, b.dataset.to === 'started' ? 'undo.started' : x && isMoment(x) ? 'undo.notDone' : 'undo.notStarted');
       if (!$('#modal').hidden) closeSheet();
       break;
     }

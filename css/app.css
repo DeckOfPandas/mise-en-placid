@@ -148,7 +148,8 @@ button.dmain:hover .dl { background: var(--paper); }
 .fixacts, .nudge { display: flex; gap: 8px; flex-wrap: wrap; }
 button.tick { cursor: pointer; }
 /* A tick inside a line of text, not at the left of its row. */
-.tick.inl { position: relative; left: 0; top: 0; display: inline-grid; vertical-align: middle; margin-right: 10px; }
+.tick.inl { position: relative; left: 0; top: 0; display: inline-grid; vertical-align: middle; margin-right: 10px; flex: none; }
+.anyjob { display: inline-flex; align-items: center; margin: 2px 10px 2px 4px; }
 .notyet { margin: 0 0 8px 120px; padding: 4px 12px; }
 .nextgrid .notyet { margin: 4px 0 4px 8px; font-size: var(--text); }
 .tick:disabled { cursor: default; }

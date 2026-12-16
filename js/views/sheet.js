@@ -84,11 +84,11 @@ export function saveLoadHTML() {
 }
 
 // Asked when a done circle is tapped: ticks are easy to hit by mistake.
-export function tickedHTML(id, name) {
+export function tickedHTML(id, name, moment = false) {
   return `<h3 id="modalTitle">${esc(name)}</h3><p>${esc(t('tick.done'))}</p>
     <div class="row"><button class="btn" type="button" data-act="close">${esc(t('tick.keep'))}</button>
-      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>
-      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t('tick.todo'))}</button></div>`;
+      ${moment ? '' : `<button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>`}
+      <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button></div>`;
 }
 
 // Over the foot of the page, so that nothing under a finger moves when it comes and goes.

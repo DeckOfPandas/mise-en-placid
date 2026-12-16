@@ -2,7 +2,7 @@
 // timing → hands → progress → placing → events. Reads the plan; never changes it.
 import { timeBlocks, reminderMoments } from './schedule.js';
 import { fitHands } from './hands.js';
-import { project, nowOf } from './progress.js';
+import { project, nowOf, projectMoments } from './progress.js';
 import { solve, pickOf, BUDGET } from './planner.js';
 import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents } from './events.js';
 
@@ -37,6 +37,7 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   P.extras = [...ovenEvents(P, issue)];
   hobClashes(P, issue);
   P.extras.push(...kitEvents(P, issue));
+  projectMoments(plan, P);
   return P;
 }
 

@@ -64,6 +64,25 @@ def test_not_started_is_one_tap_from_the_flag(day):
     assert late.count() == 0
 
 
+def test_the_next_lines_can_be_ticked_in_one_tap(day):
+    """Out of the oven, baste and turn have no row of their own."""
+    a, page = day
+    out = page.locator('#nextUp .a', has_text='Turkey out of the')
+    out.locator('[data-act=tick]').click()
+    assert out.count() == 0
+    turkey = next(i for i in plan_of(json.loads(a.saved(page)))['items'] if i['name'] == 'Turkey')
+    roast = next(s for s in turkey['parts'][0]['steps'] if s['kind'] == 'oven')
+    assert progress(a, page)[roast['id']]['state'] == 'done'
+
+
+def test_an_any_time_job_can_be_ticked(day):
+    a, page = day
+    job = page.locator('#anytime [data-act=tick]')
+    job.click()
+    job.click()
+    assert '✓' in job.inner_text()
+
+
 def test_undo_goes_when_the_plan_changes_some_other_way(day):
     """Or it would take the other change back with it."""
     a, page = day

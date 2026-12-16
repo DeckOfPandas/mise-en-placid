@@ -233,7 +233,7 @@ const cookPage = ({ d, p, P: was, now }, proposal = null) => {
   $('#nextUp').innerHTML = nextHTML(p, was);
   $('#mealPick').innerHTML = mealHTML(d, p);
   $('#mealPick input').style.width = p.name.length + 1 + 'ch';
-  $('#anytime').innerHTML = anytimeHTML(p);
+  $('#anytime').innerHTML = anytimeHTML(p, was);
   $('#clashNote').innerHTML = clashHTML(was);
   for (const b of page.querySelectorAll('[data-act=zoom], [data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow || b.dataset.v === u.planOrder);
   const day = dayHTML(p, was, u), shown = p.rehearsalTime ?? now.minutes;

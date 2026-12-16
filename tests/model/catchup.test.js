@@ -9,14 +9,15 @@ import { realDay } from '../helpers.js';
 
 const CABBAGE = 'Cabbage with pancetta and chestnuts';
 const flags = (P) => [...P.blocks, ...P.jobs].filter((x) => x.unconfirmed);
+const momentFlags = (P) => [...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
 const unitOf = (P, name) => P.blocks.filter((b) => b.unit.title === name);
 
 test('"Everything up to now went to plan" confirms every flag at once, at its planned times', () => {
   const { plan, at } = realDay();
   const P = at('13:20'), assumed = flags(P).map((x) => `${x.state} ${x.start}–${x.end}`);
-  assert.equal(confirmAll(plan, P), assumed.length);
+  assert.equal(confirmAll(plan, P), assumed.length + momentFlags(P).length);
   const after = at('13:20');
-  assert.deepEqual(flags(after), []);
+  assert.deepEqual([...flags(after), ...momentFlags(after)], []);
   assert.deepEqual(flags(P).map((x) => (x.step ? after.blocks.find((b) => b.key === x.key) : after.jobs.find((j) => j.job === x.job)))
     .map((x) => `${x.state} ${x.start}–${x.end}`), assumed);
   assert.deepEqual(after.issues.filter((i) => i.lvl === 'bad'), []);

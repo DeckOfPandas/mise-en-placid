@@ -117,7 +117,8 @@ test('the row and the Next lines say "? not ticked", each with a way to say "Not
   assert.ok(flagged.length > 8);
   const strip = nextStrip(plan, P);
   assert.deepEqual(strip.late, []);
-  assert.equal(strip.unticked.length, flagged.length);
+  // Reminders have no row of their own.
+  assert.equal(strip.unticked.length, flagged.length + P.reminders.filter((r) => r.unconfirmed).length);
   const html = nextHTML(plan, P), day = dayHTML(plan, P, { planOrder: 'time', planWindow: 'near' }).rows;
   assert.match(html, /not ticked/);
   assert.match(html, /data-act="untick"[^>]*data-to="notStarted"/);

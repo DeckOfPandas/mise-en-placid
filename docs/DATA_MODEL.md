@@ -37,8 +37,8 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
     id, name, date: "YYYY-MM-DD" | "", kitchenId,
     cooks: 1,                                                 // cooks you can count on
     rehearsalTime: minutes | null,                            // null = real time; each plan has its own
-    progress: { [stepOrJobId]: Progress },                    // real ticks
-    rehearsalProgress: { [stepOrJobId]: Progress },           // cleared when going back to real time
+    progress: { [tickId]: Progress },                         // real ticks
+    rehearsalProgress: { [tickId]: Progress },                // cleared when going back to real time
     courses: [{ id, name, servedAt: "HH:MM" }],
     items: [{
       id, name, courseId, serveIn, recipeUrl, notes,
@@ -82,6 +82,17 @@ Progress = {
   saidAt: minutes | undefined              // notStarted only: when someone said so
 }
 ```
+
+A `tickId` is a step's or job's id or, for a moment the plan works out, one built from the ids it depends on and never from its time, so that a tick survives the plan moving:
+
+| Moment | `tickId` |
+|---|---|
+| Oven on, up or down | `heat:<ovenId>:<stepId>`, the step it's for |
+| Oven off | `off:<ovenId>:<stepId>`, the last step out |
+| Washing up | `wash:<kitId>:<stepId>`, the step that used it |
+| A reminder | `check:<stepId>:<reminderId>:<n>`, `n` counting its repeats from 0 |
+
+If Placido moves a step to another oven before it starts, that oven's moments are new ones. Entries whose moment has gone are kept and ignored.
 
 An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. It holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds.
 

@@ -22,7 +22,7 @@ function drawAll(doc) {
     foodHTML(doc, plan, P, { openItems, openStep: P.blocks[0]?.step.id }, null);
     kitchenHTML(doc, plan);
     views.dayHTML(plan, P, doc.ui);
-    views.nextHTML(plan, P); views.mealHTML(doc, plan); views.anytimeHTML(plan); views.clashHTML(P); views.kitUsedHTML(P);
+    views.nextHTML(plan, P); views.mealHTML(doc, plan); views.anytimeHTML(plan, P); views.clashHTML(P); views.kitUsedHTML(P);
     for (const b of P.blocks) stepSheetHTML(P, b.key);
     proposeFix(doc, plan, ON_THE_DAY);
   }

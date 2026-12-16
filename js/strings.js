@@ -67,12 +67,15 @@ export const STRINGS = {
   'day.turnOff': 'Turn off',
   'day.tempShort': '{t}°C',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
+  'status.momentLate': 'Should have been done at {at|time}', // temporary
   'status.late': 'Should have started {at|time}',
   'status.overdue': 'Started {from|time} · should be {verb} by {at|time}',
   'status.started': 'Started {from|time} · {verb} at {at|time}',
   'status.done': 'Done {at|time}',
   'status.out': 'out',
   'status.doneVerb': 'done',
+  'next.momentLate': 'should have been done at {at|time}', // temporary
+  'next.tickLabel': 'Tick: {title}', // temporary
   'next.late': 'should have started {at|time}',
   'next.overdue': 'should be {verb} by {at|time}',
 
@@ -131,6 +134,9 @@ export const STRINGS = {
   'undo.started': 'Marked as still going.', // temporary
   'undo.all': 'All ticked.', // temporary
   'undo.button': 'Undo',
+  'tick.notDone': 'Not done', // temporary
+  'tick.notDoneLabel': '{title}: not done', // temporary
+  'undo.notDone': 'Marked as not done.', // temporary
   'tick.todoLabel': '{title}: not started', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',

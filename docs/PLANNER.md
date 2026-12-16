@@ -139,6 +139,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
   - **started:** keeps its real start; ends after its duration, or at now if that's later (and it's then **overdue**)
   - **not started:** starts when it's due; if that's before now, it starts now, and it's **late** if the previous step is done
 - An item whose projected ready time is after its course's serving time is **broken** (pink): "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
+- **Moments** (heat, off and wash events, reminders, and jobs of no length) are due for 5 minutes from their time, then count as done, unconfirmed on the day. A ticked one keeps its real time; the rest follow the steps they're for. A late one (`notStarted` after its time) moves nothing. A done step's reminders are done.
 - **Ticking a step** also marks the earlier steps of its part done and, for a finishing step, every part's steps. They keep the times they were assumed or really had, cut off where the next step starts. One nobody said had begun gets no length, so it can't clash with what happened.
 - Timed jobs work the same way on their own: due at `doneBy − mins`.
 - **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`).
@@ -161,7 +162,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 
 Rows use projected times (6b). Late rows show their latest start as their time.
 
-**Next strip:** up to two late or overdue jobs first, then the two unconfirmed ones that were due last, then, from all the moments below, the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
+**Next strip:** up to two late or overdue jobs first, then the two unconfirmed ones that were due last, then, from all the moments below, anything of no length that was due in the last 5 minutes and isn't ticked, and the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
 
 - step starts
 - oven steps' **in** and **out**

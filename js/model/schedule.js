@@ -67,13 +67,15 @@ export function timeBlocks(plan, shift = {}) {
   return { blocks, units };
 }
 
-// Each reminder is a 5-min moment at start + afterMins, repeating every everyMins until the step ends.
+// Each reminder is a 5-min moment at start + afterMins, repeating every everyMins until the step ends. Its id
+// counts the repeats rather than naming the time, so a tick on it survives the step moving.
 export function reminderMoments(block) {
   const out = [];
   for (const reminder of block.step.reminders || []) {
+    let n = 0;
     const every = num(reminder.everyMins);
     for (let at = block.start + num(reminder.afterMins); at < block.end; at += every) {
-      out.push({ reminder, block, at, end: at + 5, key: `${block.key}#${reminder.id}@${at}` });
+      out.push({ reminder, block, at, end: at + 5, key: `${block.key}#${reminder.id}@${at}`, id: `check:${block.step.id}:${reminder.id}:${n++}` });
       if (!every) break;
     }
   }

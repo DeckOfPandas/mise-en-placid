@@ -88,8 +88,8 @@ This is the source of truth on the day. It answers "what's happening, and what's
     - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else.
   - The time axis.
 - **Now line** (blue) and **served lines** (dashed pink) across all rows.
-- **Row states** come from ticks, not the clock (see "On the day" below): done rows are dimmed, started rows have a blue left edge, late rows are yellow, and so are rows nobody has ticked, which say "? not ticked" and never dim. Rows that can't be ticked (oven on/off, wash, served) dim once their time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
-- **Each step and timed job has a tick circle** at the left of its row.
+- **Row states** come from ticks, not the clock (see "On the day" below): done rows are dimmed, started rows have a blue left edge, late rows are yellow, and so are rows nobody has ticked, which say "? not ticked" and never dim. Every row can be ticked except a course being served, which dims once its time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
+- **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one on their line, and so does each thing in the Next lines.
 - **Tap a row** to open a detail sheet:
   - the full instruction and times
   - for oven steps: oven, temperature and kit, each "Placido decides" or pinned, with a **Keep it here** button that pins the planner's current choice
@@ -243,7 +243,10 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 
 ### Started and done
 
-- Steps and timed table jobs have a **tick circle**: empty (not started), half-filled blue (started), ink with a ✓ (done). Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
+- The **tick circle** is empty (not started), half-filled blue (started) or ink with a ✓ (done). Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
+- **Moments take one tap:** oven on, up, down and off, "out of the oven", a reminder (baste, turn), washing up, and any step or job that takes no time. Tapping a done one asks **Keep it done** or **Not done**. "Out of the oven" marks the roast done, even if nobody ticked it going in.
+- **A moment stays in the Next lines** until it's ticked or, 5 minutes after it's due, becomes "? not ticked" like anything else. What's already due never pushes out the next two things. Marked **Not done**, it's late: "Should have been done at 10:10". That doesn't move the plan.
+- A step that's over takes its reminders with it.
 - Rows are dimmed and drift off the top **because they're done**, never just because their time has passed.
 - **Not ticked:** on the day, a step or timed job whose time has passed with no tick is taken to have gone to plan: started if its end is still ahead, done if not. Forgetting to tick never rebuilds the plan, makes a clash or moves a serving time.
   - Its row and the Next lines say "? not ticked", in yellow, with a dotted tick circle.

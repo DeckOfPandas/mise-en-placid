@@ -13,23 +13,32 @@ export const nowOf = (plan, clock) => plan.rehearsalTime != null ? plan.rehearsa
 export const ticksOf = (plan) => (plan.rehearsalTime != null ? plan.rehearsalProgress : plan.progress) || {};
 
 const storeOf = (plan) => plan.rehearsalTime != null ? (plan.rehearsalProgress ||= {}) : (plan.progress ||= {});
-const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id);
+export const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id)
+  || P.extras.find((x) => x.id === id) || P.reminders.find((r) => r.id === id);
+const idOf = (x) => x.step?.id ?? x.job?.id ?? x.id;
+
+// Oven on and off, washing up, reminders, and anything that takes no time: done in one tap.
+export const isMoment = (x) => (x.step ? !x.dur : x.job ? !+x.job.mins : true);
+// How long one is due for before its time counts as passed.
+export const MOMENT_MINS = 5;
 
 // A tap on a tick circle: not started → started now → done now. On a step taken to have gone to plan, a tap
 // says that it did, at its planned times. A done one returns 'ask'. What came before it must be done too.
-export function tick(plan, P, id) {
+// finish: the tap means done, even if nobody has said it started ("out of the oven").
+export function tick(plan, P, id, { finish = false } = {}) {
   const cur = findTickable(P, id);
   if (!cur || P.now == null) return 'none';
   const store = storeOf(plan);
-  if (cur.unconfirmed) store[id] = asPlanned(cur);
+  const under = cur.state === 'started', start = cur.actualStart ?? cur.start;
+  if (cur.unconfirmed && !(finish && under)) store[id] = asPlanned(cur);
   else if (cur.state === 'done') return 'ask';
-  else if (cur.state === 'started') store[id] = { state: 'done', startedAt: cur.actualStart ?? cur.start, doneAt: P.now };
+  else if (under || finish || isMoment(cur)) store[id] = { state: 'done', startedAt: under ? start : P.now, doneAt: P.now };
   else store[id] = { state: 'started', startedAt: P.now, doneAt: null };
   if (cur.step) settleBefore(store, P, cur, store[id].startedAt);
   return 'ticked';
 }
 
-const asPlanned = (x) => ({ state: x.state, startedAt: x.start, doneAt: x.state === 'done' ? x.end : null });
+const asPlanned = (x) => ({ state: x.state, startedAt: x.start ?? x.at, doneAt: x.state === 'done' ? (x.start == null ? x.at : x.end) : null });
 
 // The earlier steps of the same part or, for a finishing step, of the whole food are done by `by`. One that
 // nobody said had begun gets no length, so it can't clash with what really happened.
@@ -54,8 +63,8 @@ function settleBefore(store, P, cur, by) {
 
 // "Everything up to now went to plan": returns how many it confirmed.
 export function confirmAll(plan, P) {
-  const store = storeOf(plan), all = [...P.blocks, ...P.jobs].filter((x) => x.unconfirmed);
-  for (const x of all) store[x.step?.id ?? x.job.id] = asPlanned(x);
+  const store = storeOf(plan), all = [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
+  for (const x of all) store[idOf(x)] = asPlanned(x);
   return all.length;
 }
 
@@ -87,10 +96,10 @@ export function project(plan, blocks, units, now, issue) {
   const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan);
   // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
-  const effective = (id, due, mins, ready) => {
+  const effective = (id, due, mins, ready, slot = 0) => {
     const x = ticks[id];
     if (x && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
-    if (now == null || !ready || !(rehearsing ? due <= now : due < now)) return NOT_STARTED;
+    if (now == null || !ready || !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
     return { state: due + mins <= now ? 'done' : 'started', startedAt: due, doneAt: due + mins, implicit: true };
   };
   const run = (chain, after, prevDone) => {
@@ -129,15 +138,33 @@ export function project(plan, blocks, units, now, issue) {
 
   const jobs = plan.jobs.map((job) => {
     const by = toMin(job.doneBy), mins = +job.mins || 0;
-    if (by == null) return { job, any: true, state: (ticks[job.id] || NOT_STARTED).state };
+    if (by == null) return { job, any: true, state: (ticks[job.id] || NOT_STARTED).state, start: ticks[job.id]?.startedAt };
     const latest = by - mins;
-    const x = effective(job.id, latest, mins, true);
+    const slot = mins ? 0 : MOMENT_MINS, x = effective(job.id, latest, mins, true, slot);
     let ps, pe, isLate = false, overdue = false;
     if (x.state === 'done') { ps = x.startedAt ?? latest; pe = x.doneAt ?? by; }
     else if (x.state === 'started') { ps = x.startedAt; pe = ps + mins; if (now != null && now > pe) { overdue = true; pe = now; } }
-    else { ps = latest; if (now != null && ps < now) { isLate = true; ps = now; } pe = ps + mins; }
+    else { ps = latest; if (now != null && ps < now && (x !== NOT_STARTED || latest + slot <= now)) { isLate = true; ps = now; } pe = ps + mins; }
     if (isLate) issue('warn', t('issue.jobLate', { job: job.name, at: latest }), ['job:' + job.id]);
     return { job, state: x.state, implicit: !!x.implicit, unconfirmed: !!x.implicit && !rehearsing, start: ps, end: pe, due: latest, latest, by, late: isLate, overdue };
   });
   return { late, jobs, itemReady };
+}
+
+// Oven on and off, washing up and reminders, once the plan has placed them. One ticked keeps its real time; the
+// rest follow the steps they're for. A step that's over takes its reminders with it.
+export function projectMoments(plan, P) {
+  const now = P.now, ticks = ticksOf(plan), rehearsing = plan.rehearsalTime != null;
+  for (const x of [...P.extras, ...P.reminders]) {
+    const e = ticks[x.id], passed = now != null && x.at + MOMENT_MINS <= now;
+    Object.assign(x, { due: x.at, state: 'notStarted', implicit: false, unconfirmed: false, late: false });
+    if (x.block?.state === 'done') x.state = 'done';
+    else if (e?.state === 'done') {
+      x.state = 'done';
+      x.doneAt = e.doneAt ?? x.at;
+      if (!x.block) { x.at = x.doneAt; x.end = Math.max(x.at, x.end); }
+    } else if (saidNotStarted(e, x.due)) x.late = now != null && x.due < now;
+    else if (passed) Object.assign(x, { state: 'done', implicit: true, unconfirmed: !rehearsing });
+  }
+  for (const r of P.reminders) r.text = t('moment.reminder', { label: r.reminder.label || t('moment.reminderDefault'), unit: r.block.unit.title });
 }
