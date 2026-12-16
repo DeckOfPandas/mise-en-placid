@@ -16,7 +16,7 @@ export const ticksOf = (plan) => (plan.rehearsalTime != null ? plan.rehearsalPro
 const storeOf = (plan) => plan.rehearsalTime != null ? (plan.rehearsalProgress ||= {}) : (plan.progress ||= {});
 export const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id)
   || P.extras.find((x) => x.id === id) || P.reminders.find((r) => r.id === id);
-const idOf = (x) => x.step?.id ?? x.job?.id ?? x.id;
+export const idOf = (x) => x.step?.id ?? x.job?.id ?? x.id;
 const minsOf = (x) => (x?.step ? x.dur : +x?.job?.mins || 0);
 
 // Oven on and off, washing up, reminders, and anything that takes no time: done in one tap.
@@ -63,14 +63,20 @@ function settleBefore(store, P, cur, by) {
   }
 }
 
-// What's assumed takes its times from the plan, so before a fix moves the plan they're written down as they are.
-// `assumed` keeps them flagged and unconfirmed.
-export function holdAssumed(plan, P) {
+// What's assumed takes its times from the plan, so before anything moves the plan they're written down as they
+// are. `assumed` keeps them flagged and unconfirmed. but: the id of something to let go instead.
+export function holdAssumed(plan, P, but = null) {
   const store = storeOf(plan);
+  if (store[but]?.assumed) delete store[but];
   for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
     // One ticked as started has its times already: its start, and how long it takes.
-    if (x.implicit && !x.unfinished) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true };
+    if (x.implicit && !x.unfinished && idOf(x) !== but) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true };
   }
+}
+
+// What hadn't come due when a change put it in the past: nobody has started it.
+export function sayNotStarted(plan, now, ids) {
+  for (const id of ids) storeOf(plan)[id] = { state: 'notStarted', saidAt: now };
 }
 
 // How many ticks someone has made, not counting what's only assumed.
@@ -126,7 +132,7 @@ export function project(plan, blocks, units, now, issue) {
     if (now == null || !ready) return NOT_STARTED;
     const asBefore = held && x.startedAt <= now;
     if (!asBefore && !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
-    const startedAt = asBefore ? x.startedAt : due, doneAt = (asBefore && x.doneAt) ?? due + mins;
+    const startedAt = asBefore ? x.startedAt : due, doneAt = startedAt + mins;
     return { state: doneAt <= now ? 'done' : 'started', startedAt, doneAt, implicit: true };
   };
   const run = (chain, after, prevDone) => {

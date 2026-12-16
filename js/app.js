@@ -7,6 +7,7 @@ import { compute, applyPicks, pin } from './model/compute.js';
 import { nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, refreshFix, nudgeReady } from './model/fix.js';
+import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
 import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedText } from './views/sheet.js';
@@ -211,7 +212,12 @@ const UNDO_MS = 8000;
 // take the later change back too.
 const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
   'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
-const planChanged = () => { undoable = proposal = null; delete currentPlan().undo; };
+// Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
+function planChanged(own = null) {
+  undoable = proposal = null;
+  delete currentPlan().undo;
+  return holdStill(doc, currentPlan(), clock(), own);
+}
 const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : currentPlan().undo ? 'undo.fixed' : null));
 
 // Takes the plan as it was before a tick; call it once the tick is made.
@@ -321,7 +327,7 @@ document.addEventListener('click', (e) => {
   if (!b) { if (e.target.id === 'modal') closeSheet(); return; }
   takeNews();
   const plan = currentPlan(), u = ui();
-  if (!CHANGES_NOTHING.has(b.dataset.act)) planChanged();
+  const held = CHANGES_NOTHING.has(b.dataset.act) ? null : planChanged();
   switch (b.dataset.act) {
     case 'bar': {
       const html = stepSheetHTML(seen(), b.dataset.k);
@@ -450,6 +456,7 @@ document.addEventListener('click', (e) => {
     case 'copyplan': edit.copyPlan(doc, plan); break;
     default: return;
   }
+  settle(doc, held);
   rerender();
 });
 
@@ -459,13 +466,15 @@ document.addEventListener('change', (e) => {
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from))); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
-  planChanged();
+  const own = el.dataset.edit === 'job' && el.dataset.field === 'doneBy' ? el.dataset.id : null;
+  const held = planChanged(own);
   drawn = null;
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
     edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
+    settle(doc, held);
     save();
     // After the focus has moved on, so Tab lands where it was going.
     setTimeout(() => rerender(el));
@@ -473,6 +482,7 @@ document.addEventListener('change', (e) => {
   if (el.dataset.kedit) {
     const k = kitchens.shownKitchen(doc, currentPlan()).id;
     kitchens.setField(doc, k, el.dataset.kedit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.oven);
+    settle(doc, held);
     save();
     setTimeout(() => rerender(el));
   }

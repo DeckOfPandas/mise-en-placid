@@ -3,7 +3,8 @@
 import { toMin, hm } from './time.js';
 import { t } from '../strings.js';
 import { compute, applyPicks, samePlace } from './compute.js';
-import { holdAssumed } from './progress.js';
+import { holdAssumed, sayNotStarted, idOf } from './progress.js';
+import { landedInThePast } from './moving.js';
 import { snapshot, restore } from './undo.js';
 
 const PUSH_LIMIT = 180, PUSH_BUDGET = 4000, SHIFT_BUDGET = 3000;
@@ -18,8 +19,11 @@ function clears(P, after) {
   return !!shown && (shown.late || !left.some((i) => about(i) === about(shown)));
 }
 
-// A step that's ticked or assumed keeps its times and its place, and no other is moved into the past.
-const keepsThePast = (P, after) => P.blocks.every((a, i) => {
+// What's ticked or assumed keeps its times, and a step its place; and nothing else is moved into the past.
+const keepsThePast = (P, after) => P.jobs.every((a, i) => {
+  const b = after.jobs[i];
+  return a.any || (a.state === b.state && (a.state === 'notStarted' || (a.start === b.start && a.end === b.end)));
+}) && P.blocks.every((a, i) => {
   const b = after.blocks[i];
   if (a.state === 'notStarted') return b.state === 'notStarted' && (P.now == null || b.start >= P.now);
   return a.state === b.state && a.start === b.start && a.end === b.end && samePlace(P.place.get(a.step.id), after.place.get(b.step.id));
@@ -31,8 +35,15 @@ function tryOut(doc, plan, P, clock, change, budget) {
   holdAssumed(tried, P);
   for (const c of tried.courses) if (change.servedAt?.[c.id]) c.servedAt = change.servedAt[c.id];
   if (change.unitId) nudgeReady(tried, change.unitId, change.mins);
-  const after = compute(doc, tried, clock, { budget });
-  return keepsThePast(P, after) && clears(P, after) ? { plan: tried, P: after } : null;
+  let after = compute(doc, tried, clock, { budget });
+  if (!keepsThePast(P, after) || !clears(P, after)) return null;
+  // A moment this puts in the past is late, as it would be moved by hand. It moves nothing, so the fix still holds.
+  const passed = tried.rehearsalTime == null ? landedInThePast(P, after) : [];
+  if (passed.length) {
+    sayNotStarted(tried, P.now, passed.map(idOf));
+    after = compute(doc, tried, clock, { budget });
+  }
+  return { plan: tried, P: after };
 }
 
 // The proposal: `plan` and `P` are the plan as it would be, for a view to draw before and after.

@@ -28,6 +28,7 @@ const SHELL = [
   "js/model/geometry.js",
   "js/model/hands.js",
   "js/model/kitchens.js",
+  "js/model/moving.js",
   "js/model/planner.js",
   "js/model/progress.js",
   "js/model/saving.js",
