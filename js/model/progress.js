@@ -1,6 +1,7 @@
 // Ticks on the day. Started and done steps keep their real times; everything after moves as it must.
 // Anything unticked whose time has passed is taken to have gone to plan. On the day it's also "unconfirmed",
-// which the views flag; only someone saying "not started" makes it late.
+// which the views flag; only someone saying "not started" makes it late. A step ticked as started and never as
+// finished is the same: taken to have ended on time, unless someone says it's still going.
 import { toMin } from './time.js';
 import { t } from '../strings.js';
 import { courseOf } from './schedule.js';
@@ -16,6 +17,7 @@ const storeOf = (plan) => plan.rehearsalTime != null ? (plan.rehearsalProgress |
 export const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id)
   || P.extras.find((x) => x.id === id) || P.reminders.find((r) => r.id === id);
 const idOf = (x) => x.step?.id ?? x.job?.id ?? x.id;
+const minsOf = (x) => (x?.step ? x.dur : +x?.job?.mins || 0);
 
 // Oven on and off, washing up, reminders, and anything that takes no time: done in one tap.
 export const isMoment = (x) => (x.step ? !x.dur : x.job ? !+x.job.mins : true);
@@ -66,7 +68,8 @@ function settleBefore(store, P, cur, by) {
 export function holdAssumed(plan, P) {
   const store = storeOf(plan);
   for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
-    if (x.implicit) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true };
+    // One ticked as started has its times already: its start, and how long it takes.
+    if (x.implicit && !x.unfinished) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true };
   }
 }
 
@@ -81,10 +84,13 @@ export function confirmAll(plan, P) {
 }
 
 // Back to started (keeping its real start) or to not started. Once its time has passed, a step with no tick
-// is taken to have happened, so "not started" has to be kept, with when it was said.
+// is taken to have happened, so "not started" has to be kept, with when it was said. So does "still going".
 export function untick(plan, P, id, to) {
   const cur = findTickable(P, id), store = storeOf(plan);
-  if (to === 'started') store[id] = { state: 'started', startedAt: cur?.actualStart ?? cur?.start ?? P.now, doneAt: null };
+  if (to === 'started') {
+    const startedAt = cur?.actualStart ?? cur?.start ?? P.now, over = startedAt + minsOf(cur) < P.now;
+    store[id] = { state: 'started', startedAt, doneAt: null, ...(over && plan.rehearsalTime == null && { saidAt: P.now }) };
+  }
   else if (cur?.due != null && P.now != null && (cur.due < P.now || plan.rehearsalTime != null)) store[id] = { state: 'notStarted', saidAt: P.now };
   else delete store[id];
 }
@@ -104,6 +110,8 @@ export function useRealTime(plan) {
 
 // "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh.
 const saidNotStarted = (x, due) => x?.state === 'notStarted' && (x.saidAt == null || due <= x.saidAt);
+// "Still going" holds for the end it was said about, in the same way.
+const saidStillGoing = (x, end) => x.saidAt != null && end <= x.saidAt;
 
 export function project(plan, blocks, units, now, issue) {
   const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan);
@@ -111,6 +119,9 @@ export function project(plan, blocks, units, now, issue) {
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
   const effective = (id, due, mins, ready, slot = 0) => {
     const x = ticks[id], held = x?.assumed;
+    if (x?.state === 'started' && !held && !rehearsing && now != null && x.startedAt + mins < now && !saidStillGoing(x, x.startedAt + mins)) {
+      return { state: 'done', startedAt: x.startedAt, doneAt: x.startedAt + mins, implicit: true, unfinished: true };
+    }
     if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
     if (now == null || !ready) return NOT_STARTED;
     const asBefore = held && x.startedAt <= now;
@@ -127,7 +138,7 @@ export function project(plan, blocks, units, now, issue) {
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d; }
       else if (e.state === 'started') { ps = e.startedAt; pe = e.implicit ? e.doneAt : ps + d; if (now != null && now > pe) { b.overdue = true; pe = now; } }
       else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d; }
-      b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing;
+      b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing; b.unfinished = !!e.unfinished;
       b.due = due; b.actualStart = ps; b.start = ps; b.end = pe;
       prevEnd = pe; prevDone = e.state === 'done';
     }
@@ -162,7 +173,7 @@ export function project(plan, blocks, units, now, issue) {
     else if (x.state === 'started') { ps = x.startedAt; pe = x.implicit ? x.doneAt : ps + mins; if (now != null && now > pe) { overdue = true; pe = now; } }
     else { ps = latest; if (now != null && ps < now && (x !== NOT_STARTED || latest + slot <= now)) { isLate = true; ps = now; } pe = ps + mins; }
     if (isLate) issue('warn', t('issue.jobLate', { job: job.name, at: latest }), ['job:' + job.id]);
-    return { job, state: x.state, implicit: !!x.implicit, unconfirmed: !!x.implicit && !rehearsing, start: ps, end: pe, due: latest, latest, by, late: isLate, overdue };
+    return { job, state: x.state, implicit: !!x.implicit, unconfirmed: !!x.implicit && !rehearsing, unfinished: !!x.unfinished, start: ps, end: pe, due: latest, latest, by, late: isLate, overdue };
   });
   return { late, jobs, itemReady };
 }

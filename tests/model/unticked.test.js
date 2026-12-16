@@ -83,10 +83,10 @@ test('a step after one that really ended late is assumed to follow it, not to ov
   assert.equal(`${next.unconfirmed} ${next.start}`, `true ${q.start + 10}`);
 });
 
-test('a step somebody started that runs over is still overdue, and what follows waits', () => {
+test('a step somebody says is still going runs over, and what follows waits', () => {
   const { plan, at, block } = realDay();
   const parboil = block(at('09:00'), 'Roast potatoes', 'Parboil');
-  plan.progress[parboil.step.id] = { state: 'started', startedAt: parboil.start, doneAt: null };
+  plan.progress[parboil.step.id] = { state: 'started', startedAt: parboil.start, doneAt: null, saidAt: parboil.end + 1 };
   const P = at(parboil.end + 5), now = P.blocks.find((b) => b.key === parboil.key), next = P.blocks.filter((b) => b.unit === now.unit)[2];
   assert.equal(`${now.overdue} ${now.unconfirmed}`, 'true false');
   assert.equal(`${next.state} ${next.unconfirmed}`, 'notStarted false');

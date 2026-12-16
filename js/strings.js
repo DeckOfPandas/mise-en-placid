@@ -94,7 +94,7 @@ export const STRINGS = {
   'key.early': 'Can be done early: any time from where the line starts',
   'key.ticks': 'Tap the circle when a job starts, and again when it’s done',
   'key.late': 'Should have started by now, and someone says it hasn’t', // temporary
-  'key.unticked': 'Its time has passed and nobody has ticked it, so it’s taken to have gone to plan', // temporary
+  'key.unticked': 'Its time has passed and nobody has ticked it, or ticked it as finished, so it’s taken to have gone to plan', // temporary
   'key.now': 'Now',
   'key.serve': 'A course goes on the table',
   'key.clash': 'Something’s broken: ask Placido to fix it',
@@ -139,6 +139,7 @@ export const STRINGS = {
   'tick.notDoneLabel': '{title}: not done', // temporary
   'undo.notDone': 'Marked as not done.', // temporary
   'tick.todoLabel': '{title}: not started', // temporary
+  'tick.startedLabel': '{title}: still going', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',

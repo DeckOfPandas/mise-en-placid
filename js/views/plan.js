@@ -13,7 +13,7 @@ const tempShort = (oven, tempC) => oven.kind === 'conventional' ? t('day.tempSho
 
 function status(x, oven, latest, dur) {
   const verb = t(oven ? 'status.out' : 'status.doneVerb');
-  if (x.unconfirmed) return '';
+  if (x.unconfirmed) return x.unfinished ? t('status.started', { from: x.actualStart, verb, at: x.end }) : '';
   if (x.late) return t('status.late', { at: latest });
   if (x.overdue) return t('status.overdue', { from: x.actualStart, verb, at: x.actualStart + dur });
   if (x.state === 'started') return t('status.started', { from: x.actualStart, verb, at: x.end });
@@ -41,7 +41,7 @@ export function planRows(plan, P) {
     } else { sub = stepWord(s); lane = 'prep'; }
     rows.push({
       key: b.key, kind: s.kind, start: b.start, end: b.end, at: b.late ? b.due : b.start,
-      title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, late: b.late, overdue: b.overdue,
+      title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
       stat: status(b, s.kind === 'oven', b.due, b.dur),
       from: b.state === 'notStarted' && !b.late && !b.critical ? b.from : null,
       reminders: P.reminders.filter((r) => r.block === b).map((r) => ({ at: r.at, label: r.reminder.label })),
@@ -61,7 +61,7 @@ export function planRows(plan, P) {
     if (j.any) continue;
     rows.push({
       kind: 'job', start: j.start, end: j.end, at: j.late ? j.latest : j.start, title: j.job.name, sub: j.job.note || '', lane: 'prep',
-      tick: j.job.id, moment: isMoment(j), state: j.state, implicit: j.implicit, unconfirmed: j.unconfirmed, late: j.late, overdue: j.overdue,
+      tick: j.job.id, moment: isMoment(j), state: j.state, implicit: j.implicit, unconfirmed: j.unconfirmed, unfinished: j.unfinished, late: j.late, overdue: j.overdue,
       stat: status({ ...j, actualStart: j.start }, false, j.latest, +j.job.mins || 0), lvl: '',
     });
   }
@@ -105,8 +105,8 @@ export function nextStrip(plan, P) {
     ...timeless.filter((x) => x.late).map((x) => ({ id: x.id, state: x.state, at: x.due, text: x.text, why: t('next.momentLate', { at: x.due }) })),
   ].sort((a, b) => a.at - b.at);
   const unticked = [
-    ...P.blocks.filter((b) => b.unconfirmed).map((b) => ({ id: b.step.id, at: b.start, text: stepName(b), state: b.state, moment: isMoment(b) })),
-    ...P.jobs.filter((j) => j.unconfirmed).map((j) => ({ id: j.job.id, at: j.start, text: j.job.name, state: j.state, moment: isMoment(j) })),
+    ...P.blocks.filter((b) => b.unconfirmed).map((b) => ({ id: b.step.id, at: b.unfinished ? b.end : b.start, text: stepName(b), state: b.state, moment: isMoment(b), unfinished: b.unfinished })),
+    ...P.jobs.filter((j) => j.unconfirmed).map((j) => ({ id: j.job.id, at: j.unfinished ? j.end : j.start, text: j.job.name, state: j.state, moment: isMoment(j), unfinished: j.unfinished })),
     ...timeless.filter((x) => x.unconfirmed).map((x) => ({ id: x.id, at: x.at, text: x.text, state: x.state, moment: true })),
   ].sort((a, b) => b.at - a.at);
   const cooks = Math.max(1, +plan.cooks || 1);
@@ -121,14 +121,18 @@ export function nextStrip(plan, P) {
 const pill = (key) => `<span class="pill p-warn latepill"><b class="ico" aria-hidden="true">?</b>${esc(t(key))}</span>`;
 // Ticks count only when there's a now: on the plan's own day, or in a rehearsal.
 const tickHTML = (x, title, now, where = '') => `<button type="button" class="tick${where} t-${x.state}${x.implicit || x.unconfirmed ? ' imp' : ''}" data-act="tick" data-id="${esc(x.id)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title, state: t((x.unconfirmed ? 'day.unticked.' : 'day.state.') + x.state) }))}">${x.state === 'done' ? '✓' : ''}</button>`;
-const notStartedHTML = (id, title, moment) => `<button type="button" class="btn ghost notyet" data-act="untick" data-id="${esc(id)}" data-to="notStarted" aria-label="${esc(t(moment ? 'tick.notDoneLabel' : 'tick.todoLabel', { title }))}">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button>`;
+// Beside the flag, the way to say it didn't go to plan: not started, not done, or still going.
+const saysHTML = (id, title, x) => {
+  const [to, said, label] = x.unfinished ? ['started', 'tick.started', 'tick.startedLabel'] : x.moment ? ['notStarted', 'tick.notDone', 'tick.notDoneLabel'] : ['notStarted', 'tick.todo', 'tick.todoLabel'];
+  return `<button type="button" class="btn ghost notyet" data-act="untick" data-id="${esc(id)}" data-to="${to}" aria-label="${esc(t(label, { title }))}">${esc(t(said))}</button>`;
+};
 const nextTick = (e) => `<button type="button" class="tick inl t-notStarted" data-act="tick" data-id="${esc(e.id)}"${e.finish ? ' data-finish="1"' : ''} aria-label="${esc(t('next.tickLabel', { title: e.text }))}"></button>`;
 
 export function nextHTML(plan, P) {
   const { late, unticked, next, could } = nextStrip(plan, P);
   let html = late.slice(0, 2).map((l) => `<span class="t">${l.over ? hm(l.at) : pill('day.late')}</span><span class="a">${tickHTML(l, l.text, P.now, ' inl')}${esc(l.text)} ${l.over ? pill('day.over') + ' ' : ''}<span class="d">${esc(l.why)}</span></span>`).join('');
   if (late.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreLate', { n: late.length - 2 }))}</span>`;
-  html += unticked.slice(0, 2).map((u) => `<span class="t">${hm(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${notStartedHTML(u.id, u.text, u.moment)}</span>`).join('');
+  html += unticked.slice(0, 2).map((u) => `<span class="t">${hm(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${saysHTML(u.id, u.text, u)}</span>`).join('');
   if (unticked.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreUnticked', { n: unticked.length - 2 }))}</span>`;
   if (unticked.length) html += `<span class="t"></span><span class="a"><button type="button" class="btn" data-act="confirmall">${esc(t('tick.all'))}</button></span>`;
   if (next.length) html += next.map((e) => `<span class="t">${hm(e.at)}</span><span class="a">${e.id && P.now != null ? nextTick(e) : ''}${esc(e.text)}${e.detail ? ` <span class="d">${esc(e.detail)}</span>` : ''}</span>`).join('');
@@ -152,7 +156,7 @@ function rowHTML(r, now, pct, span, lo) {
   return `<div class="${cls}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`
     + `<span class="dl"><span class="dt">${hm(r.at ?? r.start)}${r.from != null ? `<small class="dfrom">${esc(t('day.from', { at: r.from }))}</small>` : ''}</span>`
     + `<span class="dtitle">${ico}${esc(r.title)}</span>${r.unconfirmed ? `<span class="dstat">${pill('day.unticked')}</span>` : ''}${r.stat ? `<span class="dstat">${esc(r.stat)}</span>` : ''}${r.sub ? `<span class="dsub">${esc(r.sub)}</span>` : ''}</span>`
-    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}${r.unconfirmed ? notStartedHTML(r.tick, r.title, r.moment) : ''}</div>`;
+    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}${r.unconfirmed ? saysHTML(r.tick, r.title, r) : ''}</div>`;
 }
 
 // The axis, the rows (by time, or grouped by oven) and the now and served lines.
