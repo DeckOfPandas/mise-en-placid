@@ -1,0 +1,198 @@
+# Mise en Placid: design decisions
+
+Dec 15, 2026 @Helen
+
+These are the design decisions settled after the review. Where this page and the review disagree, this page wins. The reference pictures are on the [cook mode options canvas](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY).
+
+## Colour roles
+
+Pink is the brand, not the problem colour. Each colour has one job.
+
+| Colour | Job | Light-theme value |
+| --- | --- | --- |
+| Rhubarb pink | Brand, primary actions, serving moments, Placido | `#ff2d78` for fills, lines and outlines |
+| Deeper pink | Pink text at small sizes (section labels, link hover) | `#c2185b` |
+| Yellow | Late, or worth a look. Nothing else | `#ffd84d` card, `#ffe27a` row tint |
+| Blue | Fine, under way, the now line, and the word "placid" | `#1f5fbf`, fill `#dde8fb` |
+| Purple | Ovens only: oven bars, oven heating line, oven cards on Kitchen | `#6d49d2` |
+| Orange | Hob bars | `#c86000` with `#e7a468` stripes |
+| Teal | Hands-on bars | `#00989d` outline on `#d4f1ef` |
+| Ink | Text, borders, the "broken" signal, resting, washing and table-job patterns | `#1c1714` |
+| Custard | Page `#fbf3d9`, cards `#fdf8ea`, tinted panels `#f1e9d0` |  |
+
+- Muted text is `#5e544b`. The pale line `#d3cbb5` is for dividers only.
+- Anything you can press or type into gets an edge of at least 3:1 (`#8f8672` or ink).
+- Parts on Food lose their purple stripe and badge; they use ink.
+- Dark theme keeps the same roles. Its values are worked out in the token phase.
+
+### Timeline marks
+
+| Kind | Mark |
+| --- | --- |
+| In the oven | Solid purple bar, in and out markers |
+| Oven heating up or changing | Thin purple line |
+| On the hob | Orange horizontal stripes |
+| Hands-on | Teal outline, pale fill |
+| Resting or waiting | Ink dots on a tinted fill, ink outline |
+| Wash-up | Dashed ink outline |
+| Table and drinks job | Dotted ink outline |
+| Serving | Pink flag on the axis ("serve 14:30"), dashed pink line |
+| Now | Blue flag on the axis ("now"), solid blue line with a custard casing |
+| Running past serving | Ink-and-pink hazard stripe on the part of the bar beyond the serving line |
+
+Diagonal stripes mean "broken" and are used for nothing else.
+
+## Status
+
+Three statuses, each with its own shape so they differ without colour.
+
+| Status | Symbol | Colour | Where it shows |
+| --- | --- | --- | --- |
+| Broken | "!" in an ink square | Ink, with the hazard stripe | The hazard box, the row's striped edge, a badge before the row title |
+| Late, or worth a look | "?" in a yellow circle with an ink edge | Yellow | The late card or band, a yellow row tint |
+| Fine, under way | "✓" in a blue pill; half-filled blue tick while under way | Blue | Row edge and tick |
+
+- **Broken box:** cream box, 4px ink border, a 20px band of ink-and-pink diagonal stripes across the top, the "!" badge, the sentence, and a pink "Placido, please fix this!" button. Reference: [A · Gone wrong, hazard stripe](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-GoneWrong) (superseded by the Final boards; see Cook mode).
+- **Late card:** solid yellow, 3px ink border, "? LATE" in Anton, the job title, one line of detail, and its own tick.
+- **One status per row.** The worst wins. An overdue step that breaks the plan is "!" only, and its status line says how overdue.
+- **Broken and late together:** the broken box sits on top at full size. Late jobs shrink to a one-line yellow band beneath it.
+- **Finished rows** keep readable titles (at least 4.5:1). A step the app assumed is done gets a dotted ring with no fill, so it differs from one somebody ticked.
+- **Symbols are badges,** 20–24px in rows and 36–44px in cards, never bare text glyphs.
+
+## Cook mode
+
+Cook mode is its own layout: a fixed "now" column on the left and the timeline on the right. The next jobs matter more than the clock. Reference: [A · Jobs first: ink cards](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-JobsInk), drawn at 1366×1024.
+
+### The now column
+
+About 440px wide, tinted custard, with a 4px pink right edge. It never grows. From the top:
+
+1. **Wordmark and clock.** "MISE EN" over "placid" (blue) on the left; the clock on the right at about 60px mono with a pink colon.
+2. **Controls.** A solid pink "REHEARSAL" tag when the time is simulated, then "Exit cook mode" and "Key". On a day that is not the plan's day, a banner says so.
+3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day. When it holds a broken box and a late band together, "Could do now" is dropped to make room.
+4. **Next.** Two job cards (three when the status slot is empty): cream, 3px ink outline, time in 30px mono, title in 30px bold, one line of reason, and a 56px tick on the card.
+5. **Could do now.** One line at 24px.
+6. **Serving.** A pink block at the foot: "Main on the table 14:30".
+
+### The timeline
+
+- A header with the plan name and the time axis, with "now" and "serve" flags on the axis.
+- Finished rows fold into one line ("9 done", tap to show), with a pink tick badge.
+- Rows are 72px: a 52px tick, the time in 20px mono, a 21px bold title that may wrap to two lines, and one line of 16px detail.
+- Every row has a tick, including oven on, oven off and wash-up.
+- Titles read food first, then action: "Roast potatoes: roast in hot fat".
+- The list starts at the first late or under-way row. A last line says how many more jobs come before serving.
+- The window is fixed at "now": about 20 minutes back and two hours ahead in the mock-up.
+
+### Not in cook mode
+
+- No "Next 4 hours / Whole day" or "Order by" toggles; those stay on Plan.
+- No floating buttons. Exit and Key live in the column, so nothing covers a tick.
+- The plan name is not editable here.
+- No link that leaves cook mode for an editing page; an issue opens in a sheet.
+
+### The day going wrong
+
+- **Broken and late together:** [Final · Broken and late](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FinalWrong).
+- **Placido previews his fix:** [Final · Placido previews his fix](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FinalFix). His bubble takes the place of the broken box. Each bar that would move is drawn at its new time with a faint ghost at the old one, and the row says "Was 13:45". The old serving line fades and the new one is labelled. Steps under way say they stay where they are.
+
+## Placido
+
+Placido has a solid pink face with ink lines, and he speaks in pink-outlined speech bubbles. Reference: [Placido: face and speech bubbles](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-Placido), face A.
+
+- **Face:** the existing Placido icon recoloured: Rhubarb pink fill, ink outline and features. The drawing on the canvas is a stand-in, not a new icon.
+- **Wordmark:** "MISE EN" in Anton ink over "placid" in blue. The main logo is his face beside those two lines, with the tagline running underneath at the full width. Square uses take the centred stack. The favicon is his full face at every size, antenna and ears included.
+- **Bubble:** cream fill, 3px pink outline, 16px corners, a small tail pointing at his face. Nothing else in the app has a pink outline.
+- **Voice:** first person. "I chose an oven, shelf and tin for 14 steps."
+- **Where he speaks:**
+  - his fix on the day, with a pink "Do it" and an outlined "Not now";
+  - his verdict on Food, naming and linking any pinned step;
+  - why he chose an oven, when the choice is surprising;
+  - the first-visit welcome, with three numbered links;
+  - empty states;
+  - the warning that a saved plan could not be read, with an ink "!" badge.
+- **Where he does not:** timeline rows, the Next cards, field labels.
+- **His fix proposal is a pink bubble,** replacing the blue box in the review. Blue stays for "fine" and "now".
+
+## Type, buttons and spacing
+
+These are starting values, to be tuned once in the kitchen sink and then used everywhere.
+
+### Type
+
+| Step | Size | Used for |
+| --- | --- | --- |
+| Display | Anton 44 | Page title only |
+| Title | Anton 28 | Food cards (folded and open), Kit, Kit used |
+| Heading | Bold 20 | Section headings, sheet titles, Next-strip titles on Plan |
+| Body | 17 | Row titles (bold), body text, buttons, field values |
+| Small | 14 | Field labels, row detail, status lines, axis |
+| Cook mode | 34 / 30 / 24 / 21 / 16 | Late title / next-job title and time / could do now / row title / row detail |
+
+- Every time of day is IBM Plex Mono, through one shared component, including times inside sentences and inputs. Times never show seconds.
+- Mono follows the same size steps as the sans.
+- Anton is for titles and the short capital labels ("NEXT", "LATE").
+
+### Buttons and links
+
+| Style | Look | Used for |
+| --- | --- | --- |
+| Primary | Pink fill, ink text, ink border | The one main action in view: "Do it", "Placido, please fix this!", "Start cooking" |
+| Secondary | Ink outline, ink text | Everything else that is a button |
+| Add | Dashed ink outline, "+" | Every "add", with no exceptions |
+| Quiet | Bold ink text with a pink underline | Links and low-stakes actions |
+
+- One removal style everywhere: a quiet "✕ Remove …", never the filled button. In a confirm box, "Keep it" is the filled default.
+- One verb: "Remove".
+- Every control has a visible pressed state.
+- Heights: 52px in cook mode and on Plan, 48px elsewhere. Ticks are 52–56px.
+- Native controls (select, checkbox, number and file inputs, placeholders) are themed to match in both themes.
+
+### Spacing and layout
+
+- One spacing scale: 4, 8, 16, 24.
+- Three corner radii: control, card, sheet.
+- One gutter per page, and the header lines up with it. Plan is full width with a 20px gutter; Food and Kitchen keep the 1200px column.
+- The time column on Plan is one straight edge: every row keeps its tick slot.
+
+## Behaviour decisions
+
+- **"Order by oven" becomes lanes on Plan:** one lane per oven shelf and hob, with the food named inside each bar. Reference: the right-hand side of [C · Jobs and lanes](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-Lanes).
+- **Oven on, oven off and wash-up rows are tickable,** and a late one raises "? late" like any other job.
+- **Placido's fix is previewed before it is applied** and can be undone after. It moves only steps that have not started: never one that is ticked, and never one assumed to have happened.
+- **No accounts.** A plan moves from laptop to iPad as a downloaded file, loaded inside the Home Screen app. The app shows when the plan was last backed up and prompts for Add to Home Screen.
+- **Unreadable saved data is announced,** with a way to download the unreadable copy. The app never falls back to the starter plan in silence.
+- **A rehearsal is loud:** the solid pink "REHEARSAL" tag in cook mode and an equivalent on Plan.
+
+### Unchanged from the brief
+
+- No names or "who's doing what"; ticks are anonymous.
+- No job board, run sheet, packing list or shopping list.
+- No red, no green.
+
+## Still open
+
+Answered from the code (docs/review-answers.md):
+
+- One tap on a tick means started; a second means done.
+- Placido's fix already leaves ticked steps alone. What moved in the review's example was assumed, not ticked.
+- There is one bold typeface. The "second face" was an artefact of single-density screenshots.
+
+Raised by the code, and decided on 16 December:
+
+- **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not ticked". The plan is not rebuilt around it until someone says "Not started".
+- **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same food.
+- **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad.
+- **Times in sentences.** Standalone times are mono now; times inside sentences follow in January.
+- **Build order.** Small fixes (done), tick and fix logic, tokens, status, cook mode, then stop before the 25th. Plan details, Food and Kitchen in January.
+
+For later phases:
+
+- [ ] Whether the in-app header uses the full logo (about 104px of header) or a one-line version without the tagline.
+- [ ] Food: the open card as "D" on the canvas (parts as tabs joined to their panel, steps running down the left, a landscape editor on the right, names edited in place). Drawn, awaiting a yes.
+- [ ] Kitchen: tables in place of one-line cards, and a read-back of what fits each shelf.
+- [ ] Dark-theme values for every role above.
+
+### Boards on the canvas that are superseded
+
+Kept for reference only: A · Now column, B · Top band, the left half of C, Broken: three treatments (treatment 2 was chosen), Pink 1 to 3 (Pink 1 was chosen, then reworked as Jobs first), and Jobs first: pink cards.
