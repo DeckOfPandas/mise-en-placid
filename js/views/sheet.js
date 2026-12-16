@@ -91,6 +91,10 @@ export function tickedHTML(id, name) {
       <button class="btn" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t('tick.todo'))}</button></div>`;
 }
 
+// Over the foot of the page, so that nothing under a finger moves when it comes and goes.
+export const undoHTML = (said) => (said
+  ? `<span>${esc(t(said))}</span> <button class="btn" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
+
 // Placido's fix box: the first problem and the button, or the one proposal.
 export function fixHTML(P, proposal) {
   const bad = P.issues.filter((i) => i.lvl === 'bad').sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0));

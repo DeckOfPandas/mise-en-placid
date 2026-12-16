@@ -250,6 +250,9 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
   - Tapping the circle confirms what was assumed, at its planned times.
   - **Not started**, a button beside the flag, says it hasn't happened. Only then is it late, and only then does the plan move.
   - What comes after a step that isn't done waits for it, and isn't assumed.
+- **Catching up:** with anything not ticked, the Next lines end with **Everything up to now went to plan**, which confirms every flag at once. It leaves alone what's late or running over.
+- **Ticking a step settles what came before it:** the earlier steps of the same part are done. Ticking a finishing step settles all of that food's earlier steps, in every part.
+- **Undo:** for 8 seconds after any tick, "Not started", "Still going" or catch-up, a bar at the foot of the page offers **Undo**, which puts back exactly what that tap changed. Changing anything else in the plan ends the offer. The bar lies over the page, so nothing moves under a finger.
 - **Late:** a job someone has marked as not started after its time turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. If the plan then moves it to a later time, it's due afresh at that time. Saying "Not started" before a step's time just takes its tick away.
 - **Running over:** a started job that's past its time says "should be out by 13:30", and what follows waits for it.
 - **Real starts move the plan:** a started or done step keeps its real times, and everything after it moves as it must. Its oven, shelf and kit stay put.

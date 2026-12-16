@@ -16,16 +16,47 @@ const storeOf = (plan) => plan.rehearsalTime != null ? (plan.rehearsalProgress |
 const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id);
 
 // A tap on a tick circle: not started → started now → done now. On a step taken to have gone to plan, a tap
-// says that it did, at its planned times. A done one returns 'ask'.
+// says that it did, at its planned times. A done one returns 'ask'. What came before it must be done too.
 export function tick(plan, P, id) {
   const cur = findTickable(P, id);
   if (!cur || P.now == null) return 'none';
   const store = storeOf(plan);
-  if (cur.unconfirmed) store[id] = { state: cur.state, startedAt: cur.start, doneAt: cur.state === 'done' ? cur.end : null };
+  if (cur.unconfirmed) store[id] = asPlanned(cur);
   else if (cur.state === 'done') return 'ask';
   else if (cur.state === 'started') store[id] = { state: 'done', startedAt: cur.actualStart ?? cur.start, doneAt: P.now };
   else store[id] = { state: 'started', startedAt: P.now, doneAt: null };
+  if (cur.step) settleBefore(store, P, cur, store[id].startedAt);
   return 'ticked';
+}
+
+const asPlanned = (x) => ({ state: x.state, startedAt: x.start, doneAt: x.state === 'done' ? x.end : null });
+
+// The earlier steps of the same part or, for a finishing step, of the whole food are done by `by`. One that
+// nobody said had begun gets no length, so it can't clash with what really happened.
+function settleBefore(store, P, cur, by) {
+  const settle = (chain, end) => {
+    for (const b of chain.reverse()) {
+      if (b.state !== 'done' || b.unconfirmed || b.implicit) {
+        const doneAt = Math.min(b.end, end);
+        store[b.step.id] = { state: 'done', startedAt: b.state === 'notStarted' ? doneAt : Math.min(b.start, doneAt), doneAt };
+      }
+      end = Math.min(end, store[b.step.id]?.startedAt ?? b.start);
+    }
+    return end;
+  };
+  const chain = P.blocks.filter((b) => b.unit === cur.unit);
+  const from = settle(chain.slice(0, chain.indexOf(cur)), by);
+  if (!cur.unit.finish) return;
+  for (const unit of new Set(P.blocks.filter((b) => b.unit.item === cur.unit.item && !b.unit.finish).map((b) => b.unit))) {
+    settle(P.blocks.filter((b) => b.unit === unit), from);
+  }
+}
+
+// "Everything up to now went to plan": returns how many it confirmed.
+export function confirmAll(plan, P) {
+  const store = storeOf(plan), all = [...P.blocks, ...P.jobs].filter((x) => x.unconfirmed);
+  for (const x of all) store[x.step?.id ?? x.job.id] = asPlanned(x);
+  return all.length;
 }
 
 // Back to started (keeping its real start) or to not started. Once its time has passed, a step with no tick

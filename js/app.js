@@ -3,11 +3,12 @@ import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { useRealTime, rehearse, tick, untick } from './model/progress.js';
+import { useRealTime, rehearse, tick, untick, confirmAll } from './model/progress.js';
+import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -41,7 +42,7 @@ function takeNews() {
   if (!next) return;
   const was = JSON.stringify(currentPlan());
   doc = next;
-  if (JSON.stringify(currentPlan()) !== was) proposal = null;
+  if (JSON.stringify(currentPlan()) !== was) proposal = undoable = null;
 }
 const currentPlan = () => doc.plans.find((p) => p.id === doc.currentPlanId) || doc.plans[0];
 const pad = (n) => String(n).padStart(2, '0');
@@ -138,6 +139,7 @@ function drawPage(settled) {
     draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
     pinParts();
   }
+  drawUndo();
   if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey);
@@ -184,6 +186,25 @@ function renderPlan(plan, P, draw) {
       else window.scrollTo({ top: 0 });
     });
   }
+}
+
+/* ---------- undo ---------- */
+
+// The last tick, for a few seconds: { planId, said, was }.
+let undoable = null, undoTimer = 0;
+const UNDO_MS = 8000;
+// What can be pressed without changing the plan. Anything else ends the offer: taking the tick back would
+// take the later change back too.
+const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'undo', 'fixme', 'fixno', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+  'forget', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
+const planChanged = () => { undoable = null; };
+const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : null));
+
+// Takes the plan as it was before a tick; call it once the tick is made.
+function offerUndo(plan, was, said) {
+  undoable = { planId: plan.id, said, was };
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { undoable = null; drawUndo(); }, UNDO_MS);
 }
 
 // Re-render. A control that had to be replaced hands its focus to the one that took its place.
@@ -267,6 +288,7 @@ document.addEventListener('click', (e) => {
   if (!b) { if (e.target.id === 'modal') closeSheet(); return; }
   takeNews();
   const plan = currentPlan(), u = ui();
+  if (!CHANGES_NOTHING.has(b.dataset.act)) planChanged();
   switch (b.dataset.act) {
     case 'bar': {
       const P = compute(doc, plan, clock());
@@ -276,14 +298,31 @@ document.addEventListener('click', (e) => {
     }
     case 'close': return closeSheet();
     case 'tick': {
-      const P = compute(doc, plan, clock());
-      if (tick(plan, P, b.dataset.id) === 'ask') {
+      const P = compute(doc, plan, clock()), was = snapshot(plan), did = tick(plan, P, b.dataset.id);
+      if (did === 'ask') {
         const blk = P.blocks.find((x) => x.step.id === b.dataset.id);
         return showSheet(tickedHTML(b.dataset.id, blk ? stepName(blk) : P.jobs.find((j) => j.job.id === b.dataset.id)?.job.name || ''));
       }
+      if (did === 'ticked') offerUndo(plan, was, 'undo.ticked');
       break;
     }
-    case 'untick': untick(plan, compute(doc, plan, clock()), b.dataset.id, b.dataset.to); if (!$('#modal').hidden) closeSheet(); break;
+    case 'untick': {
+      const was = snapshot(plan);
+      untick(plan, compute(doc, plan, clock()), b.dataset.id, b.dataset.to);
+      offerUndo(plan, was, b.dataset.to === 'started' ? 'undo.started' : 'undo.notStarted');
+      if (!$('#modal').hidden) closeSheet();
+      break;
+    }
+    case 'confirmall': {
+      const was = snapshot(plan);
+      confirmAll(plan, compute(doc, plan, clock()));
+      offerUndo(plan, was, 'undo.all');
+      break;
+    }
+    case 'undo':
+      if (undoable?.planId === plan.id) restore(plan, undoable.was);
+      undoable = null;
+      break;
     case 'fixme': proposal = proposeFix(doc, plan, clock()); break;
     case 'fixno': proposal = null; break;
     case 'fixdo': if (proposal) applyFix(plan, proposal); proposal = null; break;
@@ -373,6 +412,7 @@ document.addEventListener('change', (e) => {
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
+  planChanged();
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {

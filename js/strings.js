@@ -125,6 +125,12 @@ export const STRINGS = {
   'tick.keep': 'Keep it done',
   'tick.started': 'Still going',
   'tick.todo': 'Not started',
+  'tick.all': 'Everything up to now went to plan',
+  'undo.ticked': 'Ticked.', // temporary
+  'undo.notStarted': 'Marked as not started.', // temporary
+  'undo.started': 'Marked as still going.', // temporary
+  'undo.all': 'All ticked.', // temporary
+  'undo.button': 'Undo',
   'tick.todoLabel': '{title}: not started', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',

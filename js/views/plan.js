@@ -121,6 +121,7 @@ export function nextHTML(plan, P) {
   if (late.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreLate', { n: late.length - 2 }))}</span>`;
   html += unticked.slice(0, 2).map((u) => `<span class="t">${hm(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${notStartedHTML(u.id, u.text)}</span>`).join('');
   if (unticked.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreUnticked', { n: unticked.length - 2 }))}</span>`;
+  if (unticked.length) html += `<span class="t"></span><span class="a"><button type="button" class="btn" data-act="confirmall">${esc(t('tick.all'))}</button></span>`;
   if (next.length) html += next.map((e) => `<span class="t">${hm(e.at)}</span><span class="a">${esc(e.text)}${e.detail ? ` <span class="d">${esc(e.detail)}</span>` : ''}</span>`).join('');
   else if (!late.length && !unticked.length) html += `<span class="t"></span><span class="a">${esc(t('day.done'))}</span>`;
   if (could.length) html += `<span class="t cdl">${esc(t('day.could'))}</span><span class="cd">${could.map((b) => `${esc(stepName(b))} <span class="cdby">${esc(t('day.by', { at: b.latest }))}</span>`).join(' · ')}</span>`;

@@ -132,6 +132,11 @@ button.dmain:hover .dl { background: var(--paper); }
 .vl.serve { border-left: 2px dashed var(--pinkk); }
 .grph { padding: 14px 0 4px; font: 700 18px var(--font-text); border-bottom: 2px solid var(--line); }
 
+/* ---------- undo, over the foot of the page ---------- */
+.undobar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9; display: flex; gap: 12px; align-items: center; border: 2px solid var(--ink); background: var(--bg); border-radius: 999px; padding: 6px 8px 6px 18px; font-weight: 700; box-shadow: 0 4px 14px var(--shadow); white-space: nowrap; }
+.undobar:empty { display: none; }
+.undobar .btn { border-radius: 999px; }
+
 /* ---------- Placido's fix box, and the sheet's nudges ---------- */
 .fixbox { display: grid; gap: 10px; justify-items: start; border: 2px solid var(--bad); background: var(--badbg); border-radius: 14px; padding: 10px 14px; margin: 6px 0 10px; }
 .fixbox p { margin: 0; font-size: 17px; }
@@ -156,6 +161,7 @@ button.tick { cursor: pointer; }
   .dl { background: var(--bg); }
   .dtrack { min-height: 32px; }
   .axisrow .ax span.half { display: none; }
+  .undobar { bottom: 74px; }
 }
 
 /* ---------- plan: kit used, key ---------- */
