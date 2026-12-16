@@ -144,14 +144,26 @@ export const STRINGS = {
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',
   'sheet.lineOther': '{step}, {mins} mins',
 
+  'add.loaded': 'loaded', // temporary
   'data.title': 'Save and load',
   'data.lead': 'Everything saves in this browser as you go. To keep a copy or move it to another device, download it.', // temporary: adapted from the prototype's copy-the-text line
   'data.download': 'Download',
-  'data.loadTitle': 'Load a saved copy',
+  'data.lastDownloaded': 'Last downloaded on {day} at {at}.', // temporary
+  'data.neverDownloaded': 'Not downloaded yet.', // temporary
+  'data.addTitle': 'Add plans from a file', // temporary
+  'data.addLead': 'Its plans are added to yours, with the kitchens and kit they need. Nothing you have here is changed.', // temporary
   'data.paste': 'Paste a saved plan',
   'data.file': 'Or choose a file',
-  'data.load': 'Load it',
-  'data.example': 'Load the Christmas example',
+  'data.add': 'Add its plans', // temporary
+  'data.example': 'Add the Christmas example', // temporary
+  'data.inFile': { one: 'It has 1 plan: {names}. Add it to yours, or replace everything here with it.', other: 'It has {n} plans: {names}. Add them to yours, or replace everything here with them.' }, // temporary
+  'data.added': { one: 'Added {names}.', other: 'Added {n} plans: {names}.' }, // temporary
+  'data.already': 'Already here: {names}.', // temporary
+  'data.kitchensAdded': 'Kitchens added: {names}.', // temporary
+  'data.kitAdded': 'Kit added: {names}.', // temporary
+  'data.replaceTitle': 'Replace everything', // temporary
+  'data.replaceLead': 'Takes away every plan, kitchen and piece of kit here. You’ll be asked first.', // temporary
+  'data.replaceWith': 'Replace everything with the file', // temporary
   'data.reset': 'Start again from scratch',
   'notice.unread': 'The plans saved in this browser can’t be read, so this is a new one. The originals are kept safe, and nothing here writes over them.', // temporary
   'notice.downloadOriginals': 'Download the originals', // temporary
@@ -304,7 +316,7 @@ export const STRINGS = {
   'meal.kitchen': 'Which kitchen?',
   'plan.new': '+ New plan',
   'plan.copy': 'Copy this plan',
-  'plan.import': 'Import a saved plan',
+  'plan.import': 'Add plans from a file', // temporary
   'plan.delete': 'Delete this plan',
   'plan.copyName': 'Copy of {name}',
 

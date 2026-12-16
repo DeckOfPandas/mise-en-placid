@@ -28,6 +28,7 @@ export function load(input) {
     x = step(x);
   }
   if (!isWhole(x)) throw new LoadError(t('store.damaged'));
+  if ('lastDownloaded' in x && !isStamp(x.lastDownloaded)) delete x.lastDownloaded;
   x.ui ||= { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null };
   for (const plan of x.plans) {
     tidyTimes(plan);
@@ -35,6 +36,9 @@ export function load(input) {
   }
   return x;
 }
+
+// "2026-12-16T14:05", local time.
+const isStamp = (x) => typeof x === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x) && !Number.isNaN(new Date(x).getTime());
 
 function tidyTimes(plan) {
   const tidy = (o, field) => { if (o[field]) o[field] = dropSeconds(o[field]); };

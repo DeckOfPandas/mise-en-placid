@@ -2,13 +2,14 @@
 import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
+import { addFrom } from './model/adding.js';
 import { compute, applyPicks, pin } from './model/compute.js';
 import { useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, refreshFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedText } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -198,7 +199,7 @@ const UNDO_MS = 8000;
 // What can be pressed without changing the plan. Anything else ends the offer: taking the tick back would
 // take the later change back too.
 const CHANGES_NOTHING = new Set(['bar', 'close', 'tick', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
-  'forget', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
+  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
 const planChanged = () => { undoable = proposal = null; delete currentPlan().undo; };
 const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said : currentPlan().undo ? 'undo.fixed' : null));
 
@@ -259,6 +260,13 @@ function replaceDoc(next) {
 
 // Until the plan standing in for unreadable ones is changed, the originals are what there is to download.
 function download(original = saved.inPlace()) {
+  if (!original) {
+    takeNews();
+    const { today, minutes } = clock();
+    doc.lastDownloaded = `${today}T${hm(minutes)}`;
+    save();
+    if ($('#lastDownload')) $('#lastDownload').textContent = downloadedText(doc.lastDownloaded);
+  }
   const blob = new Blob([original ? saved.original() : serialize(doc)], { type: 'application/json' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today, original) });
   document.body.append(a);
@@ -267,9 +275,19 @@ function download(original = saved.inPlace()) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function loadText(text) {
+// use: what to do with the document once it's read.
+function loadText(text, use) {
   if (!text.trim()) return loadStatus(t('data.nothing'));
-  try { askReplace(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
+  try { use(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
+}
+
+function addPlans(from) {
+  takeNews();
+  const did = addFrom(doc, from);
+  undoable = proposal = openStep = null;
+  scrollToNow = true;
+  rerender();
+  loadStatus(addedText(did));
 }
 
 /* ---------- cook mode keeps the screen awake ---------- */
@@ -362,16 +380,17 @@ document.addEventListener('click', (e) => {
       scrollToNow = true;
       break;
     case 'realyes': useRealTime(plan); undoable = proposal = null; closeSheet(); scrollToNow = true; break;
-    case 'data': return showSheet(saveLoadHTML());
+    case 'data': return showSheet(saveLoadHTML(doc.lastDownloaded));
     case 'download': return download();
     case 'downloadoriginal': return download(true);
     case 'forget':
       showSheet(removeHTML({ what: t('notice.originals'), note: t('notice.forgetNote') }));
       removing = { kind: 'originals' };
       return;
-    case 'import': return loadText($('#importBox').value);
+    case 'import': return loadText($('#importBox').value, addPlans);
+    case 'importreplace': return loadText($('#importBox').value, askReplace);
     case 'example':
-      fetch(EXAMPLE_URL).then((r) => r.text()).then(loadText, (err) => loadStatus(String(err)));
+      fetch(EXAMPLE_URL).then((r) => r.text()).then((text) => loadText(text, addPlans), (err) => loadStatus(String(err)));
       return;
     case 'reset': return askReplace(skeleton());
     case 'replace': return pending && replaceDoc(pending);
@@ -427,7 +446,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
-  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x); }); return; }
+  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from))); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
   planChanged();

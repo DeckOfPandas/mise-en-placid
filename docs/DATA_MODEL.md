@@ -12,6 +12,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
 {
   app: "mise-en-placid",
   schema: 1,
+  lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
   kitchens: [{

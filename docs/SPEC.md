@@ -130,7 +130,7 @@ At the top:
 Plan bar:
 
 - **Which meal?** (only with two or more plans), **Meal name**, date, **How many cooks can you count on?** (default 1), **Which kitchen?**
-- **+ New plan**, **Copy this plan**, **Import a saved plan**, **Delete this plan**
+- **+ New plan**, **Copy this plan**, **Add plans from a file** (opens Save and load), **Delete this plan**
 
 Courses: name, **Serving time**, add and remove.
 
@@ -189,15 +189,22 @@ Step fields:
 
 - **Autosave** to localStorage on every change, and only on a change.
 - **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
-- **Download** a dated `.json` file of everything: kitchens, kit, plans and settings.
+- **Download** a dated `.json` file of everything: kitchens, kit, plans and settings. Beside the button: "Last downloaded on 16 December 2026 at 14:05." or "Not downloaded yet."
 - **Nothing saved is lost in silence.** Each of these shows a box on every page, cook mode included, for as long as it's true (its look is for a later phase):
   - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The box offers **Download the originals** and **Remove the originals** (which asks first). Until something changes, Download in Save and load fetches the originals too.
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
 - A damaged file is refused on loading, with nothing here changed.
-- **Load** a file, or paste text. This must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
-- **Load the Christmas example:** the prototype's sample data, kept as a fixture.
-- **Start again from scratch.**
+- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **Add its plans** adds them, says what it did, and opens the plan the file had open. Nothing already here is ever changed by it:
+  - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and any rehearsal, don't count as differences; ticks made on the day do.
+  - **A plan that's here but differs** is added beside the one here as "Christmas 2026 (loaded)", then "(loaded 2)".
+  - **A kitchen** with the same ovens, shelves and hob, with the same sizes, is the same kitchen. One that differs is added beside the one here, "(loaded)", and the loaded plan cooks in it.
+  - **Kit** with the same name and kind is the same piece, at the size it has here. A second copy would have Placido counting on a tin that doesn't exist.
+  - **Only the kitchens and kit its plans use** are added.
+  - **A starter plan nobody has touched gives way** to the file, with its kitchen and tins.
+- It must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
+- **Add the Christmas example:** the prototype's sample data, kept as a fixture, added the same way.
+- **Replace everything** is apart from adding, under its own heading: **Replace everything with the file**, or **Start again from scratch**. Each asks first.
 
 ### Offline and on weak wifi
 
@@ -222,7 +229,7 @@ Opens with a **skeleton**:
 - a generic "My kitchen" with one fan oven (two shelves) and four hob zones
 - five pieces of basic kit
 
-**+ New plan** creates the same skeleton in the current kitchen. Importing is the main way to bring back last year's plan.
+**+ New plan** creates the same skeleton in the current kitchen. Adding plans from a file is the main way to bring back last year's plan.
 
 ## On the day: early windows, cooks, ticks and fixes
 

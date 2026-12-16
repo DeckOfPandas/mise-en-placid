@@ -19,6 +19,7 @@ const SHELL = [
   "icons/icon.svg",
   "js/app.js",
   "js/data/christmas-example.json",
+  "js/model/adding.js",
   "js/model/compute.js",
   "js/model/damage.js",
   "js/model/edit.js",

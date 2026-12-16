@@ -70,19 +70,40 @@ export function noticeHTML({ unread, paused, cantSave }) {
     + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
 }
 
-export function saveLoadHTML() {
+// When the plans here were last downloaded: "2026-12-16T14:05", local time.
+export function downloadedText(stamp) {
+  if (!stamp) return t('data.neverDownloaded');
+  const [day, at] = stamp.split('T'), [y, m, d] = day.split('-').map(Number);
+  return t('data.lastDownloaded', { day: new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), at });
+}
+
+export function saveLoadHTML(lastDownloaded) {
   return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(t('data.title'))}</h3>
     <p>${esc(t('data.lead'))}</p>
-    <div class="row"><button class="btn pink" type="button" data-act="download">${esc(t('data.download'))}</button></div>
-    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.loadTitle'))}</h3>
+    <div class="row"><button class="btn pink" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${esc(downloadedText(lastDownloaded))}</span></div>
+    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.addTitle'))}</h3>
+    <p>${esc(t('data.addLead'))}</p>
     <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
     <div class="row"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
-      <button class="btn" type="button" data-act="import">${esc(t('data.load'))}</button>
-      <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button>
-      <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
-    <p id="loadStatus" class="status" role="status"></p>`;
+      <button class="btn" type="button" data-act="import">${esc(t('data.add'))}</button>
+      <button class="btn ghost" type="button" data-act="example">${esc(t('data.example'))}</button></div>
+    <p id="loadStatus" class="status" role="status"></p>
+    <h3 style="font-size:20px;margin-top:16px">${esc(t('data.replaceTitle'))}</h3>
+    <p>${esc(t('data.replaceLead'))}</p>
+    <div class="row"><button class="btn ghost" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
+      <button class="btn ghost" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>`;
 }
+
+const listed = (names) => names.join(', ');
+// What a load did, or would add: the names in a file before it's added.
+export const inFileText = (doc) => t('data.inFile', { n: doc.plans.length, names: listed(doc.plans.map((p) => p.name)) });
+export const addedText = ({ added, already, kitchens, kit }) => [
+  added.length && t('data.added', { n: added.length, names: listed(added) }),
+  already.length && t('data.already', { names: listed(already) }),
+  kitchens.length && t('data.kitchensAdded', { names: listed(kitchens) }),
+  kit.length && t('data.kitAdded', { names: listed(kit) }),
+].filter(Boolean).join(' ');
 
 // Asked when a done circle is tapped: ticks are easy to hit by mistake.
 export function tickedHTML(id, name, moment = false) {
