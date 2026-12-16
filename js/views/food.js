@@ -3,7 +3,7 @@ import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { whereText } from '../model/events.js';
 import { findStep, findPart, kitOnlyFor } from '../model/edit.js';
-import { esc, removal, timeHTML, timed } from './plan.js';
+import { badge, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
 import { BOT, fixHTML } from './sheet.js';
 
 const NEEDS = ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'any'];
@@ -16,7 +16,6 @@ const at = (kind, id, field, stepId) => `data-edit="${kind}" data-id="${esc(id)}
 export const input = (label, attrs, value, more = '') => `<label class="f${more.includes('grow') ? ' grow' : ''}">${esc(label)}<input ${attrs} value="${esc(value ?? '')}"${more.replace('grow', '')}></label>`;
 export const number = (label, attrs, value, more = '', step = 5) => input(label, `type="number" inputmode="numeric" min="0" step="${step}" ${attrs}`, value, more);
 export const select = (label, attrs, options) => `<label class="f">${esc(label)}<select ${attrs}>${options}</select></label>`;
-const pill = (i) => `<span class="pill ${i.lvl === 'bad' ? 'p-bad' : 'p-warn'}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${esc(i.msg)}</span>`;
 const del = (kind, id, label, stepId) => removal(`data-act="del" data-kind="${kind}" data-id="${esc(id)}"${stepId ? ` data-step="${esc(stepId)}"` : ''}`, label);
 
 // Issues about any of these units, or any of their steps.
@@ -27,9 +26,7 @@ function verdictHTML(P, proposal) {
   const chosen = ovens.filter((b) => b.step.ovenId === 'auto' || b.step.kitId === 'auto').length;
   const pinned = ovens.filter((b) => b.step.ovenId !== 'auto' || b.step.kitId !== 'auto').length;
   const sorted = [...P.issues].sort((a, b) => (a.lvl === 'bad' ? 0 : 1) - (b.lvl === 'bad' ? 0 : 1));
-  const list = sorted.length
-    ? sorted.map((i) => `<li class="${i.lvl}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b><span><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${esc(i.msg)}</span></li>`).join('')
-    : `<li class="ok"><b class="ico" aria-hidden="true">✓</b><span>${esc(t('planner.ok'))}</span></li>`;
+  const list = sorted.length ? sorted.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('planner.ok'))}</span></li>`;
   return `<div class="planner"><p><b class="who-bot">${BOT}${esc(t('planner.title'))}</b> ${esc(t('planner.chose', { n: chosen }))}${pinned ? ' ' + esc(t('planner.pins', { n: pinned })) : ''}</p>
     ${pinned ? `<button class="btn secondary" type="button" data-act="autoall">${esc(t('planner.autoall'))}</button>` : ''}</div>
     ${fixHTML(P, proposal)}<ul class="issuelist">${list}</ul>`;
@@ -141,11 +138,11 @@ function finishHTML(P, item, openStep) {
 function itemHTML(P, plan, item, open, openStep) {
   const units = P.units.filter((u) => u.item === item);
   const issues = issuesOf(P, units.map((u) => u.id));
-  const lvl = issues.some((i) => i.lvl === 'bad') ? 'is-bad' : issues.length ? 'is-warn' : '';
+  const broken = issues.some((i) => i.lvl === 'bad');
   const course = plan.courses.find((c) => c.id === item.courseId) || plan.courses[0];
   const start = Math.min(...units.map((u) => u.start)), n = item.parts.length;
   const meta = [esc(course?.name), units.length ? `${timeHTML(start)} → ${timeHTML(units[0].served)}` : '', n > 1 ? esc(t('item.parts', { n })) : ''].filter(Boolean).join(' · ');
-  const ico = lvl === 'is-bad' ? `<b class="ico2 bad" aria-label="${esc(t('day.clash'))}">!</b>` : lvl ? `<b class="ico2" aria-label="${esc(t('day.worth'))}">?</b>` : '';
+  const ico = broken ? badge('broken', { label: t('day.clash') }) : issues.length ? badge('ask', { label: t('day.worth') }) : '';
   const a = (f) => at('item', item.id, f);
   const body = !open ? '' : `<div class="dbody">
     <div class="row">${input(t('item.name'), a('name') + ' class="name"', item.name, 'grow')}
@@ -153,13 +150,13 @@ function itemHTML(P, plan, item, open, openStep) {
     <div class="g3">${input(t('item.serve'), a('serveIn'), item.serveIn)}
       ${input(t('item.recipe'), `type="url" ${a('recipeUrl')} placeholder="${esc(t('ph.url'))}"`, item.recipeUrl)}
       ${input(t('item.notes'), a('notes'), item.notes)}</div>
-    ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : ''}
+    ${issues.length ? `<ul class="issuelist">${issues.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>` : ''}
     ${item.parts.map((p, i) => partHTML(P, item, p, i, openStep)).join('')}
     ${item.finish ? finishHTML(P, item, openStep) : ''}
     <div class="itemacts"><span><button class="btn add" type="button" data-act="addpart" data-id="${esc(item.id)}">${esc(t('item.addPart', { item: item.name }))}</button>
       ${item.finish ? '' : `<button class="btn add" type="button" data-act="addstep" data-owner="${esc(item.id)}~fin">${esc(t('item.addFinish'))}</button>`}</span>
       ${del('item', item.id, t('item.remove', { item: item.name }))}</div></div>`;
-  return `<article class="dish ${lvl}${open ? ' open' : ''}">
+  return `<article class="dish${broken ? ' is-broken' : ''}${open ? ' open' : ''}">
     <button type="button" class="dhead row-btn" data-act="toggle" data-id="${esc(item.id)}" aria-expanded="${open}"><span class="dn">${ico}${esc(item.name)}&nbsp;<span class="chev" aria-hidden="true">›</span></span>
       <span class="meta">${meta}</span></button>${body}</article>`;
 }

@@ -31,10 +31,15 @@
   .sink-plan { position: relative; }
   .sink-plan .drow { margin-bottom: var(--space-1); }
   .sink-ticks .tick { position: relative; left: 0; top: 0; }
+  .sink-on { display: inline-flex; gap: var(--space-2); align-items: center; padding: var(--space-2); }
   .sink-modal { position: relative; display: block; inset: auto; background: var(--scrim); padding: var(--space-4); border-radius: var(--radius-sheet); }
   .sink-modal .sheetbox { margin: 0 auto; max-height: none; }
   .sink-clock .cookclock { display: inline-flex; position: static; }
-  .sink-keybox .keybox { position: static; display: block; max-width: 420px; }
+  .sink-keybox .keybox { position: static; max-height: none; width: auto; }
+  .sink-undo { display: grid; gap: var(--space-2); }
+  .sink-undo .undobar { position: static; }
+  .sink-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--space-3); }
+  .sink-answers .sheetbox { margin: 0; }
   .sink-header header { position: static; }
   .sink-clockbars .clock { margin-bottom: var(--space-3); }
   .sink-cook { display: block; width: 100%; height: 1024px; border: var(--border) solid var(--line); margin-bottom: var(--space-3); }
@@ -47,8 +52,8 @@ import { t } from './js/strings.js';
 import { load } from './js/model/store.js';
 import { compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
-import { dayHTML, mealHTML, nextHTML, anytimeHTML, clashHTML, keyItems, esc, removal, timeHTML } from './js/views/plan.js';
-import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML, undoHTML, addedHTML } from './js/views/sheet.js';
+import { dayHTML, mealHTML, nextHTML, anytimeHTML, badge, bandHTML, clashHTML, issueHTML, keyHTML, lineHTML, nextStrip, stepName, tickPicture, esc, removal, timeHTML } from './js/views/plan.js';
+import { answerHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML, undoHTML, addedHTML } from './js/views/sheet.js';
 import { foodHTML } from './js/views/food.js';
 import { kitchenHTML } from './js/views/kitchen.js';
 
@@ -135,8 +140,8 @@ html += '<h3 class="sink-sub">Space, corners, borders and heights</h3><div class
   + ['--control', '--control-big'].map((n) => `<span>${lbl(`${n} ${value(n)}`)}<i style="width: var(${n}); height: var(${n}); background: var(--paper)"></i></span>`).join('') + '</div>';
 html += '<h3 class="sink-sub">Colours, each with its contrast against the page</h3><div class="sink-swatches">' + names.filter((n) => rgb(n))
   .map((n) => `<span><i style="background: var(${n})"></i>${lbl(n)}<b>${contrast(n, '--bg').toFixed(2)}:1</b></span>`).join('') + '</div>';
-const surfaces = ['--bg', '--panel', '--paper', '--warnbg', '--badbg', '--okbg', '--warn', '--pressed'];
-html += `<h3 class="sink-sub">--edge on each surface</h3><p class="sink-note">At least 3:1 wherever something is pressed or typed into. Nothing with this edge sits on --warn or --pressed.</p>
+const surfaces = ['--bg', '--panel', '--paper', '--late-tint', '--okbg', '--pressed'];
+html += `<h3 class="sink-sub">--edge on each surface</h3><p class="sink-note">At least 3:1 wherever something is pressed or typed into. Nothing with this edge sits on --pressed.</p>
   <div class="sink-swatches">${surfaces.map((n) => `<span><i style="background: var(${n}); border: var(--border) solid var(--edge)"></i>${lbl(n)}<b data-edge-on="${n}">${contrast('--edge', n).toFixed(2)}:1</b></span>`).join('')}</div>`;
 
 const step = pick(foodHTML(doc, plan('calm'), P('calm'), { openItems: { [plan('calm').items[0].id]: true } }, null), '.sline');
@@ -168,34 +173,12 @@ html = html.replace('href="#food" data-t="nav.food"', 'href="#food" class="is-ho
 html += section('Bars, one row of each kind', 'Real rows from the calm day (whole day): oven and hob bars carry in and out markers; reminder dots sit on the bar.',
   plan$(['oven', 'hob', 'handsOn', 'rest', 'heat', 'off', 'wash', 'job', 'serve'].map((k) => `<p class="sink-cap">k-${k}</p>` + row(`.drow.k-${k}`, calm.rows)).join('')
   + '<p class="sink-cap">reminder dots (.mk-ck)</p>' + row('.drow:has(.mk-ck)', calm.rows)))
-  + '<div class="sink-keybox"><p class="sink-cap">the Key</p><div class="keybox"><ul>' + keyItems() + '</ul></div></div>';
+  + `<p class="sink-cap">the flags, on the axis</p><div class="axisrow"><div></div><div class="ax">${mid.axis}</div></div>`
+  + '<div class="sink-keybox"><p class="sink-cap">the Key</p><div class="keybox">' + keyHTML() + '</div></div>';
 
 html += section('Early window', 'The line before a bar that could start early: with its cap (the window starts inside the view), and without (cut off at the view’s edge).',
   plan$('<p class="sink-cap">with cap (.dwin.cap)</p>' + row('.drow:has(.dwin.cap)', calm.rows)
   + '<p class="sink-cap">without cap (.dwin:not(.cap)), Next 4 hours</p>' + row('.drow:has(.dwin:not(.cap))', calmNear.rows), calmNear.tickWidth));
-
-html += section('Tick circles', 'Not started, started, done; and assumed (dotted, in a rehearsal); disabled off the plan’s day.',
-  `<div class="sink-row sink-ticks">${['t-notStarted', 't-started', 't-done', 't-notStarted imp', 't-started imp', 't-done imp'].map((c) => `<span><button class="tick ${c}" type="button" aria-label="${c}">${c.startsWith('t-done') ? '✓' : ''}</button><br><small class="sink-lbl">${c}</small></span>`).join('')}
-  <span><button class="tick t-notStarted" type="button" disabled aria-label="disabled"></button><br><small class="sink-lbl">disabled</small></span>
-  ${['is-hover', 'is-focus-visible'].map((s) => `<span><button class="tick t-notStarted ${s}" type="button" aria-label="${s}"></button><br><small class="sink-lbl">${s}</small></span>`).join('')}</div>`);
-
-html += section('Row states', 'Real rows, each from the plan and time named above it.', (
-  [['done by the cook (.past, tick done), mid 13:20', '.drow.past:has(.t-done:not(.imp))', mid], ['assumed done (.imp), mid 13:20', '.drow:has(.tick.imp.t-done)', mid],
-   ['started (.cur), mid 13:20', '.drow.cur:has(.t-started:not(.imp))', mid], ['late job (.late), mid 13:20', '.drow.late.k-job', mid],
-   ['overdue step (.late, started), mid 13:35', '.drow.late:has(.t-started)', midLater],
-   ['clash outline (.bad), gone wrong 13:40', '.drow.bad', wrong], ['worth-a-look outline (.warn), calm 11:00', '.drow.warn', calm]]
-    .map(([label, sel, d]) => `<p class="sink-cap">${esc(label)}</p>` + plan$(row(sel, d.rows), d.tickWidth)).join('')));
-
-html += section('Status pills', 'Pink !, yellow ?, blue ✓, always with a symbol; the late pill from the Next strip.', `<div class="sink-row">
-  <span class="pill p-bad"><b class="ico" aria-hidden="true">!</b>Clash: two things on one shelf</span>
-  <span class="pill p-warn"><b class="ico" aria-hidden="true">?</b>Worth a look: no slack left</span>
-  <span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('planner.ok'))}</span>
-  <span class="pill p-warn latepill"><b class="ico" aria-hidden="true">?</b>${esc(t('day.late'))}</span></div>
-  <ul class="issuelist" style="margin-top: var(--space-3)"><li class="bad"><b class="ico">!</b><span>A clash, as listed on Food</span></li><li class="warn"><b class="ico">?</b><span>Worth a look, as listed on Food</span></li><li class="ok"><b class="ico">✓</b><span>${esc(t('planner.ok'))}</span></li></ul>`);
-
-const pWrong = P('wrong');
-html += section('Placido’s fix box', 'It’s all gone wrong: broken; Placido’s proposal; and when no single change fixes it.',
-  fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') }));
 
 const segs = [...index.querySelectorAll('.daybar .toggle')].map((s) => {
   const c = s.cloneNode(true);
@@ -213,7 +196,7 @@ const openAll = Object.fromEntries(plan('calm').items.map((i) => [i.id, true]));
 const cabbage = plan('calm').items.find((i) => i.parts.length > 1);
 const food = foodHTML(doc, plan('calm'), P('calm'), { openItems: openAll, openStep: cabbage.parts[0].steps[0].id }, null);
 const foodFolded = foodHTML(doc, plan('calm'), P('calm'), { openItems: {} }, null);
-html += section('Food: items and part cards', 'An item folded; a single-part item open (plain “Steps” tag); the cabbage open with numbered parts, a step editor and the pink finishing card.',
+html += section('Food: items and part cards', 'An item folded; a single-part item open (plain “Steps” tag); the cabbage open with numbered parts, a step editor and the finishing card.',
   `<div id="v-food">${pick(foodFolded, '.dish')}<div class="comps" style="margin-top: var(--space-3)">${frag(food).querySelectorAll('.dish')[1].outerHTML}${frag(food).querySelector(`.dish:has([data-id="${cabbage.id}"])`).outerHTML}</div></div>`);
 
 html += section('Step summary rows', 'One-line rows: at rest, hovered, focus-visible.',
@@ -230,7 +213,8 @@ html += section('Theme switch', 'Light, Auto, Dark checked in turn; then Auto wi
 const clockBar = (time, mode, { rehearsing = false, disabled = false } = {}) => {
   const c = index.querySelector('#clockBar').cloneNode(true), $ = (s) => c.querySelector(s);
   $('#clockTime').innerHTML = timeHTML(time);
-  $('#clockLbl').textContent = t(rehearsing ? 'clock.label' : 'clock.real');
+  $('#clockLbl').hidden = rehearsing;
+  $('#clockTag').hidden = !rehearsing;
   $('#clockMode').textContent = t(mode);
   $('#realBtn').textContent = t(rehearsing ? 'clock.useReal' : 'clock.rehearse');
   const range = $('#clockRange');
@@ -253,27 +237,58 @@ const scene = (id, change = () => {}, now = OFF) => {
 };
 const rehearseAt = (m) => (p) => { p.rehearsalTime = m; };
 const realDay = (p) => { p.rehearsalTime = null; };
+
+const real = scene('calm', realDay, CHRISTMAS), strip = nextStrip(real.p, real.P);
+const soon = scene('calm', realDay, { ...CHRISTMAS, minutes: 628 }), early = nextStrip(soon.p, soon.P);
+const onDay = dayHTML(real.p, real.P, { planOrder: 'time', planWindow: 'near' });
+const cap = (s) => `<p class="sink-cap">${esc(s)}</p>`, next = (inner) => `<div class="nextgrid">${inner}</div>`;
+const potatoes = real.P.blocks.find((b) => b.unit.item.name === 'Roast potatoes' && b.step.kind === 'hob');
+const allThree = scene('calm', (p) => { realDay(p); p.progress = { [potatoes.step.id]: { state: 'notStarted', saidAt: 800 } }; }, CHRISTMAS);
+const goingOn = scene('calm', (p) => { realDay(p); p.progress = { [potatoes.step.id]: { state: 'started', startedAt: potatoes.start, doneAt: null, saidAt: 800 } }; }, CHRISTMAS);
+const going = dayHTML(goingOn.p, goingOn.P, { planOrder: 'time', planWindow: 'near' });
+const under = real.P.blocks.find((b) => b.unconfirmed && b.state === 'started'), over = real.P.blocks.find((b) => b.unconfirmed && b.state === 'done');
+const noLength = real.P.extras.find((x) => x.unconfirmed);
+const pWrong = P('wrong');
+const badges = (big) => ['broken', 'ask', 'fine'].map((k) => badge(k, { big })).join('');
+html += section('Status', 'Each status has one look, told apart by its shape before its colour. A row shows one: the worst.',
+  '<h3 class="sink-sub">Badges</h3>' + `<div class="sink-row"><span class="sink-on">${badges(false)}${badges(true)}</span><span class="sink-on band">${badge('ask')}${badge('ask', { big: true })}</span>
+    <span class="sink-on lateband">${badge('ask')}${badge('ask', { big: true })}</span></div>`
+  + '<h3 class="sink-sub">Ticks</h3>' + `<div class="sink-row">${[['not started', 'notStarted'], ['under way', 'started'], ['done', 'done'], ['taken as under way', 'started', { assumed: true }], ['taken as done', 'done', { assumed: true }], ['off', 'notStarted', { off: true }]]
+    .map(([label, ...x]) => `<span>${tickPicture(...x)}<br><small class="sink-lbl">${label}</small></span>`).join('')}</div>`
+  + '<h3 class="sink-sub">Rows</h3>' + [['broken', '.s-broken', wrong], ['broken, and running past serving', '.s-broken:has(.over)', wrong], ['late: a job someone says hasn’t started', '.s-late.k-job', mid], ['late: a step still going', '.s-late:has(.t-started)', going],
+    ['not confirmed, taken as started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, taken as done', '.s-unconfirmed:has(.t-done)', onDay], ['worth a look', '.s-worth', calm],
+    ['under way', '.s-underway:has(.tick:not(.imp))', mid], ['done', '.s-done:has(.tick:not(.imp))', mid], ['taken as done, in a rehearsal', '.s-done:has(.tick.imp)', mid]]
+    .map(([label, sel, d]) => cap(label) + plan$(row('.drow' + sel, d.rows), d.tickWidth)).join('')
+  + '<h3 class="sink-sub">Broken, and Placido</h3>' + fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') })
+  + clashHTML(pWrong)
+  + '<h3 class="sink-sub">In Next</h3>' + cap('the band, then a Next line with something at stake') + next(bandHTML(strip.unticked.length, false) + lineHTML(strip.line, 800))
+  + cap('the same with time to spare') + next(lineHTML(early.line, 628)) + cap('a Next line for something that has just come due') + next(lineHTML({ ...strip.unticked.find((u) => !u.moment && u.id !== strip.line.id), stake: null }, 800))
+  + cap('all three at once: broken, late, not confirmed') + fixHTML(allThree.P, null) + next(nextHTML(allThree.p, allThree.P))
+  + '<h3 class="sink-sub">The answer box, for each kind</h3>' + `<div class="sink-answers">${[[under, stepName(under)], [over, stepName(over)], [noLength, noLength.text, true], [{ ...over, unfinished: true }, stepName(over)]]
+    .map(([x, name, moment = false]) => `<div class="sheetbox">${answerHTML(x, 'x', name, moment)}</div>`).join('')}</div>`
+  + '<h3 class="sink-sub">Undo</h3><div class="sink-undo">' + [t('undo.ticked', { title: 'Wash the small roasting tin' }), t('undo.all', { at: 800 }), t('undo.fixedAt', { course: 'Main', at: '14:50' })].map((said) => `<div class="undobar">${undoHTML(said)}</div>`).join('') + '</div>'
+  + '<h3 class="sink-sub">On Food</h3>' + `<ul class="issuelist">${pWrong.issues.filter((i) => i.lvl === 'bad').slice(0, 1).concat(pWrong.issues.filter((i) => i.lvl !== 'bad').slice(0, 1)).map((i) => `<li>${issueHTML(i)}</li>`).join('')}<li>${badge('fine')}<span>${esc(t('planner.ok'))}</span></li></ul>
+    <div id="v-food">${['.dish.is-broken', '.dish:not(.is-broken):has(.b-ask)'].map((sel) => pick(foodHTML(doc, plan('wrong'), pWrong, { openItems: {} }, null), sel)).join('')}</div>`
+  + '<h3 class="sink-sub">Trouble with saving</h3>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
+
 html += section('Next strip', 'What’s next, with Could do now; a late job; the real day at 13:20 with nothing ticked, so flagged; and nothing left.',
   [['calm 11:00', scene('calm', rehearseAt(660))], ['mid 13:20', scene('mid', rehearseAt(800))], ['calm on the day, 13:20, nothing ticked', scene('calm', realDay, CHRISTMAS)], ['calm 23:00', scene('calm', rehearseAt(1380))]]
     .map(([label, s]) => `<p class="sink-cap">${esc(label)}</p><div class="nextgrid">${nextHTML(s.p, s.P)}</div>`).join(''));
 
 const clock = index.querySelector('.cookclock');
-const clockAt = (m, tag) => { const c = clock.cloneNode(true); c.querySelector('#cookTime').innerHTML = timeHTML(m, 'colon'); if (!tag) c.querySelector('small').textContent = ''; c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); return c.outerHTML; };
+const clockAt = (m, tag) => { const c = clock.cloneNode(true); c.querySelector('#cookTime').innerHTML = timeHTML(m, 'colon'); c.querySelector('small').hidden = !tag; c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); return c.outerHTML; };
 html += section('Cook-mode clock', 'Real time, then a rehearsal.', `<div class="sink-row sink-clock">${clockAt(800, false)}${clockAt(800, true)}</div>`);
 
 const box = (inner) => `<div class="sink-modal"><div class="sheetbox">${inner}</div></div>`;
 const turkey = P('mid').blocks.find((b) => b.step.kind === 'oven');
-html += section('Undo', 'Over the foot of the page: for a few seconds after a tick; after confirming everything, until the next tick or change; and after a fix, until the next change.',
-  ['undo.ticked', 'undo.all', 'undo.fixed'].map((k) => `<div class="sink-row"><div class="undobar" style="position: static; transform: none; margin-bottom: var(--space-3)">${undoHTML(k)}</div></div>`).join(''));
-
 html += section('Boxes', 'The detail sheet, the tick “done” box, the same for something with no length, and the confirm-removal box, as they sit over the page.',
   box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(tickedHTML('x', 'Turn the Double oven off', true)) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
 html += section('What a load did', 'Under the buttons in Save and load.',
-  box(`<div class="status said">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
+  box(`<div class="status">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
 
-html += section('Save and load', 'The box; the two questions that can replace something; and the messages when saving goes wrong.',
-  box(saveLoadHTML()) + '<br>' + box(saveLoadHTML('2026-12-16T14:05')) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)) + '<br>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
+html += section('Save and load', 'The box, and the two questions that can replace something.',
+  box(saveLoadHTML()) + '<br>' + box(saveLoadHTML('2026-12-16T14:05')) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)));
 
 const kitchenDoc = structuredClone(doc);
 kitchenDoc.kit[0].onlyFor = [kitchenDoc.plans[1].id];

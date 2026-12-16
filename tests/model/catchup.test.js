@@ -44,7 +44,7 @@ test('ticking a step settles the earlier steps of its part, and nothing else', (
   const P = at('13:20'), roast = block(P, 'Roast potatoes', null, 'oven'), chain = unitOf(P, 'Roast potatoes');
   const before = chain.slice(0, chain.indexOf(roast));
   assert.ok(before.length >= 2);
-  tick(plan, P, roast.step.id);
+  tick(plan, P, roast.step.id, { yes: true });
   assert.deepEqual(Object.keys(plan.progress).sort(), chain.slice(0, chain.indexOf(roast) + 1).map((b) => b.step.id).sort());
   for (const b of before) assert.deepEqual(plan.progress[b.step.id], { state: 'done', startedAt: b.start, doneAt: b.end }, 'expected the times that were assumed');
 });
@@ -64,7 +64,7 @@ test('a step left running is settled when the next one starts', () => {
   const parboil = block(at('09:00'), 'Roast potatoes', 'Parboil');
   plan.progress[parboil.step.id] = { state: 'started', startedAt: parboil.start, doneAt: null };
   const P = at(parboil.end + 5), next = unitOf(P, 'Roast potatoes')[2];
-  tick(plan, P, next.step.id);
+  tick(plan, P, next.step.id, { yes: true });
   assert.equal(plan.progress[parboil.step.id].state, 'done');
   assert.equal(plan.progress[parboil.step.id].doneAt, next.start);
   assert.equal(at(parboil.end + 5).blocks.some((b) => b.overdue), false);
@@ -73,10 +73,10 @@ test('a step left running is settled when the next one starts', () => {
 test('ticking one part leaves the others; ticking the finishing step settles them all', () => {
   const { plan, at } = realDay();
   const chestnuts = unitOf(at('14:20'), 'Chestnuts');
-  tick(plan, at('14:20'), chestnuts.at(-1).step.id);
+  tick(plan, at('14:20'), chestnuts.at(-1).step.id, { yes: true });
   assert.equal(at('14:20').blocks.filter((b) => b.unit.item.name === CABBAGE && b.unconfirmed && !b.unit.finish).length > 0, true, 'expected the other parts still flagged');
   const P = at('14:28'), finish = P.blocks.filter((b) => b.unit.item.name === CABBAGE && b.unit.finish);
-  tick(plan, P, finish[0].step.id);
+  tick(plan, P, finish[0].step.id, { yes: true });
   const parts = at('14:28').blocks.filter((b) => b.unit.item.name === CABBAGE && !b.unit.finish);
   assert.ok(parts.length > 3);
   assert.deepEqual(parts.map((b) => `${b.state} ${b.unconfirmed}`), parts.map(() => 'done false'));
@@ -86,7 +86,7 @@ test('undo puts back exactly what a tick changed: ticks and places', () => {
   const { plan, at, block } = realDay();
   at('13:20');
   for (const change of [
-    (P) => tick(plan, P, block(P, 'Roast potatoes', null, 'oven').step.id),
+    (P) => tick(plan, P, block(P, 'Roast potatoes', null, 'oven').step.id, { yes: true }),
     (P) => untick(plan, P, block(P, 'Roast potatoes', 'Parboil').step.id, 'notStarted'),
   ]) {
     const was = structuredClone(plan), P = at('13:20'), before = snapshot(plan);
@@ -101,11 +101,11 @@ test('undo puts back exactly what a tick changed: ticks and places', () => {
 
 test('catching up keeps what undoing it needs in the plan', () => {
   const { doc, plan, at, block } = realDay();
-  tick(plan, at('13:20'), block(at('13:20'), 'Turkey', null, 'oven').step.id);
+  tick(plan, at('13:20'), block(at('13:20'), 'Turkey', null, 'oven').step.id, { yes: true });
   const was = structuredClone(plan.progress);
   confirmAll(plan, at('13:20'));
   assert.ok(Object.keys(plan.progress).length > 10);
-  assert.deepEqual(load(serialize(doc)).plans.find((p) => p.id === plan.id).undoAll, { progress: was });
+  assert.deepEqual(load(serialize(doc)).plans.find((p) => p.id === plan.id).undoAll, { progress: was, at: 800 });
 });
 
 test('undo of a rehearsal tick leaves the real ones alone', () => {

@@ -10,7 +10,7 @@ import { snapshot, restore, keepForUndo, restoreFix } from './undo.js';
 
 const PUSH_LIMIT = 180, PUSH_BUDGET = 4000, SHIFT_BUDGET = 3000;
 
-// What's broken, the worst first: the first is the one the fix box shows.
+// What's broken, the worst first: the first is the one the broken box shows.
 export const problems = (P) => P.issues.filter((i) => i.lvl === 'bad').sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0));
 const about = (i) => [...i.ids].sort().join();
 

@@ -61,7 +61,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       placements: { [stepId]: lastPlacement | null }, progress, rehearsalProgress,
       then: { progress, rehearsalProgress }                   // the ticks just after the fix: any that differ now are kept
     },
-    undoAll: undefined | { progress }                         // before "Everything up to now went to plan", until the next tick or change
+    undoAll: undefined | { progress, at }                      // before "Everything up to now went to plan", until the next tick or change
   }],
 
   ui: { planOrder: "time" | "kit", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }

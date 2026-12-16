@@ -39,7 +39,7 @@ export const isUndo = (u) => isObject(u) && ['servedAt', 'readyEarlyMins', 'plac
   && ticks(u.progress) && ticks(u.rehearsalProgress)
   && (u.then == null || (isObject(u.then) && ticks(u.then.progress) && ticks(u.then.rehearsalProgress)));
 // What undoing "Everything up to now went to plan" puts back.
-export const isUndoAll = (u) => isObject(u) && isObject(u.progress) && ticks(u.progress);
+export const isUndoAll = (u) => isObject(u) && isObject(u.progress) && ticks(u.progress) && simple(u.at);
 
 export const isWhole = (doc) => list(doc.plans, plan, 1) && list(doc.kitchens, kitchen, 1) && list(doc.kit, named)
   && (doc.ui == null || (isObject(doc.ui) && (doc.ui.openItems == null || isObject(doc.ui.openItems))));

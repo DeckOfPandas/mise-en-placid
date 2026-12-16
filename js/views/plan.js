@@ -4,6 +4,9 @@ import { t } from '../strings.js';
 import { hm, toMin } from '../model/time.js';
 import { moments, whereText, kitOfBlock } from '../model/events.js';
 import { isMoment, MOMENT_MINS } from '../model/progress.js';
+import { problems } from '../model/fix.js';
+import { courseOf } from '../model/schedule.js';
+import { atStake } from '../model/stake.js';
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -15,13 +18,24 @@ export const timed = (key, vars) => esc(t(key, vars, (m) => `\u0001${hm(m)}\u000
 // The one look for removing anything, on every page. attrs: what it removes.
 export const removal = (attrs, label) => `<button type="button" class="quiet" ${attrs}><span aria-hidden="true">✕</span> ${esc(label)}</button>`;
 
+// The three badges, and the only place their symbols are written. big: in a box or a band. label: what it says to
+// someone who can't see it, where no words beside it do.
+const SYMBOLS = { broken: '!', ask: '?', fine: '✓' };
+export const badge = (kind, { big = false, label = '' } = {}) => `<span class="badge b-${kind}${big ? ' big' : ''}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${SYMBOLS[kind]}</span>`;
+// What an issue on Food or in a step's sheet looks like: its badge, then its words.
+export const issueHTML = (i) => `${badge(i.lvl === 'bad' ? 'broken' : 'ask')}<span><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${esc(i.msg)}</span>`;
+
+// The one look for a tick: its state, and whether that's only assumed. Off: there's no now to tick at.
+const tickLook = (x) => ({ cls: `tick t-${x.state}${x.implicit || x.unconfirmed ? ' imp' : ''}`, mark: x.state === 'done' ? '✓' : '' });
+export const tickPicture = (state, { assumed = false, off = false } = {}) => { const { cls, mark } = tickLook({ state, implicit: assumed }); return `<i class="${cls}${off ? ' off' : ''}">${mark}</i>`; };
+
 const stepWord = (s) => s.label || t('step.' + s.kind);
 export const stepName = (b) => t('moment.step', { unit: b.unit.title, step: stepWord(b.step) });
 const tempShort = (oven, tempC) => oven.kind === 'conventional' ? t('day.tempShortConventional', { c: tempC + 20, t: tempC }) : t('day.tempShort', { t: tempC });
 
-function status(x, oven, latest, dur) {
+// What a row says under its title when nothing's wrong with it.
+function progressText(x, oven, latest, dur) {
   const verb = t(oven ? 'status.out' : 'status.doneVerb');
-  if (x.unconfirmed) return x.unfinished ? t('status.started', { from: x.actualStart, verb, at: x.end }) : '';
   if (x.late) return t('status.late', { at: latest });
   if (x.overdue) return t('status.overdue', { from: x.actualStart, verb, at: x.actualStart + dur });
   if (x.state === 'started') return t('status.started', { from: x.actualStart, verb, at: x.end });
@@ -33,8 +47,9 @@ const momentStatus = (x) => (x.late ? t('status.momentLate', { at: x.due }) : x.
 
 // One row per step, oven event, wash, timed job and served course, sorted by start.
 export function planRows(plan, P) {
-  const bad = new Set(), warn = new Set();
-  for (const i of P.issues) for (const id of i.ids) (i.lvl === 'bad' ? bad : warn).add(id);
+  const broken = new Map(), warn = new Set();
+  for (const i of problems(P)) for (const id of i.ids) if (!broken.has(id)) broken.set(id, i);
+  for (const i of P.issues) if (i.lvl !== 'bad') for (const id of i.ids) warn.add(id);
   const rows = [];
   for (const b of P.blocks) {
     const s = b.step, u = b.unit, p = P.place.get(s.id);
@@ -50,10 +65,10 @@ export function planRows(plan, P) {
     rows.push({
       key: b.key, kind: s.kind, start: b.start, end: b.end, at: b.late ? b.due : b.start,
       title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
-      stat: status(b, s.kind === 'oven', b.due, b.dur),
+      stat: progressText(b, s.kind === 'oven', b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
       from: b.state === 'notStarted' && !b.late && !b.critical ? b.from : null,
       reminders: P.reminders.filter((r) => r.block === b).map((r) => ({ at: r.at, label: r.reminder.label })),
-      lvl: bad.has(b.key) || bad.has(u.id) ? 'bad' : warn.has(b.key) || warn.has(u.id) ? 'warn' : '',
+      broken: broken.get(b.key) || broken.get(u.id), worth: warn.has(b.key) || warn.has(u.id), serve: toMin(courseOf(plan, u.item.courseId)?.servedAt),
     });
   }
   for (const x of P.extras) {
@@ -70,7 +85,7 @@ export function planRows(plan, P) {
     rows.push({
       kind: 'job', start: j.start, end: j.end, at: j.late ? j.latest : j.start, title: j.job.name, sub: j.job.note || '', lane: 'prep',
       tick: j.job.id, moment: isMoment(j), state: j.state, implicit: j.implicit, unconfirmed: j.unconfirmed, unfinished: j.unfinished, late: j.late, overdue: j.overdue,
-      stat: status({ ...j, actualStart: j.start }, false, j.latest, +j.job.mins || 0), lvl: '',
+      stat: progressText({ ...j, actualStart: j.start }, false, j.latest, +j.job.mins || 0),
     });
   }
   for (const c of plan.courses) {
@@ -79,6 +94,19 @@ export function planRows(plan, P) {
   }
   return rows.sort((a, b) => (a.at ?? a.start) - (b.at ?? b.start) || a.end - b.end);
 }
+
+// A row's one status: the worst of what's true of it. `now` is for the rows with no tick, a course being served.
+export function rowStatus(r, now) {
+  if (r.broken) return 'broken';
+  if (r.late || r.overdue) return 'late';
+  if (r.unconfirmed) return 'unconfirmed';
+  if (r.state ? r.state === 'done' : now != null && r.end < now) return 'done';
+  if (r.worth) return 'worth';
+  return r.state === 'started' ? 'underway' : '';
+}
+
+const statusText = (r, status) => (status === 'broken' ? r.over > 0 ? t('status.overdueBy', { n: r.over }) : r.broken.short || r.broken.msg
+  : status === 'unconfirmed' ? t('status.assumed.' + r.state) : r.stat);
 
 // "Next 4 hours" starts at the half hour at or before now − 60, within the plan's range.
 export function timeWindow(rows, now, mode) {
@@ -93,8 +121,10 @@ export function timeWindow(rows, now, mode) {
   return { lo, hi: hi > lo ? hi : lo + 60 };
 }
 
-// Late first, then what nobody has ticked (the latest first), then the next two moments, then up to three
-// things that could be done now.
+// Late first; then the one unconfirmed job that keeps the Next line (`line`), and how many there are in all; then the
+// next two moments; then up to three things that could be done now. A job keeps the line for JUST_PASSED minutes after
+// it came due. One the meal depends on (stake.js) keeps it until someone answers.
+const JUST_PASSED = 15;
 export function nextStrip(plan, P) {
   const now = P.now, ev = moments(plan, P);
   const still = now == null ? [] : ev.filter((e) => e.slot && e.at < now && now < e.at + MOMENT_MINS);
@@ -117,32 +147,52 @@ export function nextStrip(plan, P) {
     ...P.jobs.filter((j) => j.unconfirmed).map((j) => ({ id: j.job.id, at: j.unfinished ? j.end : j.start, text: j.job.name, state: j.state, moment: isMoment(j), unfinished: j.unfinished })),
     ...timeless.filter((x) => x.unconfirmed).map((x) => ({ id: x.id, at: x.at, text: x.text, state: x.state, moment: true })),
   ].sort((a, b) => b.at - a.at);
+  const stake = unticked.length ? atStake(plan, P) : null, atRisk = stake && unticked.find((u) => u.id === stake.step.step.id);
+  const line = atRisk ? { ...atRisk, stake } : unticked.find((u) => now - u.at <= JUST_PASSED);
   const cooks = Math.max(1, +plan.cooks || 1);
   const busy = now == null ? 0 : P.blocks.filter((b) => b.step.kind === 'handsOn' && b.state === 'started').length + P.jobs.filter((j) => j.state === 'started').length;
   const could = now == null ? [] : P.blocks
     .filter((b) => b.from != null && !b.critical && b.state === 'notStarted' && !b.late && b.from <= now && now < b.latest
       && (b.step.kind !== 'handsOn' || busy < cooks) && !next.some((e) => e.key === b.key))
     .sort((a, b) => a.latest - b.latest).slice(0, 3);
-  return { late, unticked, next, could };
+  return { late, unticked, line, next, could };
 }
 
-const pill = (key) => `<span class="pill p-warn latepill"><b class="ico" aria-hidden="true">?</b>${esc(t(key))}</span>`;
 // Ticks count only when there's a now: on the plan's own day, or in a rehearsal.
-const tickHTML = (x, title, now, where = '') => `<button type="button" class="tick${where} t-${x.state}${x.implicit || x.unconfirmed ? ' imp' : ''}" data-act="tick" data-id="${esc(x.id)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title, state: t((x.unconfirmed ? 'day.unticked.' : 'day.state.') + x.state) }))}">${x.state === 'done' ? '✓' : ''}</button>`;
-// Beside the flag, the way to say it didn't go to plan: not started, not done, or still going.
+const tickHTML = (x, title, now, where = '') => { const { cls, mark } = tickLook(x); return `<button type="button" class="${cls}${where}" data-act="tick" data-id="${esc(x.id)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title, state: t((x.implicit || x.unconfirmed ? 'day.assumed.' : 'day.state.') + x.state) }))}">${mark}</button>`; };
+// On the Next line, the way to say it didn't go to plan: not started, not done, or still going.
 const saysHTML = (id, title, x) => {
   const [to, said, label] = x.unfinished ? ['started', 'tick.started', 'tick.startedLabel'] : x.moment ? ['notStarted', 'tick.notDone', 'tick.notDoneLabel'] : ['notStarted', 'tick.todo', 'tick.todoLabel'];
-  return `<button type="button" class="btn secondary notyet" data-act="untick" data-id="${esc(id)}" data-to="${to}" aria-label="${esc(t(label, { title }))}">${esc(t(said))}</button>`;
+  return `<button type="button" class="btn secondary" data-act="untick" data-id="${esc(id)}" data-to="${to}" aria-label="${esc(t(label, { title }))}">${esc(t(said))}</button>`;
 };
-const nextTick = (e) => `<button type="button" class="tick inl t-notStarted" data-act="tick" data-id="${esc(e.id)}"${e.finish ? ' data-finish="1"' : ''} aria-label="${esc(t('next.tickLabel', { title: e.text }))}"></button>`;
+const nextTick = (e) => `<button type="button" class="${tickLook({ state: 'notStarted' }).cls} inl" data-act="tick" data-id="${esc(e.id)}"${e.finish ? ' data-finish="1"' : ''} aria-label="${esc(t('next.tickLabel', { title: e.text }))}"></button>`;
+
+function duration(mins) {
+  const h = Math.floor(mins / 60), m = mins % 60, hours = t('next.hours', { n: h });
+  return !h ? t('next.mins', { n: m }) : m ? t('next.hoursMins', { hours, mins: t('next.mins', { n: m }) }) : hours;
+}
+
+function stakeText({ course, mins, spare, late }) {
+  if (mins != null) return t('next.stake', { course: course.name, late: duration(mins) });
+  return t(`next.spare${late ? 'Later' : ''}${spare ? '' : 'None'}`, { course: course.name, spare: duration(spare) });
+}
+
+const lateHTML = (l, now) => `<div class="lateband">${badge('ask', { big: true })}<b class="caps">${esc(t('day.late'))}</b><span class="a">${esc(l.text)} <span class="d">${esc(l.why)}</span></span>${tickHTML(l, l.text, now, ' inl')}</div>`;
+
+// "The band": how many aren't confirmed, and the one button for all of them. small: a broken box and a late band are showing too.
+export const bandHTML = (n, small) => `<div class="band${small ? ' small' : ''}">${badge('ask', { big: true })}<b>${esc(t('day.unconfirmed', { n }))}</b>
+    <button type="button" class="btn secondary" data-act="confirmall"${small ? ` aria-label="${esc(t('tick.all'))}"` : ''}>${esc(t(small ? 'tick.allShort' : 'tick.all'))}</button></div>`;
+
+// "The Next line": the one unconfirmed job that keeps the first place.
+export const lineHTML = (u, now) => `<div class="nextline${u.stake ? ' stake' : ''}"><span class="t">${timeHTML(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, now, ' inl')}${badge('ask')}${esc(u.text)}
+    ${saysHTML(u.id, u.text, u)}${u.stake ? `<span class="d">${esc(stakeText(u.stake))}</span>` : ''}</span></div>`;
 
 export function nextHTML(plan, P) {
-  const { late, unticked, next, could } = nextStrip(plan, P);
-  let html = late.slice(0, 2).map((l) => `<span class="t">${l.over ? timeHTML(l.at) : pill('day.late')}</span><span class="a">${tickHTML(l, l.text, P.now, ' inl')}${esc(l.text)} ${l.over ? pill('day.over') + ' ' : ''}<span class="d">${esc(l.why)}</span></span>`).join('');
+  const { late, unticked, line, next, could } = nextStrip(plan, P);
+  let html = late.slice(0, 2).map((l) => lateHTML(l, P.now)).join('');
   if (late.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreLate', { n: late.length - 2 }))}</span>`;
-  html += unticked.slice(0, 2).map((u) => `<span class="t">${timeHTML(u.at)}</span><span class="a">${tickHTML({ ...u, unconfirmed: true }, u.text, P.now, ' inl')}${esc(u.text)} ${pill('day.unticked')} ${saysHTML(u.id, u.text, u)}</span>`).join('');
-  if (unticked.length > 2) html += `<span class="t"></span><span class="d">${esc(t('day.moreUnticked', { n: unticked.length - 2 }))}</span>`;
-  if (unticked.length) html += `<span class="t"></span><span class="a"><button type="button" class="btn secondary" data-act="confirmall">${esc(t('tick.all'))}</button></span>`;
+  if (unticked.length > (line ? 1 : 0)) html += bandHTML(unticked.length, late.length > 0 && problems(P).length > 0);
+  if (line) html += lineHTML(line, P.now);
   if (next.length) html += next.map((e) => `<span class="t">${timeHTML(e.at)}</span><span class="a">${e.id && P.now != null ? nextTick(e) : ''}${esc(e.text)}${e.by != null ? ` <span class="d">${timed('moment.job', { by: e.by })}</span>` : e.detail ? ` <span class="d">${esc(e.detail)}</span>` : ''}</span>`).join('');
   else if (!late.length && !unticked.length) html += `<span class="t"></span><span class="a">${esc(t('day.done'))}</span>`;
   if (could.length) html += `<span class="t cdl">${esc(t('day.could'))}</span><span class="cd">${could.map((b) => `${esc(stepName(b))} <span class="cdby">${timed('day.by', { at: b.latest })}</span>`).join(' · ')}</span>`;
@@ -150,22 +200,38 @@ export function nextHTML(plan, P) {
 }
 
 function rowHTML(r, now, pct, span, lo) {
-  const state = r.unconfirmed ? '' : r.state ? (r.state === 'done' ? 'past' : r.state === 'started' ? 'cur' : '')
-    : now == null ? '' : r.end < now && !(r.start === r.end && r.start >= now) ? 'past' : r.start <= now && now < r.end ? 'cur' : '';
+  const status = rowStatus(r, now), says = statusText(r, status);
   const width = r.kind === 'serve' || r.kind === 'off' ? '' : `width:calc(${((r.end - r.start) / span * 100).toFixed(3)}% - 2px);`;
   const marks = r.kind === 'oven' || r.kind === 'hob' ? '<i class="mk-in"></i><i class="mk-out"></i>' : '';
   const dots = (r.reminders || []).map((c) => `<i class="mk-ck" style="left:${((c.at - r.start) / Math.max(1, r.end - r.start) * 100).toFixed(2)}%" title="${esc(c.label)} ${hm(c.at)}"></i>`).join('');
   const f = r.from != null ? Math.max(r.from, lo) : null;
   const win = f != null && f < r.start ? `<span class="dwin${r.from >= lo ? ' cap' : ''}" style="left:${pct(f)};width:${((r.start - f) / span * 100).toFixed(3)}%"></span>` : '';
-  const ico = r.lvl === 'bad' ? `<b class="ico2" aria-label="${esc(t('day.clash'))}">!</b>` : r.lvl === 'warn' || r.late || r.overdue ? `<b class="ico2" aria-label="${esc(t('day.worth'))}">?</b>` : '';
+  const ico = status === 'broken' ? badge('broken', { label: t('day.clash') }) : status === 'late' ? badge('ask', { label: t('day.late') })
+    : status === 'unconfirmed' ? badge('ask') : status === 'worth' ? badge('ask', { label: t('day.worth') }) : '';
+  const past = r.serve != null && r.end > r.serve ? `<i class="over" style="left:${(Math.max(0, r.serve - r.start) / (r.end - r.start) * 100).toFixed(2)}%"></i>` : '';
   const tick = r.tick ? tickHTML({ ...r, id: r.tick }, r.title, now) : '';
   const open = r.key ? `<button type="button" class="dmain row-btn" data-act="bar" data-k="${esc(r.key)}">` : '<div class="dmain">';
-  const cls = ['drow', 'k-' + r.kind, state, r.lvl, r.late || r.overdue || r.unconfirmed ? 'late' : '', r.unconfirmed ? 'unticked' : ''].filter(Boolean).join(' ');
-  return `<div class="${cls}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`
+  return `<div class="drow k-${r.kind}${status ? ' s-' + status : ''}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`
     + `<span class="dl"><span class="dt">${timeHTML(r.at ?? r.start)}${r.from != null ? `<small class="dfrom">${timed('day.from', { at: r.from })}</small>` : ''}</span>`
-    + `<span class="dtitle">${ico}${esc(r.title)}</span>${r.unconfirmed ? `<span class="dstat">${pill('day.unticked')}</span>` : ''}${r.stat ? `<span class="dstat">${esc(r.stat)}</span>` : ''}${r.sub ? `<span class="dsub">${esc(r.sub)}</span>` : ''}</span>`
-    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}${r.unconfirmed ? saysHTML(r.tick, r.title, r) : ''}</div>`;
+    + `<span class="dtitle">${ico}${esc(r.title)}</span>${says ? `<span class="dstat">${esc(says)}</span>` : ''}${r.sub ? `<span class="dsub">${esc(r.sub)}</span>` : ''}</span>`
+    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${past}${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}</div>`;
 }
+
+// The flags stand on the axis, at the head of their lines: to the right of them, unless there's no room or the two
+// would overlap. Widths are shares of the axis on the narrowest iPad.
+const FLAG = { now: 8, serve: 18 };
+function flagsHTML(served, now, at) {
+  const n = now != null && at(now) >= 0 && at(now) <= 100 ? at(now) : null;
+  const serves = served.map((m) => ({ m, x: at(m) })).filter(({ x }) => x >= 0 && x <= 100)
+    .map((f) => ({ ...f, left: f.x > 100 - FLAG.serve || (n != null && n >= f.x && n < f.x + FLAG.serve && f.x > FLAG.serve) }));
+  const free = (from, to) => !serves.some(({ x, left }) => from < (left ? x : x + FLAG.serve) && to > (left ? x - FLAG.serve : x));
+  const nowLeft = n > 100 - FLAG.now || (!free(n, n + FLAG.now) && free(n - FLAG.now, n));
+  const flag = (kind, x, left, text) => `<span class="flag f-${kind}${left ? ' left' : ''}" style="left:${x.toFixed(3)}%">${text}</span>`;
+  return serves.map(({ m, x, left }) => flag('serve', x, left, timed('day.serveFlag', { at: m }))).join('') + (n == null ? '' : flag('now', n, nowLeft, esc(t('day.nowFlag'))));
+}
+
+// Why no tick can be tapped, when there's no now.
+const offHTML = (plan) => `<p class="offnote">${esc(plan.date ? t('day.off', { date: new Date(`${plan.date}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) }) : t('day.offNoDate'))}</p>`;
 
 // The axis, the rows (by time, or grouped by oven) and the now and served lines.
 export function dayHTML(plan, P, ui) {
@@ -187,9 +253,10 @@ export function dayHTML(plan, P, ui) {
     if (rest.length) groups.push([t('day.else'), rest]);
     body = groups.map(([g, rs]) => `<div class="grph">${esc(g)}</div>` + rs.map((r) => rowHTML(r, now, pct, span, lo)).join('')).join('');
   } else body = rows.map((r) => rowHTML(r, now, pct, span, lo)).join('');
-  const served = plan.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null).map((m) => `<div class="vl serve" style="left:${pct(m)}"></div>`).join('');
+  const servedAt = [...new Set(plan.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null))];
+  const served = servedAt.map((m) => `<div class="vl serve" style="left:${pct(m)}"></div>`).join('');
   const nowLine = now != null && now >= lo && now <= hi ? `<div class="vl now" style="left:${pct(now)}"></div>` : '';
-  return { axis: axis.join(''), rows: body + `<div class="vlines">${served}${nowLine}</div>`, tickWidth: (30 / span * 100).toFixed(4) + '%' };
+  return { axis: axis.join('') + flagsHTML(servedAt, now, (m) => (m - lo) / span * 100), rows: (now == null ? offHTML(plan) : '') + body + `<div class="vlines">${served}${nowLine}</div>`, tickWidth: (30 / span * 100).toFixed(4) + '%' };
 }
 
 export function kitUsedHTML(P) {
@@ -213,7 +280,7 @@ export function anytimeHTML(plan, P) {
 
 export function clashHTML(P) {
   const n = P.issues.filter((i) => i.lvl === 'bad').length;
-  return n ? `<a class="clashnote" href="#food">${esc(t('day.clashes', { n }))}</a>` : '';
+  return n ? `<a class="btn secondary" href="#food">${badge('broken')}${esc(t('day.clashes', { n }))}</a>` : '';
 }
 
 export function mealHTML(doc, plan) {
@@ -224,20 +291,19 @@ export function mealHTML(doc, plan) {
       + others.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') + '</select>' : '');
 }
 
-export const keyItems = () => [
-  ['<span class="sw k-oven"><span class="dbar"><i class="mk-in"></i><i class="mk-out"></i></span></span>', 'key.oven'],
-  ['<span class="sw k-hob"><span class="dbar"><i class="mk-in"></i><i class="mk-out"></i></span></span>', 'key.hob'],
-  ['<span class="sw k-handsOn"><span class="dbar"></span></span>', 'key.hands'],
-  ['<span class="sw k-rest"><span class="dbar"></span></span>', 'key.rest'],
-  ['<span class="sw"><span class="mk-ck" style="left:50%"></span></span>', 'key.check'],
-  ['<span class="sw k-heat"><span class="dbar"></span></span>', 'key.heat'],
-  ['<span class="sw k-wash"><span class="dbar"></span></span>', 'key.wash'],
-  ['<span class="sw k-job"><span class="dbar"></span></span>', 'key.task'],
-  ['<span class="sw k-handsOn"><span class="dwin cap" style="left:0;width:55%"></span><span class="dbar" style="left:55%;right:0;width:auto"></span></span>', 'key.early'],
-  ['<span class="sw kticks"><i class="tick t-notStarted"></i><i class="tick t-started"></i><i class="tick t-done">✓</i></span>', 'key.ticks'],
-  [`<span class="sw"><span class="pill p-warn latepill"><b class="ico">?</b>${esc(t('day.late'))}</span></span>`, 'key.late'],
-  [`<span class="sw">${pill('day.unticked')}</span>`, 'key.unticked'],
-  ['<span class="sw"><span class="vl now" style="left:50%"></span></span>', 'key.now'],
-  ['<span class="sw"><span class="vl serve" style="left:50%"></span></span>', 'key.serve'],
-  ['<span class="sw"><b class="ico2 status">!</b></span>', 'key.clash'],
-].map(([sw, key]) => `<li>${sw}<span>${esc(t(key))}</span></li>`).join('');
+const swatch = (cls, inner = '') => `<span class="sw ${cls}"><span class="dbar">${inner}</span></span>`;
+const IN_OUT = '<i class="mk-in"></i><i class="mk-out"></i>';
+const KEY = [
+  ['key.bars', [[swatch('k-oven', IN_OUT), 'key.oven'], [swatch('k-heat'), 'key.heat'], [swatch('k-off'), 'key.off'], [swatch('k-hob', IN_OUT), 'key.hob'], [swatch('k-handsOn'), 'key.hands'],
+    [swatch('k-rest'), 'key.rest'], [swatch('k-wash'), 'key.wash'], [swatch('k-job'), 'key.task'], [swatch('k-serve'), 'key.serveDot'], [swatch('k-oven', '<i class="over" style="left:50%"></i>'), 'key.over']]],
+  ['key.marks', [[swatch('k-oven', IN_OUT), 'key.inOut'], [swatch('k-oven', '<i class="mk-ck" style="left:50%"></i>'), 'key.check'],
+    ['<span class="sw k-handsOn"><span class="dwin cap" style="left:0;width:55%"></span><span class="dbar" style="left:55%;width:45%"></span></span>', 'key.early']]],
+  ['key.states', [[tickPicture('notStarted'), 'key.tick.notStarted'], [tickPicture('started'), 'key.tick.started'], [tickPicture('done'), 'key.tick.done'],
+    [tickPicture('started', { assumed: true }), 'key.assumed.started'], [tickPicture('done', { assumed: true }), 'key.assumed.done'], [tickPicture('notStarted', { off: true }), 'key.tick.off'],
+    [badge('broken'), 'key.broken'], ['<span class="edge s-broken"></span>', 'key.brokenRow'], [badge('ask'), 'key.worth'], [`<span class="edge s-late">${badge('ask')}</span>`, 'key.late'],
+    ['<span class="edge s-underway"></span>', 'key.underWay'], [badge('fine'), 'key.fine']]],
+  ['key.lines', [[() => `<span class="sw line"><span class="flag f-now">${esc(t('day.nowFlag'))}</span><span class="vl now"></span></span>`, 'key.now'],
+    [() => `<span class="sw line"><span class="flag f-serve">${timed('day.serveFlag', { at: 870 })}</span><span class="vl serve"></span></span>`, 'key.serve']]],
+];
+export const keyHTML = () => `<div class="keyhead"><h3>${esc(t('key.button'))}</h3><button type="button" class="btn secondary" data-act="key">${esc(t('sheet.close'))}</button></div><div class="keygroups">`
+  + KEY.map(([title, items]) => `<section><h4>${esc(t(title))}</h4><ul>${items.map(([sw, key]) => `<li><span class="swatch" aria-hidden="true">${typeof sw === 'function' ? sw() : sw}</span><span>${esc(t(key))}</span></li>`).join('')}</ul></section>`).join('') + '</div>';

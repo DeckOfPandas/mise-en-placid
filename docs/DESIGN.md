@@ -1,6 +1,6 @@
 # Mise en Placid — design
 
-The look was agreed with Helen on 14 December 2026, in the prototype (`prototype-v0.10.html`). This file records it. Her design review followed, and what it settled is in `design-decisions.md`. Its steps are being built one at a time: the tokens and the six control styles below are in; how broken, late and fine are drawn, the timeline marks and cook mode's own layout are still the prototype's.
+The look was agreed with Helen on 14 December 2026, in the prototype (`prototype-v0.10.html`). This file records it. Her design review followed, and what it settled is in `design-decisions.md`. Its steps are being built one at a time: the tokens, the six control styles, the statuses and the timeline marks below are in; cook mode's own layout is still the prototype's.
 
 ## Where it comes from
 
@@ -8,8 +8,8 @@ The palette and type are borrowed from Helen's site **Is It Rhubarb Yet** (`Deck
 
 ## Hard rules
 
-- **Colour-blind safe.** Three of Helen's family are severely red-green colour blind. Status colours are **pink** (clash), **yellow** (worth a look) and **blue** (fine), and every status also carries a symbol (**!**, **?**, **✓**) and words. No red, no green, and colour is never the only signal.
-- **Bars are told apart by shape** (solid, striped, outlined, hatched, dashed, thin), never by colour alone. See SPEC.md, "Plan".
+- **Colour-blind safe.** Three of Helen's family are severely red-green colour blind. Every status has a shape of its own and words, and colour only backs them up: see "Status". No red and no green.
+- **Bars are told apart by shape** (solid, striped, outlined, dotted, dashed, thin), never by colour alone. See SPEC.md, "Plan".
 - **One tokens file.** Every colour, type size, space, corner, border and control height lives in `css/tokens.css`. Nothing else writes one down, and `tests/tokens.test.js` fails if it does. `kitchen-sink.html` shows them all: tune them in the one file and look there.
 - **Light and dark** come from the same tokens, using `light-dark()`. A footer switch chooses Light, Auto (follow the device) or Dark, remembered per browser.
 - **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and in cook mode and for every tick, even where what's drawn is smaller; a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
@@ -87,12 +87,17 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--pressed` | `#d6caa6` | `#4a413a` | Pressed rows and ticks |
 | `--pink` | `#ff2d78` | `#ff2d78` | Rhubarb: fills, lines and outlines |
 | `--pink-text` | `#c2185b` | `#ff7aa5` | Pink text |
-| `--pinkk` | `#c4009a` | `#ff5fae` | The served line and "(rehearsal)", until the status step |
-| `--bad`, `--warn`, `--ok` and partners | | | The three statuses |
-| `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven bars, and oven cards on Kitchen |
-| `--hob`, `--hands`, `--rest`, `--heat`, `--wash`, `--task` | | | The other bars |
+| `--late` | `#ffd84d` | `#ffd84d` | The late band, and the "?" badge on custard. Text on it is always `--ink-fixed` |
+| `--late-tint` | `#ffe27a` | `#3d3400` | A late row, the not-confirmed band, and a Next line with something at stake |
+| `--done-text` | `#6f675a` | `#948b78` | Titles of finished rows |
+| `--ok`, `--okbg` | `#1f5fbf`, `#dde8fb` | `#5ab8f0`, `#10324d` | Fine, under way, the now line, the Undo line, "placid" |
+| `--hazard` | | | Diagonal stripes, 8 px of `--ink` and 8 px of `--pink`: broken, and nothing else |
+| `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven bars, heating and off lines, and oven cards on Kitchen |
+| `--hob`, `--hob-stripe` | `#c86000`, `#e7a468` | `#ff9a4d`, `#ffd9b3` | Hob bars |
+| `--hands`, `--handsbg` | `#00989d`, `#d4f1ef` | `#4fd1d6`, `#0f3a3b` | Hands-on bars |
+| `--dots` | | | Resting bars: `--ink` dots, 8 px apart |
 
-`--edge` is at least 3:1 on the page, cards, tinted panels and the pale status boxes in both themes; its lowest is 3.59:1 in light and 3.45:1 in dark. The kitchen sink works the numbers out.
+`--edge` is at least 3:1 on the page, cards, tinted panels and the pale status tints in both themes; its lowest is 3.59:1 in light and 3.45:1 in dark. The kitchen sink works the numbers out.
 
 ## Controls
 
@@ -110,17 +115,44 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 - **Pressed:** the first three and toggles turn ink with `--bg` text; quiet text turns `--pink-text`; rows and ticks take `--pressed`. Hover is never the only sign that something can be pressed.
 - **Disabled:** solid 2 px `--line` outline, `--soft` text, no fill. Dashed always means add, so a disabled add keeps its dashes, in `--line`.
 - **Focus:** a 3 px `--ok` ring.
-- **Not one of the six:** ticks, nav links, fields, checkboxes, the rehearsal slider, the clash note and the GitHub mark.
+- **Not one of the six:** ticks, nav links, fields, checkboxes, the rehearsal slider and the GitHub mark.
 - **Fields:** `--paper` fill, 2 px `--edge` underline, a small muted label above. Placeholders are muted italic. Selects, checkboxes, number fields (no spinners) and the file button are drawn to match, in both themes. A checkbox is 24 px in a 48 px target.
+
+## Status
+
+Each status looks the same everywhere and is told apart by shape before colour. A row shows one, the worst: `rowStatus()` in `js/views/plan.js` picks it.
+
+| Status | Badge | Row | Elsewhere |
+|---|---|---|---|
+| Broken | "!" | 10 px `--hazard` left edge; its status line says what's wrong | The broken box; a food card's left edge; the clash button |
+| Late | "?" | `--late-tint` behind the label | The late band |
+| Not confirmed | "?" | A dotted tick, no tint | The band, the Next line, the answer box |
+| Done | none | Title in `--done-text`, detail muted, bar faded. The row itself never fades: its label must hide the now line behind it | |
+| Worth a look | "?" | The badge alone | The issue list and food cards |
+| Under way | none | 5 px `--ok` left edge, half-filled tick, status line in `--ok` | |
+
+- **Colours have one job each.** Yellow: late, not confirmed, or worth a look. Blue: fine, under way and now. Purple: ovens. Pink: the brand, primary actions, serving, Placido and a done tick. Ink carries "broken", and the patterns for resting, washing up and table jobs.
+- **Badges** come from `badge()` in `js/views/plan.js`, and their symbols are written nowhere else. 24 px in rows and lines, 36 px in boxes and bands.
+  - "!" is a solid `--ink` square with rounded corners. Solid ink means broken and nothing else. (Pressed buttons and chosen toggles aren't status.)
+  - "?" is a circle with a 2 px `--ink` edge, never solid: `--late` on custard, `--panel` on anything yellow.
+  - "✓" is an `--ok` pill.
+- **Ticks** come from `tickLook()`. 32 px, 3 px border:
+  - not started: `--ink` ring on `--panel`
+  - under way: `--ok` ring, left half filled
+  - done: `--pink`, `--ink` ring, "✓"
+  - taken as under way: dotted `--ok` ring, left half filled
+  - taken as done: dotted `--ink` ring, no fill, "✓"
+  - off, when it isn't the plan's day: `--line` ring, no fill
+- **Answer box**, from a dotted tick: the job, the "?" badge and one sentence, then the answers stacked at full width, the likeliest first and primary.
 
 ## The wordmark
 
 Text and Placido only. The name is **Mise en Placid**; Placido is a character beside it, never a letter in it.
 
-- **Placido** on the left, 64 px, stroke 1.3, `--ok` blue, vertically centred on the whole block.
+- **Placido** on the left, 64 px, stroke 1.3, vertically centred on the whole block.
 - To his right, stacked:
   - **MISE EN** in Anton, uppercase, 36 px, tight (`letter-spacing: -0.01em`), ink
-  - **placid** under it in Atkinson Hyperlegible Next **Light (300)**, lowercase, 28 px, wide (`letter-spacing: 0.18em`), `--ok` blue. Blue is also the "all fine ✓" colour, so placid means everything's OK.
+  - **placid** under it in Atkinson Hyperlegible Next **Light (300)**, lowercase, 28 px, wide (`letter-spacing: 0.18em`), `--ok` blue. Blue is also the colour of "fine", so placid means everything's OK.
   - the tagline, *When do the potatoes go in?*, in IBM Plex Mono 500, 14 px, `--pink-text`
 - The header is about 105 px tall with this. That's fine: it scrolls away under the plan's sticky strip, and cook mode hides it.
 - No square, dot or other mark before the name. Placido alone is not the logo: anyone without context needs the words.
@@ -129,13 +161,15 @@ Text and Placido only. The name is **Mise en Placid**; Placido is a character be
 
 The oven planner is a character called **Placido**. Wherever the interface names him, his face comes first: "Placido's verdict:", "Placido uses this equipment list…". Dropdown options can't hold pictures, so "Placido decides" in pickers is text only.
 
-This is a placeholder drawn in the prototype. Helen may supply her own: a single-colour SVG, square viewBox, `currentColor`, readable at 16 px.
+This is a placeholder drawn in the prototype. Helen may supply her own: an SVG with a square viewBox and lines in `currentColor`, readable at 16 px.
 
 ```html
-<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg>
+<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>
 ```
 
-`.bot` is 1.15em square, `vertical-align: -0.2em`, colour `--ok`.
+`.bot` is 1.15em square, `vertical-align: -0.2em`. His face is `--pink` and his outline, antenna and ears `--ink`. His eyes and mouth are `--ink-fixed`, so that they show on the pink in both themes. The favicon and the Home Screen icons are the same drawing.
+
+What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--radius-card`, with a small tail pointing at his face. Nothing else has a pink outline.
 
 ## Header and footer
 
@@ -150,59 +184,58 @@ This is a placeholder drawn in the prototype. Helen may supply her own: a single
 
 ## Plan page
 
-- Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), 52 px apart where they have ticks so that no two can be tapped at once; then the meal name, Switch meal, Start cooking, any-time jobs, the clash link and the two toggles.
+- Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), 52 px apart where they have ticks so that no two can be tapped at once; then the meal name, Switch meal, Start cooking, any-time jobs, the clash button (secondary, with the "!" badge) and the two toggles.
 - **Meal name:** a field like any other, in `--text-heading`, with a ✎ after it and a 3 px Rhubarb underline while editing. It must look editable.
-- Rows: label column on the left, bars on the right, hairline rules. Every row keeps the tick's place, a course being served included, so the times make one straight edge and so do the titles. Finished rows dimmed; rows under way get a blue left edge.
+- Rows: label column on the left, bars on the right, hairline rules. Every row keeps the tick's place, a course being served included, so the times make one straight edge and so do the titles. How each status looks is under "Status".
 - Bars (22 px tall, `--radius-bar`, no text on them):
   - oven: solid `--oven` (Damson purple)
-  - hob: `--hob` (orange) with pale stripes
+  - hob: horizontal stripes of `--hob` (orange) and `--hob-stripe`
   - hands-on: `--handsbg` fill, 2.5 px `--hands` (teal) border
-  - rest or wait: hatched `--rest` on `--restbg`
-  - oven heating: thin 8 px `--heat` (Rhubarb) pill
-  - oven off: 4 px ink tick
-  - wash: `--washbg`, 2 px dashed `--wash`
-  - table job: transparent, 2.5 px dashed `--task`
+  - rest or wait: `--ink` dots on `--paper`, 2 px `--ink` outline
+  - oven heating up or changing: a thin 8 px `--oven` line
+  - oven off: a 4 px upright `--oven` line
+  - wash: 2 px dashed `--ink` outline, no fill
+  - table job: 2 px dotted `--ink` outline, no fill
   - served: a 16 px Rhubarb dot, and a dashed pink line down the page
   - in marker: a custard arrow at the start; out marker: a custard square at the end
   - reminder: a 12 px custard dot with an ink ring
-  - clash: 3 px pink outline; worth a look: 3 px dashed yellow outline
-- **Now line:** blue, full height. No now line when there's no now (real time, another day).
-- **Tick circle** at the left of each step and timed-job row: 32 px, 3 px border, in a 52 px tappable square.
-  - not started: empty, ink ring
-  - started: left half `--ok` blue, blue ring
-  - done: ink fill, custard ✓
-  - assumed (not ticked), on the day or in a rehearsal: a dotted ring
-  - on the day, an assumed row is also yellow, with the "? not ticked" pill and, under it, a secondary button: **Not started**, **Not done** (for something with no length) or **Still going** (ticked as started, never as finished). The last keeps its blue "Started 12:55 · done at 13:05" line.
-- **Undo bar:** a box over the foot of the page, 3 px ink border, `--radius-card`. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
+  - running past serving: the part beyond the food's own course is `--hazard`, with a 2 px `--ink` outline
+- **Now line:** blue, full height, with a 2 px `--bg` casing so that it shows over bars. No now line when there's no now (real time, another day).
+- **Tick circle** at the left of each row: 32 px, 3 px border, in a 52 px tappable square. See "Status".
+- **Undo line:** docked along the foot of the page at its full width, `--okbg`: the "✓" badge, the words in ink and a secondary **Undo**. `--dock` is its height: the page is that much longer, and Key sits that much higher, so it never covers the end of the list. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
 - **Kit that only some plans use** (Kitchen): "Used by: …" on a line of its own under the fields, small and muted, like a kitchen's. A label, not a control.
-  - status line under the title, small and bold: "Started 13:14 · out at 14:04" (blue on started rows), "Done 12:40", "Should have started 13:10"
-- **Late rows:** `--warnbg` label background with a 5 px `--warnline` left edge, and a "?" before the title.
 - **Early window:** a 2 px `--soft` line from the window's start to the bar, through its centre, with a 2×14 px upright cap at the start. Under the row's time, "from 12:00", small, `--soft`.
-- **Next strip additions:** late lines lead, with a yellow "? late" pill in the time column; **Could do now** is one line at the bottom: a small bold muted label, then items in body text, each with "by 12:50" in `--soft`.
-- **Fix box:** full width at the top of the sticky strip. Broken: `--badbg`, 2 px `--bad` border, `--radius-card`, a bold "!" and one sentence, then the button, primary. Proposal: the same box in `--okbg` and `--ok`, Placido's face, the first sentence bold, then **Do it** (primary) and **Not now** (secondary).
-- **Key:** floating secondary button, bottom right, opening a panel that draws every bar and marker, including the early-window line, the three tick states and the late pill.
+- **In Next**, from the top:
+  - **late band:** `--late`, 3 px ink border, `--radius-card`: the big "?" badge, LATE in Anton, the job in bold, its detail small, and its tick at the right. It's the same bright yellow in both themes, so what's on it keeps its light-theme colours
+  - **the band:** `--late-tint`, no border: the big "?" badge, "7 not confirmed" and a secondary button. One line, with a shorter button, when the broken box and a late band show too
+  - **the Next line:** a line like the others, with a dotted tick, the "?" badge and a secondary button. With something at stake it's on `--late-tint`, and says what under its title
+  - **Could do now**, at the bottom: a small bold muted label, then items in body text, each with "by 12:50" in `--soft`
+- **Broken box:** full width at the top of the sticky strip: `--panel`, 4 px `--ink` border, `--radius-card`, a 20 px band of `--hazard` across the top, the big "!" badge, one sentence, then the button, primary. Placido's bubble takes its place.
+- **Trouble with saving:** the same border and badge, without the stripes.
+- **Flags:** on the axis, above its times, at the head of their lines: "now" in `--ok` and "serve 14:30" in `--pink` with `--ink-fixed` text. Each flies to the right, or to the left where it would run off the edge or into another.
+- **Key:** floating secondary button, bottom right, above the Undo line. It opens a panel with a Close button and four groups: bars, marks on bars, ticks and rows, lines. Every mark is drawn at its real size, by the same code and styles as the timeline.
 
 ## Cook mode
 
 - Nothing but the plan: top strip, toggles, axis, rows, the Key.
 - **Clock** at the top right: `--cook-clock`, mono, tabular figures, ink, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion.
-- **(rehearsal)** under it, small and mono, `--pinkk`, only when not on real time.
+- **REHEARSAL** under it when not on real time: a solid `--pink` tag, Anton, `--ink-fixed` text. The same tag sits beside the time in Plan's clock bar.
 - **Exit cook mode**: a secondary button under the clock, in the pinned top, where it covers nothing. With Placido's box showing it's beside Next, below the box. Below 600 px wide it and the clock have their own line above Next. Esc also leaves.
 
 ## Food page (the editor)
 
 This page was the hardest. The pattern that works:
 
-- **Items** are cards (2 px `--edge` border, `--radius-card`, `--panel`). A folded item with an issue takes its status's colour; the open item's border is 3 px ink.
+- **Items** are cards (2 px `--edge` border, `--radius-card`, `--panel`). One with something broken has the hazard edge down its left and the "!" badge before its name; one worth a look has the "?" badge and nothing else. The open item's border is 3 px ink.
 - **Item names are loud:** `--text-title` in Anton, folded and open, with a › straight after that turns down when it's open. The open item's header stays pinned at the top while you scroll its parts.
 - **Parts are cards inside the item:**
   - 2 px `--line` border, 8 px ink left edge, `--radius-control`, `--bg` background (a step darker than the item), 24 px apart
-  - header: a **numbered circle** (32 px, ink fill) then "For the chestnuts" in `--text-heading`, times on the right. Pinned under the item's header while you scroll that part.
+  - header: a **numbered circle** (32 px, 2 px ink outline) then "For the chestnuts" in `--text-heading`, times on the right. Pinned under the item's header while you scroll that part.
   - a single-part item shows a plain "Steps" tag instead of a number and name
   - the finishing card has a Rhubarb edge and "Last of all" where the number would be
 - **Steps are one-line rows** inside a part: number, a mini swatch of the step's bar, what (bold), mins, where, any reminders, then a **›**; the whole row opens the step. One step open at a time, in a 2 px ink box, with a **Done** button (primary).
 - **Hold sentence:** "Ready [30] mins earlier than it's needed, and holds for [60] mins." with the numbers as inline inputs.
-- **Status** uses pills: pink "!" clash, yellow "?" worth a look, blue "✓" fine.
+- **The issue list** under Placido's verdict uses the three badges, each beside its sentence.
 
 ## Removing things
 

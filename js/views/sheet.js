@@ -2,9 +2,9 @@
 import { t } from '../strings.js';
 import { tempText, whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
-import { esc, removal, timeHTML, timed } from './plan.js';
+import { badge, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
 
-const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg>';
+const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
 
 function stepLine(P, s) {
@@ -48,7 +48,6 @@ export function stepSheetHTML(P, key) {
   if (item.notes) facts.push([t('sheet.note'), esc(item.notes)]);
   if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>`]);
   const reminders = P.reminders.filter((r) => r.block === b);
-  const pill = (i) => `<span class="pill ${i.lvl === 'bad' ? 'p-bad' : 'p-warn'}"><b class="ico" aria-hidden="true">${i.lvl === 'bad' ? '!' : '?'}</b>${esc(i.msg)}</span>`;
   return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(u.full)}</h3>
     <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>
@@ -57,12 +56,12 @@ export function stepSheetHTML(P, key) {
     <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
     <div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>
     ${reminders.length ? `<p class="remind"><b>${esc(t('sheet.checks'))}</b> ${reminders.map((r) => timed('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', ')}</p>` : ''}
-    ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : `<p><span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('sheet.ok'))}</span></p>`}`;
+    <ul class="issuelist">${issues.length ? issues.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('sheet.ok'))}</span></li>`}</ul>`;
 }
 
 // Trouble with saving: in the page rather than a sheet, for as long as it lasts.
 export function noticeHTML({ unread, paused, cantSave }) {
-  const box = (key, ...acts) => `<div class="fixbox" role="alert"><p><b class="ico" aria-hidden="true">!</b> ${esc(t(key))}</p>
+  const box = (key, ...acts) => `<div class="trouble" role="alert">${badge('broken', { big: true })}<p>${esc(t(key))}</p>
     <div class="fixacts">${acts.map(([act, label]) => (act === 'forget' ? removal('data-act="forget"', t(label)) : `<button class="btn secondary" type="button" data-act="${act}">${esc(t(label))}</button>`)).join('')}</div></div>`;
   return (cantSave ? box('notice.cantSave', ['download', 'notice.downloadCopy']) : '')
     + (paused ? box('notice.paused', ['download', 'notice.downloadCopy']) : '')
@@ -105,6 +104,21 @@ export function addedHTML({ added, already, kitchens, kit }) {
     + rest.map((x) => `<p>${esc(x)}</p>`).join('');
 }
 
+// Asked when a dotted tick is tapped: what the plan has assumed is only ever confirmed by an answer. x: the step, job or
+// moment. Each kind has its own answers.
+export function answerHTML(x, id, name, moment) {
+  const act = (what, label, primary = false) => `<button class="btn ${primary ? 'primary' : 'secondary'}" type="button" data-act="${what}" data-id="${esc(id)}"`
+    + `${label}</button>`;
+  const yes = (key) => act('tick', ` data-yes="1">${esc(t(key))}`, true), no = (to, key) => act('untick', ` data-to="${to}">${esc(t(key))}`);
+  const answers = moment ? [yes('ask.yesDone'), no('notStarted', 'tick.notDone')]
+    : x.state === 'started' ? [yes('ask.yesStarted'), no('notStarted', 'tick.todo'), act('tick', ` data-finish="1">${esc(t('ask.finished'))}`)]
+      : [yes('ask.yesDone'), no('started', 'tick.started'), no('notStarted', 'tick.todo')];
+  return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
+    <h3 id="modalTitle">${esc(name)}</h3>
+    <p class="why">${badge('ask')}<span>${esc(x.unfinished ? t('ask.unfinished', { from: x.start, at: x.end }) : t('ask.' + x.state, { at: x.due ?? x.at }))}</span></p>
+    <div class="answers">${answers.join('')}</div>`;
+}
+
 // Asked when a done circle is tapped: ticks are easy to hit by mistake.
 export function tickedHTML(id, name, moment = false) {
   return `<h3 id="modalTitle">${esc(name)}</h3><p>${esc(t('tick.done'))}</p>
@@ -113,11 +127,11 @@ export function tickedHTML(id, name, moment = false) {
       <button class="btn secondary" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button></div>`;
 }
 
-// Over the foot of the page, so that nothing under a finger moves when it comes and goes.
+// Along the foot of the page, so that nothing under a finger moves when it comes and goes. said: the words.
 export const undoHTML = (said) => (said
-  ? `<span>${esc(t(said))}</span> <button class="btn secondary" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
+  ? `${badge('fine')}<b>${esc(said)}</b> <button class="btn secondary" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
 
-// Placido's fix box: the first problem and the button, or the one proposal.
+// The broken box: the first problem and the button. Or, in its place, Placido and his one proposal.
 export function fixHTML(P, proposal) {
   const bad = problems(P);
   if (!bad.length) return '';
@@ -126,9 +140,9 @@ export function fixHTML(P, proposal) {
     const acts = proposal.kind === 'none'
       ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
       : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
-    return `<div class="fixbox prop" role="status"><p><span class="who-bot">${BOT}</span> <b>${esc(head)}</b> ${esc(rest.join(' '))}</p><div class="fixacts">${acts}</div></div>`;
+    return `<div class="says" role="status">${BOT}<div class="bubble"><p><b>${esc(head)}</b> ${esc(rest.join(' '))}</p><div class="fixacts">${acts}</div></div></div>`;
   }
-  return `<div class="fixbox"><p><b class="ico" aria-hidden="true">!</b> <b>${esc(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
+  return `<div class="fixbox">${badge('broken', { big: true })}<p><b>${esc(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
     <button class="btn primary fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
 }
 

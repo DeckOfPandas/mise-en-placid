@@ -65,8 +65,8 @@ const where = (P, b) => { const p = P.place.get(b.step.id); return p ? `${p.oven
 test('a tick leaves a fix\'s undo alone, and undoing the fix keeps the ticks made since', () => {
   const { doc, plan, at, clock, block, servedAt } = fixed();
   const turkey = block(at('13:26'), 'Turkey', null, 'oven');
-  tick(plan, at('13:26'), turkey.step.id);
-  tick(plan, at('13:30'), block(at('13:30'), 'Roast potatoes', 'Parboil').step.id);
+  tick(plan, at('13:26'), turkey.step.id, { yes: true });
+  tick(plan, at('13:30'), block(at('13:30'), 'Roast potatoes', 'Parboil').step.id, { yes: true });
   const jugs = plan.jobs.find((j) => j.name === 'Fill the water jugs');
   tick(plan, at('13:31'), jugs.id);
   assert.ok(plan.undo);

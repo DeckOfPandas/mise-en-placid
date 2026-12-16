@@ -42,7 +42,7 @@ test('every kind of moment is done in one tap, and a timed job still takes two',
   const one = [extra(P, 'on').id, extra(P, 'off').id, extra(P, 'wash').id, P.reminders[0].id, 'toast'];
   for (const id of one) {
     plan.progress = {};
-    assert.equal(tick(plan, at('13:20'), id), 'ticked', id);
+    assert.equal(tick(plan, at('13:20'), id, { yes: true }), 'ticked', id);
     assert.equal(plan.progress[id].state, 'done', id);
   }
   const jugs = plan.jobs.find((j) => j.name === 'Fill the water jugs').id;

@@ -20,7 +20,7 @@
 
 <header>
   <div class="top">
-    <h1 class="lockup"><svg class="bot wm-bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect x="4" y="6" width="16" height="13" rx="4.5"/><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/><path d="M2 11v4M22 11v4"/></svg><span class="wmtext"><span class="wm" data-t-aria="app.name"><span class="wm-a" aria-hidden="true" data-t="app.wordmarkA"></span><span class="wm-b" aria-hidden="true" data-t="app.wordmarkB"></span></span><small class="tag-line" data-t="app.sub"></small></span></h1>
+    <h1 class="lockup"><svg class="bot wm-bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg><span class="wmtext"><span class="wm" data-t-aria="app.name"><span class="wm-a" aria-hidden="true" data-t="app.wordmarkA"></span><span class="wm-b" aria-hidden="true" data-t="app.wordmarkB"></span></span><small class="tag-line" data-t="app.sub"></small></span></h1>
     <nav class="tabs" data-t-aria="nav.label">
       <a href="#plan" class="main" data-t="nav.plan"></a><span class="sep" aria-hidden="true"></span><a href="#food" data-t="nav.food"></a><a href="#kitchen" data-t="nav.kitchen"></a><button class="lnk" type="button" data-act="data" data-t="nav.save"></button>
     </nav>
@@ -28,7 +28,7 @@
 </header>
 
 <div class="clock" id="clockBar"><div class="wrap">
-  <span class="lbl" id="clockLbl"></span><span class="now" id="clockTime">--:--</span>
+  <span class="lbl" id="clockLbl" data-t="clock.real"></span><span class="now" id="clockTime">--:--</span><span class="rehearsal" id="clockTag" data-t="cook.rehearsal"></span>
   <label for="clockRange" class="lbl" id="clockMode"></label>
   <input type="range" id="clockRange" min="0" max="1440" step="5">
   <button type="button" class="btn secondary" data-act="realtime" id="realBtn"></button>
@@ -38,7 +38,7 @@
 <div class="wrap" id="notice"></div>
 <section id="v-plan" class="view" hidden>
   <div class="daytop">
-    <div class="cookclock" aria-hidden="true"><span class="cc" id="cookTime"></span><small id="ccTag" data-t="cook.rehearsal"></small></div>
+    <div class="cookclock" aria-hidden="true"><span class="cc" id="cookTime"></span><small class="rehearsal" id="ccTag" data-t="cook.rehearsal"></small></div>
     <div id="fixBox"></div>
     <div class="nextrow"><div class="nextgrid" id="nextUp" aria-live="polite"></div><a class="btn secondary cookexit" href="#plan" data-t="cook.exit"></a></div>
     <div id="planNotice"></div>
@@ -50,7 +50,7 @@
   <div class="rows" id="dayRows"></div>
   <section class="wrap kitused" id="kitUsed"></section>
   <button type="button" class="btn secondary keybtn" data-act="key" aria-expanded="false" aria-controls="keyBox" data-t="key.button"></button>
-  <div class="keybox" id="keyBox" hidden><ul id="keyList"></ul></div>
+  <div class="keybox" id="keyBox" hidden></div>
 </section>
 
 <section id="v-food" class="view wrap" hidden>

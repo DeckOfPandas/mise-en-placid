@@ -57,14 +57,14 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | # | Question | Safari | Home Screen |
 |---|---|---|---|
 | 15 | Tap an empty circle. How long until it fills: at once, a beat, or about how many seconds? | | |
-| 16 | Find **Roast potatoes, Parboil** and press **Not started**. A pink box appears. Press **Placido, please fix this!** How long until it offers later serving times? | | |
+| 16 | Find **Roast potatoes, Parboil**, tap its dotted circle and press **Not started**. A box with a striped top appears. Press **Placido, please fix this!** How long until it offers later serving times? | | |
 | 17 | Leave it alone for longer than the iPad's Auto-Lock time (Settings → Display & Brightness). Does the screen stay on? | | |
 | 18 | Switch away and back, then wait again. Does it still stay on? | | |
 | 19 | Is anything hidden behind the status bar at the top or the bar at the bottom? | | |
 | 20 | Prop it where it will stand. From where you'd be cooking, which words can you read? | | |
 | 21 | With a wet or floury finger, do the circles work first time? | | |
 | 22 | Press **Exit cook mode**. Try to drag the slider on Plan: does it stay put? | | |
-| 22a | Before the fix in 16 there should be no pink box, only yellow "? not ticked" flags. Is that what you see? | | |
+| 22a | Before the fix in 16 there should be no striped box, only a yellow "not confirmed" band and dotted circles. Is that what you see? | | |
 | 22b | Press **Everything up to now went to plan**, then **Undo** at the foot of the screen. It should wait for you. Then tick one thing: is 8 seconds long enough to find that Undo? | | |
 | 22c | Scroll the hours in a **Serving time** picker, then go back to the time it had and leave it. Are the table jobs' times the same as before? | | |
 
