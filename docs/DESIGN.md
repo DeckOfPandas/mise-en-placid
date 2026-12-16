@@ -134,7 +134,10 @@ This is a placeholder drawn in the prototype. Helen may supply her own: a single
   - not started: empty, ink ring
   - started: left half `--ok` blue, blue ring
   - done: ink fill, custard ✓
-  - assumed in a rehearsal (not ticked): a dotted ring
+  - assumed (not ticked), on the day or in a rehearsal: a dotted ring
+  - on the day, an assumed row is also yellow, with the "? not ticked" pill and, under it, a ghost button: **Not started**, **Not done** (for something with no length) or **Still going** (ticked as started, never as finished). The last keeps its blue "Started 12:55 · done at 13:05" line.
+- **Undo bar:** a pill over the foot of the page, 2 px ink border. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
+- **Kit that only some plans use** (Kitchen): "Used by: …" on a line of its own under the fields, small and muted, like a kitchen's. A label, not a control.
   - status line under the title in bold 14 px: "Started 13:14 · out at 14:04" (blue on started rows), "Done 12:40", "Should have started 13:10"
 - **Late rows:** `--warnbg` label background with a 5 px `--warnline` left edge, and a "?" before the title.
 - **Early window:** a 2 px `--soft` line from the window's start to the bar, through its centre, with a 2×14 px upright cap at the start. Under the row's time, "from 12:00" in mono 12 px `--soft`.

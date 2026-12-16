@@ -132,7 +132,7 @@ Plan bar:
 - **Which meal?** (only with two or more plans), **Meal name**, date, **How many cooks can you count on?** (default 1), **Which kitchen?**
 - **+ New plan**, **Copy this plan**, **Add plans from a file** (opens Save and load), **Delete this plan**
 
-Courses: name, **Serving time**, add and remove. Clearing a serving time keeps the old one, because a course is always served at some time.
+Courses: name, **Serving time**, add and remove. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
 
 **On the menu:** "Add the foods for each course. Each food is a few steps, or a few parts with their own steps." Foods fold to one line each.
 
@@ -180,7 +180,7 @@ Step fields:
     - **shelves:** **Shelf name**, headroom in cm (hint "to the shelf above"), crisps well (yes or no)
     - a microwave-only oven says "Microwave only: Placido never roasts in it."
   - **Hobs:** name, note. A bridge zone occupies two others (data only; no editor needed yet).
-- **Kit**, entered once and shared by every kitchen, since Helen brings her own when she cooks elsewhere:
+- **Kit**, entered once and shared by every kitchen, since Helen brings her own when she cooks elsewhere. A piece that only some plans use, because it was loaded with them, says "Used by: …" under it:
   - tins, dishes and trays: name, **Type**, size, outside width, depth and height in cm, handles included (hints "outside, handles in")
   - pans: name, kind, size
 - Sizes start as placeholders. Helen will measure.
@@ -195,13 +195,14 @@ Step fields:
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
 - A damaged file is refused on loading, with nothing here changed.
-- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **Add its plans** adds them, says what it did, and opens the plan the file had open. Nothing already here is ever changed by it:
-  - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and any rehearsal, don't count as differences; ticks made on the day do.
-  - **A plan that's here but differs** is added beside the one here as "Christmas 2026 (loaded)", then "(loaded 2)".
+- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **Add its plans** adds them and lists what was added, each with **Switch to this plan**, and what was skipped as already here. The open plan stays open. Nothing already here is ever changed by it, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
+  - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and ticks, real or rehearsed, don't count as differences: the ticks here are kept. A plan that used tins of another size does differ.
+  - **A plan that's here but differs** is added beside the one here with when it was loaded: "Christmas 2026 (loaded 16 Dec 18:40)".
   - **A kitchen** with the same ovens, shelves and hob, with the same sizes, is the same kitchen. One that differs is added beside the one here, "(loaded)", and the loaded plan cooks in it.
-  - **Kit** with the same name and kind is the same piece, at the size it has here. A second copy would have Placido counting on a tin that doesn't exist.
-  - **Only the kitchens and kit its plans use** are added.
-  - **A starter plan nobody has touched gives way** to the file, with its kitchen and tins.
+  - **Kit** with the same name, kind and sizes is the same piece. One that differs, or that isn't here at all, is added as its own piece, "(loaded)" if the name is taken.
+  - **Loaded kit is kept apart.** A piece that came with a plan is used only by that plan, and that plan uses none of the kit already here that it didn't have. Otherwise a tin added by a load could change where Placido puts things in every other plan. A copy of the plan shares its kit, and deleting the last plan that uses a piece takes the piece too. Kit added on the Kitchen page is for every plan.
+  - **The kit that comes is all the plan could have used,** not only what it does use, so Placido has the same choices on the day.
+  - **A starter plan nobody has touched gives way** to the file, and then so does an untouched starter kitchen, and each untouched piece of starter kit. The plan the file had open is then the one that opens.
 - It must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
 - **Add the Christmas example:** the prototype's sample data, kept as a fixture, added the same way.
 - **Replace everything** is apart from adding, under its own heading: **Replace everything with the file**, or **Start again from scratch**. Each asks first.
@@ -260,25 +261,29 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
   - Tapping the circle confirms what was assumed, at its planned times.
   - **Not started**, a button beside the flag, says it hasn't happened. Only then is it late, and only then does the plan move.
   - What comes after a step that isn't done waits for it, and isn't assumed.
-- **Catching up:** with anything not ticked, the Next lines end with **Everything up to now went to plan**, which confirms every flag at once. It leaves alone what's late or running over.
+- **Started but never finished:** on the day, a step or timed job ticked as started, whose time is up with no second tick, is taken to have finished on time and flagged "? not ticked" in the same way. Its button is **Still going**, and only then does it run over. A rehearsal has it run over, as before.
+- **Catching up:** with anything not ticked, the Next lines end with **Everything up to now went to plan**, which confirms every flag at once, started-but-never-finished ones included. It leaves alone what's late or running over.
 - **Ticking a step settles what came before it:** the earlier steps of the same part are done. Ticking a finishing step settles all of that food's earlier steps, in every part.
-- **Undo:** for 8 seconds after any tick, "Not started", "Still going" or catch-up, a bar at the foot of the page offers **Undo**, which puts back exactly what that tap changed. Changing anything else in the plan ends the offer. The bar lies over the page, so nothing moves under a finger.
-- **Late:** a job someone has marked as not started after its time turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. If the plan then moves it to a later time, it's due afresh at that time. Saying "Not started" before a step's time just takes its tick away.
-- **Running over:** a started job that's past its time says "should be out by 13:30", and what follows waits for it.
+- **Undo:** for 8 seconds after any tick, "Not started" or "Still going", a bar at the foot of the page offers **Undo**, which puts back exactly what that tap changed. Changing anything else in the plan ends the offer. The bar lies over the page, so nothing moves under a finger. **Everything up to now went to plan** can settle many rows at once, so its Undo stays until the next tick or change to the plan, even after a reload.
+- **Late:** a job someone has marked as not started after its time, or that a change to the plan has put in the past before it came due, turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. If the plan then moves it to a later time, it's due afresh at that time. Saying "Not started" before a step's time just takes its tick away.
+- **Running over:** a job someone says is still going past its time says "should be out by 13:30", and what follows waits for it.
 - **Real starts move the plan:** a started or done step keeps its real times, and everything after it moves as it must. Its oven, shelf and kit stay put.
+- **One rule for what holds still:** on the day, a step or job that's ticked or "? not ticked" never moves, whatever moves the plan: Placido's fix, undoing it, a new serving time, or any other change by hand. It keeps its times, and a step its oven, shelf and tin. Two exceptions, both a change to the thing itself: a step under way that's given longer ends later, and a job nobody has ticked goes by its own new time.
+- **Never assumed by moving:** something that hadn't come due, and that a change puts in the past, is not started and late, not "? not ticked". Nobody has started it, so the plan says what won't be ready. "Everything up to now went to plan" leaves it.
+- On any other day, and in a rehearsal, a change by hand moves the whole plan.
+- **Table jobs move with their course.** A job is for the course it names or, where it names none, the first served at or after its "done by" time. One done by a time after the last course is for none. When a course's serving time moves, its jobs move by the same amount, except any that are ticked or "? not ticked". Any-time jobs never move. There's no way to choose a job's course on Food yet.
 - **Rehearsal ticks are separate** from real ones and are cleared when you go back to real time. A rehearsal makes the same assumption as the day, but flags nothing, so you only tick what you want to differ.
 
 ### Placido, please fix this!
 
 - Whenever something is **broken** (pink: a food won't be ready by its serving time, or a clash), a pink box appears at the top of Plan, cook mode and Food: the problem in one sentence, and a big pink **Placido, please fix this!** button.
 - Pressing it turns the box blue with **one proposal, never a list**, and **Do it** / **Not now**:
-  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started.
+  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started.
   - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6), of something that hasn't started.
   - **No fix:** say so plainly, with an **OK**.
-- **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "? not ticked". The same in a rehearsal. Nothing is moved into the past either.
+- **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "? not ticked". The same in a rehearsal. No step or table job is moved into the past either: a proposal that does hasn't cleared the problem.
 - **Every proposal is tried first**, from the day as it stands: the clock and the ticks. It's offered only if it clears the problem in the box and makes no new one. Any other clash it leaves is said: "That still leaves 1 clash." Left on screen, it's checked again at each redraw, and goes if it would no longer work.
-- **Plan changed. Undo:** after **Do it**, the bar at the foot of the page offers **Undo** until the next change to the plan, even after a reload. It puts back the serving times, the oven, shelf and tin choices, and the ticks, exactly.
-- **Not yet:** a table job doesn't move with its course, because a job doesn't say which course it's for.
+- **Plan changed. Undo:** after **Do it**, the bar at the foot of the page offers **Undo** until the plan is edited, a serving time is changed by hand or another fix is made, even after a reload. It puts back the serving times, the table jobs, and the oven, shelf and tin choices, exactly. Ticks don't end it, and ticks made since are kept: what has begun since stays where it is.
 - "Not now" keeps the pink box. Late-but-it-holds (yellow) never gets a button.
 
 ## Visual design

@@ -43,7 +43,7 @@ Use the Christmas example fixture:
 
 - A schema 1 document round-trips through download and load unchanged.
 - One tap works the plan out once (`test_ticks.py`, in a browser).
-- **Loading a file adds its plans** (`adding.test.js`): nothing here changes, each plan cooks as it did where it came from, the same file twice adds nothing, and SPEC.md's rules for plans, kitchens and kit that are nearly the same.
+- **Loading a file adds its plans** (`adding.test.js`): nothing here changes, each plan cooks as it did where it came from, the same file twice adds nothing, and SPEC.md's rules for plans, kitchens and kit that are nearly the same. The Christmas example comes out with the same schedule, ovens, shelves and tins in a fresh browser and beside kit with the same names at other sizes, and the plans already there don't change.
 - **The prototype's Christmas example (`v:4`) imports:** 2 plans; 11 items in the first; the cabbage keeps its 3 parts and its finish; reminders become `reminders` with `everyMins` null where blank; `who` fields are gone; kit is a single shared list; kitchens become an array.
 - A document from a future schema is refused with a clear message, not half-loaded.
 - Unknown fields survive a load-and-save.
@@ -64,6 +64,10 @@ Use the fixture's *calm day* plan (one cook):
 - *It's all gone wrong* at 13:40: the turkey (started 10:50) makes the Turkey item ready at 14:50, after its 14:30 serving: broken.
 - On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and a "not ticked" flag on each that's begun.
 - "Not started" on one of them makes it late and moves what follows it.
+- A step ticked as started and never as finished (`unfinished.test.js`).
+- What holds still (`moving.test.js`): the same days, moved by Placido's fix and by hand; and what lands in the past is late, not assumed.
+- Table jobs move with their course (`jobs.test.js`).
+- Undoing a fix keeps the ticks made since (`undo.test.js`).
 - Catching up, settling earlier steps, and undoing each of them exactly (`catchup.test.js`).
 - Moments: one tap, an identity that survives the plan moving, five minutes in Next and then a flag (`moments.test.js`).
 - A started oven step keeps its oven, shelf and kit when placing runs again.

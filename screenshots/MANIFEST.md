@@ -24,12 +24,12 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 **Plan** (`js/views/plan.js`)
 - The clock bar: "Real time" or "Rehearsal time", the time, the slider (off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
 - Placido’s fix box: broken (pink, with "+ n more"), proposal (blue, Do it / Not now), no single fix (blue, OK), gone after Do it.
-- The Next strip: up to two late or running over, then up to two "? not ticked" (each with Not started or Not done) and how many more, then "Everything up to now went to plan", then the next two moments, each with a tick, then Could do now; "All done" when nothing is left.
+- The Next strip: up to two late or running over, then up to two "? not ticked" (each with Not started, Not done or Still going) and how many more, then "Everything up to now went to plan", then the next two moments, each with a tick, then Could do now; "All done" when nothing is left.
 - The day bar: the meal-name input (dashed underline; solid on hover; pink on focus), Switch meal (only with two or more plans), Start cooking, anytime jobs, "n clashes" link to Food, Next 4 hours / Whole day, By time / By oven.
 - Rows, by time or grouped by oven: bars for oven, hob, hands-on, rest, heat, off, wash, job and serve; in and out markers on oven and hob; reminder dots; early-window lines (capped, or cut off at the view’s edge); the now line and the served line.
-- Row states: past (faded), current (blue edge), late or running over (yellow with ?), not ticked (yellow, "? not ticked", with a Not started or Not done button under it), clash (pink outline with !), worth a look (dashed yellow outline with ?).
+- Row states: past (faded), current (blue edge), late or running over (yellow with ?), not ticked (yellow, "? not ticked", with a Not started, Not done or Still going button under it), clash (pink outline with !), worth a look (dashed yellow outline with ?).
 - Tick circles, on every row but a course being served: not started, started (half blue), done (✓); assumed, on the day or in a rehearsal (dotted); disabled off the plan’s day.
-- The undo bar, over the foot of the page (on every page): after a tick for 8 seconds, after a fix until the next change.
+- The undo bar, over the foot of the page (on every page): after a tick for 8 seconds, after "Everything up to now went to plan" until the next tick or change, after a fix until the next change.
 - Kit used; the Key (button and box).
 
 **Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and "(rehearsal)" in a rehearsal; the Exit pill. It keeps the screen awake (nothing to see) and Esc leaves.
@@ -37,7 +37,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 **Boxes** (`js/views/sheet.js`, all in the bottom sheet)
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
 - The tick "done" box: Keep it done / Still going / Not started, or Keep it done / Not done for something with no length.
-- Save and load: Download, and when that was last done; Add plans from a file (paste box, choose a file, Add its plans, Add the Christmas example, status line); Replace everything (with the file, or Start again from scratch).
+- Save and load: Download, and when that was last done; Add plans from a file (paste box, choose a file, Add its plans, Add the Christmas example, then what was added, each with Switch to this plan, and what was already here); Replace everything (with the file, or Start again from scratch).
 - Replace everything in this browser? (before replacing with a file, or a fresh start).
 - Remove … ? with Remove / Keep it (Keep it focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 

@@ -26,12 +26,13 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
     hobZones: [{ id, name, note, occupies: [zoneId, …] | undefined }]  // a bridge occupies two zones
   }],
 
-  kit: [{                                                     // shared by every kitchen
+  kit: [{                                                     // shared by every kitchen and, but for onlyFor and withoutKit, every plan
     id, name,
     kind: "roastingTin" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "pan",
     size: "small" | "medium" | "large",
     widthCm, depthCm, heightCm,                               // outside, handles in; omitted for pans
-    noWash: true | undefined                                  // plates: reusing them doesn't create a wash job
+    noWash: true | undefined,                                 // plates: reusing them doesn't create a wash job
+    onlyFor: [planId, …] | undefined                          // came with these plans, so only they use it
   }],
 
   plans: [{
@@ -52,11 +53,15 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       }],
       finish: null | { holdMins, readyEarlyMins, steps: [Step] }
     }],
-    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note }],  // null = any time
-    undo: undefined | {                                       // what Placido's last fix changed, until the next change
-      servedAt: { [courseId]: "HH:MM" }, readyEarlyMins: { [partId | itemId + "~fin"]: mins },
-      placements: { [stepId]: lastPlacement | null }, progress, rehearsalProgress
-    }
+    jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note,     // null = any time
+             courseId: id | undefined }],                     // none: the first course served at or after doneBy
+    withoutKit: [kitId, …] | undefined,                       // kit that was here when it was loaded, and isn't its own
+    undo: undefined | {                                       // what Placido's last fix changed, until the next change but a tick
+      servedAt: { [courseId]: "HH:MM" }, doneBy: { [jobId]: "HH:MM" | null }, readyEarlyMins: { [partId | itemId + "~fin"]: mins },
+      placements: { [stepId]: lastPlacement | null }, progress, rehearsalProgress,
+      then: { progress, rehearsalProgress }                   // the ticks just after the fix: any that differ now are kept
+    },
+    undoAll: undefined | { progress }                         // before "Everything up to now went to plan", until the next tick or change
   }],
 
   ui: { planOrder: "time" | "kit", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }
@@ -84,8 +89,8 @@ Step = {
 ```js
 Progress = {
   state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null,
-  saidAt: minutes | undefined,             // notStarted only: when someone said so
-  assumed: true | undefined                // nobody ticked it: written down when a fix moved the plan
+  saidAt: minutes | undefined,             // when someone said it's not started or, once its time was up, still going
+  assumed: true | undefined                // nobody ticked it: written down when something moved the plan
 }
 ```
 
@@ -100,9 +105,11 @@ A `tickId` is a step's or job's id or, for a moment the plan works out, one buil
 
 If Placido moves a step to another oven before it starts, that oven's moments are new ones. Entries whose moment has gone are kept and ignored.
 
-An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. `assumed` marks one of those whose times were written down because a fix was about to move the serving time they're worked out from; `doneAt` is then its planned end, even while it's `started`. It's still unconfirmed, and it counts as a tick only once someone confirms it.
+An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. `assumed` marks one of those whose times were written down because a fix, or a change by hand, was about to move the plan they're worked out from; `doneAt` is then its planned end, even while it's `started`. It's still unconfirmed, and it counts as a tick only once someone confirms it.
 
-`notStarted` holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds.
+`notStarted` holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds. A change that puts something in the past before it came due writes one too.
+
+`started` with no `saidAt` is taken to be done, on the day, once its time is up. With one, it's still going if it was due to end at or before then.
 
 The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
 

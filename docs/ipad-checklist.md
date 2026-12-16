@@ -47,8 +47,8 @@ A screenshot of each is the best answer.
 This makes it the plan's own day, about an hour before the main is served and with nothing ticked: the slowest, most crowded moment. Do it any time before about 20:30.
 
 1. On Food, choose **Example: a calm day** (or "Icon copy").
-2. Set the **Date** to today.
-3. Set the Main's **Serving time** to 70 minutes from now, and the Pudding's to 2 hours after that.
+2. Set the Main's **Serving time** to 70 minutes from now, and the Pudding's to 2 hours after that. Do this before the date: on the day, what's already past stays where it was.
+3. Set the **Date** to today.
 4. On Plan, press **Use real time**. The bar should say "today's the day".
 5. Press **Start cooking**.
 
@@ -63,7 +63,8 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 21 | With a wet or floury finger, do the circles work first time? | | |
 | 22 | Press **Done**. Try to drag the slider on Plan: does it stay put? | | |
 | 22a | Before the fix in 16 there should be no pink box, only yellow "? not ticked" flags. Is that what you see? | | |
-| 22b | Press **Everything up to now went to plan**, then **Undo** at the foot of the screen. Was 8 seconds long enough to find it? | | |
+| 22b | Press **Everything up to now went to plan**, then **Undo** at the foot of the screen. It should wait for you. Then tick one thing: is 8 seconds long enough to find that Undo? | | |
+| 22c | Scroll the hours in a **Serving time** picker, then go back to the time it had and leave it. Are the table jobs' times the same as before? | | |
 
 Set the date back when you've finished.
 
@@ -83,7 +84,7 @@ Open the app once on good wifi first, and wait for the page to finish.
 | # | Question | Safari | Home Screen |
 |---|---|---|---|
 | 27 | Save and load → **Download**. Where does the file go? | | |
-| 28 | Change a serving time, then add that file back with **Choose file** and **Add its plans**. Is there now a second plan, "(loaded)", with the old time? | | |
+| 28 | Change a serving time, then add that file back with **Choose file** and **Add its plans**. Is there a second plan, named with "(loaded" and the time, with the old serving time? Does **Switch to this plan** open it? | | |
 
 **Keep a downloaded copy of your real plan.** As far as I know, Safari deletes a site's saved data after 7 days of using Safari without visiting it, and doesn't do that to Home Screen apps. So plan in the app you'll cook from, and download a copy after any big change.
 
