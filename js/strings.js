@@ -442,6 +442,7 @@ export const STRINGS = {
   'remove.courseNote': 'Anything in it moves to {other}.',
   'remove.job': '“{name}”',
   'remove.plan': 'the plan “{name}”',
+  'remove.planKit': { one: 'Only this plan uses {names}, so it goes too.', other: 'Only this plan uses {names}, so they go too.' }, // temporary
   'remove.planNote': 'There’s no undo, so save a copy first if you might want it back.',
   'remove.oven': 'the {oven} from {kitchen}',
   'remove.ovenNote': 'Anything pinned to it will need a new oven.',

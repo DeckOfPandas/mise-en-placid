@@ -8,7 +8,8 @@ import { addKit } from '../../js/model/kitchens.js';
 import { copyPlan, deletePlan } from '../../js/model/edit.js';
 import { proposeFix } from '../../js/model/fix.js';
 import { kitchenHTML } from '../../js/views/kitchen.js';
-import { addedHTML } from '../../js/views/sheet.js';
+import { addedHTML, removeHTML } from '../../js/views/sheet.js';
+import { removalText } from '../../js/views/food.js';
 import { christmas, planOf, stepOf, OFF_DAY } from '../helpers.js';
 
 const file = (doc) => load(serialize(doc));
@@ -275,4 +276,22 @@ test('the box says what was added, with a way to switch to each, and what was sk
   assert.match(html, /Lunch &lt;1&gt;\s*<button[^>]*data-act="switchto" data-id="a"/);
   assert.equal((html.match(/>Switch to this plan</g) || []).length, 2);
   assert.match(html, /Already here, so not added: Supper\./);
+});
+
+test('the box that confirms removing a plan names the kit that goes with it, and only that', () => {
+  const doc = mine(), from = christmas();
+  from.plans = [planOf(from, 'calm')];
+  from.kit = from.kit.slice(0, 3);
+  const [{ id }] = addFrom(doc, file(from)).added, ask = (p) => removalText(doc, doc.plans[0], 'plan', p).note;
+  assert.deepEqual(names(doc.kit.filter((x) => x.onlyFor)), ['Large roasting tin (loaded)', 'Small roasting tin']);
+  assert.match(removeHTML(removalText(doc, doc.plans[0], 'plan', id)), /Only this plan uses Large roasting tin \(loaded\) and Small roasting tin, so they go too\./);
+  assert.doesNotMatch(ask(doc.plans[0].id), /Only this plan/);
+  const copy = copyPlan(doc, planOf(doc, id));
+  assert.doesNotMatch(ask(id), /Only this plan/, 'the copy still uses it');
+  deletePlan(doc, id);
+  doc.kit = doc.kit.filter((x) => x.name !== 'Small roasting tin');
+  assert.match(ask(copy.id), /Only this plan uses Large roasting tin \(loaded\), so it goes too\./);
+  const going = doc.kit.filter((x) => x.onlyFor);
+  deletePlan(doc, copy.id);
+  assert.equal(going.length === 1 && going.every((x) => !doc.kit.includes(x)), true, 'expected what was named to go');
 });

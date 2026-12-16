@@ -2,7 +2,7 @@
 import { t } from '../strings.js';
 import { hm } from '../model/time.js';
 import { whereText } from '../model/events.js';
-import { findStep, findPart } from '../model/edit.js';
+import { findStep, findPart, kitOnlyFor } from '../model/edit.js';
 import { esc } from './plan.js';
 import { BOT, fixHTML } from './sheet.js';
 
@@ -220,7 +220,9 @@ export function removalText(doc, plan, kind, id, stepId) {
     }
     case 'plan': {
       const p = doc.plans.find((x) => x.id === id);
-      return p ? { what: t('remove.plan', { name: p.name }), note: t('remove.planNote') } : null;
+      if (!p) return null;
+      const kit = kitOnlyFor(doc, id).map((x) => x.name), names = new Intl.ListFormat('en-GB').format(kit);
+      return { what: t('remove.plan', { name: p.name }), note: (kit.length ? t('remove.planKit', { n: kit.length, names }) + ' ' : '') + t('remove.planNote') };
     }
   }
   return null;

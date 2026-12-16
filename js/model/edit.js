@@ -162,12 +162,15 @@ export function copyPlan(doc, plan) {
   return copy;
 }
 
-// Kit that came with the plan, and that no other plan uses, goes with it.
+// Kit that came with a plan, and that no other plan uses: it goes when the plan does.
+export const kitOnlyFor = (doc, planId) => doc.kit.filter((x) => x.onlyFor?.includes(planId) && x.onlyFor.every((id) => id === planId));
+
 export function deletePlan(doc, planId) {
   if (doc.plans.length < 2) return;
+  const going = kitOnlyFor(doc, planId);
   doc.plans = doc.plans.filter((p) => p.id !== planId);
+  doc.kit = doc.kit.filter((x) => !going.includes(x));
   for (const x of doc.kit) if (x.onlyFor) x.onlyFor = x.onlyFor.filter((id) => id !== planId);
-  doc.kit = doc.kit.filter((x) => !x.onlyFor || x.onlyFor.length);
   if (!doc.plans.some((p) => p.id === doc.currentPlanId)) doc.currentPlanId = doc.plans[0].id;
 }
 
