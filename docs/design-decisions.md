@@ -21,9 +21,11 @@ Pink is the brand, not the problem colour. Each colour has one job.
 | Custard | Page `#fbf3d9`, cards `#fdf8ea`, tinted panels `#f1e9d0` |  |
 
 - Muted text is `#5e544b`. The pale line `#d3cbb5` is for dividers only.
-- Anything you can press or type into gets an edge of at least 3:1 (`#8f8672` or ink).
+- Anything you can press or type into gets an edge of at least 3:1 (`#807765` in the light theme).
 - Parts on Food lose their purple stripe and badge; they use ink.
 - Dark theme keeps the same roles. Its values are worked out in the token phase.
+
+* Built in step 2: the control edge is `#8f8672` in the dark theme. Small pink text in the dark theme is `#ff7aa5`. A pressed row or tick takes a darker custard, `#d6caa6` in light and `#4a413a` in dark.
 
 ### Timeline marks
 
@@ -58,6 +60,18 @@ Three statuses, each with its own shape so they differ without colour.
 - **Broken and late together:** the broken box sits on top at full size. Late jobs shrink to a one-line yellow band beneath it.
 - **Finished rows** keep readable titles (at least 4.5:1). A step the app assumed is done gets a dotted ring with no fill, so it differs from one somebody ticked.
 - **Symbols are badges,** 20–24px in rows and 36–44px in cards, never bare text glyphs.
+
+### Not confirmed
+
+A job whose time has passed with no tick is “not confirmed”. The app takes it as started or done, so nothing moves. It is quieter than “late”, because ticks always lag in a busy kitchen. References: [Final · Not confirmed](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedB) and [Final · Ticks, the answer box and Undo](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedDetail).
+
+- **The band.** A pale yellow band with no border carries the count (“7 not confirmed”) and the button “Everything up to now went to plan”. It sits below the broken box and the late band, and shrinks to one line when all three show.
+- **Rows.** No tint and no button. A row taken as under way stays in the list with a dotted tick and a “?” badge before its title. Rows taken as done fold away with the finished rows: “8 done · 4 not confirmed”.
+- **Answering.** Tapping a dotted tick opens a box that asks: “Yes, it’s started”, “Not started” or “It’s finished”. It never confirms in one tap. A job taken as done is offered “Yes, it’s done”, “Still going” and “Not started”. One with no length is offered “Yes, it’s done” and “Not done”.
+- **The job that has just passed** stays as the first Next card for 15 minutes, with “Not started” on the card. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed.
+- **Five ticks, told apart by shape.** Not started: an ink ring. Under way: a blue ring, half filled. Done: a pink disc with an ink tick. Taken as under way: a dotted blue ring, half filled. Taken as done: a dotted ink ring with an ink tick and no fill.
+- **Solid ink shapes mean “broken” and nothing else.** The “!” square and the hazard stripe are the only ones. The “?” badge is always an outlined circle: yellow on cream, cream on yellow.
+- **Undo** shows in the last line of the timeline, in place of “11 more before the main goes out”: a pale blue line with a blue tick pill, the words and an “Undo” button. It covers nothing.
 
 ## Cook mode
 
@@ -133,6 +147,9 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - Mono follows the same size steps as the sans.
 - Anton is for titles and the short capital labels ("NEXT", "LATE").
 
+* Built in step 2: the page title drops to 28 below 600px wide, and sheet titles in cook mode are 30.
+* Durations (“20 mins”) and step and part numbers are in the body face. Mono always means a time on the clock.
+
 ### Buttons and links
 
 | Style | Look | Used for |
@@ -147,6 +164,15 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - Every control has a visible pressed state.
 - Heights: 52px in cook mode and on Plan, 48px elsewhere. Ticks are 52–56px.
 - Native controls (select, checkbox, number and file inputs, placeholders) are themed to match in both themes.
+
+* Two more styles, built in step 2. **Toggle:** joined segments with the chosen one filled in ink, for the view toggles, the theme switch and the kitchen picker. **Row:** a whole row you can press, for Plan rows, step rows and food cards.
+* Primary is one per container: the page itself, and each box, sheet or editor. It also covers “Download”, “Done” in the step editor, and the “Keep…” button in a confirm box, which comes first. “Start cooking” is secondary while the broken box or Placido’s proposal is showing.
+* Pressed: buttons and toggles turn to an ink fill, quiet text turns deeper pink, and rows and ticks take the darker custard.
+* Radii are 10 (control), 16 (card) and 20 (sheet). Borders are 1 (dividers), 2 (controls and fields) and 3 (cards and sheets).
+* Fields have a tinted fill and a 2px underline in the edge colour. Placeholders are muted and italic.
+
+- Disabled: a solid 2px outline in the pale line colour, muted text and no fill. A disabled add keeps its dashes. Dashes otherwise always mean “add”.
+- In cook mode, “Exit cook mode” sits in the pinned top under the clock until step 4 gives it a place in the now column. Nothing may cover a row or a tick.
 
 ### Spacing and layout
 
@@ -180,13 +206,13 @@ Answered from the code (docs/review-answers.md):
 
 Raised by the code, and decided on 16 December:
 
-- **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not ticked". The plan is not rebuilt around it until someone says "Not started".
+- **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not confirmed". The plan is not rebuilt around it until someone says "Not started".
 - **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same part.
 - **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad.
 - **Times in sentences.** Standalone times are mono now; times inside sentences follow in January.
 - **Build order.** Small fixes (done), tick and fix logic, tokens, status, cook mode, then stop before the 25th. Plan details, Food and Kitchen in January.
 
-* **Started but not finished.** A step ticked as started and never ticked as finished is treated as finished on time and flagged "? not ticked". It runs over only when someone says "Still going".
+* **Started but not finished.** A step ticked as started and never ticked as finished is treated as finished on time and flagged "? not confirmed". It runs over only when someone says "Still going".
 * **What holds still.** A ticked or unconfirmed step never moves, whether the plan is moved by Placido's fix or by a serving time changed by hand.
 * **Table jobs move with their course.** The course is worked out from the job's time for now. A picker on Food follows in January.
 * **Undo.** After a single tick it shows for 8 seconds. After "Everything up to now went to plan" it stays until the next tick or change to the plan. After Placido's fix it stays until the plan is edited, a serving time is changed or another fix is applied; a tick does not end it.
@@ -203,7 +229,7 @@ For later phases:
 - [ ] Kitchen: tables in place of one-line cards, and a read-back of what fits each shelf.
 - [ ] Dark-theme values for every role above.
 
-* [ ] Cook mode: where the list of rows starts, given that a long step such as a three-hour roast is always under way. To discuss before the cook-mode step.
+* [ ] Cook mode, where the list starts: settled on 16 December. Finished rows and rows taken as done fold into the top line wherever they sit, and the list starts with what is under way.
 
 ### Boards on the canvas that are superseded
 

@@ -24,16 +24,18 @@ export const isMoment = (x) => (x.step ? !x.dur : x.job ? !+x.job.mins : true);
 // How long one is due for before its time counts as passed.
 export const MOMENT_MINS = 5;
 
-// A tap on a tick circle: not started → started now → done now. On a step taken to have gone to plan, a tap
-// says that it did, at its planned times. A done one returns 'ask'. What came before it must be done too.
-// finish: the tap means done, even if nobody has said it started ("out of the oven").
-export function tick(plan, P, id, { finish = false } = {}) {
+// A tap on a tick circle: not started → started now → done now. What came before it must be done too. A done one
+// returns 'ask', and so does one only taken to have gone to plan. yes: the answer that it did, at its planned times.
+// finish: the tap means done, even if nobody has said it started ("out of the oven", "It's finished").
+export function tick(plan, P, id, { finish = false, yes = false } = {}) {
   const cur = findTickable(P, id);
   if (!cur || P.now == null) return 'none';
   const store = storeOf(plan);
   const under = cur.state === 'started', start = cur.actualStart ?? cur.start;
-  if (cur.unconfirmed && !(finish && under)) store[id] = asPlanned(cur);
-  else if (cur.state === 'done') return 'ask';
+  if (cur.implicit && !(finish && under)) {
+    if (!yes && !finish) return 'ask';
+    store[id] = asPlanned(cur);
+  } else if (cur.state === 'done') return 'ask';
   else if (under || finish || isMoment(cur)) store[id] = { state: 'done', startedAt: under ? start : P.now, doneAt: P.now };
   else store[id] = { state: 'started', startedAt: P.now, doneAt: null };
   if (cur.step) settleBefore(store, P, cur, store[id].startedAt);
@@ -85,7 +87,7 @@ export const tickCount = (ticks) => Object.values(ticks || {}).filter((x) => !x.
 // "Everything up to now went to plan": returns how many it confirmed.
 // It's undone from the plan, until the next tick or change: there's a lot to check.
 export function confirmAll(plan, P) {
-  plan.undoAll = { progress: structuredClone(plan.progress || {}) };
+  plan.undoAll = { progress: structuredClone(plan.progress || {}), at: P.now };
   const store = storeOf(plan), all = [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
   for (const x of all) store[idOf(x)] = asPlanned(x);
   return all.length;
@@ -167,7 +169,8 @@ export function project(plan, blocks, units, now, issue) {
     itemReady.set(item.id, ready);
     if (ready > serve) {
       late.push({ item, ready, serve, course: courseOf(plan, item.courseId) });
-      issue('bad', t('issue.notReady', { item: item.name, ready, serve }), blocks.filter((b) => b.unit.item === item && b.state !== 'done').map((b) => b.key)).late = true;
+      Object.assign(issue('bad', t('issue.notReady', { item: item.name, ready, serve }), blocks.filter((b) => b.unit.item === item && b.state !== 'done').map((b) => b.key)),
+        { late: true, short: t('issue.notReadyShort', { ready, serve }) });
     }
   }
   for (const b of blocks) if (b.late) issue('warn', t('issue.stepLate', { unit: b.unit.title, step: b.step.label || t('step.thisStep'), at: b.due }), [b.key]);

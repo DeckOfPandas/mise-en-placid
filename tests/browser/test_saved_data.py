@@ -55,7 +55,7 @@ def test_unreadable_plans_are_kept_and_the_page_says_so(app, calm, spoil, hash):
     a = app(original, at=ON_THE_DAY)
     page = a.open(hash)
     assert page.locator(UNREAD).is_visible()
-    assert 'can’t be read' in page.locator('.fixbox').first.inner_text()
+    assert 'can’t be read' in page.locator('.trouble').first.inner_text()
     assert page.locator('main .view:not([hidden])').inner_text().strip(), 'expected a page, not a blank'
     page.clock.run_for(65_000)
     assert a.saved(page) == original, 'expected looking at the page to leave the originals where they are'
@@ -127,10 +127,10 @@ def test_a_full_browser_says_so_until_it_can_save(app, calm, hash):
     else:
         page.locator('#dayRows .tick.t-notStarted').first.click()
     page.clock.run_for(50)
-    box = page.locator('.fixbox[role=alert]')
+    box = page.locator('.trouble[role=alert]')
     assert box.count() == 1 and 'can’t save' in box.inner_text()
     assert a.saved(page) == before
-    text, _ = downloaded(page, '.fixbox [data-act=download]')
+    text, _ = downloaded(page, '.trouble [data-act=download]')
     assert json.loads(text) != json.loads(before), 'expected the copy to have the change'
     page.evaluate('window.full = false')
     page.clock.run_for(31_000)
@@ -147,13 +147,13 @@ def test_originals_that_cannot_be_kept_are_not_written_over(app, calm):
     page.locator(NAME).press('Enter')
     page.clock.run_for(50)
     assert a.saved(page) == original
-    assert page.locator('.fixbox[role=alert]').count() == 2
+    assert page.locator('.trouble[role=alert]').count() == 2
 
 
 def test_no_storage_at_all_still_opens(app):
     a = app()
     page = a.open('#food', before=NO_STORAGE)
-    assert 'can’t save' in page.locator('.fixbox[role=alert]').inner_text()
+    assert 'can’t save' in page.locator('.trouble[role=alert]').inner_text()
     assert a.errors == []
 
 
@@ -162,13 +162,13 @@ def test_a_tab_older_than_the_saved_plans_stops_saving(app, calm):
     old, newer = a.open('#food'), a.open('#food')
     later = from_a_newer_version(calm)
     newer.evaluate('([k, v]) => localStorage.setItem(k, v)', [KEY, later])
-    old.locator('.fixbox[role=alert]').wait_for()
+    old.locator('.trouble[role=alert]').wait_for()
     old.locator(NAME).fill('From the old tab')
     old.locator(NAME).press('Enter')
     old.clock.run_for(31_000)
     assert a.saved(old) == later
-    assert 'newer version' in old.locator('.fixbox[role=alert]').inner_text()
-    assert 'From the old tab' in downloaded(old, '.fixbox [data-act=download]')[0]
+    assert 'newer version' in old.locator('.trouble[role=alert]').inner_text()
+    assert 'From the old tab' in downloaded(old, '.trouble [data-act=download]')[0]
 
 
 def test_a_damaged_file_is_refused_and_nothing_changes(app, calm):

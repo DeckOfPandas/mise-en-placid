@@ -11,6 +11,13 @@ export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.k
 // The kit a plan can use: all of it, but for what came with other plans, and what a loaded plan didn't have.
 export const kitOf = (doc, plan) => doc.kit.filter((x) => (!x.onlyFor || x.onlyFor.includes(plan.id)) && !plan.withoutKit?.includes(x.id));
 
+// When everything happens, and what's late, as things stand at `now`. It needs no kitchen, so it costs very little.
+export function timing(plan, now, issue = () => ({})) {
+  const { blocks, units } = timeBlocks(plan);
+  fitHands(plan, blocks, issue);
+  return { blocks, units, ...project(plan, blocks, units, now, issue) };
+}
+
 // clock: { today: 'YYYY-MM-DD', minutes }.
 export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   const kitchen = kitchenOf(doc, plan), kit = kitOf(doc, plan);
@@ -19,10 +26,8 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   const issues = [];
   const issue = (lvl, msg, ids) => { const i = { lvl, msg, ids }; issues.push(i); return i; };
 
-  const { blocks, units } = timeBlocks(plan);
   const now = nowOf(plan, clock);
-  fitHands(plan, blocks, issue);
-  const { late, jobs, itemReady } = project(plan, blocks, units, now, issue);
+  const { blocks, units, late, jobs, itemReady } = timing(plan, now, issue);
   const solution = solve(kitchen, kit, blocks, budget);
   const place = solution.place;
 

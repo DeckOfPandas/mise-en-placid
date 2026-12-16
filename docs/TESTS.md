@@ -62,14 +62,15 @@ Use the fixture's *calm day* plan (one cook):
 
 - *Mid-rehearsal* at 13:20: the turkey's roast is started at 10:30 and ends 13:30; "Lay the table" is late, "should have started 13:10"; unticked steps before 13:20 count as done.
 - *It's all gone wrong* at 13:40: the turkey (started 10:50) makes the Turkey item ready at 14:50, after its 14:30 serving: broken.
-- On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and a "not ticked" flag on each that's begun.
+- On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and each that's begun not confirmed. A tap on one only asks.
 - "Not started" on one of them makes it late and moves what follows it.
 - A step ticked as started and never as finished (`unfinished.test.js`).
 - What holds still (`moving.test.js`): the same days, moved by Placido's fix and by hand; and what lands in the past is late, not assumed.
 - Table jobs move with their course (`jobs.test.js`).
 - Undoing a fix keeps the ticks made since (`undo.test.js`).
 - Catching up, settling earlier steps, and undoing each of them exactly (`catchup.test.js`).
-- Moments: one tap, an identity that survives the plan moving, five minutes in Next and then a flag (`moments.test.js`).
+- Moments: one tap, an identity that survives the plan moving, five minutes in Next and then not confirmed (`moments.test.js`).
+- The Next line (`stake.test.js`): a turkey due in at 10:30 with no tick keeps it, with its minutes late growing, until someone answers or ticks a later step; a job nothing hangs on keeps it for 15 minutes.
 - A started oven step keeps its oven, shelf and kit when placing runs again.
 - On real time, a plan dated another day has no now: nothing is late and nothing is assumed done.
 - Going back to real time clears rehearsal ticks, not real ones.
@@ -84,9 +85,18 @@ Use the fixture's *calm day* plan (one cook):
 
 ## Tokens and controls
 
-- No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The shapes of the timeline marks are let off until the status step.
+- No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
 - Every button is exactly one of the six control styles; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
 - In a browser (`browser/test_controls.py`): how big every control's tappable part is, that no two ticks in Next overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+
+## Status (`views/status.test.js`)
+
+- A row has one status, the worst, and never the badge of another: over every example plan and the real day at several times.
+- No status symbol is drawn outside its badge or its tick, and each is written once in the code.
+- The answer box's choices for each kind of job.
+- The hazard stripe is measured against the bar's own course.
+- The Key has every mark those days draw.
+- In a browser (`browser/test_ticks.py`): nothing covers a tick while Undo shows, on an iPad either way up and on a phone.
 
 ## A few smoke checks on the page (optional, later)
 

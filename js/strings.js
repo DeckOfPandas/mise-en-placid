@@ -13,7 +13,6 @@ export const STRINGS = {
   'nav.kitchen': 'Kitchen',
   'nav.save': 'Save and load',
 
-  'clock.label': 'Rehearsal time',
   'clock.real': 'Real time',
   'clock.slide': 'slide to rehearse',
   'clock.onday': 'today’s the day', // temporary
@@ -23,7 +22,7 @@ export const STRINGS = {
 
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
-  'cook.rehearsal': '(rehearsal)',
+  'cook.rehearsal': 'Rehearsal',
 
   'meal.meal': 'Meal name',
   'meal.rename': 'Rename this meal',
@@ -41,17 +40,19 @@ export const STRINGS = {
   'day.by': 'by {at|time}',
   'day.from': 'from {at|time}',
   'day.done': 'Nothing left to do but eat.',
-  'day.late': 'late',
+  'day.late': 'Late',
   'day.moreLate': 'and {n} more running late',
-  'day.over': 'running over', // temporary
-  'day.unticked': 'not ticked', // temporary
-  'day.moreUnticked': 'and {n} more not ticked', // temporary
-  'day.unticked.started': 'not ticked, so taken as started', // temporary
-  'day.unticked.done': 'not ticked, so taken as done', // temporary
+  'day.unconfirmed': { one: '1 not confirmed', other: '{n} not confirmed' },
+  'day.assumed.started': 'not confirmed, taken as started', // temporary
+  'day.assumed.done': 'not confirmed, taken as done', // temporary
+  'day.off': 'The ticks work on the day, {date}, or in a rehearsal.', // temporary
+  'day.offNoDate': 'The ticks work in a rehearsal, or on the day once the plan has a date.', // temporary
+  'day.nowFlag': 'now',
+  'day.serveFlag': 'serve {at|time}',
   'day.hob': 'Hob',
   'day.else': 'Everything else',
-  'day.clashes': { one: '! 1 clash: see Food', other: '! {n} clashes: see Food' }, // temporary: wording from SPEC.md, not the prototype
-  'day.clash': 'Clash',
+  'day.clashes': { one: '1 clash: see Food', other: '{n} clashes: see Food' }, // temporary: wording from SPEC.md, not the prototype
+  'day.clash': 'Broken', // temporary
   'day.worth': 'Worth a look',
   'day.tickLabel': '{title}: {state}. Change',
   'day.state.notStarted': 'not started',
@@ -69,6 +70,9 @@ export const STRINGS = {
   'status.momentLate': 'Should have been done at {at|time}', // temporary
   'status.late': 'Should have started {at|time}',
   'status.overdue': 'Started {from|time} · should be {verb} by {at|time}',
+  'status.overdueBy': { one: 'Overdue 1 min', other: 'Overdue {n} mins' },
+  'status.assumed.started': 'Not confirmed · taken as started',
+  'status.assumed.done': 'Not confirmed · taken as done',
   'status.started': 'Started {from|time} · {verb} at {at|time}',
   'status.done': 'Done {at|time}',
   'status.out': 'out',
@@ -77,26 +81,46 @@ export const STRINGS = {
   'next.tickLabel': 'Tick: {title}', // temporary
   'next.late': 'should have started {at|time}',
   'next.overdue': 'should be {verb} by {at|time}',
+  'next.stake': 'If it hasn’t started, the {course|lower} will be {late} late.',
+  'next.mins': { one: '1 min', other: '{n} mins' },
+  'next.hours': { one: '1 hour', other: '{n} hours' }, // temporary
+  'next.hoursMins': '{hours} {mins}', // temporary
 
   'used.title': 'Kit used',
   'used.lead': 'Everything this plan cooks in, in order of first use. Cooking somewhere else? Pack these.',
 
   'key.button': 'Key',
-  'key.oven': 'In the oven: in at the arrow, out at the square',
+  'key.bars': 'Bars', // temporary
+  'key.marks': 'Marks on bars', // temporary
+  'key.states': 'Ticks and rows', // temporary
+  'key.lines': 'Lines', // temporary
+  'key.oven': 'In the oven',
+  'key.heat': 'Oven heating up, or changing temperature', // temporary
+  'key.off': 'Oven off', // temporary
   'key.hob': 'On the hob',
   'key.hands': 'Hands-on: prep, peel, toss',
   'key.rest': 'Resting or waiting',
-  'key.check': 'Baste, turn or stir: tap the row',
-  'key.heat': 'Oven heating to a new temperature',
   'key.wash': 'Wash kit before its next use',
   'key.task': 'Table and drinks jobs',
+  'key.serveDot': 'A course goes on the table',
+  'key.over': 'Running past serving', // temporary
+  'key.inOut': 'In at the arrow, out at the square', // temporary
+  'key.check': 'Baste, turn or stir: tap the row',
   'key.early': 'Can be done early: any time from where the line starts',
-  'key.ticks': 'Tap the circle when a job starts, and again when it’s done',
-  'key.late': 'Should have started by now, and someone says it hasn’t', // temporary
-  'key.unticked': 'Its time has passed and nobody has ticked it, or ticked it as finished, so it’s taken to have gone to plan', // temporary
+  'key.tick.notStarted': 'Not started: tap when it starts', // temporary
+  'key.tick.started': 'Under way: tap when it’s done', // temporary
+  'key.tick.done': 'Done',
+  'key.assumed.started': 'Not confirmed, so taken as started: tap to answer', // temporary
+  'key.assumed.done': 'Not confirmed, so taken as done: tap to answer', // temporary
+  'key.tick.off': 'Not the day itself, so ticks are off', // temporary
+  'key.broken': 'Something’s broken: ask Placido to fix it',
+  'key.brokenRow': 'The edge of a row that’s broken', // temporary
+  'key.worth': 'Not confirmed, or worth a look', // temporary
+  'key.late': 'Late: someone says it hasn’t started, or is still going', // temporary
+  'key.underWay': 'The edge of a row that’s under way', // temporary
+  'key.fine': 'Fine', // temporary
   'key.now': 'Now',
-  'key.serve': 'A course goes on the table',
-  'key.clash': 'Something’s broken: ask Placido to fix it',
+  'key.serve': 'When a course is served', // temporary
 
   'sheet.close': 'Close',
   'sheet.oven': 'Oven',
@@ -128,15 +152,23 @@ export const STRINGS = {
   'tick.started': 'Still going',
   'tick.todo': 'Not started',
   'tick.all': 'Everything up to now went to plan',
-  'undo.ticked': 'Ticked.', // temporary
-  'undo.notStarted': 'Marked as not started.', // temporary
-  'undo.started': 'Marked as still going.', // temporary
-  'undo.all': 'All ticked.', // temporary
-  'undo.fixed': 'Plan changed.',
+  'tick.allShort': 'All to plan',
+  'ask.started': 'Due at {at|time}. Nobody has confirmed it, so the plan takes it as started.',
+  'ask.done': 'Due at {at|time}. Nobody has confirmed it, so the plan takes it as done.',
+  'ask.unfinished': 'Started at {from|time} and due to finish at {at|time}. Nobody has confirmed that, so the plan takes it as done.', // temporary
+  'ask.yesStarted': 'Yes, it’s started',
+  'ask.yesDone': 'Yes, it’s done',
+  'ask.finished': 'It’s finished',
+  'undo.ticked': 'Ticked: {title}',
+  'undo.notStarted': 'Not started: {title}', // temporary
+  'undo.started': 'Still going: {title}', // temporary
+  'undo.all': 'Everything up to {at|time} went to plan',
+  'undo.fixed': 'Placido’s fix is in.',
+  'undo.fixedAt': 'Placido’s fix is in. {course} at {at}',
   'undo.button': 'Undo',
   'tick.notDone': 'Not done', // temporary
   'tick.notDoneLabel': '{title}: not done', // temporary
-  'undo.notDone': 'Marked as not done.', // temporary
+  'undo.notDone': 'Not done: {title}', // temporary
   'tick.todoLabel': '{title}: not started', // temporary
   'tick.startedLabel': '{title}: still going', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
@@ -184,7 +216,6 @@ export const STRINGS = {
   'replace.no': 'Keep what’s here', // temporary
   'data.nothing': 'Paste a saved plan, or choose a file, first.',
 
-
   'theme.legend': 'Theme',
   'theme.light': 'Light theme',
   'theme.auto': 'Follow device',
@@ -222,6 +253,7 @@ export const STRINGS = {
   'issue.handsShort': 'Not enough hands for {unit}: {step|lower} between {from|time} and {to|time}',
   'issue.noSlack': '{unit}: {step|lower} has no slack left. It has to start at {at|time} to fit around other hands-on jobs.',
   'issue.notReady': '{item} won’t be ready until {ready|time}. It’s needed at {serve|time}.',
+  'issue.notReadyShort': 'Ready {ready|time}, needed {serve|time}',
   'issue.stepLate': '{unit}: {step|lower} should have started at {at|time}',
   'issue.jobLate': '{job} should have started at {at|time}',
   'issue.microwave': '{unit} is pinned to the {oven}, which can\'t roast',

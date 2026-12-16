@@ -19,29 +19,22 @@
   /* Rhubarb */
   --pink: #ff2d78;                           /* fills, lines and outlines */
   --pink-text: light-dark(#c2185b, #ff7aa5); /* pink text */
-  --pinkk: light-dark(#c4009a, #ff5fae);     /* the served line and "(rehearsal)", until the status step */
 
-  /* Status: pink, yellow, blue. Never red or green; always with a symbol. */
-  --bad: light-dark(#c4009a, #ff5fae);
-  --badbg: light-dark(#fde0ef, #4a1032);
-  --warn: light-dark(#f2c200, #ffd84d);
-  --warnline: light-dark(#8a6d00, #ffd84d);
-  --warnbg: light-dark(#fff2b3, #3d3400);
-  --ok: light-dark(#1f5fbf, #5ab8f0);
+  /* Status. Told apart by shape first: "!" in a solid square, "?" in an outlined circle, "✓" in a pill. Never red or green. */
+  --late: #ffd84d;                           /* the late band, and "?" on cream; its text is --ink-fixed */
+  --late-tint: light-dark(#ffe27a, #3d3400); /* a late row, and what isn't confirmed */
+  --done-text: light-dark(#6f675a, #948b78); /* the titles of finished rows */
+  --ok: light-dark(#1f5fbf, #5ab8f0);        /* fine, under way, and now */
   --okbg: light-dark(#dde8fb, #10324d);
+  --hazard: repeating-linear-gradient(135deg, var(--ink) 0 8px, var(--pink) 8px 16px); /* diagonal stripes: broken, and nothing else */
 
-  /* Bars */
+  /* Bars. Those for resting, washing up and table jobs are patterns in --ink. */
   --oven: light-dark(#6d49d2, #a98bff);      /* ovens only */
   --hob: light-dark(#c86000, #ff9a4d);
-  --hob-stripe: rgb(255 255 255 / .3);
+  --hob-stripe: light-dark(#e7a468, #ffd9b3);
   --hands: light-dark(#00989d, #4fd1d6);
   --handsbg: light-dark(#d4f1ef, #0f3a3b);
-  --rest: light-dark(#a48300, #d9b54a);
-  --restbg: light-dark(#f4e6b8, #3a3115);
-  --heat: light-dark(#ff2d78, #ff5f9a);
-  --wash: light-dark(#4862dc, #8a9cff);
-  --washbg: light-dark(#e3e8fb, #1c2554);
-  --task: light-dark(#b37600, #e0b24d);
+  --dots: radial-gradient(circle, var(--ink) 1.5px, transparent 2px) center / 8px 8px;
   --onoven: light-dark(#fbf3d9, #16110e);
 
   /* Faces */
@@ -74,13 +67,13 @@
   --type-cook-could: var(--cook-could)/1.25;
   --type-cook-row: var(--cook-row)/1.25;
   --type-cook-detail: var(--cook-detail)/1.4;
-  /* The logo, and the status symbols and ticks, which the status step redraws. */
+  /* The logo, and the symbols in badges and ticks. */
   --logo-name: 36px;
   --logo-second: 28px;
   --logo-tagline: 14px;
-  --symbol: 20px;
+  --symbol: 16px;
+  --symbol-big: 24px;
   --symbol-tick: 17px;
-  --symbol-small: 11px;
 
   /* Space inside and between components. More than 24 is a multiple of 24, or layout, below. */
   --space-1: 4px;
@@ -101,6 +94,9 @@
   --border-strong: 3px;    /* sheets, and the open food card */
   --nav-underline: 4px;
   --row-edge: 5px;
+  --hazard-edge: 10px;     /* down the side of what's broken */
+  --hazard-band: 20px;     /* across the top of the broken box */
+  --border-broken: 4px;
   --part-edge: 8px;        /* a part on Food, and an oven on Kitchen */
 
   /* Heights: how tall, and how wide at least, the tappable part of a control is. --control-height is the one in force. */
@@ -117,14 +113,19 @@
   --next-line: 32px;       /* one line of Next, where nothing can be ticked */
   --cook-clock-room: 240px;
   --sheet: 640px;
-  --key: 340px;
+  --key: 720px;
+  --swatch: 112px;         /* in the Key: room for the widest flag */
   --field: 220px;          /* as narrow as a wide field goes */
   --item-head: 72px;       /* where a part's header pins: app.js measures the food's header above it */
   --part-num: 32px;
   --tick-size: 32px;
   --tick-inset: calc((var(--control-big) - var(--tick-size)) / 2);
   --checkbox: 24px;
+  --badge: 24px;           /* in rows and lines */
+  --badge-big: 36px;       /* in boxes and bands */
   --bar-height: 22px;
+  --tail: 12px;            /* Placido's bubble */
+  --face: 56px;
   --footer-icon: 35px;
 
   /* The logo's own measures */

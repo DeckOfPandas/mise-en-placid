@@ -9,8 +9,8 @@ import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
-import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedHTML } from './views/sheet.js';
+import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, timeHTML } from './views/plan.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -79,7 +79,7 @@ function applyTheme() {
 function fillStaticText() {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', t(el.dataset.tAria));
-  $('#keyList').innerHTML = keyItems();
+  $('#keyBox').innerHTML = keyHTML();
 }
 
 let sheetKey = null;
@@ -129,7 +129,7 @@ function drawPage(settled) {
   const shown = plan.rehearsalTime ?? now.minutes;
   $('#clockBar').hidden = v !== 'plan';
   draw('#clockTime', timeHTML(shown));
-  $('#clockLbl').textContent = t(plan.rehearsalTime == null ? 'clock.real' : 'clock.label');
+  $('#clockLbl').hidden = plan.rehearsalTime != null;
   $('#clockMode').textContent = t(plan.rehearsalTime != null ? 'clock.slide' : P.now == null ? 'clock.notday' : 'clock.onday');
   $('#realBtn').textContent = t(plan.rehearsalTime == null ? 'clock.rehearse' : 'clock.useReal');
   const times = P.blocks.map((b) => b.start).concat(plan.courses.map((c) => toMin(c.servedAt))).filter((x) => x != null);
@@ -142,7 +142,7 @@ function drawPage(settled) {
   // On the day, a brush of the slider mustn't swap the real plan for a rehearsal.
   range.disabled = plan.rehearsalTime == null && P.now != null;
   draw('#cookTime', timeHTML(shown, 'colon'));
-  $('#ccTag').hidden = plan.rehearsalTime == null;
+  $('#ccTag').hidden = $('#clockTag').hidden = plan.rehearsalTime == null;
 
   // The clock and the ticks may have moved on since Placido offered it.
   if (proposal) proposal = proposal.planId === plan.id ? refreshFix(doc, plan, now, proposal, P) : null;
@@ -195,7 +195,7 @@ function renderPlan(plan, P, draw) {
     scrollToNow = false;
     requestAnimationFrame(() => {
       const first = P.now == null ? null : [...document.querySelectorAll('#dayRows .drow')]
-        .find((el) => !el.classList.contains('past') && ((el.classList.contains('late') && !el.classList.contains('unticked')) || +el.dataset.end >= P.now));
+        .find((el) => !el.matches('.s-done, :has(.tick.t-done)'));
       const strip = $('.daytop'), top = strip.offsetHeight;
       // Not pinned, on a phone, the strip would be scrolled away, with what's next and any notice in it.
       const pinned = getComputedStyle(strip).position === 'sticky';
@@ -222,8 +222,22 @@ function planChanged(own = null) {
   delete currentPlan().undoAll;
   return holdStill(doc, currentPlan(), clock(), own);
 }
-const drawUndo = () => patch($('#undoBar'), undoHTML(undoable?.planId === currentPlan().id ? undoable.said
-  : currentPlan().undoAll && currentPlan().rehearsalTime == null ? 'undo.all' : currentPlan().undo ? 'undo.fixed' : null));
+function undoSays() {
+  const { id, undo, undoAll, rehearsalTime, courses } = currentPlan();
+  if (undoable?.planId === id) return undoable.said;
+  // One kept from before it noted the time has none to give.
+  if (undoAll && rehearsalTime == null) return undoAll.at == null ? t('tick.all') : t('undo.all', { at: undoAll.at });
+  if (!undo) return null;
+  const moved = courses.find((c) => undo.servedAt[c.id] && undo.servedAt[c.id] !== c.servedAt);
+  return moved ? t('undo.fixedAt', { course: moved.name, at: moved.servedAt }) : t('undo.fixed');
+}
+// The page gets as much longer as the line is tall, so whatever it's over can be scrolled clear of it.
+function drawUndo() {
+  patch($('#undoBar'), undoHTML(undoSays()));
+  document.documentElement.style.setProperty('--dock', $('#undoBar').offsetHeight + 'px');
+}
+
+const nameOf = (x) => (!x ? '' : x.step ? stepName(x) : x.job?.name ?? x.text);
 
 // Takes the plan as it was before a tick; call it once the tick is made.
 function offerUndo(plan, was, said) {
@@ -260,7 +274,7 @@ function closeSheet() {
   opener?.focus?.({ preventScroll: true });
 }
 // said: what's in a file or what a load did, rather than something wrong.
-const loadStatus = (msg, said = false) => { const el = $('#loadStatus'); if (el) { el.textContent = msg; el.classList.toggle('said', said); } };
+const loadStatus = (msg, said = false) => { const el = $('#loadStatus'); if (el) el.innerHTML = said ? esc(msg) : `<p class="why">${badge('broken')}<span>${esc(msg)}</span></p>`; };
 
 // A load or fresh start waits here while the person confirms it.
 let pending = null;
@@ -313,7 +327,6 @@ function addPlans(from) {
   const said = $('#loadStatus');
   if (!said) return;
   said.innerHTML = addedHTML(did);
-  said.classList.add('said');
   said.scrollIntoView({ block: 'nearest' });
 }
 
@@ -346,18 +359,17 @@ document.addEventListener('click', (e) => {
     }
     case 'close': return closeSheet();
     case 'tick': {
-      const P = seen(), was = snapshot(plan), did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish });
-      if (did === 'ask') {
-        const x = findTickable(P, b.dataset.id);
-        return showSheet(tickedHTML(b.dataset.id, x.step ? stepName(x) : x.job?.name ?? x.text, isMoment(x)));
-      }
-      if (did === 'ticked') offerUndo(plan, was, 'undo.ticked');
+      const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
+      const did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish, yes: !!b.dataset.yes });
+      if (did === 'ask') return showSheet(x.implicit ? answerHTML(x, b.dataset.id, nameOf(x), isMoment(x)) : tickedHTML(b.dataset.id, nameOf(x), isMoment(x)));
+      if (did === 'ticked') offerUndo(plan, was, t('undo.ticked', { title: nameOf(x) }));
+      if (!$('#modal').hidden) closeSheet();
       break;
     }
     case 'untick': {
       const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
       untick(plan, P, b.dataset.id, b.dataset.to);
-      offerUndo(plan, was, b.dataset.to === 'started' ? 'undo.started' : x && isMoment(x) ? 'undo.notDone' : 'undo.notStarted');
+      offerUndo(plan, was, t(b.dataset.to === 'started' ? 'undo.started' : x && isMoment(x) ? 'undo.notDone' : 'undo.notStarted', { title: nameOf(x) }));
       if (!$('#modal').hidden) closeSheet();
       break;
     }
@@ -387,7 +399,8 @@ document.addEventListener('click', (e) => {
     case 'key': {
       const box = $('#keyBox');
       box.hidden = !box.hidden;
-      b.setAttribute('aria-expanded', !box.hidden);
+      $('.keybtn').setAttribute('aria-expanded', !box.hidden);
+      if (box.hidden) $('.keybtn').focus();
       return;
     }
     case 'zoom': u.planWindow = b.dataset.v; break;

@@ -90,7 +90,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 
 These are shown at the top of Food, and flagged on rows and folded items. Each one lists the blocks it concerns.
 
-**Clashes** (pink, "!"):
+**Clashes** (broken, "!"):
 
 - two temperatures more than 15°C apart in one oven
 - kit that doesn't fit side by side on a shelf
@@ -100,7 +100,7 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - a step pinned to a microwave-only oven
 - a hob step with no zone
 
-**Worth a look** (yellow, "?"):
+**Worth a look** ("?"):
 
 - a compromise temperature (1–15°C apart)
 - wants crisping but placed on a shelf that doesn't crisp
@@ -133,13 +133,14 @@ Runs after timing (section 1) and before placing (section 2).
 Runs after 6a, before placing, so that placing, heat events and wash rows all follow what's really happening.
 
 - **Now** is the plan's rehearsal time, or the real time when today is the plan's date; otherwise there's no now, and nothing is late or assumed.
-- Each step's state comes from the plan's `progress` (or `rehearsalProgress` when rehearsing). A step is **due** at the later of its latest start and the previous step's end. An unticked step that's past due, and whose previous step is done, counts as **done** if its planned end has passed and **started** if not, at its planned times. On the day that's `unconfirmed`, and flagged; in a rehearsal it isn't flagged. (A rehearsal counts a step as started in the minute it's due; on the day it's still to do until the next.) An explicit `notStarted` overrides this for a step due at or before its `saidAt`.
+- Each step's state comes from the plan's `progress` (or `rehearsalProgress` when rehearsing). A step is **due** at the later of its latest start and the previous step's end. An unticked step that's past due, and whose previous step is done, counts as **done** if its planned end has passed and **started** if not, at its planned times. On the day that's `unconfirmed`, and shown as not confirmed; in a rehearsal it isn't. (A rehearsal counts a step as started in the minute it's due; on the day it's still to do until the next.) An explicit `notStarted` overrides this for a step due at or before its `saidAt`.
 - Walk each part's steps in order, then the finish (which can start once every part is ready):
   - **done:** keeps its real start and end
   - **started:** keeps its real start; ends after its duration, or at now if that's later (and it's then **overdue**)
   - **not started:** starts when it's due; if that's before now, it starts now, and it's **late** if the previous step is done
-- An item whose projected ready time is after its course's serving time is **broken** (pink): "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
+- An item whose projected ready time is after its course's serving time is **broken**: "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
 - **Moments** (heat, off and wash events, reminders, and jobs of no length) are due for 5 minutes from their time, then count as done, unconfirmed on the day. A ticked one keeps its real time; the rest follow the steps they're for. A late one (`notStarted` after its time) moves nothing. A done step's reminders are done.
+- **What's at stake** (`stake.js`): for each unconfirmed step, the same walk is done again as if someone had said "Not started", without placing anything in an oven (`timing()`). The step that would make a course latest, of those that would make it later than it already is, is the one Next asks about. It must have mattered while it was taken as under way. Once it's over, only a part's latest oven or hob step counts: its first step would always look worst, and ticking the later one settles it.
 - **Ticking a step** also marks the earlier steps of its part done and, for a finishing step, every part's steps. They keep the times they were assumed or really had, cut off where the next step starts. One nobody said had begun gets no length, so it can't clash with what happened.
 - Timed jobs work the same way on their own: due at `doneBy − mins`.
 - **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`), unless someone has since pinned it elsewhere.

@@ -80,7 +80,7 @@ def test_a_new_warning_above_the_field_does_not_disturb_it(app, calm):
     calm['ui']['openItems'] = {potatoes['id']: True}
     plan['progress'] = {potatoes['parts'][0]['steps'][0]['id']: {'state': 'notStarted'}}
     page = app(calm, at=ON_THE_DAY.replace(hour=11, minute=44, second=50)).open('#food')
-    card = '.dish.open .issues'
+    card = '.dish.open .issuelist'
     where = page.locator('.dish.open [data-field=whereToFind]')
     where.fill('In the shed')
     assert page.locator(card).count() == 0

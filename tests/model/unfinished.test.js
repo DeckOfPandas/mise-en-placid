@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { tick, untick, confirmAll } from '../../js/model/progress.js';
 import { hm } from '../../js/model/time.js';
 import { load, serialize } from '../../js/model/store.js';
-import { nextHTML, nextStrip, dayHTML } from '../../js/views/plan.js';
+import { lineHTML, nextStrip, dayHTML } from '../../js/views/plan.js';
+import { answerHTML } from '../../js/views/sheet.js';
 import { realDay } from '../helpers.js';
 
 const say = (x) => `${x.state} ${x.unconfirmed} ${x.overdue} ${hm(x.start)}–${hm(x.end)}`;
@@ -30,9 +31,12 @@ test('it\'s under way until its end, then done at that time and flagged, and not
   }
 });
 
-test('a tap confirms it finished when it should have', () => {
+test('a tap asks, and "Yes, it\'s done" says it finished when it should have', () => {
   const { plan, at, to, from, id, now } = parboiling();
-  tick(plan, at(to + 5), id);
+  const before = structuredClone(plan.progress);
+  assert.equal(tick(plan, at(to + 5), id), 'ask');
+  assert.deepEqual(plan.progress, before);
+  tick(plan, at(to + 5), id, { yes: true });
   assert.deepEqual(plan.progress[id], { state: 'done', startedAt: from, doneAt: to });
   assert.equal(now(at(to + 5)).unconfirmed, false);
 });
@@ -90,15 +94,16 @@ test('in a rehearsal it still runs over', () => {
   assert.equal(`${block(at(0), 'Roast potatoes', 'Parboil').overdue} ${block(at(0), 'Roast potatoes', 'Parboil').implicit}`, 'true false');
 });
 
-test('its row and the Next lines say "? not ticked", with "Still going" where others have "Not started"', () => {
-  const { plan, at, to, from, id } = parboiling();
+test('its row says "Not confirmed", and the Next line has "Still going" where others have "Not started"', () => {
+  const { plan, at, to, from, id, now } = parboiling();
   const P = at(to + 1), line = nextStrip(plan, P).unticked[0];
   assert.equal(`${line.id} ${line.at}`, `${id} ${to}`, 'listed by when it should have finished');
   const row = dayHTML(plan, P, { planOrder: 'time', planWindow: 'all' }).rows.split('<div class="drow').find((r) => r.includes(`data-id="${id}"`));
-  for (const html of [row, nextHTML(plan, P)]) {
-    assert.match(html, new RegExp(`data-id="${id}" data-to="started"[^>]*>Still going<`));
-    assert.doesNotMatch(html, new RegExp(`data-id="${id}" data-to="notStarted"`));
-  }
-  assert.match(row, /not ticked/);
-  assert.match(row, new RegExp(`Started ${hm(from)} · done at ${hm(to)}`));
+  const next = lineHTML(line, P.now);
+  assert.match(next, new RegExp(`data-id="${id}" data-to="started"[^>]*>Still going<`));
+  assert.doesNotMatch(next, new RegExp(`data-id="${id}" data-to="notStarted"`));
+  assert.match(row, /Not confirmed · taken as done/);
+  assert.doesNotMatch(row, /data-act="untick"/);
+  const asked = answerHTML(now(P), id, 'Parboil', false);
+  assert.ok(asked.includes(hm(from)) && asked.includes(hm(to)), asked);
 });

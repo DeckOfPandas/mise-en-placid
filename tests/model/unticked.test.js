@@ -39,12 +39,14 @@ test('a step due this very minute is not flagged yet', () => {
   assert.equal(block(at(start + 1), 'Roast potatoes').unconfirmed, true);
 });
 
-test('a tap confirms what was assumed: its planned times, not now', () => {
+test('a tap asks; the answer "Yes" confirms what was assumed, at its planned times, not now', () => {
   const { plan, at, block } = realDay();
   const P = at('13:20'), under = P.blocks.find((b) => b.unconfirmed && b.state === 'started'), over = P.blocks.find((b) => b.unconfirmed && b.state === 'done');
-  assert.equal(tick(plan, P, under.step.id), 'ticked');
+  for (const b of [under, over]) assert.equal(tick(plan, P, b.step.id), 'ask');
+  assert.deepEqual(plan.progress, {}, 'expected one tap to confirm nothing');
+  assert.equal(tick(plan, P, under.step.id, { yes: true }), 'ticked');
   assert.deepEqual(plan.progress[under.step.id], { state: 'started', startedAt: under.start, doneAt: null });
-  assert.equal(tick(plan, P, over.step.id), 'ticked', 'expected no question: nobody has said it is done yet');
+  assert.equal(tick(plan, P, over.step.id, { yes: true }), 'ticked');
   assert.deepEqual(plan.progress[over.step.id], { state: 'done', startedAt: over.start, doneAt: over.end });
   const after = at('13:20');
   for (const b of [under, over]) {
@@ -111,7 +113,7 @@ test('table jobs: confirmed by a tap, late only once someone says not started', 
   assert.equal(`${job(at('13:25')).state} ${hm(job(at('13:25')).start)}`, 'started 13:20');
 });
 
-test('the row and the Next lines say "? not ticked", each with a way to say "Not started"', () => {
+test('each row says "Not confirmed" with no button, the band counts them, and the Next line asks about one', () => {
   const { plan, at } = realDay();
   const P = at('13:20'), rows = planRows(plan, P), flagged = rows.filter((r) => r.unconfirmed);
   assert.ok(flagged.length > 8);
@@ -120,9 +122,10 @@ test('the row and the Next lines say "? not ticked", each with a way to say "Not
   // Reminders have no row of their own.
   assert.equal(strip.unticked.length, flagged.length + P.reminders.filter((r) => r.unconfirmed).length);
   const html = nextHTML(plan, P), day = dayHTML(plan, P, { planOrder: 'time', planWindow: 'near' }).rows;
-  assert.match(html, /not ticked/);
-  assert.match(html, /data-act="untick"[^>]*data-to="notStarted"/);
-  assert.equal((day.match(/data-act="untick"[^>]*data-to="notStarted"/g) || []).length, flagged.length);
-  assert.ok(!/class="drow[^"]*\bpast\b[^"]*\blate\b/.test(day), 'expected a flagged row not to be faded');
+  assert.ok(html.includes(`<b>${strip.unticked.length} not confirmed</b>`), html);
+  assert.equal((html.match(/data-act="untick"/g) || []).length, 1);
+  assert.equal((day.match(/class="drow [^"]*s-unconfirmed/g) || []).length, flagged.length);
+  assert.equal((day.match(/Not confirmed · taken as/g) || []).length, flagged.length);
+  assert.doesNotMatch(day, /data-act="untick"/);
   assert.deepEqual(Object.keys(states(P)).length, P.blocks.length);
 });

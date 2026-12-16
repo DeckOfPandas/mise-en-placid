@@ -80,7 +80,10 @@ header .top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp
 /* On one left edge with the page below it: the gutter on Plan, the column elsewhere. */
 body:not([data-view=plan]) header .top { max-width: var(--page); margin: 0 auto; }
 .lockup { display: flex; align-items: center; gap: var(--logo-gap); line-height: 1; }
-.bot { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--ok); flex: none; }
+.bot { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--ink); flex: none; }
+/* Placido: a pink face, ink lines. His features stay dark on it in either theme. */
+.bot .face { fill: var(--pink); }
+.bot .features { stroke: var(--ink-fixed); }
 .wm-bot { width: var(--logo-bot); height: var(--logo-bot); stroke-width: 1.3; }
 .wmtext { display: flex; flex-direction: column; }
 .wm { display: flex; flex-direction: column; align-items: flex-start; gap: var(--logo-line-gap); white-space: nowrap; }
@@ -106,12 +109,19 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 /* ---------- shared bits ---------- */
 .view { padding-top: var(--space-4); padding-bottom: calc(3 * var(--space-4)); }
 .lead { color: var(--soft); max-width: 70ch; margin: var(--space-2) 0 var(--space-3); }
-.pill { display: inline-flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-pill); padding: 0 var(--space-2); font: 700 var(--type-small) var(--font-text); border: var(--border) solid transparent; white-space: nowrap; }
-.p-bad { background: var(--badbg); border-color: var(--bad); }
-.p-warn { background: var(--warnbg); border-color: var(--warnline); }
-.p-ok { background: var(--okbg); border-color: var(--ok); }
-.ico { font-weight: 800; }
-.nextgrid .t .pill { font-family: var(--font-mono); }
+/* The three badges, from badge(). The "?" is never a solid dark shape: solid ink means broken. */
+.badge { display: inline-grid; place-items: center; flex: none; width: var(--badge); height: var(--badge); font: 800 var(--symbol)/1 var(--font-text); vertical-align: middle; }
+.badge.big { width: var(--badge-big); height: var(--badge-big); font-size: var(--symbol-big); }
+.b-broken { border-radius: var(--radius-bar); background: var(--ink); color: var(--bg); }
+.b-ask { border: var(--border) solid var(--ink); border-radius: var(--radius-pill); background: var(--late); color: var(--ink-fixed); }
+:is(.s-late, .lateband, .band, .stake) .b-ask { background: var(--panel); color: var(--ink); }
+.b-fine { width: calc(1.5 * var(--badge)); border-radius: var(--radius-pill); background: var(--ok); color: var(--panel); }
+.b-fine.big { width: calc(1.5 * var(--badge-big)); }
+/* Short labels in capitals. */
+.caps, .rehearsal { font: 400 var(--type-title) var(--font-display); letter-spacing: .02em; text-transform: uppercase; }
+.rehearsal { padding: var(--space-1) var(--space-2); border-radius: var(--radius-bar); background: var(--pink); color: var(--ink-fixed); font-size: var(--text-heading); }
+/* A badge beside words that may take more than a line. */
+.why { display: flex; gap: var(--space-2); align-items: flex-start; }
 
 /* ---------- plan: the sticky top strip ---------- */
 #v-plan { padding-top: 0; }
@@ -122,6 +132,22 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 .nextgrid .a { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 var(--space-2); min-height: var(--next-line); }
 /* Its tick is the height of the line, so no two can be tapped at once. */
 .nextgrid .a:has(> .tick) { padding-left: var(--control-big); }
+.nextgrid > :is(.lateband, .band, .nextline) { grid-column: 1 / -1; }
+.lateband, .band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-card); font: 700 var(--type-heading) var(--font-text); }
+.lateband { flex-wrap: nowrap; border: var(--border-strong) solid var(--ink); background: var(--late); color: var(--ink-fixed); }
+/* The band is the same bright yellow in both themes, so what's on it keeps its light look: dark, its "?" would be solid. */
+.lateband > * { color-scheme: light; }
+.lateband .a { flex: 1; }
+.nextgrid .lateband .d { color: inherit; }
+.lateband .tick { position: relative; flex: none; left: 0; top: 0; margin: var(--tick-inset); }
+.band { background: var(--late-tint); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.band b { margin-right: var(--space-2); }
+.band.small { flex-wrap: nowrap; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.nextline { display: grid; grid-template-columns: subgrid; align-items: baseline; }
+.nextline .a { align-items: center; }
+.nextline.stake { margin-bottom: var(--space-2); border-radius: var(--radius-card); background: var(--late-tint); }
+.nextline.stake .t { padding-left: var(--space-2); }
+.nextline.stake .d { flex-basis: 100%; padding-bottom: var(--space-2); color: var(--ink); }
 .nextgrid .d { font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .nextgrid .cdl { font: 700 var(--type-small) var(--font-text); color: var(--soft); }
 .nextgrid .cd { font: 400 var(--type-body) var(--font-text); padding-top: var(--space-2); }
@@ -136,10 +162,18 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 select.mealpick { width: 9em; }
 .daybar .anytime { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); flex: 1 1 auto; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
 .anyjob { position: relative; display: inline-flex; align-items: center; min-height: var(--control-big); padding-left: var(--control-big); }
-.clashnote { display: inline-flex; align-items: center; min-height: var(--control-height); background: var(--badbg); border: var(--border) solid var(--bad); border-radius: var(--radius-control); padding: 0 var(--space-2); font-weight: 700; color: var(--ink); text-decoration: none; }
-.axisrow { display: grid; grid-template-columns: var(--label-column) 1fr; height: var(--space-4); }
+.axisrow { display: grid; grid-template-columns: var(--label-column) 1fr; height: calc(2 * var(--space-4)); }
 .axisrow .ax { position: relative; }
-.axisrow .ax .time { position: absolute; top: 0; transform: translateX(-50%); font-size: var(--text-small); color: var(--soft); }
+.axisrow .ax > .time { position: absolute; bottom: 0; transform: translateX(-50%); font-size: var(--text-small); color: var(--soft); }
+/* A flag and its pole, which the line in the rows below carries on. */
+.flag { position: absolute; top: 0; padding: 0 var(--space-2); border-radius: 0 var(--radius-bar) var(--radius-bar) 0; font: 700 var(--type-small) var(--font-mono); white-space: nowrap; }
+.flag.left { transform: translateX(-100%); border-radius: var(--radius-bar) 0 0 var(--radius-bar); }
+.flag .time { font-weight: 700; }
+.flag::before { content: ""; position: absolute; left: 0; top: 0; height: calc(2 * var(--space-4)); border-left: var(--border) dashed var(--pink); }
+.flag.left::before { left: auto; right: 0; }
+.f-serve { background: var(--pink); color: var(--ink-fixed); }
+.f-now { z-index: 1; background: var(--ok); color: var(--panel); }
+.f-now::before { border-left: var(--border-strong) solid var(--ok); }
 
 /* ---------- plan: rows and bars ---------- */
 .rows { --row: calc(var(--control-big) + var(--space-2)); position: relative; padding: 0 var(--gutter) calc(2 * var(--space-4)); }
@@ -153,62 +187,77 @@ select.mealpick { width: 9em; }
 .dl .dt { grid-row: 1 / span 4; align-self: baseline; font: 400 var(--type-body) var(--font-text); }
 .dfrom { display: block; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .dtitle { font: 700 var(--type-body) var(--font-text); }
+.dtitle .badge { margin-right: var(--space-2); }
 .dstat { grid-column: 2; font: 700 var(--type-small) var(--font-text); color: var(--ink); }
 .dsub { grid-column: 2; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
-.tick { position: absolute; left: var(--tick-inset); top: var(--tick-inset); z-index: 3; width: var(--tick-size); height: var(--tick-size); border-radius: var(--radius-pill); border: var(--border-strong) solid var(--ink); background: var(--bg); color: var(--bg); font: 800 var(--symbol-tick)/1 var(--font-text); display: grid; place-items: center; padding: 0; }
+.tick { position: absolute; left: var(--tick-inset); top: var(--tick-inset); z-index: 3; width: var(--tick-size); height: var(--tick-size); border-radius: var(--radius-pill); border: var(--border-strong) solid var(--ink); background: var(--panel); color: var(--ink); font: 800 var(--symbol-tick)/1 var(--font-text); display: grid; place-items: center; padding: 0; }
 /* Its tappable part: --control-big each way. */
 .tick::before { content: ""; position: absolute; inset: calc(-1 * var(--border-strong) - var(--tick-inset)); border-radius: var(--radius-control); z-index: -1; }
-.tick.t-started { border-color: var(--ok); background: linear-gradient(90deg, var(--ok) 50%, var(--bg) 50%); }
-.tick.t-done { background: var(--ink); border-color: var(--ink); }
-.tick.imp { border-style: dotted; }
-.tick.t-done.imp { border-style: solid; opacity: .75; }
-button.tick:active { background: var(--pressed); color: var(--ink); }
-.tick:disabled { cursor: default; }
-.ico2 { font-weight: 800; margin-right: var(--space-1); }
-.drow.bad .dtitle .ico2 { color: var(--bad); }
-.drow.late .dl { box-shadow: inset var(--row-edge) 0 0 var(--warnline); background: var(--warnbg); }
-.drow.late .ico2 { color: var(--warnline); }
-.drow.cur .dl { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
-.drow.cur .dstat { color: var(--ok); }
-.drow.past { opacity: .42; }
+/* A picture of one, in the Key. */
+i.tick { position: relative; left: 0; top: 0; font-style: normal; }
+.tick.t-started { border-color: var(--ok); background: linear-gradient(90deg, var(--ok) 50%, var(--panel) 50%); }
+.tick.t-done { background: var(--pink); color: var(--ink-fixed); }
+/* Only assumed: dotted, and nobody's pink. */
+.tick.imp { border-style: dotted; background-clip: padding-box; }
+.tick.t-done.imp { background: none; color: var(--ink); }
+button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink); }
+.tick:is(:disabled, .off) { border-color: var(--line); background: none; color: var(--soft); cursor: default; }
+/* One status a row: rowStatus(). */
+/* Out in the gutter, or it would run into the tick. */
+.s-broken .dl::before { content: ""; position: absolute; left: calc(-1 * var(--space-2)); top: 0; bottom: 0; width: var(--hazard-edge); background: var(--hazard); }
+.s-late .dl { background: var(--late-tint); }
+.s-underway .dl { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
+.s-underway .dstat { color: var(--ok); }
+.s-unconfirmed .dstat { color: var(--soft); font-weight: 400; }
+.s-done :is(.dtitle, .dt, .dsub, .dstat) { color: var(--done-text); }
+.s-done .dstat { font-weight: 400; }
+.s-done :is(.dbar, .dwin) { opacity: .42; }
+.offnote { margin: 0; padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--line); color: var(--soft); }
 .dtrack { position: relative; overflow: hidden; background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--tick)); }
 .dwin { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--soft); z-index: 1; }
 .dwin.cap::before { content: ""; position: absolute; left: 0; top: -6px; width: 2px; height: 14px; background: var(--soft); }
 .dbar { position: absolute; top: 50%; height: var(--bar-height); margin-top: calc(var(--bar-height) / -2); border-radius: var(--radius-bar); min-width: 6px; }
 .k-oven .dbar { background: var(--oven); }
-.k-hob .dbar { background: var(--hob); background-image: repeating-linear-gradient(0deg, transparent 0 4px, var(--hob-stripe) 4px 7px); }
+.k-hob .dbar { background: repeating-linear-gradient(0deg, var(--hob) 0 4px, var(--hob-stripe) 4px 7px); }
 .k-handsOn .dbar { background: var(--handsbg); border: 2.5px solid var(--hands); }
-.k-rest .dbar { background: var(--restbg); background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--rest) 5px 7px); border: 1px solid var(--rest); }
-.k-heat .dbar { background: var(--heat); height: 8px; margin-top: -4px; border-radius: var(--radius-pill); }
-.k-off .dbar { background: var(--ink); width: 4px !important; min-width: 4px; }
-.k-wash .dbar { background: var(--washbg); border: 2px dashed var(--wash); }
-.k-job .dbar { background: transparent; border: 2.5px dashed var(--task); }
+.k-rest .dbar { background: var(--dots), var(--paper); border: 2px solid var(--ink); }
+.k-heat .dbar { background: var(--oven); height: 8px; margin-top: -4px; border-radius: var(--radius-pill); }
+.k-off .dbar { background: var(--oven); width: 4px !important; min-width: 4px; }
+.k-wash .dbar { border: 2px dashed var(--ink); }
+.k-job .dbar { border: 2px dotted var(--ink); }
 .k-serve .dbar { width: 16px !important; height: 16px; margin: -8px 0 0 -8px; background: var(--pink); border-radius: var(--radius-pill); }
-.drow.bad .dbar { outline: 3px solid var(--bad); outline-offset: 1px; }
-.drow.warn .dbar { outline: 3px dashed var(--warnline); outline-offset: 1px; }
+/* The part of a bar beyond its own course's serving. */
+.dbar .over { position: absolute; inset: 0; background: var(--hazard); border: 2px solid var(--ink); border-radius: 0 var(--radius-bar) var(--radius-bar) 0; }
+.k-handsOn .dbar .over { inset: -2.5px; left: 0; }
+.k-rest .dbar .over { inset: -2px; left: 0; }
 .mk-in { position: absolute; left: 3px; top: 50%; margin-top: -6px; border-style: solid; border-width: 6px 0 6px 9px; border-color: transparent transparent transparent var(--onoven); }
 .mk-out { position: absolute; right: 3px; top: 50%; margin-top: -5px; width: 10px; height: 10px; background: var(--onoven); }
 .mk-ck { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: var(--radius-pill); background: var(--onoven); border: 2.5px solid var(--ink); }
 .vlines { position: absolute; top: 0; bottom: 0; left: calc(var(--gutter) + var(--label-column)); right: var(--gutter); pointer-events: none; overflow: hidden; }
 .vl { position: absolute; top: 0; bottom: 0; pointer-events: none; z-index: 2; }
-.vl.now { border-left: 3px solid var(--ok); }
-.vl.serve { border-left: 2px dashed var(--pinkk); }
+/* Its casing lets it show over a bar of any colour. */
+.vl.now { border-left: 3px solid var(--ok); box-shadow: 0 0 0 2px var(--bg); }
+.vl.serve { border-left: 2px dashed var(--pink); }
 .grph { padding: var(--space-3) 0 var(--space-1); font: 700 var(--type-heading) var(--font-text); border-bottom: var(--border-hair) solid var(--line); }
-/* Under a flagged row, in line with its title. */
-.notyet { margin: 0 0 var(--space-2) calc(var(--control-big) + var(--time-column) + var(--space-2)); }
-.nextgrid .notyet { margin: 0; }
 
-/* ---------- undo, over the foot of the page ---------- */
-.undobar { position: fixed; left: 50%; bottom: var(--space-3); transform: translateX(-50%); z-index: 9; display: flex; gap: var(--space-2); align-items: center; border: var(--border-strong) solid var(--ink); background: var(--bg); border-radius: var(--radius-card); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); font-weight: 700; box-shadow: 0 4px 14px var(--shadow); white-space: nowrap; }
+/* ---------- undo, docked along the foot of the page: --dock is its height, from app.js ---------- */
+:root { --dock: 0px; scroll-padding-bottom: var(--dock); }
+body { padding-bottom: var(--dock); }
+.undobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--gutter); border-top: var(--border-hair) solid var(--line); background: var(--okbg); }
+.undobar b { flex: 1; }
 .undobar:empty { display: none; }
 
-/* ---------- Placido's fix box, and the sheet's nudges ---------- */
-.fixbox { display: grid; gap: var(--space-2); justify-items: start; border: var(--border) solid var(--bad); background: var(--badbg); border-radius: var(--radius-card); padding: var(--space-2) var(--space-3); margin: var(--space-1) 0 var(--space-2); }
-.fixbox p { margin: 0; }
-.fixbox .ico { color: var(--bad); font-size: var(--symbol); }
+/* ---------- broken, saving trouble, and Placido's proposal ---------- */
+.fixbox, .trouble { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; justify-items: start; margin: var(--space-1) 0 var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-broken) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+.fixbox { padding-top: calc(var(--hazard-band) + var(--space-2)); background: var(--hazard) 0 0 / 100% var(--hazard-band) no-repeat, var(--panel); }
+:is(.fixbox, .trouble) > :is(.fixbtn, .fixacts) { grid-column: 2; }
+:is(.fixbox, .trouble, .bubble) p { margin: 0; }
 .fixbox .more { color: var(--soft); }
-.fixbox.prop { border-color: var(--ok); background: var(--okbg); }
-.fixbox.prop .bot { width: 1.3em; height: 1.3em; }
+.says { display: flex; align-items: center; gap: calc(var(--tail) + var(--space-1)); margin: var(--space-1) 0 var(--space-2); }
+.says .bot { width: var(--face); height: var(--face); }
+.bubble { position: relative; flex: 1; display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-strong) solid var(--pink); border-radius: var(--radius-card); background: var(--panel); }
+/* Its tail: a turned square, over the bubble's own edge. */
+.bubble::before { content: ""; position: absolute; left: calc(var(--tail) / -2 - var(--border-strong)); top: calc(50% - var(--tail) / 2); width: var(--tail); height: var(--tail); border: solid var(--pink); border-width: 0 0 var(--border-strong) var(--border-strong); background: var(--panel); transform: rotate(45deg); }
 .fixacts, .nudge { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
 /* At phone width a row's label sits above its bar, so the bars keep the whole width. */
@@ -219,7 +268,6 @@ button.tick:active { background: var(--pressed); color: var(--ink); }
   .dl { background: var(--bg); }
   .dtrack { min-height: 32px; }
   .axisrow .ax .half { display: none; }
-  .undobar { bottom: calc(var(--control-big) + var(--space-4)); }
 }
 
 /* Pinned here, it could be taller than the screen. Relative, because the cook clock is placed in it. */
@@ -232,16 +280,23 @@ button.tick:active { background: var(--pressed); color: var(--ink); }
 .kitlist li { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--line); }
 .kitlist .uses { color: var(--soft); }
 @media (max-width: 600px) { .kitlist li { grid-template-columns: 1fr; } }
-.keybtn { position: fixed; right: var(--space-3); bottom: var(--space-3); z-index: 8; box-shadow: 0 4px 14px var(--shadow); }
-.keybox { position: fixed; right: var(--space-3); bottom: calc(var(--control-big) + var(--space-4)); z-index: 8; background: var(--bg); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); padding: var(--space-3); box-shadow: 0 6px 20px var(--shadow); width: min(var(--key), calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--control-big) - 2 * var(--space-4)); overflow: auto; }
+.keybtn { position: fixed; right: var(--space-3); bottom: calc(var(--dock) + var(--space-3)); z-index: 8; box-shadow: 0 4px 14px var(--shadow); }
+.keybox { position: fixed; right: var(--space-3); bottom: calc(var(--dock) + var(--control-big) + var(--space-4)); z-index: 8; background: var(--bg); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); padding: var(--space-3); box-shadow: 0 6px 20px var(--shadow); width: min(var(--key), calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--dock) - var(--control-big) - 2 * var(--space-4)); overflow: auto; }
+.keyhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.keygroups { columns: 2 var(--field); column-gap: var(--space-4); }
+.keybox section { break-inside: avoid; margin-bottom: var(--space-3); }
+.keybox h4 { margin: 0 0 var(--space-2); font: 700 var(--type-body) var(--font-text); }
 .keybox ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font: 400 var(--type-small) var(--font-text); }
-.keybox li { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: var(--space-2); }
-.keybox .sw { position: relative; height: var(--bar-height); }
-.keybox .sw .dbar { left: 0; right: 0; width: auto; }
-.keybox .kticks { display: flex; gap: var(--space-1); align-items: center; }
-.keybox .kticks .tick { position: static; width: 18px; height: 18px; border-width: var(--border); font-size: var(--symbol-small); }
-.keybox .kticks .tick::before { content: none; }
-.keybox .sw:has(.pill) { height: auto; overflow: visible; }
+.keybox li { display: grid; grid-template-columns: var(--swatch) 1fr; align-items: center; gap: var(--space-2); }
+.swatch { display: grid; justify-items: center; }
+.swatch .sw { position: relative; width: 100%; height: var(--bar-height); }
+.swatch .dbar { left: 0; width: 100%; }
+.swatch :is(.k-off, .k-serve) .dbar { left: 50%; }
+.swatch .sw.line { height: calc(2 * var(--space-4)); }
+.swatch .edge { display: grid; place-items: center; width: 100%; height: var(--control); border: var(--border-hair) solid var(--line); }
+.swatch .edge.s-broken { background: var(--hazard) 0 0 / var(--hazard-edge) 100% no-repeat; }
+.swatch .edge.s-late { background: var(--late-tint); }
+.swatch .edge.s-underway { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
 
 /* ---------- cook mode: nothing in it smaller than its own scale, until it has its own layout ---------- */
 .cookclock, .btn.cookexit { display: none; }
@@ -251,21 +306,24 @@ body.cook .mealtitle input { border-bottom-color: transparent; background: none;
 body.cook .cookclock { display: flex; flex-direction: column; align-items: flex-end; position: absolute; right: var(--gutter); top: var(--space-1); }
 /* Exit sits under the clock, beside Next, which keeps clear of both. Placido's box pushes Next below the clock by itself. */
 body.cook .daytop { --exit-top: calc(var(--cook-clock) + var(--space-1)); }
-body.cook .daytop:has(#ccTag:not([hidden])) { --exit-top: calc(var(--cook-clock) + var(--space-4)); }
-body.cook .daytop:has(#fixBox > .fixbox) { --exit-top: 0px; }
+body.cook .daytop:not(:has(#fixBox > *)):has(#ccTag:not([hidden])) { --exit-top: calc(var(--cook-clock) + var(--control)); }
+body.cook .daytop:has(#fixBox > *) { --exit-top: 0px; }
 body.cook .nextrow { position: relative; }
+/* Clear of the clock: beside it or, on a phone, under it. */
+@media (width >= 600px) { body.cook #fixBox { margin-right: var(--cook-clock-room); } }
+@media (width < 600px) { body.cook #fixBox:not(:empty) { padding-top: calc(var(--cook-clock) + var(--control)); } }
 body.cook #nextUp { padding-right: var(--cook-clock-room); min-height: calc(var(--exit-top) + var(--control-big)); }
 body.cook .btn.cookexit { display: inline-flex; position: absolute; right: 0; top: var(--exit-top); }
 .cc { font: 400 var(--type-cook-clock) var(--font-text); letter-spacing: -.02em; color: var(--ink); }
 .cc .colon { color: var(--pink); animation: ccblink 2s steps(1) infinite; }
 @keyframes ccblink { 50% { opacity: 0; } }
-.cookclock small { font: 400 var(--type-small) var(--font-mono); color: var(--pinkk); letter-spacing: .04em; }
 body.cook { --time-column: 64px; }
 /* No room beside Next: the clock and Exit have their own line above it. */
 @media (width < 600px) { body.cook #nextUp { padding: calc(var(--exit-top) + var(--control-big) + var(--space-2)) 0 0; } }
-body.cook .nextgrid :is(.t:not(.cdl), .a) { font: 700 var(--type-cook-could) var(--font-text); }
+body.cook :is(.nextgrid .t:not(.cdl), .nextgrid .a, .band) { font: 700 var(--type-cook-could) var(--font-text); }
 body.cook :is(.dtitle, .dl .dt) { font-size: var(--cook-row); line-height: 1.25; }
 body.cook :is(.nextgrid .d, .dsub, .dstat, .dfrom, .daybar .anytime, .keybox ul) { font-size: var(--cook-detail); }
+body.cook .caps { font: 400 var(--type-cook-late) var(--font-display); }
 body.cook .fixbtn { font: 700 var(--type-cook-row) var(--font-text); }
 body.cook .sheetbox #modalTitle { font: 700 var(--type-cook-next) var(--font-text); }
 body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
@@ -286,10 +344,8 @@ body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
 .det { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); align-items: baseline; margin: var(--space-2) 0; }
 .det dt { color: var(--soft); }
 .det dd { margin: 0; overflow-wrap: anywhere; }
-.issues { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
-.issues .pill { white-space: normal; }
-.status { color: var(--bad); font-weight: 700; }
-.status.said { color: var(--ink); }
+.status .why { margin: 0; font-weight: 700; }
+.answers { display: grid; gap: var(--space-2); }
 .added li { margin: var(--space-2) 0; }
 .added .btn { margin-left: var(--space-1); }
 
@@ -298,12 +354,8 @@ body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
 .planner { background: var(--paper); border-radius: var(--radius-card); padding: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; margin: var(--space-2) 0; }
 .planner p { margin: 0; flex: 1 1 320px; }
 .planner .bot { width: 1.3em; height: 1.3em; }
-.issuelist { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
-.issuelist li { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3); border-radius: var(--radius-card); border: var(--border) solid; }
-.issuelist .ico { flex: none; }
-.issuelist li.bad { background: var(--badbg); border-color: var(--bad); }
-.issuelist li.warn { background: var(--warnbg); border-color: var(--warnline); }
-.issuelist li.ok { background: var(--okbg); border-color: var(--ok); }
+.issuelist { display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); padding: 0; list-style: none; }
+.issuelist li { display: flex; gap: var(--space-2); align-items: flex-start; }
 .mealbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field)), 1fr)); gap: var(--space-2); background: var(--paper); border-radius: var(--radius-card); padding: var(--space-3); margin: var(--space-3) 0; }
 .planacts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
 .courses { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin: var(--space-2) 0 var(--space-4); }
@@ -312,16 +364,16 @@ body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
 .comps { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
 /* Its header's corners, inside its edge. */
 .dish { --inside: calc(var(--radius-card) - var(--border)); border: var(--border) solid var(--edge); border-radius: var(--radius-card); background: var(--panel); }
-.dish.is-bad { border-color: var(--bad); }
-.dish.is-warn { border-color: var(--warnline); }
 .dish.open { --inside: calc(var(--radius-card) - var(--border-strong)); border: var(--border-strong) solid var(--ink); }
+.dish.is-broken { padding-left: var(--hazard-edge); background: var(--hazard) 0 0 / var(--hazard-edge) 100% no-repeat, var(--panel); }
+.dish.is-broken .dhead { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .dhead { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: calc(var(--control) + var(--space-3)); padding: var(--space-2) var(--space-3); background: var(--panel); border-radius: var(--inside); }
 .dish.open .dhead { border-bottom: var(--border-hair) solid var(--line); border-radius: var(--inside) var(--inside) 0 0; }
 .chev { font: 700 var(--type-heading) var(--font-text); color: var(--ink); transition: transform .15s; }
 .dhead .chev { display: inline-block; margin-left: var(--space-1); }
 .dish.open .dhead .chev { transform: rotate(90deg); }
 .dhead .dn { font: 400 var(--type-title) var(--font-display); letter-spacing: .015em; }
-.dhead .dn .ico2 { margin-right: var(--space-2); }
+.dhead .dn .badge { margin-right: var(--space-2); }
 .dhead .meta { margin-left: auto; color: var(--soft); font: 400 var(--type-small) var(--font-text); text-align: right; }
 .dbody { padding: var(--space-2) var(--space-3) var(--space-3); }
 .dish .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
@@ -334,7 +386,7 @@ body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
 .chead .tag { font: 700 var(--type-small) var(--font-text); color: var(--soft); }
 .chead b { font: 700 var(--type-heading) var(--font-text); }
 .chead .w { color: var(--soft); font: 400 var(--type-small) var(--font-text); margin-left: auto; }
-.pnum { display: inline-grid; place-items: center; width: var(--part-num); height: var(--part-num); border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font: 700 var(--type-body) var(--font-text); flex: none; }
+.pnum { display: inline-grid; place-items: center; width: var(--part-num); height: var(--part-num); border: var(--border) solid var(--ink); border-radius: var(--radius-pill); font: 700 var(--type-body) var(--font-text); flex: none; }
 .holdline { margin: var(--space-2) 0; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
 .holdline input { width: 4em; text-align: center; }
 .holdline input:focus { border-bottom-color: var(--ink); outline: 0; }
@@ -351,7 +403,7 @@ body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
 .sline :is(.sm, .sd) { font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .sline .sr { display: block; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .shead { flex-basis: 100%; font: 700 var(--type-small) var(--font-text); color: var(--soft); }
-.checks { flex-basis: 100%; margin: var(--space-1) 0 0 var(--space-3); padding: 0 0 0 var(--space-3); border-left: var(--border-strong) solid var(--warn); display: grid; gap: var(--space-2); }
+.checks { flex-basis: 100%; margin: var(--space-1) 0 0 var(--space-3); padding: 0 0 0 var(--space-3); border-left: var(--border-strong) solid var(--edge); display: grid; gap: var(--space-2); }
 .checks .ch { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
 .checks .ch::before { content: "↳"; font: 700 var(--type-heading) var(--font-text); align-self: center; color: var(--soft); }
 .placed { flex-basis: 100%; margin: 0; font: 400 var(--type-small) var(--font-text); color: var(--soft); }

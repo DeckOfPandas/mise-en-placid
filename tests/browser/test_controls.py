@@ -85,7 +85,7 @@ COVERS = """() => {
     const box = (e) => e.getBoundingClientRect(), exit = box(document.querySelector('.cookexit'));
     const text = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; };
     const hit = (b) => b.width && b.height && b.left < exit.right && b.right > exit.left && b.top < exit.bottom && b.bottom > exit.top;
-    const near = [...document.querySelectorAll('.daytop .tick, .daytop button, .daybar > *, .fixbox, .axisrow, .cookclock > :not([hidden]), .keybtn')].filter((e) => hit(box(e)));
+    const near = [...document.querySelectorAll('.daytop .tick, .daytop button, .daybar > *, #fixBox > *, .axisrow, .cookclock > :not([hidden]), .keybtn')].filter((e) => hit(box(e)));
     return [...near, ...[...document.querySelectorAll('.nextgrid > *')].filter((e) => text(e).some(hit))].map((e) => e.outerHTML.slice(0, 80));
 }"""
 
@@ -124,20 +124,18 @@ def test_a_disabled_button_is_not_dashed(app, calm):
     assert off.first.evaluate('(e) => getComputedStyle(e).borderTopStyle') == 'solid'
 
 
-def test_what_a_load_did_is_in_ink_and_what_went_wrong_is_not(app, calm):
+def test_what_went_wrong_with_a_load_has_the_broken_badge_and_what_it_did_has_none(app, calm):
     page = app(calm).open('#food')
     page.locator('[data-act=data]').first.click()
-    colour = "(v) => { const i = document.body.appendChild(document.createElement('i')); i.style.color = `var(${v})`; return getComputedStyle(i).color; }"
-    said = '(e) => getComputedStyle(e).color'
     load, status = page.locator('[data-act=import]'), page.locator('#loadStatus')
     page.locator('#importBox').fill('not a plan')
     load.click()
-    assert status.evaluate(said) == page.evaluate(colour, '--bad')
+    assert status.locator('.b-broken').count() == 1
     page.locator('[data-act=example]').click()
     page.locator('#loadStatus p').first.wait_for()
-    assert status.evaluate(said) == page.evaluate(colour, '--ink')
+    assert status.locator('.badge').count() == 0
     load.click()
-    assert status.evaluate(said) == page.evaluate(colour, '--bad')
+    assert status.locator('.b-broken').count() == 1
     chooser, example = page.locator('#importFile').bounding_box(), page.locator('[data-act=example]').bounding_box()
     at = load.bounding_box()
     assert chooser['x'] == at['x'] == example['x']
@@ -153,11 +151,11 @@ def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
     assert page.locator('.fixbox .btn.primary').count() == 1
     assert page.locator('.startcook').evaluate(start) == [False, True]
     page.locator('.fixbox .btn.primary').click()
-    page.locator('.fixbox.prop').wait_for()
-    assert page.locator('.fixbox .btn.primary').count() == 1
+    page.locator('.says').wait_for()
+    assert page.locator('#fixBox .btn.primary').count() == 1
     assert page.locator('.startcook').evaluate(start) == [False, True]
-    page.locator('.fixbox .btn.primary').click()
-    page.wait_for_function("!document.querySelector('.fixbox')")
+    page.locator('#fixBox .btn.primary').click()
+    page.wait_for_function("!document.querySelector('#fixBox > *')")
     assert page.locator('.startcook').evaluate(start) == [True, False]
 
 

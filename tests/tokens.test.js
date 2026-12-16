@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (p) => readFileSync(p, 'utf8');
 const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-// The day's marks, drawn on the timeline and in its key: their shapes are their own until the status step.
+// The day's marks, drawn on the timeline and in its Key: their shapes are drawn in pixels of their own.
 const MARK = /\.k-|\.mk-|\.dbar|\.dwin|\.vl\b/;
 
 // [where, selector, property, value] for every declaration in some CSS.

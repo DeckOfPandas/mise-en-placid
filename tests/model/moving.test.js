@@ -148,10 +148,10 @@ test('Placido never offers a "ready earlier" that would start something in the p
   assert.ok(offered > 2);
 });
 
-test('a tick still needs no more than one tap after a change', () => {
+test('an answer about a step that was assumed still holds after a change', () => {
   const { doc, plan, at, clock, block } = realDay();
   byHand(doc, plan, clock('13:20'), () => serveAt(plan, '14:45'));
   const b = block(at('13:20'), 'Turkey', null, 'oven');
-  tick(plan, at('13:20'), b.step.id);
+  tick(plan, at('13:20'), b.step.id, { yes: true });
   assert.deepEqual(plan.progress[b.step.id], { state: 'started', startedAt: b.start, doneAt: null });
 });

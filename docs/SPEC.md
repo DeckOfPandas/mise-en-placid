@@ -35,11 +35,11 @@ The prototype went through several rounds of naming. Use these words in the inte
 | A kitchen you cook in: ovens, shelves, hob | Kitchen | `kitchen` |
 | Non-cooking jobs: lay the table, open the red | Table and drinks jobs | `job` |
 | The oven planner | **Placido**, a character with a robot face (DESIGN.md) | `planner` |
-| Running through the day at a time other than now | **Rehearsal** ("Rehearsal time", "Rehearse", "(rehearsal)") | `rehearsal` |
+| Running through the day at a time other than now | **Rehearsal** ("REHEARSAL", "Rehearse") | `rehearsal` |
 | The earliest a step may start | **Can be done early, from** 12:00 | `earliestFrom` |
 | How many people will definitely be cooking | **How many cooks can you count on?** | `cooks` |
 | A step's or job's progress | not started, **started**, **done** | `progress` |
-| A job whose time has passed with nobody ticking it, so it's taken to have gone to plan | **not ticked** | `unconfirmed` |
+| A job whose time has passed with nobody ticking it, so it's taken to have gone to plan | **not confirmed** | `unconfirmed` |
 | A job someone has marked as not started after its time | **late** ("should have started 13:10") | `late` |
 | A started job that has run past its time | **running over** ("should be out by 13:30") | `overdue` |
 
@@ -65,30 +65,44 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
 - **Bars are told apart by shape, never colour alone:**
   - oven: solid
-  - hob: striped
+  - hob: horizontal stripes
   - hands-on: outlined
-  - rest or wait: hatched
-  - oven heating: thin pale bar
-  - wash: dashed light bar
-  - table job: dashed outline
+  - rest or wait: ink dots, outlined
+  - oven heating up or changing: a thin line
+  - oven off: a short upright line
+  - wash: dashed outline
+  - table job: dotted outline
   - course served: dot
+  - running past serving: the part of the bar beyond its own course's serving time turns to a diagonal ink-and-pink **hazard stripe**. Diagonal stripes mean "broken" and nothing else
   - Oven and hob bars carry an **in** marker (arrow) at the start and an **out** marker (square) at the end.
   - Each **reminder** is a dot on its bar, at its time.
   - There is no text on bars.
-- **Floating Key** button, bottom right, explaining every shape and marker.
+- **Floating Key** button, bottom right, explaining every shape, marker, tick, badge and line, in four groups.
 - **Sticky top strip** (below 600 px wide it scrolls with the page, because pinned it could fill a phone's screen):
-  - **Placido's fix box**, only when something is broken (see "On the day").
-  - **Next**: up to two late or running-over jobs first, then the two latest that are "? not ticked" (and how many more), then the next two things, each with its time, a large instruction and a smaller detail. Then **Could do now**: up to three early-able jobs whose window is open.
+  - **The broken box**, or Placido's proposal in its place, only when something is broken (see "On the day").
+  - **Next**, in this order:
+    1. up to two **late bands**: "LATE", the job, what it should have done, and its tick
+    2. **the band**: "7 not confirmed" and **Everything up to now went to plan**, whenever a job isn't confirmed besides the one on the Next line. When the broken box and a late band are showing too, its button says **All to plan**
+    3. **the Next line**: at most one job that isn't confirmed (see "On the day")
+    4. the next two things, each with its time, a large instruction and a smaller detail
+    5. **Could do now**: up to three early-able jobs whose window is open.
   - The **meal's name**, editable in place and obviously so (DESIGN.md). With two or more plans, a **Switch meal** picker sits beside it. A new or copied plan selects its name, ready to type over.
   - **Start cooking**, which opens cook mode. It's the pink button, unless Placido's box is showing: then the box's own button is.
   - Any-time jobs on one line.
-  - A "! 2 clashes: see Food" link, only when there are clashes.
+  - A "2 clashes: see Food" button with the "!" badge, only when there are clashes.
   - Two toggles:
     - **Next 4 hours** (default) or **Whole day**. A whole day on one axis makes 5-minute bars invisible.
     - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else.
   - The time axis.
-- **Now line** (blue) and **served lines** (dashed pink) across all rows.
-- **Row states** come from ticks, not the clock (see "On the day" below): done rows are dimmed, started rows have a blue left edge, late rows are yellow, and so are rows nobody has ticked, which say "? not ticked" and never dim. Every row can be ticked except a course being served, which dims once its time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
+- **Now line** (blue) and **served lines** (dashed pink) across all rows, each with a flag on the axis: "now" and "serve 14:30".
+- **Row states** come from ticks, not the clock (see "On the day" below). A row shows **one status**, the worst of what's true of it:
+  - **broken:** a hazard-striped left edge and the "!" badge. It says what's wrong: "Ready 14:50, needed 14:30", or "overdue 5 mins"
+  - **late:** a yellow tint and the "?" badge. Someone said so, or a change pushed the job into the past. A job someone says is still going is late even when the meal is fine: "Started 12:45 · should be done by 13:05"
+  - **not confirmed:** a dotted tick and the "?" badge, with no tint and no button: "Not confirmed · taken as started"
+  - **done:** a muted title, and a pale bar
+  - **worth a look:** the "?" badge
+  - **under way:** a blue left edge and a half-filled tick
+- Every row can be ticked except a course being served, which counts as done once its time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
 - **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one on their line, and so does each thing in the Next lines.
 - **Tap a row** to open a detail sheet:
   - the full instruction and times
@@ -102,10 +116,10 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
   - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
-  - rehearsing: "Rehearsal time 13:20 · slide to rehearse · **Use real time**"
+  - rehearsing: "13:20 REHEARSAL · slide to rehearse · **Use real time**"
   - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
   - going back to real time clears the rehearsal's ticks, and asks first if there are any
-  - on real time, ticks and lateness only apply on the plan's own date; on any other day the clock bar says "not this plan's day"
+  - on real time, ticks and lateness only apply on the plan's own date; on any other day the clock bar says "not this plan's day", and a line above the rows says when the ticks will work
 
 ### Cook mode: `#cook`
 
@@ -113,8 +127,8 @@ The Plan page with **no other furniture whatsoever**, for the kitchen iPad on th
 
 - Hidden: header, nav, rehearsal bar, footer, kit used, Start cooking, the meal switcher. The meal name shows but can't be edited.
 - Kept: the Next lines, the toggles, the axis, the rows and the floating **Key**.
-- A big **clock** at the top right (DESIGN.md), with "(rehearsal)" under it when not on real time.
-- Opens scrolled to now.
+- A big **clock** at the top right (DESIGN.md), with a pink "REHEARSAL" tag under it when not on real time.
+- Opens at the first row that's neither finished nor taken as done.
 - **Exit cook mode**, under the clock, and Esc, go back to `#plan`.
 - **Keeps the screen awake** (Wake Lock API) while in cook mode, re-requested when the page becomes visible again.
 
@@ -122,10 +136,10 @@ The Plan page with **no other furniture whatsoever**, for the kitchen iPad on th
 
 At the top:
 
-- A **fix box** like Plan's, when something is broken.
+- The **broken box**, like Plan's, when something is broken.
 - **Placido's verdict:** "Placido chose oven, shelf and kit for 8 steps." plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
 - If nothing fits, it offers a **suggestion** with a **Do it** button: "Nothing fits at these times. Smallest fix: have Turkey ready 15 mins earlier (it holds 30)."
-- Then the list of clashes (pink, "!") and things worth a look (yellow, "?"), or a single blue "No cooking space or equipment clashes." line.
+- Then the list of clashes ("!") and things worth a look ("?"), or a single "✓" "No cooking space or equipment clashes." line.
 
 Plan bar:
 
@@ -147,7 +161,7 @@ Courses: name, **Serving time**, add and remove. Clearing a serving time keeps t
     - always shown: **Height of the food (cm)**, **Where is it?**, **Made ahead as**
     - **steps**: one-line summaries; tap one to open its editor, one at a time, closed with **Done**
     - at the foot: "+ Add a step to the chestnuts" and "✕ Remove this part"
-  - **Reminders** hang under their step on a yellow rail, each starting "↳".
+  - **Reminders** hang under their step on a thin rail, each starting "↳".
   - **Finish and serve** (pink card): optional, "Ready [0] mins earlier than serving, and holds for [10] mins."
   - **Every add button names its target,** and they all look the same (DESIGN.md, "Controls"):
     - "+ Add a step to the chestnuts"
@@ -245,52 +259,60 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 ### Cooks you can count on
 
 - Each plan says **how many cooks you can count on** (default 1). It's a guaranteed minimum; extra helpers are a bonus.
-- Placido treats hands-on steps as needing one cook each. Steps without a window are fixed; if more of them overlap than there are cooks, that's a yellow "?" naming them.
-- Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the yellow "?" outline: "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
-- Not pink: helpers often turn up.
+- Placido treats hands-on steps as needing one cook each. Steps without a window are fixed; if more of them overlap than there are cooks, that's a "?" naming them.
+- Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the "?" badge: "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
+- Never "!": helpers often turn up.
 
 ### Started and done
 
-- The **tick circle** is empty (not started), half-filled blue (started) or ink with a ✓ (done). Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
+- The **tick circle** is an ink ring (not started), a blue ring, half filled (under way), or pink with a ✓ (done). Dotted, it's only what the plan has assumed. Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
 - **Moments take one tap:** oven on, up, down and off, "out of the oven", a reminder (baste, turn), washing up, and any step or job that takes no time. Tapping a done one asks **Keep it done** or **Not done**. "Out of the oven" marks the roast done, even if nobody ticked it going in.
-- **A moment stays in the Next lines** until it's ticked or, 5 minutes after it's due, becomes "? not ticked" like anything else. What's already due never pushes out the next two things. Marked **Not done**, it's late: "Should have been done at 10:10". That doesn't move the plan.
+- **A moment stays in Next** until it's ticked or, 5 minutes after it's due, becomes not confirmed like anything else. What's already due never pushes out the next two things. Marked **Not done**, it's late: "Should have been done at 10:10". That doesn't move the plan.
 - A step that's over takes its reminders with it.
-- Rows are dimmed and drift off the top **because they're done**, never just because their time has passed.
-- **Not ticked:** on the day, a step or timed job whose time has passed with no tick is taken to have gone to plan: started if its end is still ahead, done if not. Forgetting to tick never rebuilds the plan, makes a clash or moves a serving time.
-  - Its row and the Next lines say "? not ticked", in yellow, with a dotted tick circle.
-  - Tapping the circle confirms what was assumed, at its planned times.
-  - **Not started**, a button beside the flag, says it hasn't happened. Only then is it late, and only then does the plan move.
+- Rows are muted and drift off the top **because they're done**, never just because their time has passed.
+- **Not confirmed:** on the day, a step or timed job whose time has passed with no tick is taken to have gone to plan: started if its end is still ahead, done if not. Forgetting to tick never rebuilds the plan, makes a clash or moves a serving time.
+  - Its row says "Not confirmed · taken as started" or "… taken as done", with a dotted tick circle.
+  - Tapping the circle never confirms it. It opens a box: "Due at 13:15. Nobody has confirmed it, so the plan takes it as started." The answers are:
+    - taken as started: **Yes, it's started**, **Not started**, **It's finished**
+    - taken as done: **Yes, it's done**, **Still going**, **Not started**
+    - with no length: **Yes, it's done**, **Not done**
+  - "Yes" confirms what was assumed, at its planned times.
+  - Only **Not started** makes it late, and only then does the plan move.
+  - **The Next line** asks about one of them, with a **Not started** button (**Not done**, or **Still going**, where that fits). There are two reasons to ask:
+    - it came due in the last 15 minutes
+    - it was taken as under way, and a course would be later than it already is if it hadn't started: "If it hasn't started, the main will be 16 mins late." That one is tinted yellow and has no time limit. It stays after its own end, until someone answers or ticks a later step of the same part. Of each part, only the latest oven or hob step is asked about once it's over. If several qualify, it's the one that would make the meal latest.
+  - Those sums leave out the oven search: they go by the times alone.
   - What comes after a step that isn't done waits for it, and isn't assumed.
-- **Started but never finished:** on the day, a step or timed job ticked as started, whose time is up with no second tick, is taken to have finished on time and flagged "? not ticked" in the same way. Its button is **Still going**, and only then does it run over. A rehearsal has it run over, as before.
-- **Catching up:** with anything not ticked, the Next lines end with **Everything up to now went to plan**, which confirms every flag at once, started-but-never-finished ones included. It leaves alone what's late or running over.
+- **Started but never finished:** on the day, a step or timed job ticked as started, whose time is up with no second tick, is taken to have finished on time, and is not confirmed in the same way. Only **Still going** makes it late, and what follows then waits for it. A rehearsal has it run over without being told.
+- **Catching up:** **Everything up to now went to plan**, on the band, confirms everything at once, started-but-never-finished jobs included. It leaves alone what's late.
 - **Ticking a step settles what came before it:** the earlier steps of the same part are done. Ticking a finishing step settles all of that food's earlier steps, in every part.
-- **Undo:** for 8 seconds after any tick, "Not started" or "Still going", a bar at the foot of the page offers **Undo**, which puts back exactly what that tap changed. Changing anything else in the plan ends the offer. The bar lies over the page, so nothing moves under a finger. **Everything up to now went to plan** can settle many rows at once, so its Undo stays until the next tick or change to the plan, even after a reload.
-- **Late:** a job someone has marked as not started after its time, or that a change to the plan has put in the past before it came due, turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. If the plan then moves it to a later time, it's due afresh at that time. Saying "Not started" before a step's time just takes its tick away.
-- **Running over:** a job someone says is still going past its time says "should be out by 13:30", and what follows waits for it.
+- **Undo:** for 8 seconds after any tick or answer, a line docked along the foot of the page says what was done ("Ticked: Wash the small roasting tin") and offers **Undo**, which puts back exactly what that tap changed. Changing anything else in the plan ends the offer. The page gets as much longer, and Key moves up, so the line never covers the end of the list. **Everything up to now went to plan** can settle many rows at once, so its Undo ("Everything up to 13:20 went to plan") stays until the next tick or change to the plan, even after a reload.
+- **Late:** a job someone has marked as not started after its time, or that a change to the plan has put in the past before it came due: "Should have started 13:10". It leads Next until someone starts it. If the plan then moves it to a later time, it's due afresh at that time. Saying "Not started" before a step's time just takes its tick away.
+- **Running over:** a job someone says is still going past its time is late too: "should be out by 13:30". What follows waits for it.
 - **Real starts move the plan:** a started or done step keeps its real times, and everything after it moves as it must. Its oven, shelf and kit stay put.
-- **One rule for what holds still:** on the day, a step or job that's ticked or "? not ticked" never moves, whatever moves the plan: Placido's fix, undoing it, a new serving time, or any other change by hand. It keeps its times, and a step its oven, shelf and tin. Two exceptions, both a change to the thing itself: a step under way that's given longer ends later, and a job nobody has ticked goes by its own new time.
-- **Never assumed by moving:** something that hadn't come due, and that a change puts in the past, is not started and late, not "? not ticked". Nobody has started it, so the plan says what won't be ready. "Everything up to now went to plan" leaves it.
+- **One rule for what holds still:** on the day, a step or job that's ticked or not confirmed never moves, whatever moves the plan: Placido's fix, undoing it, a new serving time, or any other change by hand. It keeps its times, and a step its oven, shelf and tin. Two exceptions, both a change to the thing itself: a step under way that's given longer ends later, and a job nobody has ticked goes by its own new time.
+- **Never assumed by moving:** something that hadn't come due, and that a change puts in the past, is not started and late, not "not confirmed". Nobody has started it, so the plan says what won't be ready. "Everything up to now went to plan" leaves it.
 - On any other day, and in a rehearsal, a change by hand moves the whole plan.
-- **Table jobs move with their course.** A job is for the course it names or, where it names none, the first served at or after its "done by" time. One done by a time after the last course is for none. When a course's serving time moves, its jobs move by the same amount, except any that are ticked or "? not ticked". Any-time jobs never move. There's no way to choose a job's course on Food yet.
-- **Rehearsal ticks are separate** from real ones and are cleared when you go back to real time. A rehearsal makes the same assumption as the day, but flags nothing, so you only tick what you want to differ.
+- **Table jobs move with their course.** A job is for the course it names or, where it names none, the first served at or after its "done by" time. One done by a time after the last course is for none. When a course's serving time moves, its jobs move by the same amount, except any that are ticked or not confirmed. Any-time jobs never move. There's no way to choose a job's course on Food yet.
+- **Rehearsal ticks are separate** from real ones and are cleared when you go back to real time. A rehearsal makes the same assumption as the day, with the same dotted ticks, but doesn't ask anyone to confirm it, so you only tick what you want to differ.
 
 ### Placido, please fix this!
 
-- Whenever something is **broken** (pink: a food won't be ready by its serving time, or a clash), a pink box appears at the top of Plan, cook mode and Food: the problem in one sentence, and a big pink **Placido, please fix this!** button.
-- Pressing it turns the box blue with **one proposal, never a list**, and **Do it** / **Not now**:
+- Whenever something is **broken** (a food won't be ready by its serving time, or a clash), the **broken box** appears at the top of Plan, cook mode and Food: hazard stripes across its top, the "!" badge, the problem in one sentence, and a pink **Placido, please fix this!** button.
+- Pressing it swaps the box for Placido, in a speech bubble, with **one proposal, never a list**, and **Do it** / **Not now**:
   - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started.
   - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6), of something that hasn't started.
   - **No fix:** say so plainly, with an **OK**.
-- **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "? not ticked". The same in a rehearsal. No step or table job is moved into the past either: a proposal that does hasn't cleared the problem.
+- **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "not confirmed". The same in a rehearsal. No step or table job is moved into the past either: a proposal that does hasn't cleared the problem.
 - **Every proposal is tried first**, from the day as it stands: the clock and the ticks. It's offered only if it clears the problem in the box and makes no new one. Any other clash it leaves is said: "That still leaves 1 clash." Left on screen, it's checked again at each redraw, and goes if it would no longer work.
-- **Plan changed. Undo:** after **Do it**, the bar at the foot of the page offers **Undo** until the plan is edited, a serving time is changed by hand or another fix is made, even after a reload. It puts back the serving times, the table jobs, and the oven, shelf and tin choices, exactly. Ticks don't end it, and ticks made since are kept: what has begun since stays where it is.
-- "Not now" keeps the pink box. Late-but-it-holds (yellow) never gets a button.
+- **"Placido's fix is in. Main at 14:50":** after **Do it**, the line at the foot of the page says so and offers **Undo** until the plan is edited, a serving time is changed by hand or another fix is made, even after a reload. It puts back the serving times, the table jobs, and the oven, shelf and tin choices, exactly. Ticks don't end it, and ticks made since are kept: what has begun since stays where it is.
+- "Not now" brings back the broken box. Late-but-it-holds (yellow) never gets a button.
 
 ## Visual design
 
 Designed, and recorded in **DESIGN.md**. Follow it. Helen will get a design review after she has used the built app, so build so that restyling never means restructuring: every colour, font and spacing value in `css/tokens.css`.
 
-The colour-blind rules are not optional: pink, yellow and blue, always with a symbol and words, and no red or green.
+The colour-blind rules are not optional: each status has a shape of its own, with words, before it has a colour, and there's no red or green.
 
 ## Wording
 

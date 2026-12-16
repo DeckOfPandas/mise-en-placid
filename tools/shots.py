@@ -11,9 +11,8 @@ The clock is fixed (Playwright's clock API), fonts are waited for, and animation
 Shots are at the iPad's density, 2 pixels a point: at 1 the fonts snap to different shapes.
 Main shots use WebKit, the engine nearest Safari; the forced hover and focus-visible variants
 use Chromium, because CSS.forcePseudoState is a Chromium DevTools call.
-Every cook-mode shot also comes as -deutan and -protan (complete red-green colour blindness,
+Every Plan, cook-mode, Food and kitchen sink shot also comes as -deutan and -protan (complete red-green colour blindness,
 Machado 2009) and -glance (a third of the size, for what still reads across a kitchen).
-The kitchen sink at 1366 comes as -deutan and -protan too.
 Writes screenshots/*.png (gitignored), rewrites the shot table in screenshots/MANIFEST.md,
 and zips the folder to screenshots.zip.
 """
@@ -32,8 +31,7 @@ ANOTHER_DAY = datetime(2026, 12, 14, 19, 0, tzinfo=LONDON)
 SIZES = {'1366': (1366, 1024), '1024': (1024, 1366), '390': (390, 844)}
 SCHEMES = ('light', 'dark')
 DENSITY = 2
-TALLEST = 32767 // DENSITY  # WebKit draws no bigger picture: a taller page comes in parts, -part1, -part2 and so on
-SINK_PART = 8000  # short enough for Chromium to redraw in colour-blind colours
+TALLEST = 8000  # short enough for Chromium to redraw in colour-blind colours: a taller page comes in parts, -part1, -part2 and so on
 COLOUR_BLIND = {
     'deutan': ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881)),
     'protan': ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
@@ -183,16 +181,16 @@ def shots():
         Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "Could do now".', full=False),
         Shot('plan-calm-day-early-windows', 'Calm day, Whole day: early-window lines, with and without their caps.',
              act=both(click('[data-act=zoom][data-v=all]'), scroll_to('#dayRows .dwin')), full=False),
-        Shot('plan-calm-day-sprouts', 'Calm day: the squeezed sprouts row (worth a look, dashed outline).', act=scroll_to('#dayRows .drow.warn'), full=False),
-        Shot('plan-mid-rehearsal-started', 'Mid-rehearsal at 13:20: a started row.', plan='mid', act=scroll_to('#dayRows .drow.cur'), full=False),
-        Shot('plan-mid-rehearsal-late', 'Mid-rehearsal at 13:20: a late row (Lay the table, a job).', plan='mid', act=scroll_to('#dayRows .drow.late'), full=False),
+        Shot('plan-calm-day-sprouts', 'Calm day: the squeezed sprouts row (worth a look).', act=scroll_to('#dayRows .drow.s-worth'), full=False),
+        Shot('plan-mid-rehearsal-started', 'Mid-rehearsal at 13:20: a started row.', plan='mid', act=scroll_to('#dayRows .drow.s-underway'), full=False),
+        Shot('plan-mid-rehearsal-late', 'Mid-rehearsal at 13:20: a late row (Lay the table, a job).', plan='mid', act=scroll_to('#dayRows .drow.s-late'), full=False),
         Shot('plan-mid-rehearsal-done', 'Mid-rehearsal: a row the cook ticked done.', plan='mid', act=scroll_to('#dayRows .drow:has(.t-done:not(.imp))'), full=False),
         Shot('plan-mid-rehearsal-assumed', 'Mid-rehearsal: rows assumed done (dotted ticks, faded).', plan='mid', act=scroll_to('#dayRows .drow:has(.tick.imp)'), full=False),
-        Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey).', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.late:has(.t-started)'), full=False),
-        Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the pink fix box.', plan='wrong', full=False),
-        Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s blue proposal.', plan='wrong', act=click('[data-act=fixme]'), full=False),
-        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Do it, with "Plan changed. Undo".', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
-        Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three real ticks, the rest flagged "? not ticked".', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
+        Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it\'s broken.', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.s-broken:has(.t-started)'), full=False),
+        Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the broken box.', plan='wrong', full=False),
+        Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s proposal, in his speech bubble.', plan='wrong', act=click('[data-act=fixme]'), full=False),
+        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Do it, with the Undo line.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
+        Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three real ticks, the rest not confirmed.', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
         Shot('plan-real-time-another-day', 'Calm day in real time on 14 Dec 19:00: not this plan\'s day, ticks off.', setup=real_time),
         Shot('food-folded', 'Food: every item folded.', hash='food', setup=open_items()),
         Shot('food-single-part', 'Food: Roast potatoes open (one part, plain "Steps" tag).', hash='food', setup=open_items('Roast potatoes'),
@@ -206,7 +204,7 @@ def shots():
         Shot('food-pinned', 'Food after Keep it here on the turkey: the verdict counts a pin and offers Let Placido choose everything.',
              act=click('#dayRows .drow.k-oven .dmain', both(click('[data-act=pin]'), lambda p: p.evaluate("location.hash = '#food'"), lambda p: p.wait_for_timeout(200))),
              full=False),
-        Shot('food-fix-box','Food on It\'s all gone wrong: Placido\'s verdict and the fix box.', hash='food', plan='wrong', setup=open_items(), full=False),
+        Shot('food-fix-box','Food on It\'s all gone wrong: Placido\'s verdict and the broken box.', hash='food', plan='wrong', setup=open_items(), full=False),
         Shot('food-confirm-removal', 'Food: the Remove / Keep it box for a step.', hash='food', setup=open_items(CABBAGE),
              act=click('.dish.open .sline', click('li.open [data-act=del]')), full=False),
         Shot('kitchen-home', 'Kitchen: Home kitchen selected.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home')),
@@ -220,15 +218,20 @@ def shots():
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),
         Shot('kitchen-sink', 'Every component in every state (kitchen-sink.html).', hash='', page='kitchen-sink.html'),
     ]
-    out += cook('real-day-no-ticks', 'the calm day in real time, 25 Dec 13:20, with nothing ticked: flags, and the plan as it was', setup=ticked_until(0), at=ON_THE_DAY)
+    out += cook('real-day-no-ticks', 'the calm day in real time, 25 Dec 13:20, with nothing ticked: not confirmed, and the plan as it was', setup=ticked_until(0), at=ON_THE_DAY)
     out += cook('real-day-some-ticks', 'the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten', setup=ticked_until(735), at=ON_THE_DAY)
     out += cook('real-day-all-ticks', 'the calm day in real time, 25 Dec 13:20, everything due so far ticked', setup=ticked_until(NOW), at=ON_THE_DAY)
     out += cook('real-day-caught-up', 'the same, after "Everything up to now went to plan", with Undo', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]'))
-    out += cook('real-day-not-started', 'the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn\'t started: late, with Placido\'s fix box', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY)
+    out += cook('real-day-not-started', 'the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn\'t started: late, with the broken box', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY)
     out += cook('real-day-proposal', 'the same, with Placido\'s proposal', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY, act=click('[data-act=fixme]'))
+    for kind, row in (('started', '.s-unconfirmed .t-started'), ('done', '.k-handsOn.s-unconfirmed .t-done'), ('moment', '.k-heat.s-unconfirmed .t-done')):
+        out.append(Shot(f'cook-answer-{kind}', f'Cook mode on the day: the box a dotted tick opens, for something taken as {kind if kind != "moment" else "done that has no length"}.', hash='cook',
+                        sizes=('1366', '390'), setup=ticked_until(0), at=ON_THE_DAY, act=click('#dayRows ' + row), full=False))
+    out.append(Shot('cook-undo', 'Cook mode on the day: the Undo line after a tick, with the list scrolled to its end above it.', hash='cook', sizes=('1366', '390'), setup=ticked_until(735),
+                    at=ON_THE_DAY, act=both(click('#anytime .tick'), lambda p: p.evaluate('scrollTo(0, 1e6)')), full=False))
     out += cook('late-step', 'mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step', plan='mid', setup=forgotten_step('Roast potatoes', 'oven'))
     out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes).', plan='mid',
-                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.late.k-oven'), full=False)]
+                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.s-broken.k-oven'), full=False)]
     for state in ('hover', 'focus-visible'):
         out += [
             Shot(f'forced-{state}-plan-calm-day', f'Plan, calm day: every link, button and input forced {state}.', force=state, sizes=('1366', '390')),
@@ -315,12 +318,11 @@ def take(browser, base, doc, shot, size, scheme):
     path = OUT / f'{shot.name}-{size}-{scheme}.png'
     for old in OUT.glob(f'{path.stem}-part*.png'): old.unlink()
     tall = page.evaluate('document.documentElement.scrollHeight') if shot.full else 0
-    most = SINK_PART if shot.page == 'kitchen-sink.html' else TALLEST
-    if tall > most:
+    if tall > TALLEST:
         path.unlink(missing_ok=True)
-        for n, y in enumerate(range(0, tall, most), 1):
+        for n, y in enumerate(range(0, tall, TALLEST), 1):
             page.screenshot(path=str(path.with_name(f'{path.stem}-part{n}.png')), full_page=True,
-                            clip={'x': 0, 'y': y, 'width': w, 'height': min(most, tall - y)})
+                            clip={'x': 0, 'y': y, 'width': w, 'height': min(TALLEST, tall - y)})
     else:
         page.screenshot(path=str(path), full_page=shot.full)
     ctx.close()
@@ -393,9 +395,10 @@ def main():
                 for scheme in SCHEMES:
                     try:
                         errors = take(engines['chromium' if shot.force else 'webkit'], base, doc, shot, size, scheme)
-                        if shot.hash == 'cook': derive(engines['chromium'], OUT / f'{shot.name}-{size}-{scheme}.png', size)
-                        if shot.name == 'kitchen-sink' and size == '1366':
-                            for part in sorted(OUT.glob(f'kitchen-sink-1366-{scheme}-part?.png')): derive(engines['chromium'], part, size, glance=False)
+                        if shot.name.startswith(('cook-', 'plan-', 'food-', 'kitchen-sink')):
+                            whole = OUT / f'{shot.name}-{size}-{scheme}.png'
+                            parts = [whole] if whole.exists() else sorted(OUT.glob(f'{whole.stem}-part[0-9].png'))
+                            for part in parts: derive(engines['chromium'], part, size)
                         if errors: failed.append(f'{shot.name}-{size}-{scheme}: page error {errors[0]}')
                     except Exception as e:  # one broken shot must not lose the rest
                         failed.append(f'{shot.name}-{size}-{scheme}: {str(e).splitlines()[0]}')
