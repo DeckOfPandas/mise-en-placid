@@ -39,7 +39,9 @@ The prototype went through several rounds of naming. Use these words in the inte
 | The earliest a step may start | **Can be done early, from** 12:00 | `earliestFrom` |
 | How many people will definitely be cooking | **How many cooks can you count on?** | `cooks` |
 | A step's or job's progress | not started, **started**, **done** | `progress` |
-| A job whose latest start has passed and that hasn't started | **late** ("should have started 13:10") | `late` |
+| A job whose time has passed with nobody ticking it, so it's taken to have gone to plan | **not ticked** | `unconfirmed` |
+| A job someone has marked as not started after its time | **late** ("should have started 13:10") | `late` |
+| A started job that has run past its time | **running over** ("should be out by 13:30") | `overdue` |
 
 "Dish" is a kind of kit (an ovenproof dish), never a menu item. Also avoid "component" (too scientific), "ovenware" (a department-store catalogue), "the planner" or "the robot" in the interface (it's Placido), and "pretend" (it's rehearsal).
 
@@ -76,7 +78,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Floating Key** button, bottom right, explaining every shape and marker.
 - **Sticky top strip:**
   - **Placido's fix box**, only when something is broken (see "On the day").
-  - **Next**: up to two late jobs first, then the next two things, each with its time, a large instruction and a smaller detail. Then **Could do now**: up to three early-able jobs whose window is open.
+  - **Next**: up to two late or running-over jobs first, then the two latest that are "? not ticked" (and how many more), then the next two things, each with its time, a large instruction and a smaller detail. Then **Could do now**: up to three early-able jobs whose window is open.
   - The **meal's name**, editable in place and obviously so (DESIGN.md). With two or more plans, a **Switch meal** picker sits beside it. A new or copied plan selects its name, ready to type over.
   - **Start cooking**, which opens cook mode.
   - Any-time jobs on one line.
@@ -86,7 +88,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
     - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else.
   - The time axis.
 - **Now line** (blue) and **served lines** (dashed pink) across all rows.
-- **Row states** come from ticks, not the clock (see "On the day" below): done rows are dimmed, started rows have a blue left edge, late rows are yellow. Rows that can't be ticked (oven on/off, wash, served) dim once their time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
+- **Row states** come from ticks, not the clock (see "On the day" below): done rows are dimmed, started rows have a blue left edge, late rows are yellow, and so are rows nobody has ticked, which say "? not ticked" and never dim. Rows that can't be ticked (oven on/off, wash, served) dim once their time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
 - **Each step and timed job has a tick circle** at the left of its row.
 - **Tap a row** to open a detail sheet:
   - the full instruction and times
@@ -243,9 +245,15 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 
 - Steps and timed table jobs have a **tick circle**: empty (not started), half-filled blue (started), ink with a ✓ (done). Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
 - Rows are dimmed and drift off the top **because they're done**, never just because their time has passed.
-- **Late:** a job not started whose latest start has passed, and whose previous step is done, turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. A started job that's run past its time says "should be out by 13:30".
+- **Not ticked:** on the day, a step or timed job whose time has passed with no tick is taken to have gone to plan: started if its end is still ahead, done if not. Forgetting to tick never rebuilds the plan, makes a clash or moves a serving time.
+  - Its row and the Next lines say "? not ticked", in yellow, with a dotted tick circle.
+  - Tapping the circle confirms what was assumed, at its planned times.
+  - **Not started**, a button beside the flag, says it hasn't happened. Only then is it late, and only then does the plan move.
+  - What comes after a step that isn't done waits for it, and isn't assumed.
+- **Late:** a job someone has marked as not started after its time turns yellow: "? Should have started 13:10". It stays at the top of the Next strip until someone starts it. If the plan then moves it to a later time, it's due afresh at that time. Saying "Not started" before a step's time just takes its tick away.
+- **Running over:** a started job that's past its time says "should be out by 13:30", and what follows waits for it.
 - **Real starts move the plan:** a started or done step keeps its real times, and everything after it moves as it must. Its oven, shelf and kit stay put.
-- **Rehearsal ticks are separate** from real ones and are cleared when you go back to real time. In a rehearsal, anything not ticked is assumed to have gone to plan, so you only tick what you want to differ.
+- **Rehearsal ticks are separate** from real ones and are cleared when you go back to real time. A rehearsal makes the same assumption as the day, but flags nothing, so you only tick what you want to differ.
 
 ### Placido, please fix this!
 

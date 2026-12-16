@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { load } from '../js/model/store.js';
+import { compute, applyPicks } from '../js/model/compute.js';
+import { toMin } from '../js/model/time.js';
 
 const here = new URL('.', import.meta.url);
 // The app ships the example too, as "Load the Christmas example".
@@ -42,4 +44,18 @@ export function prototype(v4, clock = OFF_DAY) {
     S = JSON.parse(input);
     this.api = { S, compute, proposeFix, events, setMeal: (id) => { S.mealId = id; } };`, ctx);
   return ctx.api;
+}
+
+// The calm day for real: 25 December, no rehearsal, nothing ticked. at('13:20') or at(800) computes it then.
+export function realDay() {
+  const doc = christmas(), plan = planOf(doc, 'calm');
+  doc.currentPlanId = 'calm';
+  plan.rehearsalTime = null;
+  plan.progress = {};
+  plan.rehearsalProgress = {};
+  const clock = (time) => ({ today: plan.date, minutes: typeof time === 'string' ? toMin(time) : time });
+  const at = (time) => { const P = compute(doc, plan, clock(time)); applyPicks(plan, P.picks); return P; };
+  // A food's step by its label, by its kind, or its first.
+  const block = (P, item, label = null, kind = null) => P.blocks.find((b) => b.unit.item.name === item && (!label || b.step.label === label) && (!kind || b.step.kind === kind));
+  return { doc, plan, at, clock, block };
 }

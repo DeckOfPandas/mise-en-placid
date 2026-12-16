@@ -178,7 +178,7 @@ function renderPlan(plan, P, draw) {
     scrollToNow = false;
     requestAnimationFrame(() => {
       const first = P.now == null ? null : [...document.querySelectorAll('#dayRows .drow')]
-        .find((el) => !el.classList.contains('past') && (el.classList.contains('late') || +el.dataset.end >= P.now));
+        .find((el) => !el.classList.contains('past') && ((el.classList.contains('late') && !el.classList.contains('unticked')) || +el.dataset.end >= P.now));
       const top = $('.daytop').offsetHeight;
       if (first && u.planOrder === 'time') window.scrollTo({ top: first.getBoundingClientRect().top + scrollY - top - 6 });
       else window.scrollTo({ top: 0 });
@@ -283,7 +283,7 @@ document.addEventListener('click', (e) => {
       }
       break;
     }
-    case 'untick': untick(plan, compute(doc, plan, clock()), b.dataset.id, b.dataset.to); closeSheet(); break;
+    case 'untick': untick(plan, compute(doc, plan, clock()), b.dataset.id, b.dataset.to); if (!$('#modal').hidden) closeSheet(); break;
     case 'fixme': proposal = proposeFix(doc, plan, clock()); break;
     case 'fixno': proposal = null; break;
     case 'fixdo': if (proposal) applyFix(plan, proposal); proposal = null; break;

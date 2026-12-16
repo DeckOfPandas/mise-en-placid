@@ -44,6 +44,11 @@ export const STRINGS = {
   'day.done': 'Nothing left to do but eat.',
   'day.late': 'late',
   'day.moreLate': 'and {n} more running late',
+  'day.over': 'running over', // temporary
+  'day.unticked': 'not ticked', // temporary
+  'day.moreUnticked': 'and {n} more not ticked', // temporary
+  'day.unticked.started': 'not ticked, so taken as started', // temporary
+  'day.unticked.done': 'not ticked, so taken as done', // temporary
   'day.hob': 'Hob',
   'day.else': 'Everything else',
   'day.clashes': { one: '! 1 clash: see Food', other: '! {n} clashes: see Food' }, // temporary: wording from SPEC.md, not the prototype
@@ -85,7 +90,8 @@ export const STRINGS = {
   'key.task': 'Table and drinks jobs',
   'key.early': 'Can be done early: any time from where the line starts',
   'key.ticks': 'Tap the circle when a job starts, and again when it’s done',
-  'key.late': 'Should have started by now',
+  'key.late': 'Should have started by now, and someone says it hasn’t', // temporary
+  'key.unticked': 'Its time has passed and nobody has ticked it, so it’s taken to have gone to plan', // temporary
   'key.now': 'Now',
   'key.serve': 'A course goes on the table',
   'key.clash': 'Something’s broken: ask Placido to fix it',
@@ -119,6 +125,7 @@ export const STRINGS = {
   'tick.keep': 'Keep it done',
   'tick.started': 'Still going',
   'tick.todo': 'Not started',
+  'tick.todoLabel': '{title}: not started', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',

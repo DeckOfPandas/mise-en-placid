@@ -1,5 +1,6 @@
 // Ticks on the day. Started and done steps keep their real times; everything after moves as it must.
-// In a rehearsal, anything unticked whose previous step is done is assumed to have gone to plan.
+// Anything unticked whose time has passed is taken to have gone to plan. On the day it's also "unconfirmed",
+// which the views flag; only someone saying "not started" makes it late.
 import { toMin } from './time.js';
 import { t } from '../strings.js';
 import { courseOf } from './schedule.js';
@@ -14,23 +15,25 @@ export const ticksOf = (plan) => (plan.rehearsalTime != null ? plan.rehearsalPro
 const storeOf = (plan) => plan.rehearsalTime != null ? (plan.rehearsalProgress ||= {}) : (plan.progress ||= {});
 const findTickable = (P, id) => P.blocks.find((b) => b.step.id === id) || P.jobs.find((j) => j.job.id === id);
 
-// A tap on a tick circle: not started → started now → done now. A done one returns 'ask'.
+// A tap on a tick circle: not started → started now → done now. On a step taken to have gone to plan, a tap
+// says that it did, at its planned times. A done one returns 'ask'.
 export function tick(plan, P, id) {
   const cur = findTickable(P, id);
   if (!cur || P.now == null) return 'none';
-  if (cur.state === 'done') return 'ask';
-  storeOf(plan)[id] = cur.state === 'started'
-    ? { state: 'done', startedAt: cur.actualStart ?? cur.start, doneAt: P.now }
-    : { state: 'started', startedAt: P.now, doneAt: null };
+  const store = storeOf(plan);
+  if (cur.unconfirmed) store[id] = { state: cur.state, startedAt: cur.start, doneAt: cur.state === 'done' ? cur.end : null };
+  else if (cur.state === 'done') return 'ask';
+  else if (cur.state === 'started') store[id] = { state: 'done', startedAt: cur.actualStart ?? cur.start, doneAt: P.now };
+  else store[id] = { state: 'started', startedAt: P.now, doneAt: null };
   return 'ticked';
 }
 
-// Undo a done tick: back to started (keeping its real start) or to not started.
+// Back to started (keeping its real start) or to not started. Once its time has passed, a step with no tick
+// is taken to have happened, so "not started" has to be kept, with when it was said.
 export function untick(plan, P, id, to) {
   const cur = findTickable(P, id), store = storeOf(plan);
   if (to === 'started') store[id] = { state: 'started', startedAt: cur?.actualStart ?? cur?.start ?? P.now, doneAt: null };
-  // A rehearsal assumes unticked steps went to plan, so "not started" must be said.
-  else if (plan.rehearsalTime != null) store[id] = { state: 'notStarted' };
+  else if (cur?.due != null && P.now != null && (cur.due < P.now || plan.rehearsalTime != null)) store[id] = { state: 'notStarted', saidAt: P.now };
   else delete store[id];
 }
 
@@ -46,26 +49,30 @@ export function useRealTime(plan) {
   plan.rehearsalProgress = {};
 }
 
+// "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh.
+const saidNotStarted = (x, due) => x?.state === 'notStarted' && (x.saidAt == null || due <= x.saidAt);
+
 export function project(plan, blocks, units, now, issue) {
   const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan);
-  const effective = (id, ps, pe, prevDone) => {
+  // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
+  // The minute it falls due it's still to do on the day; a rehearsal has it begun.
+  const effective = (id, due, mins, ready) => {
     const x = ticks[id];
-    if (x) return x;
-    if (!rehearsing || now == null || !prevDone) return NOT_STARTED;
-    if (pe <= now) return { state: 'done', startedAt: ps, doneAt: pe, implicit: true };
-    if (ps <= now) return { state: 'started', startedAt: ps, implicit: true };
-    return NOT_STARTED;
+    if (x && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
+    if (now == null || !ready || !(rehearsing ? due <= now : due < now)) return NOT_STARTED;
+    return { state: due + mins <= now ? 'done' : 'started', startedAt: due, doneAt: due + mins, implicit: true };
   };
   const run = (chain, after, prevDone) => {
     let prevEnd = after;
     for (const b of chain) {
-      const d = b.dur, e = effective(b.step.id, b.start, b.end, prevDone);
+      const d = b.dur, due = Math.max(b.start, prevEnd), e = effective(b.step.id, due, d, prevDone);
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d; }
       else if (e.state === 'started') { ps = e.startedAt; pe = ps + d; if (now != null && now > pe) { b.overdue = true; pe = now; } }
-      else { ps = Math.max(b.start, prevEnd); if (now != null && ps < now) { b.late = prevDone && b.latest < now; ps = now; } pe = ps + d; }
-      b.state = e.state; b.implicit = !!e.implicit; b.actualStart = ps; b.start = ps; b.end = pe;
+      else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d; }
+      b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing;
+      b.due = due; b.actualStart = ps; b.start = ps; b.end = pe;
       prevEnd = pe; prevDone = e.state === 'done';
     }
     return { end: prevEnd, done: prevDone };
@@ -87,21 +94,19 @@ export function project(plan, blocks, units, now, issue) {
       issue('bad', t('issue.notReady', { item: item.name, ready, serve }), blocks.filter((b) => b.unit.item === item && b.state !== 'done').map((b) => b.key)).late = true;
     }
   }
-  for (const b of blocks) if (b.late) issue('warn', t('issue.stepLate', { unit: b.unit.title, step: b.step.label || t('step.thisStep'), at: b.latest }), [b.key]);
+  for (const b of blocks) if (b.late) issue('warn', t('issue.stepLate', { unit: b.unit.title, step: b.step.label || t('step.thisStep'), at: b.due }), [b.key]);
 
   const jobs = plan.jobs.map((job) => {
     const by = toMin(job.doneBy), mins = +job.mins || 0;
     if (by == null) return { job, any: true, state: (ticks[job.id] || NOT_STARTED).state };
     const latest = by - mins;
-    const x = ticks[job.id] || (rehearsing && now != null
-      ? (by <= now ? { state: 'done', startedAt: latest, doneAt: by, implicit: true } : latest <= now ? { state: 'started', startedAt: latest, implicit: true } : NOT_STARTED)
-      : NOT_STARTED);
+    const x = effective(job.id, latest, mins, true);
     let ps, pe, isLate = false, overdue = false;
     if (x.state === 'done') { ps = x.startedAt ?? latest; pe = x.doneAt ?? by; }
     else if (x.state === 'started') { ps = x.startedAt; pe = ps + mins; if (now != null && now > pe) { overdue = true; pe = now; } }
     else { ps = latest; if (now != null && ps < now) { isLate = true; ps = now; } pe = ps + mins; }
     if (isLate) issue('warn', t('issue.jobLate', { job: job.name, at: latest }), ['job:' + job.id]);
-    return { job, state: x.state, implicit: !!x.implicit, start: ps, end: pe, latest, by, late: isLate, overdue };
+    return { job, state: x.state, implicit: !!x.implicit, unconfirmed: !!x.implicit && !rehearsing, start: ps, end: pe, due: latest, latest, by, late: isLate, overdue };
   });
   return { late, jobs, itemReady };
 }

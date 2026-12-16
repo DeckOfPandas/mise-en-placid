@@ -132,14 +132,14 @@ Runs after timing (section 1) and before placing (section 2).
 
 Runs after 6a, before placing, so that placing, heat events and wash rows all follow what's really happening.
 
-- **Now** is the plan's rehearsal time, or the real time when today is the plan's date; otherwise there's no now, and nothing is late.
-- Each step's state comes from the plan's `progress` (or `rehearsalProgress` when rehearsing). In a rehearsal, an unticked step whose previous step is done counts as **done** if its latest end has passed, **started** at its latest start if that has passed, otherwise not started.
+- **Now** is the plan's rehearsal time, or the real time when today is the plan's date; otherwise there's no now, and nothing is late or assumed.
+- Each step's state comes from the plan's `progress` (or `rehearsalProgress` when rehearsing). A step is **due** at the later of its latest start and the previous step's end. An unticked step that's past due, and whose previous step is done, counts as **done** if its planned end has passed and **started** if not, at its planned times. On the day that's `unconfirmed`, and flagged; in a rehearsal it isn't flagged. (A rehearsal counts a step as started in the minute it's due; on the day it's still to do until the next.) An explicit `notStarted` overrides this for a step due at or before its `saidAt`.
 - Walk each part's steps in order, then the finish (which can start once every part is ready):
   - **done:** keeps its real start and end
   - **started:** keeps its real start; ends after its duration, or at now if that's later (and it's then **overdue**)
-  - **not started:** starts at the later of its latest start and the previous step's end; if that's before now, it starts now, and it's **late** if the previous step is done and its latest start has passed
+  - **not started:** starts when it's due; if that's before now, it starts now, and it's **late** if the previous step is done
 - An item whose projected ready time is after its course's serving time is **broken** (pink): "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
-- Timed jobs work the same way on their own: latest start `doneBy − mins`.
+- Timed jobs work the same way on their own: due at `doneBy − mins`.
 - **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`).
 
 ## 6c. Placido, please fix this
@@ -160,7 +160,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 
 Rows use projected times (6b). Late rows show their latest start as their time.
 
-**Next strip:** up to two late or overdue jobs first, then, from all the moments below, the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
+**Next strip:** up to two late or overdue jobs first, then the two unconfirmed ones that were due last, then, from all the moments below, the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
 
 - step starts
 - oven steps' **in** and **out**

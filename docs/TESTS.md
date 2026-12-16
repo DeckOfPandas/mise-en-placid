@@ -60,6 +60,8 @@ Use the fixture's *calm day* plan (one cook):
 
 - *Mid-rehearsal* at 13:20: the turkey's roast is started at 10:30 and ends 13:30; "Lay the table" is late, "should have started 13:10"; unticked steps before 13:20 count as done.
 - *It's all gone wrong* at 13:40: the turkey (started 10:50) makes the Turkey item ready at 14:50, after its 14:30 serving: broken.
+- On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and a "not ticked" flag on each that's begun.
+- "Not started" on one of them makes it late and moves what follows it.
 - A started oven step keeps its oven, shelf and kit when placing runs again.
 - On real time, a plan dated another day has no now: nothing is late and nothing is assumed done.
 - Going back to real time clears rehearsal ticks, not real ones.

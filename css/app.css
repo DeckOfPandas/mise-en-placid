@@ -142,6 +142,10 @@ button.dmain:hover .dl { background: var(--paper); }
 .fixbox.prop .bot { width: 1.3em; height: 1.3em; }
 .fixacts, .nudge { display: flex; gap: 8px; flex-wrap: wrap; }
 button.tick { cursor: pointer; }
+/* A tick inside a line of text, not at the left of its row. */
+.tick.inl { position: relative; left: 0; top: 0; display: inline-grid; vertical-align: middle; margin-right: 10px; }
+.notyet { margin: 0 0 8px 120px; padding: 4px 12px; }
+.nextgrid .notyet { margin: 4px 0 4px 8px; font-size: var(--text); }
 .tick:disabled { cursor: default; }
 
 /* At phone width a row's label sits above its bar, so the bars keep the whole width. */

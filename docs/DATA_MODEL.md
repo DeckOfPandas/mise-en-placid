@@ -77,10 +77,13 @@ Step = {
 ```
 
 ```js
-Progress = { state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null }
+Progress = {
+  state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null,
+  saidAt: minutes | undefined              // notStarted only: when someone said so
+}
 ```
 
-In `rehearsalProgress`, an explicit `notStarted` matters: it overrides the rehearsal's "assume it went to plan".
+An explicit `notStarted` matters: with no entry at all, a step whose time has passed is taken to have gone to plan. It holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds.
 
 The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
 
