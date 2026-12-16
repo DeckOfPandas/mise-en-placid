@@ -141,13 +141,15 @@ def rehearse_at(minutes):
 
 
 def tick_a_few(page):
-    """The cook's own ticks: two steps done, one started. Steps, because anything with no length takes one tap."""
+    """The cook's own ticks: two steps done, one started. Steps, because anything with no length takes one tap.
+
+    The clicks are sent straight to the ticks: at phone width the pinned top of Plan can cover every row."""
     steps = '#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) '
     for taps in (2, 1, 2):
-        page.locator(steps + '.tick.t-notStarted:not([disabled])').first.click()
+        page.locator(steps + '.tick.t-notStarted:not([disabled])').first.dispatch_event('click')
         if taps == 2:
             page.wait_for_timeout(100)
-            page.locator(steps + '.tick.t-started:not(.imp):not([disabled])').last.click()
+            page.locator(steps + '.tick.t-started:not(.imp):not([disabled])').last.dispatch_event('click')
         page.wait_for_timeout(100)
 
 
