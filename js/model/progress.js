@@ -34,6 +34,13 @@ export function untick(plan, P, id, to) {
   else delete store[id];
 }
 
+// Starts at the first step. With no steps, at the first job or serving time; with nothing timed, at the time it is.
+export function rehearse(plan, P, clock) {
+  const first = [P.blocks.map((b) => b.start), P.jobs.filter((j) => !j.any).map((j) => j.start), plan.courses.map((c) => toMin(c.servedAt))]
+    .map((times) => Math.min(...times.filter(Number.isFinite))).find(Number.isFinite) ?? clock.minutes;
+  plan.rehearsalTime = Math.floor(first / 5) * 5;
+}
+
 export function useRealTime(plan) {
   plan.rehearsalTime = null;
   plan.rehearsalProgress = {};

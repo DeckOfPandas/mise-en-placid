@@ -25,3 +25,11 @@ test('a removal names the step, its part and its item, and says what else goes',
   assert.equal(r.what, `the ${part.name} part of ${cabbage.name}`);
   assert.ok(r.note, 'expected a part\'s removal to say its steps go too');
 });
+
+test('time fields never offer seconds', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm');
+  const P = compute(doc, plan, OFF_DAY), openItems = Object.fromEntries(plan.items.map((i) => [i.id, true]));
+  const times = foodHTML(doc, plan, P, { openItems, openStep: P.blocks[0].step.id }, null).match(/<input[^>]*type="time"[^>]*>/g);
+  assert.ok(times?.length > 2, 'expected serving, step and job times on the page');
+  for (const x of times) assert.match(x, /step="60"/);
+});

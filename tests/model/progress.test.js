@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
-import { useRealTime } from '../../js/model/progress.js';
+import { rehearse, useRealTime } from '../../js/model/progress.js';
 import { hm } from '../../js/model/time.js';
 import { christmas, planOf, stepOf, at, OFF_DAY } from '../helpers.js';
 
@@ -49,4 +49,19 @@ test('going back to real time clears rehearsal ticks, not real ones', () => {
   assert.equal(plan.rehearsalTime, null);
   assert.deepEqual(plan.rehearsalProgress, {});
   assert.deepEqual(plan.progress, { t1: { state: 'done', startedAt: 600, doneAt: 620 } });
+});
+
+test('a rehearsal starts at the first step, and never at no time at all', () => {
+  const doc = christmas(), plan = planOf(doc, 'xmas-away'), clock = { today: '2026-12-14', minutes: 19 * 60 + 3 };
+  const start = () => { plan.rehearsalTime = null; rehearse(plan, compute(doc, plan, clock), clock); return hm(plan.rehearsalTime); };
+  const first = Math.min(...compute(doc, plan, clock).blocks.map((b) => b.start));
+  assert.equal(start(), hm(Math.floor(first / 5) * 5));
+  plan.items = [];
+  plan.jobs = [{ id: 'j1', name: 'Open the red', doneBy: null, mins: 5 }, { id: 'j2', name: 'Lay the table', doneBy: '12:45', mins: 15 }];
+  assert.equal(start(), '12:30', 'expected the first job with a time');
+  plan.jobs = [];
+  plan.courses = [{ id: 'main', name: 'Main', servedAt: '14:30' }];
+  assert.equal(start(), '14:30', 'expected the serving time');
+  plan.courses[0].servedAt = '';
+  assert.equal(start(), '19:00', 'expected the time it is');
 });

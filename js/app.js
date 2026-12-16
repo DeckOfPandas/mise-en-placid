@@ -1,16 +1,18 @@
 // The shell: routing, saving, theme, and re-rendering each page from state after every change.
 import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
+import { saver } from './model/saving.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { useRealTime, tick, untick } from './model/progress.js';
+import { useRealTime, rehearse, tick, untick } from './model/progress.js';
 import { proposeFix, applyFix, nudgeReady } from './model/fix.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, keyItems, stepName } from './views/plan.js';
-import { stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, tickedHTML, fixHTML, removeHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
+import { patch } from './views/patch.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -19,18 +21,28 @@ const $ = (s) => document.querySelector(s);
 /* ---------- state ---------- */
 
 let doc;
-// When saved data can't be read (say, from a newer version), never overwrite it by autosaving.
-let storageBlocked = false;
+const saved = saver({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v),
+  removeItem: (k) => localStorage.removeItem(k) });
+let cantSave = false;
 try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  doc = saved ? load(saved) : skeleton();
+  doc = saved.open() || skeleton();
 } catch (e) {
-  storageBlocked = true;
   doc = skeleton();
   console.error(e);
 }
 
-const save = () => { if (!storageBlocked) try { localStorage.setItem(STORAGE_KEY, serialize(doc)); } catch { /* full or private: carry on */ } };
+// Full, or a private window: the page says so, and the next redraw tries again.
+const save = () => { try { saved.save(doc); cantSave = false; } catch (e) { cantSave = true; console.error(e); } };
+
+// Another tab may have saved since: take that in before changing anything, so a change here adds to it.
+function takeNews() {
+  let next = null;
+  try { next = saved.news(doc); } catch { /* no storage: save says so */ }
+  if (!next) return;
+  const was = JSON.stringify(currentPlan());
+  doc = next;
+  if (JSON.stringify(currentPlan()) !== was) proposal = null;
+}
 const currentPlan = () => doc.plans.find((p) => p.id === doc.currentPlanId) || doc.plans[0];
 const pad = (n) => String(n).padStart(2, '0');
 const clock = () => {
@@ -69,11 +81,25 @@ function fillStaticText() {
 
 let sheetKey = null;
 
-function render() {
+// settled: the field whose change is being drawn, if that is why.
+function render(settled) {
+  try { drawPage(settled); } catch (e) {
+    // Something in the plans that no page can draw: show a new one in their place, and keep them.
+    console.error(e);
+    try { saved.cantShow(); } catch { /* no storage, so nothing to keep */ }
+    doc = skeleton();
+    openStep = proposal = null;
+    drawPage();
+  }
+}
+
+function drawPage(settled) {
+  const draw = (sel, html) => patch($(sel), html, settled);
   const plan = currentPlan(), v = view(), now = clock();
   const P = compute(doc, plan, now);
   applyPicks(plan, P.picks);
   save();
+  const notice = noticeHTML({ unread: saved.original() != null, paused: saved.isPaused(), cantSave });
 
   document.body.classList.toggle('cook', isCook());
   for (const x of VIEWS) {
@@ -82,11 +108,15 @@ function render() {
     if (x === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
 
+  // In the sticky strip on Plan, or cook mode would open scrolled past it.
+  draw('#planNotice', v === 'plan' ? notice : '');
+  draw('#notice', v === 'plan' ? '' : notice);
+
   const shown = plan.rehearsalTime ?? now.minutes;
   $('#clockBar').hidden = v !== 'plan';
   $('#clockTime').textContent = hm(shown);
   $('#clockLbl').textContent = t(plan.rehearsalTime == null ? 'clock.real' : 'clock.label');
-  $('#clockMode').textContent = t(plan.rehearsalTime == null && P.now == null ? 'clock.notday' : 'clock.slide');
+  $('#clockMode').textContent = t(plan.rehearsalTime != null ? 'clock.slide' : P.now == null ? 'clock.notday' : 'clock.onday');
   $('#realBtn').textContent = t(plan.rehearsalTime == null ? 'clock.rehearse' : 'clock.useReal');
   const times = P.blocks.map((b) => b.start).concat(plan.courses.map((c) => toMin(c.servedAt))).filter((x) => x != null);
   const range = $('#clockRange');
@@ -95,21 +125,23 @@ function render() {
     range.max = Math.ceil((Math.max(...times) + 30) / 30) * 30;
   }
   range.value = shown;
+  // On the day, a brush of the slider mustn't swap the real plan for a rehearsal.
+  range.disabled = plan.rehearsalTime == null && P.now != null;
   const [h, m] = hm(shown).split(':');
   $('#ccH').textContent = h;
   $('#ccM').textContent = m;
   $('#ccTag').hidden = plan.rehearsalTime == null;
 
   if (proposal && proposal.planId !== plan.id) proposal = null;
-  if (v === 'plan') renderPlan(plan, P);
+  if (v === 'plan') renderPlan(plan, P, draw);
   if (v === 'food') {
-    $('#foodBody').innerHTML = foodHTML(doc, plan, P, { ...ui(), openStep }, proposal);
+    draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
     pinParts();
   }
-  if (v === 'kitchen') $('#kitchenBody').innerHTML = kitchenHTML(doc, plan);
+  if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey);
-    if (html) $('#modalBox').innerHTML = html; else closeSheet();
+    if (html) draw('#modalBox', html); else closeSheet();
   }
 }
 
@@ -124,21 +156,22 @@ let proposal = null;
 // The one step open for editing on the Food page.
 let openStep = null;
 
-function renderPlan(plan, P) {
+function renderPlan(plan, P, draw) {
   const u = ui();
-  $('#fixBox').innerHTML = fixHTML(P, proposal);
-  if (!$('#fixBox').innerHTML) proposal = null;
-  $('#nextUp').innerHTML = nextHTML(plan, P);
-  $('#mealPick').innerHTML = mealHTML(doc, plan);
-  $('#anytime').innerHTML = anytimeHTML(plan);
-  $('#clashNote').innerHTML = clashHTML(P);
+  const fix = fixHTML(P, proposal);
+  draw('#fixBox', fix);
+  if (!fix) proposal = null;
+  draw('#nextUp', nextHTML(plan, P));
+  draw('#mealPick', mealHTML(doc, plan));
+  draw('#anytime', anytimeHTML(plan));
+  draw('#clashNote', clashHTML(P));
   for (const b of document.querySelectorAll('[data-act=zoom]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow);
   for (const b of document.querySelectorAll('[data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planOrder);
   const day = dayHTML(plan, P, u);
   $('#v-plan').style.setProperty('--tick', day.tickWidth);
-  $('#axis').innerHTML = day.axis;
-  $('#dayRows').innerHTML = day.rows;
-  $('#kitUsed').innerHTML = kitUsedHTML(P);
+  draw('#axis', day.axis);
+  draw('#dayRows', day.rows);
+  draw('#kitUsed', kitUsedHTML(P));
   const title = $('#mealPick input');
   if (title) title.style.width = Math.max(8, title.value.length + 1) + 'ch';
   if (scrollToNow) {
@@ -153,12 +186,12 @@ function renderPlan(plan, P) {
   }
 }
 
-// Re-render, keeping focus on the same control.
-function rerender() {
+// Re-render. A control that had to be replaced hands its focus to the one that took its place.
+function rerender(settled) {
   const a = document.activeElement;
   const sel = a && a !== document.body ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
-  render();
-  if (sel) document.querySelector(sel)?.focus({ preventScroll: true });
+  render(settled);
+  if (sel && document.activeElement !== a) document.querySelector(sel)?.focus({ preventScroll: true });
 }
 
 /* ---------- sheets ---------- */
@@ -193,15 +226,16 @@ function askReplace(next) {
 function replaceDoc(next) {
   pending = null;
   doc = next;
-  storageBlocked = false;
+  try { saved.replacing(); } catch { /* no storage at all: carry on */ }
   closeSheet();
   scrollToNow = true;
   rerender();
 }
 
-function download() {
-  const blob = new Blob([serialize(doc)], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today) });
+// Until the plan standing in for unreadable ones is changed, the originals are what there is to download.
+function download(original = saved.inPlace()) {
+  const blob = new Blob([original ? saved.original() : serialize(doc)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today, original) });
   document.body.append(a);
   a.click();
   a.remove();
@@ -231,6 +265,7 @@ async function cookLock() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) { if (e.target.id === 'modal') closeSheet(); return; }
+  takeNews();
   const plan = currentPlan(), u = ui();
   switch (b.dataset.act) {
     case 'bar': {
@@ -264,13 +299,19 @@ document.addEventListener('click', (e) => {
     case 'order': u.planOrder = b.dataset.v; scrollToNow = true; break;
     case 'realtime':
       if (plan.rehearsalTime == null) {
-        const P = compute(doc, plan, clock());
-        plan.rehearsalTime = Math.floor(Math.min(...P.blocks.map((x) => x.start)) / 5) * 5;
-      } else useRealTime(plan);
+        rehearse(plan, compute(doc, plan, clock()), clock());
+      } else if (Object.keys(plan.rehearsalProgress || {}).length) return showSheet(realTimeHTML(Object.keys(plan.rehearsalProgress).length));
+      else useRealTime(plan);
       scrollToNow = true;
       break;
+    case 'realyes': useRealTime(plan); closeSheet(); scrollToNow = true; break;
     case 'data': return showSheet(saveLoadHTML());
     case 'download': return download();
+    case 'downloadoriginal': return download(true);
+    case 'forget':
+      showSheet(removeHTML({ what: t('notice.originals'), note: t('notice.forgetNote') }));
+      removing = { kind: 'originals' };
+      return;
     case 'import': return loadText($('#importBox').value);
     case 'example':
       fetch(EXAMPLE_URL).then((r) => r.text()).then(loadText, (err) => loadStatus(String(err)));
@@ -288,7 +329,8 @@ document.addEventListener('click', (e) => {
       const r = removing;
       closeSheet();
       if (!r) return;
-      if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
+      if (r.kind === 'originals') saved.forget();
+      else if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
       else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
       else edit.remove(plan, r.kind, r.id, r.step);
       break;
@@ -329,25 +371,28 @@ document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x); }); return; }
-  if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(); }
-  if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(); }
-  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(); }
+  takeNews();
+  if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
+  if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
+  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = null; return rerender(el); }
   if (el.dataset.edit) {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
     edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
+    save();
     // After the focus has moved on, so Tab lands where it was going.
-    setTimeout(rerender);
+    setTimeout(() => rerender(el));
   }
   if (el.dataset.kedit) {
     const k = kitchens.shownKitchen(doc, currentPlan()).id;
     kitchens.setField(doc, k, el.dataset.kedit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.oven);
-    setTimeout(rerender);
+    save();
+    setTimeout(() => rerender(el));
   }
 });
 
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.id === 'clockRange') { currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
+  if (el.id === 'clockRange') { takeNews(); currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
   if (el.matches('.mealtitle input')) el.style.width = Math.max(8, el.value.length + 1) + 'ch';
 });
 
@@ -358,6 +403,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 addEventListener('hashchange', () => {
+  // Going to another page is leaving the field, so what's typed in it counts.
+  document.activeElement?.blur();
   if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
   closeSheet();
   window.scrollTo(0, 0);
@@ -366,7 +413,9 @@ addEventListener('hashchange', () => {
   render();
 });
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { cookLock(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { cookLock(); takeNews(); render(); } });
+
+addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) { takeNews(); rerender(); } });
 
 // On real time, the clock moves the plan on.
 setInterval(() => { if (currentPlan().rehearsalTime == null && $('#modal').hidden) rerender(); }, 30000);

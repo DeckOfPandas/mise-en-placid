@@ -49,6 +49,10 @@ There are three pages, plus Save and load, plus **cook mode**. **Plan is the hom
 
 Every page **opens at the top**, so a first-time visitor sees the name and what it's for. Only cook mode opens scrolled to now.
 
+Times of day are hours and minutes. If a browser's time field gives seconds too, they're dropped.
+
+Pages redraw every 30 seconds on real time, and on coming back to the tab. **A redraw never disturbs the field someone is in:** what's typed stays, and an open date, time or choice picker stays open. Fields save on leaving them.
+
 ### Plan (the day): `#plan`, default
 
 This is the source of truth on the day. It answers "what's happening, and what's next?" with no interpretation needed.
@@ -95,9 +99,10 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Kit used**, at the bottom of the page: every piece of kit the plan uses, in order of first use, with what goes in it and when. Helen packs from this list when cooking elsewhere.
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
+  - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
   - rehearsing: "Rehearsal time 13:20 · slide to rehearse · **Use real time**"
-  - moving the slider starts a rehearsal
-  - going back to real time clears the rehearsal's ticks
+  - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
+  - going back to real time clears the rehearsal's ticks, and asks first if there are any
   - on real time, ticks and lateness only apply on the plan's own date; on any other day the clock bar says "not this plan's day"
 
 ### Cook mode: `#cook`
@@ -180,11 +185,21 @@ Step fields:
 
 ### Save and load
 
-- **Autosave** to localStorage on every change.
+- **Autosave** to localStorage on every change, and only on a change.
+- **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
 - **Download** a dated `.json` file of everything: kitchens, kit, plans and settings.
+- **Nothing saved is lost in silence.** Each of these shows a box on every page, cook mode included, for as long as it's true (its look is for a later phase):
+  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The box offers **Download the originals** and **Remove the originals** (which asks first). Until something changes, Download in Save and load fetches the originals too.
+  - **The browser can't save** (full, or a private window): **Download a copy**.
+  - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
+- A damaged file is refused on loading, with nothing here changed.
 - **Load** a file, or paste text. This must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
 - **Load the Christmas example:** the prototype's sample data, kept as a fixture.
 - **Start again from scratch.**
+
+### Offline and on weak wifi
+
+Once it has loaded, the app opens with no network. Online, it looks for a newer version first, but waits at most 3 seconds: then the whole of that opening comes from the copy kept on the device, and the next opening tries again.
 
 ### Removing things
 

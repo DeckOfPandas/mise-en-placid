@@ -72,3 +72,20 @@ test('a file that isn\'t a plan is refused and says so', () => {
   assert.throws(() => load('{"hello":1}'), /doesn’t look like a Mise en Placid file/);
   assert.throws(() => load('not json'), /isn’t readable as a saved plan/);
 });
+
+test('seconds already saved in a plan are dropped on loading it', () => {
+  const doc = christmas(), item = doc.plans[0].items.find((i) => i.finish);
+  doc.plans[0].courses[0].servedAt = '14:30:05';
+  doc.plans[0].jobs[0].doneBy = '13:00:30';
+  item.parts[0].steps[0].earliestFrom = '11:00:01';
+  item.finish.steps[0].earliestFrom = '12:00:00';
+  const plan = load(doc).plans[0], same = plan.items.find((i) => i.id === item.id);
+  assert.deepEqual([plan.courses[0].servedAt, plan.jobs[0].doneBy, same.parts[0].steps[0].earliestFrom, same.finish.steps[0].earliestFrom],
+    ['14:30', '13:00', '11:00', '12:00']);
+});
+
+test('a file with no record of what was showing opens as a fresh one does', () => {
+  const doc = christmas();
+  delete doc.ui;
+  assert.deepEqual(load(doc).ui, { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null });
+});

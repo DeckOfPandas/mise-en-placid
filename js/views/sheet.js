@@ -60,6 +60,15 @@ export function stepSheetHTML(P, key) {
     ${issues.length ? `<div class="issues">${issues.map(pill).join('')}</div>` : `<p><span class="pill p-ok"><b class="ico" aria-hidden="true">✓</b>${esc(t('sheet.ok'))}</span></p>`}`;
 }
 
+// Trouble with saving: in the page rather than a sheet, for as long as it lasts.
+export function noticeHTML({ unread, paused, cantSave }) {
+  const box = (key, ...acts) => `<div class="fixbox" role="alert"><p><b class="ico" aria-hidden="true">!</b> ${esc(t(key))}</p>
+    <div class="fixacts">${acts.map(([act, label]) => `<button class="btn" type="button" data-act="${act}">${esc(t(label))}</button>`).join('')}</div></div>`;
+  return (cantSave ? box('notice.cantSave', ['download', 'notice.downloadCopy']) : '')
+    + (paused ? box('notice.paused', ['download', 'notice.downloadCopy']) : '')
+    + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
+}
+
 export function saveLoadHTML() {
   return `<button class="btn ghost close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(t('data.title'))}</h3>
@@ -95,6 +104,14 @@ export function fixHTML(P, proposal) {
   }
   return `<div class="fixbox"><p><b class="ico" aria-hidden="true">!</b> <b>${esc(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
     <button class="btn fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
+}
+
+// Asked before going back to real time drops the rehearsal's ticks.
+export function realTimeHTML(ticks) {
+  return `<h3 id="modalTitle">${esc(t('realTime.title'))}</h3>
+    <p>${esc(t('realTime.note', { n: ticks }))}</p>
+    <div class="row"><button class="btn danger" type="button" data-act="realyes">${esc(t('clock.useReal'))}</button>
+      <button class="btn ghost" type="button" data-act="close">${esc(t('realTime.no'))}</button></div>`;
 }
 
 // Asked before a load or a fresh start replaces the plans in this browser.

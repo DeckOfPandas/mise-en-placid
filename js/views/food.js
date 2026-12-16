@@ -52,7 +52,7 @@ function planBarHTML(doc, plan) {
 function coursesHTML(plan) {
   return `<h3>${esc(t('food.courses'))}</h3><div class="courses">${plan.courses.map((c) => `<div class="course">
     ${input(t('course.name'), at('course', c.id, 'name'), c.name)}
-    ${input(t('course.at'), `type="time" ${at('course', c.id, 'servedAt')}`, c.servedAt)}
+    ${input(t('course.at'), `type="time" step="60" ${at('course', c.id, 'servedAt')}`, c.servedAt)}
     ${plan.courses.length > 1 ? del('course', c.id, t('course.remove'), 'btn ghost') : ''}</div>`).join('')}
     <button class="btn add" type="button" data-act="addcourse">${esc(t('course.add'))}</button></div>`;
 }
@@ -102,7 +102,7 @@ function stepEditor(P, s, n) {
     ${select(t('step.kind'), a('kind'), KINDS.map((k) => opt(k, t('kind.' + k), s.kind)).join(''))}
     ${input(t('step.what'), a('label') + ` placeholder="${esc(t(s.kind === 'oven' ? 'ph.roast' : 'ph.what'))}"`, s.label, 'grow')}
     ${number(t('step.mins'), a('mins'), s.mins)}
-    ${input(t('step.from'), `type="time" ${a('earliestFrom')}`, s.earliestFrom)}
+    ${input(t('step.from'), `type="time" step="60" ${a('earliestFrom')}`, s.earliestFrom)}
     ${s.kind === 'oven' ? ovenFields(P, s) : s.kind === 'hob' ? hobFields(P, s) : ''}
     ${s.kind === 'handsOn' ? '' : `<div class="checks">${reminders}<div><button class="btn add" type="button" data-act="addreminder" data-id="${esc(s.id)}">${esc(t('step.addReminder', { n }))}</button></div></div>`}
     <div class="stepacts">${del('step', s.id, t('step.remove', { n }), 'btn ghost')}<button class="btn pink" type="button" data-act="editstep" data-id="${esc(s.id)}">${esc(t('step.done'))}</button></div>`;
@@ -168,7 +168,7 @@ function jobsHTML(plan) {
   return `<h3 class="jobs-title">${esc(t('jobs.title'))}</h3><div class="tasks">${plan.jobs.map((j) => {
     const a = (f) => at('job', j.id, f);
     return `<div class="task">${input(t('job.name'), a('name'), j.name, 'grow')}
-      ${input(t('job.by'), `type="time" ${a('doneBy')}`, j.doneBy)}
+      ${input(t('job.by'), `type="time" step="60" ${a('doneBy')}`, j.doneBy)}
       ${number(t('job.mins'), a('mins'), j.mins)}
       ${input(t('job.note'), a('note'), j.note, 'grow')}
       ${del('job', j.id, t('job.remove'), 'btn ghost')}</div>`;
