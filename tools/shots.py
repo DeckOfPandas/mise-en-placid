@@ -231,7 +231,7 @@ def shots():
                     at=ON_THE_DAY, act=both(click('#anytime .tick'), lambda p: p.evaluate('scrollTo(0, 1e6)')), full=False))
     out += cook('late-step', 'mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step', plan='mid', setup=forgotten_step('Roast potatoes', 'oven'))
     out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes).', plan='mid',
-                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.s-broken.k-oven'), full=False)]
+                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.s-late.k-oven'), full=False)]
     for state in ('hover', 'focus-visible'):
         out += [
             Shot(f'forced-{state}-plan-calm-day', f'Plan, calm day: every link, button and input forced {state}.', force=state, sizes=('1366', '390')),
