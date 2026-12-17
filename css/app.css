@@ -242,6 +242,7 @@ button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink
 
 /* ---------- undo, docked along the foot of the page: --dock is its height, from app.js ---------- */
 :root { --dock: 0px; scroll-padding-bottom: var(--dock); }
+:root:has(body.cook:not(.two)) { scroll-padding: var(--ck-head) 0 var(--ck-last); }
 body { padding-bottom: var(--dock); }
 .undobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--gutter); border-top: var(--border-hair) solid var(--line); background: var(--okbg); }
 .undobar b { flex: 1; }
@@ -270,8 +271,8 @@ body { padding-bottom: var(--dock); }
   .axisrow .ax .half { display: none; }
 }
 
-/* Pinned here, it could be taller than the screen. Relative, because the cook clock is placed in it. */
-@media (width < 600px) { .daytop { position: relative; } }
+/* Pinned here, it could be taller than the screen. */
+@media (width < 600px) { .daytop { position: static; } }
 
 /* ---------- plan: kit used, key ---------- */
 .kitused { max-width: none; padding-top: var(--space-4); padding-bottom: calc(5 * var(--space-4)); }
@@ -298,35 +299,164 @@ body { padding-bottom: var(--dock); }
 .swatch .edge.s-late { background: var(--late-tint); }
 .swatch .edge.s-underway { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
 
-/* ---------- cook mode: nothing in it smaller than its own scale, until it has its own layout ---------- */
-.cookclock, .btn.cookexit { display: none; }
-body.cook :is(header, #clockBar, .site-footer, #kitUsed, .startcook, select.mealpick, .mealtitle .pen) { display: none !important; }
-body.cook .mealtitle { pointer-events: none; }
-body.cook .mealtitle input { border-bottom-color: transparent; background: none; max-width: 100%; padding-left: 0; font-size: var(--cook-could); }
-body.cook .cookclock { display: flex; flex-direction: column; align-items: flex-end; position: absolute; right: var(--gutter); top: var(--space-1); }
-/* Exit sits under the clock, beside Next, which keeps clear of both. Placido's box pushes Next below the clock by itself. */
-body.cook .daytop { --exit-top: calc(var(--cook-clock) + var(--space-1)); }
-body.cook .daytop:not(:has(#fixBox > *)):has(#ccTag:not([hidden])) { --exit-top: calc(var(--cook-clock) + var(--control)); }
-body.cook .daytop:has(#fixBox > *) { --exit-top: 0px; }
-body.cook .nextrow { position: relative; }
-/* Clear of the clock: beside it or, on a phone, under it. */
-@media (width >= 600px) { body.cook #fixBox { margin-right: var(--cook-clock-room); } }
-@media (width < 600px) { body.cook #fixBox:not(:empty) { padding-top: calc(var(--cook-clock) + var(--control)); } }
-body.cook #nextUp { padding-right: var(--cook-clock-room); min-height: calc(var(--exit-top) + var(--control-big)); }
-body.cook .btn.cookexit { display: inline-flex; position: absolute; right: 0; top: var(--exit-top); }
-.cc { font: 400 var(--type-cook-clock) var(--font-text); letter-spacing: -.02em; color: var(--ink); }
+/* ---------- cook mode: its own layout (views/cook.js), in its own six sizes ---------- */
+/* What it shares with other pages takes those sizes too. */
+body.cook {
+  --type-small: var(--type-cook-detail); --type-body: var(--type-cook-detail); --type-heading: var(--type-cook-row); --type-title: var(--type-cook-could);
+  --text-small: var(--cook-detail); --text-body: var(--cook-detail); --text-heading: var(--cook-row); --text-title: var(--cook-could);
+  --bar-height: var(--ck-bar); --symbol-tick: var(--cook-could); --dock: 0px;
+  font: 400 var(--type-cook-detail) var(--font-text);
+}
+body.cook > :is(header, #clockBar, .site-footer, .undobar) { display: none; }
+#v-cook .d { margin: 0; font: 400 var(--type-cook-detail) var(--font-text); color: var(--soft); }
+#v-cook .tick { position: relative; left: 0; top: 0; flex: none; --tick-inset: 0px; }
+.ckcaps { font: 400 var(--type-cook-row) var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+body.cook .rehearsal { font: 400 var(--type-cook-row) var(--font-display); letter-spacing: .04em; }
+body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
+
+/* ---- the now column: it never scrolls and never grows, so fitColumn() drops what there's no room for */
+.nowcol { display: flex; flex-direction: column; gap: var(--space-3); background: var(--paper); padding: var(--gutter) var(--ck-pad) var(--space-4); }
+.nowcol > * { flex: none; margin: 0; }
+.nowcol :is(h2, h3, ol) { margin: 0; padding: 0; }
+.nowcol ol { list-style: none; display: grid; gap: var(--space-3); }
+.cktop, .ckcontrols, .ckserve { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cklogo { display: flex; align-items: center; gap: var(--space-2); }
+.cklogo .bot { width: var(--ck-face); height: var(--ck-face); }
+.ckwm { display: grid; justify-items: start; gap: var(--logo-line-gap); white-space: nowrap; }
+.ckwm b { font: 400 var(--ck-wordmark)/1 var(--font-display); letter-spacing: -.01em; text-transform: uppercase; }
+.ckwm span { font: 300 var(--ck-wordmark-second)/1 var(--font-text); letter-spacing: .18em; color: var(--ok); }
+.cc { font: 400 var(--type-cook-clock) var(--font-text); letter-spacing: -.02em; }
 .cc .colon { color: var(--pink); animation: ccblink 2s steps(1) infinite; }
 @keyframes ccblink { 50% { opacity: 0; } }
-body.cook { --time-column: 64px; }
-/* No room beside Next: the clock and Exit have their own line above it. */
-@media (width < 600px) { body.cook #nextUp { padding: calc(var(--exit-top) + var(--control-big) + var(--space-2)) 0 0; } }
-body.cook :is(.nextgrid .t:not(.cdl), .nextgrid .a, .band) { font: 700 var(--type-cook-could) var(--font-text); }
-body.cook :is(.dtitle, .dl .dt) { font-size: var(--cook-row); line-height: 1.25; }
-body.cook :is(.nextgrid .d, .dsub, .dstat, .dfrom, .daybar .anytime, .keybox ul) { font-size: var(--cook-detail); }
-body.cook .caps { font: 400 var(--type-cook-late) var(--font-display); }
-body.cook .fixbtn { font: 700 var(--type-cook-row) var(--font-text); }
-body.cook .sheetbox #modalTitle { font: 700 var(--type-cook-next) var(--font-text); }
-body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
+.ckcontrols { --control-height: var(--control); justify-content: flex-end; }
+.ckcontrols .rehearsal { margin-right: auto; }
+.notday { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-card); background: var(--panel); border: var(--border) solid var(--edge); }
+.notday p { margin: 0; font: 700 var(--type-cook-row) var(--font-text); }
+
+.ckslot { display: grid; gap: var(--space-2); }
+.ckslot > * { margin: 0; }
+.ckslot .band { --control-height: var(--control); padding: var(--space-2) var(--space-3); font: 700 var(--type-cook-row) var(--font-text); }
+.ckslot .band .btn { flex: 1 0 100%; }
+.ckslot .band.small { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); }
+.ckslot .band.small b { flex: 1; }
+.ckslot .band.small .btn { flex: none; }
+.ckband { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); min-height: var(--control-big); font: 700 var(--type-cook-row) var(--font-text); }
+#v-cook .ckband .tick { --tick-size: var(--ck-tick-band); --tick-inset: 4px; margin: 0; }
+.latecard { align-items: center; justify-content: space-between; padding: var(--space-3); }
+.latehead { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); }
+.latecard h3 { font: 700 var(--type-cook-late) var(--font-text); }
+#v-cook .latecard .d { color: inherit; }
+#v-cook .latecard .tick { --tick-size: var(--ck-tick-late); margin: 0; }
+.ckslot .fixbox { align-items: start; gap: var(--space-2) var(--space-3); padding: calc(var(--hazard-band) + var(--space-3)) var(--space-3) var(--space-3); }
+.ckslot .fixbox .fixbtn { grid-column: 1 / -1; width: 100%; }
+.problem { padding: 0; font: 700 var(--type-cook-could) var(--font-text); }
+.problem .more { font: 700 var(--type-cook-detail) var(--font-text); text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
+.ckslot .says { align-items: start; }
+.ckslot .says .bot { width: var(--ck-face); height: var(--ck-face); }
+.ckslot .bubble { padding: var(--space-3); }
+.ckslot .bubble::before { top: calc(var(--ck-face) / 2 - var(--tail) / 2); }
+.bubble .head { font: 700 var(--type-cook-could) var(--font-text); }
+#v-cook .bubble .d { color: var(--ink); }
+.ckslot .fixacts { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: var(--ck-act-gap); margin-top: var(--space-1); }
+
+.cknext { display: grid; gap: var(--space-2); }
+:is(.cknext, .ckcould) h2 { color: var(--pink-text); }
+.ckcard { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+.ckcard.stake { background: var(--late-tint); }
+#v-cook .ckcard.stake .d { color: var(--ink); }
+.ckcard .time { font-size: var(--cook-next); line-height: 1.2; }
+:is(.ckcard, .cook .sheetbox) h3 { font: 700 var(--type-cook-next) var(--font-text); }
+/* fitColumn()'s, when one card is still too many; and a row's detail, always. */
+.trim-title .ckcard h3, .trim-late .ckband .a, .trim-reason .reason .cut, .cklabel .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.trim-reason .reason, .cklabel .d) { display: flex; }
+.keep { flex: none; white-space: pre; }
+#v-cook .ckcard .why { display: flex; margin: var(--space-1) 0; }
+.ckcard .btn { --control-height: var(--control); background: var(--panel); }
+#v-cook .ckcard .tick { --tick-size: var(--ck-tick-card); }
+.ckdone { margin: 0; font: 700 var(--type-cook-could) var(--font-text); }
+.ckcould .row-btn { padding: 0; min-height: var(--control); color: var(--soft); font: 400 var(--type-cook-could) var(--font-text); }
+.ckcould b { color: var(--ink); }
+.ckserve { margin-top: auto; padding: var(--space-2) var(--space-3); min-height: 64px; border-radius: var(--radius-card); background: var(--pink); color: var(--ink-fixed); font: 400 var(--type-cook-could) var(--font-text); }
+.ckserve .time { font-size: var(--cook-next); }
+
+/* ---- the day: --label is the part before the bars */
+.ckday { container-type: inline-size; --label: clamp(380px, 48cqi, var(--ck-label)); display: grid; grid-template-rows: auto var(--ck-head) minmax(0, 1fr) var(--ck-last); }
+#cookNotice { padding: 0 var(--space-3); }
+.ckhead { position: relative; display: grid; grid-template-columns: var(--label) 1fr; align-items: center; background: var(--bg); border-bottom: var(--border-strong) solid var(--ink); }
+.ckplan { padding: 0 var(--space-3); font: 700 var(--type-cook-detail) var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ckhead .ax { position: relative; align-self: stretch; }
+.ckhead .ax > .time { position: absolute; bottom: 0; transform: translateX(-50%); color: var(--soft); }
+.ckhead .flag::before { height: var(--ck-head); }
+.ckhead .flag { line-height: 1.3; }
+.ckhead .flag.low { top: auto; bottom: 0; }
+.ckhead .flag.low::before { height: 50%; }
+.gone { opacity: .45; }
+.ckrows { position: relative; overflow-y: auto; overscroll-behavior: contain; }
+.cklist { list-style: none; margin: 0; padding: 0; }
+.ckfold { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ck-fold); padding: 0 var(--space-3); border-bottom: var(--border-hair) solid var(--line); background: var(--paper); }
+#v-cook .ckfold .tick { --tick-size: var(--ck-tick-fold); --symbol-tick: var(--cook-detail); }
+.ckfold > span:last-child { color: var(--soft); text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
+.ckrow { position: relative; display: grid; grid-template-columns: var(--ck-tick-row) var(--ck-time) 1fr; align-items: center; gap: 0 var(--ck-gap); min-height: var(--ck-row); padding-left: var(--space-3); border-bottom: var(--border-hair) solid var(--line); }
+#v-cook .ckrow .tick { --tick-size: var(--ck-tick-row); }
+/* The tick's target takes in the time beside it. */
+#v-cook .ckrow .tick::before { inset: -10px calc(-1 * var(--ck-time) - 1.5 * var(--ck-gap)) -10px calc(-1 * var(--space-3)); }
+.ckrow > .time { font-size: var(--cook-row); }
+.ckmain { display: grid; grid-template-columns: calc(var(--label) - var(--ck-tick-row) - var(--ck-time) - 2 * var(--ck-gap) - var(--space-3)) 1fr; align-items: stretch; align-self: stretch; padding: 0; }
+.ckmain:hover { background: none; }
+.ckmain:hover .cktitle { text-decoration: underline; }
+.cklabel { align-self: center; padding: var(--space-1) var(--space-2) var(--space-1) 0; }
+.cktitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-row) var(--font-text); }
+.cktitle .badge { margin-right: var(--space-2); }
+.ckday :is(.dtrack, .vlines) { --fade: var(--ck-fade); }
+.ckday .dtrack { background: none; }
+.dtrack.cut-l { mask-image: linear-gradient(90deg, transparent, var(--ink-fixed) var(--fade)); }
+.dtrack.cut-r { mask-image: linear-gradient(-90deg, transparent, var(--ink-fixed) var(--fade)); }
+.dtrack.cut-l.cut-r { mask-image: linear-gradient(90deg, transparent, var(--ink-fixed) var(--fade), var(--ink-fixed) calc(100% - var(--fade)), transparent); }
+.dbar.ghost { opacity: .3; }
+.ckday .vlines { left: var(--label); right: 0; }
+.ckrow.s-late { background: var(--late-tint); }
+#v-cook .ckrow:is(.s-late, .s-broken) .d { color: var(--ink); }
+.ckrow.s-broken::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--hazard-edge); background: var(--hazard); }
+.ckrow.s-underway { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
+#v-cook .ckrow.s-done :is(.cktitle, .time, .d) { color: var(--done-text); }
+.cklast { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-top: var(--border-hair) solid var(--line); background: var(--bg); }
+.cklast:has(.btn) { background: var(--okbg); }
+.cklast b { flex: 1; font: 700 var(--type-cook-row) var(--font-text); }
+.cklast .btn { --control-height: var(--control); }
+.togo { color: var(--soft); }
+
+/* Two columns, each the height of the screen: app.js gives .two to one big enough. A sheet opens over the day, and
+   leaves the column in view. */
+body.two {
+  #v-cook { position: fixed; inset: 0; display: grid; grid-template-columns: var(--ck-column) 1fr; }
+  .nowcol { height: 100dvh; overflow: hidden; border-right: var(--ck-edge) solid var(--pink); }
+  .ckday { height: 100dvh; }
+  .modal { left: var(--ck-column); }
+}
+/* One: the column's contents, then the day, and the page scrolls. The axis and the last line stay in view. */
+body.cook:not(.two) {
+  .ckday { grid-template-rows: auto var(--ck-head) auto var(--ck-last); }
+  .nowcol { border-bottom: var(--ck-edge) solid var(--pink); }
+  .nowcol ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .ckhead { position: sticky; top: 0; z-index: 5; }
+  .ckrows { overflow: visible; }
+  .cklast { position: sticky; bottom: 0; z-index: 5; }
+}
+/* A phone: each row's label above its bar, and the axis not pinned. */
+@media (width < 600px) {
+  body.cook:not(.two) .ckday { --label: 0px; grid-template-rows: auto auto auto var(--ck-last); }
+  .nowcol { padding: var(--space-3) var(--space-3) var(--space-4); }
+  body.cook:not(.two) .ckhead { position: static; grid-template-columns: 1fr; }
+  .ckplan { padding: var(--space-2) var(--space-3); }
+  .ckhead .ax { height: var(--ck-head); }
+  .ckrow { align-items: start; padding-top: var(--space-2); }
+  .ckrow > .time { line-height: var(--ck-tick-row); }
+  .ckmain { grid-template-columns: 1fr; }
+  .ckmain .dtrack { min-height: calc(var(--ck-bar) + var(--space-2)); margin-left: calc(-1 * (var(--ck-tick-row) + var(--ck-time) + 2 * var(--ck-gap) + var(--space-3))); }
+  .cklabel { background: var(--bg); min-height: var(--ck-tick-row); align-content: center; z-index: 3; }
+  .s-late .cklabel { background: var(--late-tint); }
+  .cklabel :is(.d, .cut) { display: inline; white-space: normal; }
+}
 
 /* ---------- sheets ---------- */
 .modal { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 40; padding: var(--space-3); }

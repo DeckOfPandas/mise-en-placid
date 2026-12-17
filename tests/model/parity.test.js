@@ -24,7 +24,9 @@ for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
     assert.deepEqual(blocks(got.blocks, (b) => pick(got.place.get(b.step.id))), blocks(want.blocks, (b) => protoPick(want.place[b.s.id])), 'block times or placements differ');
     assert.deepEqual(got.issues.map((i) => `${i.lvl} ${i.msg}`), plain(want.issues.map((i) => `${i.lvl} ${i.msg}`)), 'issues differ');
     assert.deepEqual(got.extras.map((x) => `${x.at} ${x.text}`), plain(want.extras.map((x) => `${x.at} ${x.text}`)), 'heat, off and wash events differ');
-    assert.deepEqual(moments(plan, got).map((e) => `${e.at} ${e.text} | ${e.detail}`), plain(proto.events(m, want).map((e) => `${e.at} ${e.text} | ${e.detail}`)), 'Next-strip moments differ');
+    // The app names the food first in a reminder; the prototype names it last.
+    const asPrototype = (e) => { const r = got.reminders.find((x) => x.id === e.id); return r ? `${r.reminder.label}: ${r.block.unit.title}` : e.text; };
+    assert.deepEqual(moments(plan, got).map((e) => `${e.at} ${asPrototype(e)} | ${e.detail}`), plain(proto.events(m, want).map((e) => `${e.at} ${e.text} | ${e.detail}`)), 'Next-strip moments differ');
   });
 }
 

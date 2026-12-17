@@ -23,7 +23,7 @@ test('the calm day at 11:00: Next is the basting and the potatoes, and Could do 
   const doc = christmas(), plan = planOf(doc, 'calm');
   const { late, next, could } = nextStrip(plan, compute(doc, plan, OFF_DAY));
   assert.deepEqual(late, []);
-  assert.deepEqual(next.map((e) => `${hm(e.at)} ${e.text}`), ['11:25 Baste: Turkey', '11:45 Roast potatoes: peel and cut']);
+  assert.deepEqual(next.map((e) => `${hm(e.at)} ${e.text}`), ['11:25 Turkey: baste', '11:45 Roast potatoes: peel and cut']);
   // The potatoes' window is open from 11:00, but they are already in Next.
   assert.deepEqual(could.map((b) => `${b.unit.title} by ${hm(b.latest)}`), ['Bread sauce by 12:25', 'Pigs in blankets by 13:00']);
 });

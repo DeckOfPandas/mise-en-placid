@@ -3,7 +3,7 @@ import { VERSION } from '../version.js';
 import { t } from '../strings.js';
 import { tempText, whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
-import { badge, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
+import { badge, esc, issueHTML, keyHTML, removal, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -26,7 +26,8 @@ const choice = (value, auto) => `${esc(value)} <span class="lead">· ${esc(t(aut
 
 const NUDGES = [[-15, 'sheet.e15'], [-5, 'sheet.e5'], [5, 'sheet.l5'], [15, 'sheet.l15']];
 
-export function stepSheetHTML(P, key) {
+// links: whether a recipe's address can be followed. Nothing in cook mode leaves the page.
+export function stepSheetHTML(P, key, { links = true } = {}) {
   const b = P.blocks.find((x) => x.key === key);
   if (!b) return null;
   const u = b.unit, s = b.step, p = P.place.get(s.id);
@@ -47,7 +48,7 @@ export function stepSheetHTML(P, key) {
   if (part?.whereToFind) facts.push([t('sheet.find'), esc(part.whereToFind)]);
   if (item.serveIn) facts.push([t('sheet.serve'), esc(item.serveIn)]);
   if (item.notes) facts.push([t('sheet.note'), esc(item.notes)]);
-  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>`]);
+  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), links ? `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>` : esc(item.recipeUrl)]);
   const reminders = P.reminders.filter((r) => r.block === b);
   return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(u.full)}</h3>
@@ -178,4 +179,23 @@ export function removeHTML({ what, note }) {
     ${note ? `<p>${esc(note)}</p>` : ''}
     <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('confirm.no'))}</button>
       <button class="btn secondary" type="button" data-act="delyes">${esc(t('confirm.yes'))}</button></div>`;
+}
+
+const closeHTML = () => `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>`;
+
+// Cook mode's Key: the marks, the theme and the version.
+export const cookKeyHTML = (theme) => `${closeHTML()}<h3 id="modalTitle">${esc(t('key.button'))}</h3>${keyHTML({ head: false })}
+    <fieldset class="toggle theme"><legend class="vh">${esc(t('theme.legend'))}</legend>${['light', 'auto', 'dark'].map((x) => `<input type="radio" name="themeInKey" id="key-${x}" value="${x}"${x === theme ? ' checked' : ''}><label for="key-${x}">${esc(t(x === 'auto' ? 'theme.autoShort' : 'theme.' + x))}</label>`).join('')}</fieldset>
+    <p class="version">${esc(versionText())}</p>`;
+
+// Everything that's broken, whole: cook mode's box has room for the first few lines of one.
+export const clashesHTML = (P) => { const bad = problems(P); return `${closeHTML()}<h3 id="modalTitle">${esc(t('cook.clashes', { n: bad.length }))}</h3><ul class="issuelist">${bad.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>`; };
+
+// A row with no step behind it: heating, washing up, or a table job. r: from planRows(), or { job } for one to do at any time.
+export function rowSheetHTML(r) {
+  const any = r.job, name = any ? r.job.name : r.name, detail = any ? r.job.note : r.detail;
+  return `${closeHTML()}<h3 id="modalTitle">${esc(name)}</h3>
+    <p class="what">${any ? esc(t('day.anytime').replace(':', '')) : timeHTML(r.start) + (r.end > r.start ? '–' + timeHTML(r.end) : '')}</p>
+    ${detail ? `<p>${esc(detail)}</p>` : ''}
+    ${any ? `<div class="answers"><button class="btn primary" type="button" data-act="tick" data-finish="1" data-id="${esc(r.job.id)}">${esc(t('ask.finished'))}</button></div>` : ''}`;
 }

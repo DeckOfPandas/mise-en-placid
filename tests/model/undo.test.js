@@ -75,7 +75,7 @@ test('a tick leaves a fix\'s undo alone, and undoing the fix keeps the ticks mad
   assert.equal(plan.courses[0].servedAt, servedAt);
   assert.equal(jugs.doneBy, '14:20');
   assert.equal('undo' in plan, false);
-  for (const id of [turkey.step.id, block(at('13:32'), 'Roast potatoes', 'Parboil').step.id, jugs.id]) assert.deepEqual(plan.progress[id], made[id]);
+  for (const id of [turkey.step.id, block(at('13:32'), 'Roast potatoes', 'Parboil').step.id, jugs.id]) assert.deepEqual(plan.progress[id], { ...made[id], due: plan.progress[id].due });
 });
 
 test('undoing a fix doesn\'t move what has come due since, nor take it from its oven', () => {

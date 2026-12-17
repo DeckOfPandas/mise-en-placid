@@ -153,5 +153,5 @@ test('an answer about a step that was assumed still holds after a change', () =>
   byHand(doc, plan, clock('13:20'), () => serveAt(plan, '14:45'));
   const b = block(at('13:20'), 'Turkey', null, 'oven');
   tick(plan, at('13:20'), b.step.id, { yes: true });
-  assert.deepEqual(plan.progress[b.step.id], { state: 'started', startedAt: b.start, doneAt: null });
+  assert.deepEqual(plan.progress[b.step.id], { state: 'started', startedAt: b.start, doneAt: null, due: 625 });
 });

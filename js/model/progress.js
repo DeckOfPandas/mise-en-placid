@@ -30,7 +30,7 @@ export const MOMENT_MINS = 5;
 export function tick(plan, P, id, { finish = false, yes = false } = {}) {
   const cur = findTickable(P, id);
   if (!cur || P.now == null) return 'none';
-  const store = storeOf(plan);
+  const store = storeOf(plan), kept = store[id]?.due;
   const under = cur.state === 'started', start = cur.actualStart ?? cur.start;
   if (cur.implicit && !(finish && under)) {
     if (!yes && !finish) return 'ask';
@@ -38,6 +38,7 @@ export function tick(plan, P, id, { finish = false, yes = false } = {}) {
   } else if (cur.state === 'done') return 'ask';
   else if (under || finish || isMoment(cur)) store[id] = { state: 'done', startedAt: under ? start : P.now, doneAt: P.now };
   else store[id] = { state: 'started', startedAt: P.now, doneAt: null };
+  if (kept != null) store[id].due = kept;
   if (cur.step) settleBefore(store, P, cur, store[id].startedAt);
   return 'ticked';
 }
@@ -51,7 +52,8 @@ function settleBefore(store, P, cur, by) {
     for (const b of chain.reverse()) {
       if (b.state !== 'done' || b.unconfirmed || b.implicit) {
         const doneAt = Math.min(b.end, end);
-        store[b.step.id] = { state: 'done', startedAt: b.state === 'notStarted' ? doneAt : Math.min(b.start, doneAt), doneAt };
+        const kept = store[b.step.id]?.due;
+        store[b.step.id] = { state: 'done', startedAt: b.state === 'notStarted' ? doneAt : Math.min(b.start, doneAt), doneAt, ...(kept != null && { due: kept }) };
       }
       end = Math.min(end, store[b.step.id]?.startedAt ?? b.start);
     }
@@ -66,13 +68,17 @@ function settleBefore(store, P, cur, by) {
 }
 
 // What's assumed takes its times from the plan, so before anything moves the plan they're written down as they
-// are. `assumed` keeps them flagged and unconfirmed. but: the id of something to let go instead.
+// are. `assumed` keeps them flagged and unconfirmed. What has begun also keeps when it was due: `due`, for dueTimes().
+// but: the id of something to let go instead.
 export function holdAssumed(plan, P, but = null) {
   const store = storeOf(plan);
   if (store[but]?.assumed) delete store[but];
+  const due = dueTimes(P);
   for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
+    const id = idOf(x), tick = store[id];
+    if (tick && !tick.assumed && x.state !== 'notStarted' && due.has(id)) tick.due ??= due.get(id);
     // One ticked as started has its times already: its start, and how long it takes.
-    if (x.implicit && !x.unfinished && idOf(x) !== but) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true };
+    if (x.implicit && !x.unfinished && idOf(x) !== but) store[idOf(x)] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true, due: due.get(id) };
   }
 }
 
@@ -89,7 +95,7 @@ export const tickCount = (ticks) => Object.values(ticks || {}).filter((x) => !x.
 export function confirmAll(plan, P) {
   plan.undoAll = { progress: structuredClone(plan.progress || {}), at: P.now };
   const store = storeOf(plan), all = [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
-  for (const x of all) store[idOf(x)] = asPlanned(x);
+  for (const x of all) { const due = store[idOf(x)]?.due; store[idOf(x)] = { ...asPlanned(x), ...(due != null && { due }) }; }
   return all.length;
 }
 
@@ -99,7 +105,8 @@ export function untick(plan, P, id, to) {
   const cur = findTickable(P, id), store = storeOf(plan);
   if (to === 'started') {
     const startedAt = cur?.actualStart ?? cur?.start ?? P.now, over = startedAt + minsOf(cur) < P.now;
-    store[id] = { state: 'started', startedAt, doneAt: null, ...(over && plan.rehearsalTime == null && { saidAt: P.now }) };
+    const kept = store[id]?.due;
+    store[id] = { state: 'started', startedAt, doneAt: null, ...(kept != null && { due: kept }), ...(over && plan.rehearsalTime == null && { saidAt: P.now }) };
   }
   else if (cur?.due != null && P.now != null && (cur.due < P.now || plan.rehearsalTime != null)) store[id] = { state: 'notStarted', saidAt: P.now };
   else delete store[id];
@@ -209,4 +216,20 @@ export function projectMoments(plan, P) {
     }
   }
   for (const r of P.reminders) r.text = t('moment.reminder', { label: r.reminder.label || t('moment.reminderDefault'), unit: r.block.unit.title });
+}
+
+// When the plan expects each thing, by id, whatever its own tick says: what a row in cook mode is placed by. A step
+// that starts late does move those after it, because that's when they can now be done. One that had begun when the plan
+// last moved keeps the time it had (see holdAssumed).
+export function dueTimes(P) {
+  const due = new Map(), step = new Map(P.blocks.map((b) => [b.step.id, b]));
+  for (const b of P.blocks) due.set(b.step.id, b.due);
+  for (const j of P.jobs) if (!j.any) due.set(j.job.id, j.due);
+  for (const x of P.extras) {
+    // Heating is timed from the start of the step it's for, and that may have been ticked early or late.
+    const b = x.id.startsWith('heat:') ? step.get(x.id.split(':').at(-1)) : null;
+    due.set(x.id, x.due + (b ? b.due - b.start : 0));
+  }
+  for (const [id, x] of Object.entries(ticksOf(P.plan))) if (due.has(id) && x.state !== 'notStarted' && Number.isFinite(x.due)) due.set(id, x.due);
+  return due;
 }

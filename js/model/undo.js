@@ -27,7 +27,8 @@ export function restore(plan, was, but = new Set()) {
 }
 
 // A fix's undo outlasts ticks, so it also keeps the ticks as they were just after the fix: `then`.
-export const keepForUndo = (plan, was) => { plan.undo = { ...was, then: structuredClone(ticks(plan)) }; };
+// due: when each thing it moved was due before it, for rows that say "Was 13:45".
+export const keepForUndo = (plan, was, due) => { plan.undo = { ...was, then: structuredClone(ticks(plan)), due }; };
 
 // Puts a fix back, keeping every tick made or taken away since, and the place of anything that has begun since.
 export function restoreFix(plan, was) {
@@ -37,7 +38,8 @@ export function restoreFix(plan, was) {
     for (const id of new Set([...Object.keys(was[field]), ...Object.keys(now)])) {
       if (same(now[id], then[id])) { if (was[field][id]) out[id] = was[field][id]; continue; }
       if (!now[id]) continue;
-      out[id] = now[id];
+      // It goes back to when the plan had it, as the plan does.
+      out[id] = was.due?.[id] == null ? now[id] : { ...now[id], due: was.due[id] };
       if (now[id].state !== 'notStarted' && field === (plan.rehearsalTime == null ? 'progress' : 'rehearsalProgress')) begun.add(id);
     }
     return out;

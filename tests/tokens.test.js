@@ -72,8 +72,7 @@ test('every token used exists, and every token named is used', () => {
   const used = new Set([...(tokens + css).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   // --tick, the width of half an hour, comes from app.js.
   assert.deepEqual([...used].filter((n) => !named.has(n) && !local.has(n)), ['--tick']);
-  // Some of cook mode's sizes wait for its own layout.
-  assert.deepEqual([...named].filter((n) => !used.has(n) && !n.startsWith('--type-cook-')), []);
+  assert.deepEqual([...named].filter((n) => !used.has(n)), []);
 });
 
 test('--line is for dividers: no control or field that works has it as its edge', () => {

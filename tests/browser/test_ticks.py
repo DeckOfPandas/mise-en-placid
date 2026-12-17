@@ -21,7 +21,7 @@ def progress(a, page):
 @pytest.fixture
 def day(app, calm):
     a = app(calm, at=ON_THE_DAY)
-    return a, a.open('#cook')
+    return a, a.open('#plan')
 
 
 def test_a_tick_can_be_taken_back_in_one_tap(day):
@@ -160,13 +160,13 @@ def test_nothing_covers_a_tick_while_undo_shows(app, calm):
     """Undo takes the foot of the page: the list ends above it, and Key is never over a tick."""
     for size in ((1366, 1024), (1024, 1366), (390, 844)):
         a = app(calm, at=ON_THE_DAY, size=size)
-        page = a.open('#cook')
+        page = a.open('#plan')
         page.locator('#anytime [data-act=tick]').click()
         assert page.locator(UNDO).count() == 1
         bar = page.locator('#undoBar').bounding_box()
         assert round(bar['x']) == 0 and round(bar['width']) == size[0] and round(bar['y'] + bar['height']) == size[1], bar
-        page.evaluate('scrollTo(0, 1e6)')
-        page.wait_for_function('scrollY + innerHeight >= document.documentElement.scrollHeight - 1')
+        page.evaluate("scrollBy(0, [...document.querySelectorAll('#dayRows .drow')].at(-1).getBoundingClientRect().bottom - document.querySelector('.keybtn').getBoundingClientRect().top + 1)")
+        page.wait_for_timeout(100)
         seen, covered = page.evaluate("""() => {
             const top = document.querySelector('.daytop'), from = getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().bottom : 0;
             const ticks = [...document.querySelectorAll('#dayRows .tick')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.top > from && b.top < innerHeight);
@@ -257,11 +257,11 @@ def test_a_tick_does_not_end_the_undo_of_a_fix(wrong):
     page.locator('#dayRows .tick.t-notStarted').first.click()
     page.clock.run_for(9_000)
     assert 'Placido’s fix is in. Main at 14:50' in page.locator('#undoBar').inner_text()
-    ticked = [x for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
+    made = lambda: [{k: v for k, v in x.items() if k != 'due'} for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
+    ticked = made()
     page.locator(UNDO).click()
     assert times(a, page) == ['14:30', '16:30']
-    kept = plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values()
-    assert all(x in kept for x in ticked)
+    assert all(x in made() for x in ticked)
 
 
 def test_looking_at_another_plan_does_not_end_the_undo_of_a_fix(wrong):
@@ -305,7 +305,7 @@ def test_each_tap_works_the_plan_out_once(app, calm, base):
     assert name in source
     a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
         body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
-    page = a.open('#cook')
+    page = a.open('#plan')
     for what in ('#dayRows .tick.t-notStarted', '#nextUp [data-to=notStarted]', '.answers .btn.primary', '[data-act=confirmall]', UNDO):
         if 'answers' in what:
             page.locator(f'#dayRows {OPEN} .tick').first.click()
@@ -316,7 +316,7 @@ def test_each_tap_works_the_plan_out_once(app, calm, base):
 
 def test_a_tick_is_made_at_the_time_it_is_not_when_the_page_was_drawn(app, calm):
     a = app(calm, at=ON_THE_DAY)
-    page = a.open('#cook')
+    page = a.open('#plan')
     page.clock.pause_at(ON_THE_DAY.replace(second=50))
     page.locator('#anytime [data-act=tick]').click()
     page.clock.pause_at(ON_THE_DAY.replace(minute=21, second=5))

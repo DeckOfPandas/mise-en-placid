@@ -66,8 +66,10 @@
   --type-cook-next: var(--cook-next)/1.2;
   --type-cook-could: var(--cook-could)/1.25;
   --type-cook-row: var(--cook-row)/1.25;
-  --type-cook-detail: var(--cook-detail)/1.4;
+  --type-cook-detail: var(--cook-detail)/1.35;
   /* The logo, and the symbols in badges and ticks. */
+  --ck-wordmark: 30px;     /* cook mode's own logo */
+  --ck-wordmark-second: 21px;
   --logo-name: 36px;
   --logo-second: 28px;
   --logo-tagline: 14px;
@@ -111,7 +113,25 @@
   --time-column: 56px;     /* a row's time, at the size of its title */
   --next-column: 80px;
   --next-line: 32px;       /* one line of Next, where nothing can be ticked */
-  --cook-clock-room: 240px;
+  --ck-column: 440px;      /* cook mode: the now column */
+  --ck-pad: 28px;
+  --ck-gap: 12px;
+  --ck-act-gap: 14px;
+  --ck-edge: 4px;
+  --ck-label: 446px;       /* its rows: tick, time and title */
+  --ck-row: 72px;
+  --ck-head: 48px;
+  --ck-fold: 44px;
+  --ck-last: 68px;
+  --ck-face: 48px;
+  --ck-bar: 28px;
+  --ck-time: 64px;
+  --ck-fade: 24px;
+  --ck-tick-row: 52px;     /* its ticks, drawn at full size */
+  --ck-tick-card: 56px;
+  --ck-tick-late: 64px;
+  --ck-tick-band: 44px;
+  --ck-tick-fold: 28px;
   --sheet: 640px;
   --key: 720px;
   --swatch: 112px;         /* in the Key: room for the widest flag */
