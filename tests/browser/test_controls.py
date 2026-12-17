@@ -132,7 +132,7 @@ def test_what_went_wrong_with_a_load_has_the_broken_badge_and_what_it_did_has_no
     load.click()
     assert status.locator('.b-broken').count() == 1
     page.locator('[data-act=example]').click()
-    page.locator('#loadStatus p').first.wait_for()
+    page.locator('#loadStatus > p:not(.why)').first.wait_for()
     assert status.locator('.badge').count() == 0
     load.click()
     assert status.locator('.b-broken').count() == 1

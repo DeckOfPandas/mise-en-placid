@@ -1,7 +1,7 @@
 // Keeps the app working offline once it has loaded. Network first, so a new version shows as soon as
 // the iPad is online; the cache when it isn't, or when the network is too slow. SHELL is every file the app needs, and
 // tests/sw.test.js holds it to the files on disk. Change CACHE's number when SHELL changes.
-const CACHE = 'mise-en-placid-v6';
+const CACHE = 'mise-en-placid-v7';
 const SHELL = [
   "./",
   "index.html",
@@ -38,6 +38,7 @@ const SHELL = [
   "js/model/time.js",
   "js/model/undo.js",
   "js/strings.js",
+  "js/version.js",
   "js/views/food.js",
   "js/views/kitchen.js",
   "js/views/patch.js",
@@ -45,8 +46,12 @@ const SHELL = [
   "js/views/sheet.js"
 ];
 
+// GitHub Pages lets a browser reuse a file for 10 minutes without asking. Always asking keeps one opening from mixing
+// files of two versions. A file that hasn't changed isn't sent again.
+const FRESH = { cache: 'no-cache' };
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((path) => new Request(path, FRESH)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -73,7 +78,7 @@ async function answer(req) {
   const kept = await cache.match(req, { ignoreSearch: true }) || (opening ? await cache.match('./') : undefined);
   if (kept && fromCache) return kept;
   const load = async () => {
-    const res = await fetch(req);
+    const res = await fetch(req, FRESH);
     await res.clone().blob(); // the whole of it: a weak signal can stall partway through a file
     return res;
   };

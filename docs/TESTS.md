@@ -105,3 +105,8 @@ If Helen wants them, add Playwright smoke tests at the end:
 - Plan renders the example with no console errors.
 - Tapping a row opens its detail sheet.
 - Removing a step asks first.
+
+## Which version this is (`version.test.js`)
+
+- What publishing writes is the short commit and its date, and the app can read it. A copy that wasn't published says so.
+- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file.

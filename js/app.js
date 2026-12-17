@@ -10,7 +10,7 @@ import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/f
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, inFileText, addedHTML } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, versionText, inFileText, addedHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -80,6 +80,7 @@ function fillStaticText() {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', t(el.dataset.tAria));
   $('#keyBox').innerHTML = keyHTML();
+  $('.site-footer .version').textContent = versionText();
 }
 
 let sheetKey = null;
