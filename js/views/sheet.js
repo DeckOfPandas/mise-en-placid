@@ -1,4 +1,5 @@
 // The sheets that rise from the bottom: a step's details, and Save and load.
+import { VERSION } from '../version.js';
 import { t } from '../strings.js';
 import { tempText, whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
@@ -68,11 +69,19 @@ export function noticeHTML({ unread, paused, cantSave }) {
     + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
 }
 
+const longDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+// Which version this is: the same words wherever it's shown.
+export const versionText = (v = VERSION) => (v ? t('version.published', { commit: v.commit, date: longDate(v.date) }) : t('version.none'));
+
 // When the plans here were last downloaded: "2026-12-16T14:05", local time.
 export function downloadedText(stamp) {
   if (!stamp) return t('data.neverDownloaded');
-  const [day, at] = stamp.split('T'), [y, m, d] = day.split('-').map(Number);
-  return t('data.lastDownloaded', { day: new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), at });
+  const [day, at] = stamp.split('T');
+  return t('data.lastDownloaded', { day: longDate(day), at });
 }
 
 export function saveLoadHTML(lastDownloaded) {
@@ -90,7 +99,8 @@ export function saveLoadHTML(lastDownloaded) {
     <h3>${esc(t('data.replaceTitle'))}</h3>
     <p>${esc(t('data.replaceLead'))}</p>
     <div class="row"><button class="btn secondary" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
-      <button class="btn secondary" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>`;
+      <button class="btn secondary" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
+    <p class="version">${esc(versionText())}</p>`;
 }
 
 const listed = (names) => names.join(', ');

@@ -179,6 +179,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
   - the **Light / Auto / Dark** switch (a toggle made of radios; sun, screen and moon icons)
   - the GitHub mark, linking to the repository
   - "Code: MIT · © 2026"
+  - the version, not in capitals, so that it reads as GitHub writes it
   - the Rhubarb hearts signature
 - **Cook mode** hides the header, rehearsal bar and footer entirely (SPEC.md).
 

@@ -225,6 +225,8 @@ Step fields:
 
 Once it has loaded, the app opens with no network. Online, it looks for a newer version first, but waits at most 3 seconds: then the whole of that opening comes from the copy kept on the device, and the next opening tries again.
 
+**Which version this is** shows at the foot of Save and load and in the footer: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
+
 ### Removing things
 
 Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Keep it**, first and pink, or **Remove**. Focus starts on **Keep it**. The word is always "remove". Examples:

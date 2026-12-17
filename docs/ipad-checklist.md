@@ -4,6 +4,10 @@ Things only the iPad can answer. Do part 1 first; after that, any order. "Safari
 
 iPad model: ____________ iPadOS version (Settings → General → About): ____________ Date: ____________
 
+**Check the version stamp first.** It's at the foot of Plan, Food and Kitchen, and of Save and load: "Version", seven letters and numbers, and a date. It should match the newest "Published version" on GitHub: Actions → **Test and publish** → the latest run started by hand → Summary. If it doesn't, close the app completely (swipe it away) and open it again on good wifi. Merging doesn't publish: **Run workflow** does.
+
+Version: ____________
+
 ## 1. Set up
 
 1. In Safari, open `https://deckofpandas.github.io/mise-en-placid/`.

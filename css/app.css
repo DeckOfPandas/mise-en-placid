@@ -443,6 +443,8 @@ body.cook .rows { padding-bottom: calc(4 * var(--space-4)); }
 .footer-github:is(:hover, :focus-visible) { color: var(--pink); }
 .footer-github:active { color: var(--pink-text); }
 .footer-icon { width: var(--footer-icon); height: var(--footer-icon); fill: currentColor; }
+/* As GitHub writes it, so the two can be compared. */
+.version { color: var(--soft); font-size: var(--type-small); letter-spacing: normal; text-transform: none; }
 .licence { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
 .licence > span { white-space: nowrap; }
 .licence > span:not(:last-child)::after { content: "·"; margin-left: var(--space-2); }

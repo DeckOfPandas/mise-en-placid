@@ -225,6 +225,8 @@ export const STRINGS = {
   'theme.auto': 'Follow device',
   'theme.autoShort': 'Auto',
   'theme.dark': 'Dark theme',
+  'version.published': 'Version {commit}, {date}', // temporary
+  'version.none': 'Not a published version', // temporary
   'footer.code': 'Code:',
   'footer.mit': 'MIT',
   'footer.copyright': '© 2026',
