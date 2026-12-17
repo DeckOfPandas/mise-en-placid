@@ -67,7 +67,7 @@ export function planRows(plan, P) {
     rows.push({
       name: stepName(b), detail: where, due: due.get(s.id),
       key: b.key, kind: s.kind, start: b.start, end: b.end, at: b.late ? b.due : b.start,
-      title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
+      food: u.title, title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
       stat: progressText(b, s.kind === 'oven', b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
       from: b.state === 'notStarted' && !b.late && !b.critical ? b.from : null,
       reminders: P.reminders.filter((r) => r.block === b).map((r) => ({ at: r.at, label: r.reminder.label })),

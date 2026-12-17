@@ -376,7 +376,7 @@ export const STRINGS = {
   'food.title': 'Food',
   'food.lead': 'Add the foods for each course. Each food is a few steps, or a few parts with their own steps.',
   'planner.title': 'Placido’s verdict:',
-  'planner.chose': { one: 'Placido chose oven, shelf and kit for 1 step.', other: 'Placido chose oven, shelf and kit for {n} steps.' },
+  'planner.chose': { one: 'I chose oven, shelf and kit for 1 step.', other: 'I chose oven, shelf and kit for {n} steps.' },
   'planner.pins': { one: '1 has something pinned by you.', other: '{n} have something pinned by you.' },
   'planner.autoall': 'Let Placido choose everything',
   'planner.ok': 'No cooking space or equipment clashes.',

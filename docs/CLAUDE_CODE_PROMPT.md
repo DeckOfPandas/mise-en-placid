@@ -51,7 +51,8 @@ js/model/progress.js        ticks, late, projected times, broken
 js/model/fix.js             Placido's single proposal
 js/model/events.js          heat, off, wash, reminder moments; clashes and worth-a-looks
 js/model/store.js           load, save, migrate, import prototype v4, export
-js/views/plan.js            the day timeline, Next strip, kit used; cook mode is this page with a body class
+js/views/plan.js            the day timeline, Next strip, kit used; cook mode draws from its rows, bars and ticks
+js/views/cook.js            cook mode: the now column and the day beside it
 js/views/food.js            the editor
 js/views/kitchen.js         kitchens and kit
 js/views/sheet.js           the detail sheet and the confirm box

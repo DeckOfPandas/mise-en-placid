@@ -4,7 +4,7 @@ import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from 
 import { saver } from './model/saving.js';
 import { addFrom } from './model/adding.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
+import { idOf, nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
@@ -314,7 +314,8 @@ function drawUndo() {
 // Lets the list go: whatever has moved slides there at the next redraw.
 const release = () => { letGo = true; hold = null; };
 
-const nameOf = (x) => (!x ? '' : x.step ? stepName(x) : x.job?.name ?? x.text);
+// What to call it: in cook mode, as its row there does.
+const nameOf = (x) => (!x ? '' : (isCook() && planRows(currentPlan(), drawn.P).find((r) => r.tick === idOf(x))?.name) || (x.step ? stepName(x) : x.job?.name ?? x.text));
 
 // Takes the plan as it was before a tick; call it once the tick is made.
 function offerUndo(plan, was, said) {

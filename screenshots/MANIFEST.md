@@ -32,7 +32,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - The Undo line, docked across the foot of the page (on every page), with Key above it: after a tick for 8 seconds, after "Everything up to now went to plan" until the next tick or change, after a fix until the next change.
 - Kit used; the Key (button and box).
 
-**Cook mode** (`#cook`, `body.cook`): the Plan page without the header, clock bar, footer, Kit used, Start cooking or Switch meal; the big clock with a blinking pink colon, and the REHEARSAL tag in a rehearsal; the Exit cook mode button under it. It keeps the screen awake (nothing to see) and Esc leaves.
+**Cook mode** (`#cook`, `body.cook`, `js/views/cook.js`): its own layout. On a screen at least 1100 px wide and 900 px tall (`body.two`), a now column on the left that never scrolls (the clock, the status slot, the Next cards, Could do now, the next course) and the day on the right (the plan's name and the axis, the fold, the rows, the last line or Undo). Otherwise the same in one column. No header, clock bar, footer, Kit used or toggles; the Key is a sheet. It keeps the screen awake (nothing to see) and Esc leaves. Every cook shot is the screen as it opens: the column never needs more.
 
 **Boxes** (`js/views/sheet.js`, all in the bottom sheet)
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
@@ -74,31 +74,23 @@ Every Plan, cook-mode, Food and kitchen sink shot has three more beside it, endi
 | `plan-calm-day-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
 | `plan-calm-day-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-calm-day-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
-| `cook-calm-day-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, calm-day. |
-| `cook-calm-day-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, calm-day. |
 | `plan-mid-rehearsal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, mid-rehearsal: at rest (Next 4 hours, by time). |
 | `plan-mid-rehearsal-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
 | `plan-mid-rehearsal-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
 | `plan-mid-rehearsal-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
 | `plan-mid-rehearsal-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-mid-rehearsal-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
-| `cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, mid-rehearsal. |
-| `cook-mid-rehearsal-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, mid-rehearsal. |
 | `plan-gone-wrong-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, gone-wrong: at rest (Next 4 hours, by time). |
 | `plan-gone-wrong-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
 | `plan-gone-wrong-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
 | `plan-gone-wrong-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
 | `plan-gone-wrong-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-gone-wrong-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
-| `cook-gone-wrong-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, gone-wrong. |
-| `cook-gone-wrong-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, gone-wrong. |
 | `plan-christmas-away-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, christmas-away: at rest (Next 4 hours, by time). |
 | `plan-christmas-away-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
 | `plan-christmas-away-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
 | `plan-christmas-away-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
 | `plan-christmas-away-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
-| `cook-christmas-away-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, christmas-away. |
-| `cook-christmas-away-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, christmas-away. |
 | `plan-calm-day-could-now-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day at 11:00: the Next strip with "Could do now". |
 | `plan-calm-day-early-windows-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day, Whole day: early-window lines, with and without their caps. |
 | `plan-calm-day-sprouts-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day: the squeezed sprouts row (worth a look). |
@@ -130,29 +122,31 @@ Every Plan, cook-mode, Food and kitchen sink shot has three more beside it, endi
 | `fresh-plan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Plan. |
 | `fresh-food-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Food. |
 | `kitchen-sink-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Every component in every state (kitchen-sink.html). |
-| `cook-real-day-no-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, with nothing ticked: not confirmed, and the plan as it was. |
-| `cook-real-day-no-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, with nothing ticked: not confirmed, and the plan as it was. |
-| `cook-real-day-some-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten. |
-| `cook-real-day-some-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten. |
-| `cook-real-day-all-ticks-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
-| `cook-real-day-all-ticks-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
-| `cook-real-day-caught-up-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the same, after "Everything up to now went to plan", with Undo. |
-| `cook-real-day-caught-up-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the same, after "Everything up to now went to plan", with Undo. |
-| `cook-real-day-not-started-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn't started: late, with the broken box. |
-| `cook-real-day-not-started-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn't started: late, with the broken box. |
-| `cook-real-day-proposal-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, the same, with Placido's proposal. |
-| `cook-real-day-proposal-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, the same, with Placido's proposal. |
-| `cook-answer-started-<size>-<scheme>.png` | 1366, 390 | WebKit | viewport | Cook mode on the day: the box a dotted tick opens, for something taken as started. |
-| `cook-answer-done-<size>-<scheme>.png` | 1366, 390 | WebKit | viewport | Cook mode on the day: the box a dotted tick opens, for something taken as done. |
-| `cook-answer-moment-<size>-<scheme>.png` | 1366, 390 | WebKit | viewport | Cook mode on the day: the box a dotted tick opens, for something taken as done that has no length. |
-| `cook-undo-<size>-<scheme>.png` | 1366, 390 | WebKit | viewport | Cook mode on the day: the Undo line after a tick, with the list scrolled to its end above it. |
-| `cook-late-step-<size>-<scheme>.png` | 1366, 1024 | WebKit | yes | Cook mode, mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step. |
-| `cook-late-step-opened-<size>-<scheme>.png` | 1366, 1024 | WebKit | as it opens | Cook mode as it opens, mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step. |
+| `cook-calm-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
+| `cook-one-late-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with one late job: the late card. |
+| `cook-two-late-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with two late jobs, a band each. |
+| `cook-broken-late-unconfirmed-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | as it opens | Cook mode, broken, late and not confirmed together. |
+| `cook-at-stake-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, nothing ticked all day, so the first card is a job with something at stake. |
+| `cook-placido-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, Placido's fix, previewed before it is applied. |
+| `cook-not-today-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a plan for 27 Dec, seen on 14 Dec: ticks off. |
+| `cook-rehearsal-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, mid-rehearsal at 13:20. |
+| `cook-gone-wrong-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, it's all gone wrong at 13:40, the board's own example. |
+| `cook-gone-wrong-placido-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with Placido's fix previewed. |
+| `cook-gone-wrong-fixed-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, after Do it: the Undo line, and "Was" on what moved. |
+| `cook-caught-up-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, after "Everything up to now went to plan", with Undo. |
+| `cook-undo-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the Undo line after a tick, the ticked row still in its place. |
+| `cook-fold-open-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the fold opened in place. |
+| `cook-step-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a step's sheet over the timeline, the column still in view. |
+| `cook-clash-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet that lists what's broken. |
+| `cook-key-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the Key, as a sheet over the timeline. |
+| `cook-answer-started-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as started. |
+| `cook-answer-done-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as done. |
+| `cook-answer-moment-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as done that has no length. |
 | `plan-late-step-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes). |
 | `forced-hover-plan-calm-day-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Plan, calm day: every link, button and input forced hover. |
-| `forced-hover-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Cook mode, mid-rehearsal: everything forced hover. |
+| `forced-hover-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | viewport | Cook mode, mid-rehearsal: everything forced hover. |
 | `forced-hover-food-cabbage-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Food, the cabbage open: everything forced hover. |
 | `forced-focus-visible-plan-calm-day-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Plan, calm day: every link, button and input forced focus-visible. |
-| `forced-focus-visible-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Cook mode, mid-rehearsal: everything forced focus-visible. |
+| `forced-focus-visible-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | viewport | Cook mode, mid-rehearsal: everything forced focus-visible. |
 | `forced-focus-visible-food-cabbage-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Food, the cabbage open: everything forced focus-visible. |
 <!-- shots:end -->

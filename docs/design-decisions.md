@@ -68,10 +68,13 @@ A job whose time has passed with no tick is “not confirmed”. The app takes i
 - **The band.** A pale yellow band with no border carries the count (“7 not confirmed”) and the button “Everything up to now went to plan”. It sits below the broken box and the late band, and shrinks to one line when all three show.
 - **Rows.** No tint and no button. A row taken as under way stays in the list with a dotted tick and a “?” badge before its title. Rows taken as done fold away with the finished rows: “8 done · 4 not confirmed”.
 - **Answering.** Tapping a dotted tick opens a box that asks: “Yes, it’s started”, “Not started” or “It’s finished”. It never confirms in one tap. A job taken as done is offered “Yes, it’s done”, “Still going” and “Not started”. One with no length is offered “Yes, it’s done” and “Not done”.
-- **The job that has just passed** stays as the first Next card for 15 minutes, with “Not started” on the card. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed.
+- **The job that has just passed** stays as the first Next card for 15 minutes, with “Not started” on the card. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed. For each part it asks about the most recent oven or hob step, so it asks “is the turkey in?” and not “did you butter it?”. Prep and resting steps hold the card only while they are under way. The minutes late are what the meal would lose, after any time to spare, so a turkey 16 minutes overdue in a plan with 5 minutes spare reads “11 mins late”. When the meal is already late for another reason, a job counts only if it would make a course later still.
 - **Five ticks, told apart by shape.** Not started: an ink ring. Under way: a blue ring, half filled. Done: a pink disc with an ink tick. Taken as under way: a dotted blue ring, half filled. Taken as done: a dotted ink ring with an ink tick and no fill.
 - **Solid ink shapes mean “broken” and nothing else.** The “!” square and the hazard stripe are the only ones. The “?” badge is always an outlined circle: yellow on cream, cream on yellow.
 - **Undo** shows in the last line of the timeline, in place of “11 more before the main goes out”: a pale blue line with a blue tick pill, the words and an “Undo” button. It covers nothing.
+
+* **No quiet gap for cooking steps.** An oven or hob step that is not confirmed keeps the first Next card from the minute after it is due, whether or not the plan has time to spare. With time to spare it reads “If it hasn’t started, you have 24 mins before the main is late.” With none left: “start it now or the main will be late.” After that: “the main will be 11 mins late.” The card is pale yellow throughout.
+* **Built in step 3, to change in step 4:** late is a one-line band, Undo sits along the foot of the page, ticks are drawn at 32px inside a 52px target, and rows taken as done do not fold yet.
 
 ## Cook mode
 
@@ -109,6 +112,16 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 - **Broken and late together:** [Final · Broken and late](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FinalWrong).
 - **Placido previews his fix:** [Final · Placido previews his fix](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FinalFix). His bubble takes the place of the broken box. Each bar that would move is drawn at its new time with a faint ghost at the old one, and the row says "Was 13:45". The old serving line fades and the new one is labelled. Steps under way say they stay where they are.
+
+### Decided on 17 December
+
+- **When the now column is full,** things give way in a fixed order. The status slot comes first: the broken box or Placido’s bubble, then late, then not confirmed. Next cards fill what is left, as many whole cards as fit, from one to three. “Could do now” shows only if there is still room. One late job alone is the full late card; two or more are one-line bands, and a third and beyond read “and 2 more late”.
+- **After “Do it”,** moved rows keep saying “Was 13:45” for as long as the Undo line is showing.
+- **A light and dark switch** sits inside the Key.
+- **Below about 1100px wide,** the now column sits above the timeline. A 13-inch iPad in landscape gets the two-column layout.
+- **Rows are ordered by the plan’s time,** not by when they were ticked. A tick changes a row’s tick and status line but not its place.
+- **A row that has just been ticked stays put** while its Undo is showing, then slides to where it belongs.
+- **Cook mode uses six type sizes and no others:** 60, 34, 30, 24, 21 and 16. The boards’ 15, 18, 20, 22, 26 and 28 fold into those.
 
 ## Placido
 
@@ -208,7 +221,7 @@ Raised by the code, and decided on 16 December:
 
 - **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not confirmed". The plan is not rebuilt around it until someone says "Not started".
 - **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same part.
-- **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad.
+- **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad. Checked on the iPad on 17 December: the app was added from Chrome, which is the only browser used there, it started with its own empty storage as expected, and a file downloaded in Chrome loaded into it. The app keeps the screen awake, ticks are easy to hit and feel instant, and time fields show no seconds.
 - **Times in sentences.** Standalone times are mono now; times inside sentences follow in January.
 - **Build order.** Small fixes (done), tick and fix logic, tokens, status, cook mode, then stop before the 25th. Plan details, Food and Kitchen in January.
 

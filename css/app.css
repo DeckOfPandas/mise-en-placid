@@ -285,10 +285,10 @@ body { padding-bottom: var(--dock); }
 .keybox { position: fixed; right: var(--space-3); bottom: calc(var(--dock) + var(--control-big) + var(--space-4)); z-index: 8; background: var(--bg); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); padding: var(--space-3); box-shadow: 0 6px 20px var(--shadow); width: min(var(--key), calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--dock) - var(--control-big) - 2 * var(--space-4)); overflow: auto; }
 .keyhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .keygroups { columns: 2 var(--field); column-gap: var(--space-4); }
-.keybox section { break-inside: avoid; margin-bottom: var(--space-3); }
-.keybox h4 { margin: 0 0 var(--space-2); font: 700 var(--type-body) var(--font-text); }
-.keybox ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font: 400 var(--type-small) var(--font-text); }
-.keybox li { display: grid; grid-template-columns: var(--swatch) 1fr; align-items: center; gap: var(--space-2); }
+.keygroups section { break-inside: avoid; margin-bottom: var(--space-3); }
+.keygroups h4 { margin: 0 0 var(--space-2); font: 700 var(--type-body) var(--font-text); }
+.keygroups ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font: 400 var(--type-small) var(--font-text); }
+.keygroups li { display: grid; grid-template-columns: var(--swatch) 1fr; align-items: center; gap: var(--space-2); }
 .swatch { display: grid; justify-items: center; }
 .swatch .sw { position: relative; width: 100%; height: var(--bar-height); }
 .swatch .dbar { left: 0; width: 100%; }
@@ -350,6 +350,7 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .ckslot .fixbox { align-items: start; gap: var(--space-2) var(--space-3); padding: calc(var(--hazard-band) + var(--space-3)) var(--space-3) var(--space-3); }
 .ckslot .fixbox .fixbtn { grid-column: 1 / -1; width: 100%; }
 .problem { padding: 0; font: 700 var(--type-cook-could) var(--font-text); }
+.problem:hover { background: none; text-decoration: underline; }
 .problem .more { font: 700 var(--type-cook-detail) var(--font-text); text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
 .ckslot .says { align-items: start; }
 .ckslot .says .bot { width: var(--ck-face); height: var(--ck-face); }
@@ -421,7 +422,7 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 #v-cook .ckrow.s-done :is(.cktitle, .time, .d) { color: var(--done-text); }
 .cklast { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-top: var(--border-hair) solid var(--line); background: var(--bg); }
 .cklast:has(.btn) { background: var(--okbg); }
-.cklast b { flex: 1; font: 700 var(--type-cook-row) var(--font-text); }
+.cklast b { flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-row) var(--font-text); }
 .cklast .btn { --control-height: var(--control); }
 .togo { color: var(--soft); }
 
@@ -451,6 +452,8 @@ body.cook:not(.two) {
   .ckhead .ax { height: var(--ck-head); }
   .ckrow { align-items: start; padding-top: var(--space-2); }
   .ckrow > .time { line-height: var(--ck-tick-row); }
+  /* The lines run the whole width here, so behind everything but the bars. */
+  #v-cook :is(.ckrow > .tick, .ckrow > .time, .ckfold) { position: relative; z-index: 3; }
   .ckmain { grid-template-columns: 1fr; }
   .ckmain .dtrack { min-height: calc(var(--ck-bar) + var(--space-2)); margin-left: calc(-1 * (var(--ck-tick-row) + var(--ck-time) + 2 * var(--ck-gap) + var(--space-3))); }
   .cklabel { background: var(--bg); min-height: var(--ck-tick-row); align-content: center; z-index: 3; }

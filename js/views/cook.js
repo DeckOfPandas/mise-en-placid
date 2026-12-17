@@ -57,7 +57,7 @@ function wording(plan, P) {
     const r = rows.get(x.id), reminder = soon.get(x.id);
     if (reminder) return { name: reminder.text, detail: P.place.get(reminder.block.step.id) ? x.detail : '' };
     if (!r) return { name: x.text, detail: '' };
-    if (x.finish) return { name: t('cook.outName', { name: r.title }), detail: r.detail };
+    if (x.finish) return { name: t('cook.outName', { name: r.food }), detail: r.detail };
     if (r.kind === 'wash') return { name: r.name, detail: r.sub };
     return { name: r.name, detail: r.detail, stat: r.stat, note: r.kind === 'job' ? r.sub : '' };
   };
