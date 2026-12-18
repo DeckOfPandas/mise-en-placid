@@ -3,7 +3,7 @@ import { VERSION } from '../version.js';
 import { t } from '../strings.js';
 import { tempText, whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
-import { badge, esc, issueHTML, keyHTML, removal, timeHTML, timed } from './plan.js';
+import { badge, esc, issueHTML, keyHTML, removal, stepName, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -26,8 +26,9 @@ const choice = (value, auto) => `${esc(value)} <span class="lead">· ${esc(t(aut
 
 const NUDGES = [[-15, 'sheet.e15'], [-5, 'sheet.e5'], [5, 'sheet.l5'], [15, 'sheet.l15']];
 
-// links: whether a recipe's address can be followed. Nothing in cook mode leaves the page.
-export function stepSheetHTML(P, key, { links = true } = {}) {
+// cook: in cook mode, where nothing leaves the page or changes the plan. There it's the step's details, and the
+// question its tick asks while it's not confirmed.
+export function stepSheetHTML(P, key, { cook = false } = {}) {
   const b = P.blocks.find((x) => x.key === key);
   if (!b) return null;
   const u = b.unit, s = b.step, p = P.place.get(s.id);
@@ -48,17 +49,18 @@ export function stepSheetHTML(P, key, { links = true } = {}) {
   if (part?.whereToFind) facts.push([t('sheet.find'), esc(part.whereToFind)]);
   if (item.serveIn) facts.push([t('sheet.serve'), esc(item.serveIn)]);
   if (item.notes) facts.push([t('sheet.note'), esc(item.notes)]);
-  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), links ? `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>` : esc(item.recipeUrl)]);
+  if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), !cook ? `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>` : esc(item.recipeUrl)]);
   const reminders = P.reminders.filter((r) => r.block === b);
   return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
-    <h3 id="modalTitle">${esc(u.full)}</h3>
+    <h3 id="modalTitle">${esc(cook ? stepName(b) : u.full)}</h3>
     <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
-    ${p && (s.ovenId === 'auto' || s.kitId === 'auto') ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
+    ${!cook && p && (s.ovenId === 'auto' || s.kitId === 'auto') ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
     <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
-    <div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>
+    ${cook ? '' : `<div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>`}
     ${reminders.length ? `<p class="remind"><b>${esc(t('sheet.checks'))}</b> ${reminders.map((r) => timed('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', ')}</p>` : ''}
-    <ul class="issuelist">${issues.length ? issues.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('sheet.ok'))}</span></li>`}</ul>`;
+    <ul class="issuelist">${issues.length ? issues.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('sheet.ok'))}</span></li>`}</ul>
+    ${cook && b.implicit ? askedHTML(b, s.id, !b.dur) : ''}`;
 }
 
 // Trouble with saving: in the page rather than a sheet, for as long as it lasts.
@@ -117,16 +119,18 @@ export function addedHTML({ added, already, kitchens, kit }) {
 
 // Asked when a dotted tick is tapped: what the plan has assumed is only ever confirmed by an answer. x: the step, job or
 // moment. Each kind has its own answers.
-export function answerHTML(x, id, name, moment) {
+export const answerHTML = (x, id, name, moment) => `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
+    <h3 id="modalTitle">${esc(name)}</h3>${askedHTML(x, id, moment)}`;
+
+// What a dotted tick asks, and the answers.
+function askedHTML(x, id, moment) {
   const act = (what, label, primary = false) => `<button class="btn ${primary ? 'primary' : 'secondary'}" type="button" data-act="${what}" data-id="${esc(id)}"`
     + `${label}</button>`;
   const yes = (key) => act('tick', ` data-yes="1">${esc(t(key))}`, true), no = (to, key) => act('untick', ` data-to="${to}">${esc(t(key))}`);
   const answers = moment ? [yes('ask.yesDone'), no('notStarted', 'tick.notDone')]
     : x.state === 'started' ? [yes('ask.yesStarted'), no('notStarted', 'tick.todo'), act('tick', ` data-finish="1">${esc(t('ask.finished'))}`)]
       : [yes('ask.yesDone'), no('started', 'tick.started'), no('notStarted', 'tick.todo')];
-  return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
-    <h3 id="modalTitle">${esc(name)}</h3>
-    <p class="why">${badge('ask')}<span>${esc(x.unfinished ? t('ask.unfinished', { from: x.start, at: x.end }) : t('ask.' + x.state, { at: x.due ?? x.at }))}</span></p>
+  return `<p class="why">${badge('ask')}<span>${esc(x.unfinished ? t('ask.unfinished', { from: x.start, at: x.end }) : t('ask.' + x.state, { at: x.due ?? x.at }))}</span></p>
     <div class="answers">${answers.join('')}</div>`;
 }
 
@@ -183,10 +187,10 @@ export function removeHTML({ what, note }) {
 
 const closeHTML = () => `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>`;
 
-// Cook mode's Key: the marks, the theme and the version.
-export const cookKeyHTML = (theme) => `${closeHTML()}<h3 id="modalTitle">${esc(t('key.button'))}</h3>${keyHTML({ head: false })}
-    <fieldset class="toggle theme"><legend class="vh">${esc(t('theme.legend'))}</legend>${['light', 'auto', 'dark'].map((x) => `<input type="radio" name="themeInKey" id="key-${x}" value="${x}"${x === theme ? ' checked' : ''}><label for="key-${x}">${esc(t(x === 'auto' ? 'theme.autoShort' : 'theme.' + x))}</label>`).join('')}</fieldset>
-    <p class="version">${esc(versionText())}</p>`;
+// Cook mode's Key: its title, the theme and Close, which stay in view, then the marks and the version.
+export const cookKeyHTML = (theme) => `<div class="keytop"><h3 id="modalTitle">${esc(t('key.button'))}</h3>
+    <fieldset class="toggle theme"><legend class="vh">${esc(t('theme.legend'))}</legend>${['light', 'auto', 'dark'].map((x) => `<input type="radio" name="themeInKey" id="key-${x}" value="${x}"${x === theme ? ' checked' : ''}><label for="key-${x}">${esc(t(x === 'auto' ? 'theme.autoShort' : 'theme.' + x))}</label>`).join('')}</fieldset>${closeHTML()}</div>
+    ${keyHTML({ head: false })}<p class="version">${esc(versionText())}</p>`;
 
 // Everything that's broken, whole: cook mode's box has room for the first few lines of one.
 export const clashesHTML = (P) => { const bad = problems(P); return `${closeHTML()}<h3 id="modalTitle">${esc(t('cook.clashes', { n: bad.length }))}</h3><ul class="issuelist">${bad.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>`; };

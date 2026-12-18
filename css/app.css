@@ -289,6 +289,8 @@ body { padding-bottom: var(--dock); }
 .keygroups h4 { margin: 0 0 var(--space-2); font: 700 var(--type-body) var(--font-text); }
 .keygroups ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font: 400 var(--type-small) var(--font-text); }
 .keygroups li { display: grid; grid-template-columns: var(--swatch) 1fr; align-items: center; gap: var(--space-2); }
+/* Cook mode's type is bigger, and so is its widest flag. */
+.cook .keygroups li { grid-template-columns: calc(var(--swatch) + var(--space-3)) 1fr; }
 .swatch { display: grid; justify-items: center; }
 .swatch .sw { position: relative; width: 100%; height: var(--bar-height); }
 .swatch .dbar { left: 0; width: 100%; }
@@ -471,6 +473,14 @@ body.cook:not(.two) {
 .sheetbox .row.stack { flex-direction: column; align-items: flex-start; }
 .sheetbox textarea { width: 100%; min-height: 160px; font: 400 var(--type-small) var(--font-mono); }
 .sheetbox .close { float: right; }
+/* In cook mode a sheet may be as tall as the screen: the Key shows whole on a 13-inch iPad. */
+.cook .sheetbox { max-height: 100%; }
+.keytop { --control-height: var(--control); position: sticky; top: calc(-1 * var(--space-3)); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-2); padding: var(--space-3) var(--space-3) var(--space-2); background: var(--bg); }
+.keytop h3 { flex: 1; margin: 0; }
+.keytop .close { float: none; }
+@media (width < 600px) { .keytop .toggle { order: 3; } }
+.sheetbox > .version { margin: var(--space-3) 0 0; }
+.sheetbox .issuelist + .why { margin-top: var(--space-3); }
 .sheetbox .what { margin: 0; }
 .sheetbox .ready { margin: var(--space-3) 0 var(--space-2); }
 .sheetbox .remind { margin: var(--space-2) 0 0; }

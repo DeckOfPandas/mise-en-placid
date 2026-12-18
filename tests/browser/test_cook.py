@@ -356,3 +356,92 @@ def test_each_tap_works_the_plan_out_once(app, calm):
         page.evaluate('globalThis.worked = 0')
         page.locator(what).first.click()
         assert page.evaluate('globalThis.worked') == 1, what
+
+
+# ---- the review of step 4: cards that hold, a sheet that changes nothing, a Key with everything in reach ----
+
+CARDS = "() => [...document.querySelectorAll('.ckcard')].filter((e) => e.checkVisibility()).map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)])"
+CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
+
+
+@pytest.mark.parametrize('name, still', [('calm', False), ('calm', True), ('rehearsal', False), ('at-stake', False)])
+def test_a_ticked_card_stays_with_its_new_tick_for_eight_seconds_then_the_rest_move_up(state, name, still):
+    page = state(name)
+    page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
+    before = page.evaluate(CARDS)
+    assert len(before) >= 2
+    first = page.locator('.ckcard').first
+    was = first.locator('.tick').get_attribute('class')
+    first.locator('.tick').click()
+    if page.locator('.modal .answers .btn.primary').count():
+        page.locator('.modal .answers .btn.primary').click()
+    assert page.evaluate(CARDS) == before, 'at once'
+    assert first.locator('.tick').get_attribute('class') != was, 'expected its new tick'
+    assert first.locator('[data-act=untick]').count() == 0, 'it asks nothing more'
+    page.clock.run_for(7_000)
+    assert page.evaluate(CARDS) == before, 'while Undo shows'
+    page.clock.run_for(1_500)
+    assert (page.evaluate(CARDS_SLIDING) > 0) is not still
+    page.evaluate("for (const e of document.querySelectorAll('.ckcard, .ckrow')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()")
+    after = page.evaluate(CARDS)
+    assert before[0][0] not in [c[0] for c in after]
+    assert after[0][1] == before[0][1], 'a card is where the ticked one was'
+    # Confirming the step at stake can put another at stake, which then comes first.
+    assert before[1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
+
+
+def test_a_tick_on_a_row_holds_the_cards_too_and_undo_puts_them_back(state):
+    page = state('calm')
+    before = page.evaluate(CARDS)
+    tick = page.locator('.ckcard').first.locator('.tick')
+    id, was = tick.get_attribute('data-id'), tick.get_attribute('class')
+    page.locator(f'.ckrow[data-id="{id}"] .tick').click()
+    assert page.evaluate(CARDS) == before
+    assert tick.get_attribute('class') != was
+    page.locator(UNDO).click()
+    assert page.evaluate(CARDS) == before
+    assert tick.get_attribute('class') == was
+
+
+def test_the_step_sheet_changes_nothing_in_cook_mode_and_asks_what_its_tick_asks(state):
+    page = state('at-stake')
+    page.locator('.ckrow.k-oven.s-unconfirmed .ckmain').first.click()
+    sheet = page.locator('#modalBox')
+    assert sheet.locator('h3').inner_text() == 'Turkey: roast'
+    assert 'Double oven, lower shelf' in sheet.inner_text() and 'Ready at' in sheet.inner_text()
+    assert sheet.locator('[data-act=pin], [data-act=nudge], a').count() == 0
+    assert [b.inner_text() for b in sheet.locator('.answers button').all()] == ['Yes, it’s started', 'Not started', 'It’s finished']
+    sheet.locator('.answers .btn.primary').click()
+    assert page.locator('#modal').is_hidden()
+    assert 'imp' not in page.locator('.ckrow.k-oven .tick').first.get_attribute('class')
+    page.locator('.ckrow.k-oven .ckmain').first.click()
+    assert sheet.locator('button').count() == 1, 'confirmed: only Close'
+    page.locator('#nowCol a').click()
+    page.locator('#dayRows .drow.k-oven .dmain').first.click()
+    assert sheet.locator('[data-act=pin]').count() == 1 and sheet.locator('[data-act=nudge]').count() == 4
+
+
+@pytest.mark.parametrize('size', SIZES + [(1366, 700), (390, 500)])
+def test_everything_in_the_key_can_be_reached(state, size):
+    page = state('calm', size)
+    page.locator('[data-act=cookkey]').click()
+    box, close, switch = (page.locator(s).bounding_box() for s in ('#modalBox', '#modalBox [data-act=close]', '#modalBox .toggle'))
+    assert box['y'] >= 0 and box['y'] + box['height'] <= size[1] and box['x'] >= 0 and box['x'] + box['width'] <= size[0], 'the Key is all on the screen'
+    if size[0] >= 600:
+        assert abs((switch['y'] + switch['height'] / 2) - (close['y'] + close['height'] / 2)) < 2 and switch['x'] + switch['width'] <= close['x'], 'the switch is beside Close'
+    else:
+        assert switch['y'] >= close['y'] + close['height'], 'on a phone it has the line below'
+    assert page.evaluate("document.querySelector('#modalBox').scrollWidth <= document.querySelector('#modalBox').clientWidth")
+    if size == (1366, 1024):
+        assert page.evaluate("document.querySelector('#modalBox').scrollHeight <= document.querySelector('#modalBox').clientHeight"), 'on the 13-inch iPad the Key shows whole'
+    assert page.evaluate("""() => [...document.querySelectorAll('#modalBox .keygroups li')].filter((li) => { const [a, b] = [...li.children].map((e) => e.getBoundingClientRect()), f = li.querySelector('.flag')?.getBoundingClientRect();
+        return (f ? f.right : a.right) > b.left; }).length""") == 0, 'no swatch runs into its words'
+    page.evaluate("document.querySelector('#modalBox').scrollTo(0, 1e6)")
+    seen = lambda sel: page.evaluate("""(sel) => { const e = document.querySelector('#modalBox ' + sel), b = e.getBoundingClientRect(), box = document.querySelector('#modalBox').getBoundingClientRect();
+        return b.top >= box.top && b.bottom <= box.bottom && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest(sel) === e; }""", sel)
+    assert seen('.version') and page.locator('#modalBox .version').inner_text().strip()
+    assert seen('[data-act=close]') and seen('label[for=key-dark]'), 'Close and the switch stay in view'
+    page.locator('#modalBox label[for=key-dark]').click()
+    assert page.evaluate('document.documentElement.dataset.theme') == 'dark'
+    page.locator('#modalBox [data-act=close]').click()
+    assert page.locator('#modal').is_hidden()

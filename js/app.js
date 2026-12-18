@@ -16,7 +16,7 @@ import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookDayHTML, cookRows, fitColumn } from './views/cook.js';
+import { columnHTML, cookCards, cookDayHTML, cookRows, fitColumn } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -157,7 +157,7 @@ function drawPage(settled) {
   if (v !== 'cook') drawUndo();
   if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
   if (!$('#modal').hidden && sheetKey) {
-    const html = stepSheetHTML(P, sheetKey, { links: !isCook() });
+    const html = stepSheetHTML(P, sheetKey, { cook: isCook() });
     if (html) draw('#modalBox', html); else closeSheet();
   }
 }
@@ -211,8 +211,9 @@ function renderPlan(plan, P, draw) {
 /* ---------- cook mode ---------- */
 
 // The list as it was when something was ticked, a Map of id to row: nothing in it moves or folds while that tick can
-// be undone, so nothing moves under a finger. And whether the fold is open.
-let hold = null, showing = false;
+// be undone, so nothing moves under a finger. The Next cards as they were then, for the same reason. And whether the
+// fold is open.
+let hold = null, held = null, showing = false;
 // False once the browser has said no to keeping the screen on.
 let awake = true;
 const SLIDE_MS = 200, IDLE_MS = 60000;
@@ -225,9 +226,10 @@ function cookView(plan, P) {
 
 function renderCook(plan, P, draw, shown) {
   if (!fixHTML(P, proposal)) proposal = null;
-  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake }));
+  const slide = watchRows();
+  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
   fit();
-  const see = cookView(plan, P), slide = watchRows();
+  const see = cookView(plan, P);
   const day = cookDayHTML(see.plan, see.P, { ...see.opts, width: $('#cookHead .ax')?.offsetWidth || undefined, undo: undoHTML(undoSays()) });
   draw('#cookHead', day.head);
   draw('#cookRows', day.rows);
@@ -251,16 +253,22 @@ function heldRows(plan) {
   return new Map(cookRows(plan, drawn.P, { showing }).rows.map((r) => [r.tick, { ...r, tall: tall.get(r.tick) }]));
 }
 
-// Rows that a redraw moves slide there, once the list has been let go.
+function heldCards(plan) {
+  const tall = new Map([...document.querySelectorAll('.ckcard')].map((c) => [c.dataset.id, c.getBoundingClientRect().height]));
+  return cookCards(plan, drawn.P).map((c) => ({ ...c, tall: tall.get(c.key) }));
+}
+
+// Rows and cards that a redraw moves slide there, once they've been let go.
 let letGo = false;
 function watchRows() {
   const still = !letGo || matchMedia('(prefers-reduced-motion: reduce)').matches;
   letGo = false;
   if (still) return () => {};
-  const rows = () => [...document.querySelectorAll('.ckrow')], tops = new Map(rows().map((r) => [r.dataset.id, r.getBoundingClientRect().top]));
+  const rows = () => [...document.querySelectorAll('.ckrow, .ckcard')].filter((r) => r.checkVisibility()), name = (r) => (r.matches('.ckcard') ? 'card ' : 'row ') + r.dataset.id;
+  const tops = new Map(rows().map((r) => [name(r), r.getBoundingClientRect().top]));
   return () => {
     for (const r of rows()) {
-      const by = tops.has(r.dataset.id) ? tops.get(r.dataset.id) - r.getBoundingClientRect().top : 0;
+      const by = tops.has(name(r)) ? tops.get(name(r)) - r.getBoundingClientRect().top : 0;
       if (by) r.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: 'ease-out' });
     }
   };
@@ -312,7 +320,7 @@ function drawUndo() {
 }
 
 // Lets the list go: whatever has moved slides there at the next redraw.
-const release = () => { letGo = true; hold = null; };
+const release = () => { letGo = true; hold = held = null; };
 
 // What to call it: in cook mode, as its row there does.
 const nameOf = (x) => (!x ? '' : (isCook() && planRows(currentPlan(), drawn.P).find((r) => r.tick === idOf(x))?.name) || (x.step ? stepName(x) : x.job?.name ?? x.text));
@@ -322,7 +330,7 @@ function offerUndo(plan, was, said) {
   undoable = { planId: plan.id, said, was, undoAll: plan.undoAll };
   delete plan.undoAll;
   if (proposal?.kind === 'none') proposal = null;
-  if (isCook() && drawn) hold ||= heldRows(plan);
+  if (isCook() && drawn && !hold) { hold = heldRows(plan); held = heldCards(plan); }
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
     undoable = null;
@@ -439,7 +447,7 @@ document.addEventListener('click', (e) => {
   const held = CHANGES_NOTHING.has(b.dataset.act) ? null : planChanged();
   switch (b.dataset.act) {
     case 'bar': {
-      const html = stepSheetHTML(seen(), b.dataset.k, { links: !isCook() });
+      const html = stepSheetHTML(seen(), b.dataset.k, { cook: isCook() });
       if (html) showSheet(html, b.dataset.k);
       return;
     }

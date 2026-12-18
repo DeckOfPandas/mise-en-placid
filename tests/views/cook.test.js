@@ -6,7 +6,8 @@ import { hm } from '../../js/model/time.js';
 import { compute } from '../../js/model/compute.js';
 import { confirmAll, dueTimes, tick, untick } from '../../js/model/progress.js';
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
-import { columnHTML, cookDayHTML, cookRows, nextCourse } from '../../js/views/cook.js';
+import { columnHTML, cookCards, cookDayHTML, cookRows, nextCourse } from '../../js/views/cook.js';
+import { cookKeyHTML, stepSheetHTML } from '../../js/views/sheet.js';
 import { christmas, planOf, realDay, OFF_DAY } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -160,4 +161,40 @@ test('the fold’s rows and the last line add up', () => {
   const left = cookRows(plan, P).rows.filter((r) => r.state !== 'done' && r.due < 870).length;
   assert.equal(text(cookDayHTML(plan, P).last), `${left} to go before the main goes out`);
   assert.equal(text(cookDayHTML(plan, P, { undo: '<b>Ticked</b>' }).last), 'Ticked');
+});
+
+test('held cards: none comes or goes, and a ticked one shows its new tick and asks nothing more', () => {
+  const d = fresh('13:20'), held = cookCards(d.plan, d.P).map((c) => ({ ...c, tall: 100 })), ids = (html) => [...html.matchAll(/<li class="ckcard[^"]*" data-id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(held.length, 3);
+  assert.ok(held[0].stake);
+  untick(d.plan, d.P, held[0].id, 'notStarted');
+  tick(d.plan, d.P, held[1].id);
+  const P = d.at('13:20'), let_go = columnHTML(d.plan, P), holding = columnHTML(d.plan, P, { held });
+  assert.deepEqual(ids(holding), held.map((c) => c.key));
+  assert.ok(!ids(let_go).includes(held[0].key) && !ids(let_go).includes(held[1].key));
+  const [first, second] = holding.split('<li class="ckcard').slice(1);
+  assert.ok(!first.startsWith(' stake') && !first.includes('data-act="untick"') && !first.includes('If it hasn’t started'));
+  assert.match(first, /class="tick t-notStarted"/);
+  assert.match(second, /class="tick t-done"/);
+  assert.equal(holding.match(/style="height:100px"/g).length, 3);
+});
+
+test('in cook mode a step’s sheet changes nothing, and asks what its tick asks only while that’s not confirmed', () => {
+  const d = fresh('13:20'), roast = d.block(d.P, 'Turkey', null, 'oven');
+  const plan = stepSheetHTML(d.P, roast.key), cook = stepSheetHTML(d.P, roast.key, { cook: true });
+  assert.match(plan, /data-act="pin"/);
+  assert.equal(plan.match(/data-act="nudge"/g).length, 4);
+  assert.doesNotMatch(cook, /data-act="(pin|nudge)"|<a /);
+  assert.match(text(cook), /^Close Turkey: roast .*Yes, it’s started Not started It’s finished$/);
+  tick(d.plan, d.P, roast.step.id, { yes: true });
+  const P = d.at('13:20'), sure = stepSheetHTML(P, d.block(P, 'Turkey', null, 'oven').key, { cook: true });
+  assert.equal(sure.match(/<button/g).length, 1);
+  for (const b of d.P.blocks) assert.doesNotMatch(stepSheetHTML(d.P, b.key, { cook: true }), /data-act="(pin|nudge)"|<a /);
+});
+
+test('the Key has its title, the theme and Close first, and the version last', () => {
+  const key = cookKeyHTML('dark');
+  assert.match(key, /^<div class="keytop"><h3[^>]*>Key<\/h3>\s*<fieldset.*?<\/fieldset><button[^>]*data-act="close"/s);
+  assert.match(key, /id="key-dark" value="dark" checked/);
+  assert.match(key, /<p class="version">[^<]+<\/p>$/);
 });

@@ -66,7 +66,8 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 15c | Tap an empty circle in the day. How long until it fills: at once, a beat, or about how many seconds? | | |
 | 15d | The row you ticked should stay exactly where it is for 8 seconds, with "Undo" on the bottom line, then slide away. Did anything else move while Undo was showing? | | |
 | 15e | Tap the time beside a circle, not the circle. Does that tick it too? | | |
-| 15f | Tap a row's title. A sheet should open over the day, with the left column still showing. Close it. | | |
+| 15f | Tap a row's title. A sheet should open over the day, with the left column still showing. It should have no "Keep it here" and no earlier or later buttons. Close it. | | |
+| 15g | Tap the circle on the first card under NEXT. The card should stay where it is for 8 seconds, with its circle changed, then go, and the cards below should slide up. Does anything jump before that? | | |
 | 16 | At the top of the day, press **Show**. Find **Roast potatoes: parboil**, tap its dotted circle and press **Not started**. A box with a striped top appears in the left column. Press **Placido, please fix this!** How long until he answers? | | |
 | 16a | His bubble should say a new serving time and how many steps move. In the day, do the bars that would move show a faint copy where they were, and do their rows say "Was" and a time? | | |
 | 16b | Press **Do it**. Does the bottom line say "Placido's fix is in", and do the moved rows still say "Was"? Then press **Undo**. | | |
@@ -77,7 +78,7 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 20 | Prop it where it will stand. From where you'd be cooking, which can you read: the clock, the titles under NEXT, "LATE", the sentence in the striped box, the titles in the day? | | |
 | 21 | With a wet or floury finger, do the circles work first time? | | |
 | 21a | Scroll the day down, then leave it alone for a minute. Does it go back to the top by itself? | | |
-| 21b | Press **Key**. Does it open over the day, with Light / Auto / Dark and a version at its foot? | | |
+| 21b | Press **Key**. Does it open over the day, with Light / Auto / Dark beside **Close** at the top and the version as its last line, all on screen without scrolling? | | |
 | 21c | Turn the iPad upright. The column's contents should sit above the day, and the page should scroll. Is anything cut off or on top of anything else? Turn it back. | | |
 | 22 | Press **Exit cook mode**. Try to drag the slider on Plan: does it stay put? | | |
 | 22a | Before the fix in 16 there should be no striped box, only a yellow "not confirmed" band and dotted circles. Is that what you see? | | |

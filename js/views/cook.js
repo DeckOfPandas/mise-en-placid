@@ -3,7 +3,7 @@
 import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { problems } from '../model/fix.js';
-import { dueTimes } from '../model/progress.js';
+import { dueTimes, findTickable } from '../model/progress.js';
 import { badge, barHTML, esc, flagsHTML, nextStrip, nextTick, planRows, rowBadge, rowStatus, saysHTML, stakeText, statusText, stepName, tickHTML, tickPicture, timed, timeHTML } from './plan.js';
 import { BOT } from './sheet.js';
 
@@ -48,7 +48,7 @@ function brokenHTML(P, proposal) {
   return `<div class="says" role="status">${BOT}<div class="bubble"><p class="head"><b>${esc(head)}</b></p>${rest ? `<p class="d">${esc(rest)}</p>` : ''}<div class="fixacts">${acts}</div></div></div>`;
 }
 
-const card = ({ id, at, name, reason, stake, says, tick }) => `<li class="ckcard${stake ? ' stake' : ''}" data-id="${esc(id)}"><div>${timeHTML(at)}<h3>${esc(name)}</h3>${reason}${says || ''}</div>${tick}</li>`;
+const card = ({ key, at, name, reason, stake, says, tick, tall }) => `<li class="ckcard${stake ? ' stake' : ''}" data-id="${esc(key)}"${tall ? ` style="height:${tall}px"` : ''}><div>${timeHTML(at)}<h3>${esc(name)}</h3>${reason}${says || ''}</div>${tick}</li>`;
 
 // What the cards and bands say about a thing, by its id: food first, then what to do.
 function wording(plan, P) {
@@ -63,25 +63,43 @@ function wording(plan, P) {
   };
 }
 
-// awake: false once the browser has refused to keep the screen on.
-export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = true } = {}) {
+// The Next cards, in order. key: a step may have two, one to start it and one to take it out.
+export function cookCards(plan, P) {
+  const now = P.now, words = wording(plan, P), { line, next } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id }), cards = [];
+  if (line) {
+    const w = words(line);
+    cards.push({ key: line.id, id: line.id, at: line.at, name: w.name, stake: !!line.stake, says: saysHTML(line.id, w.name, line), tick: tickHTML({ ...line, unconfirmed: true }, w.name, now),
+      reason: `<p class="d why">${badge('ask')}<span>${esc(line.stake ? stakeText(line.stake) : t('status.assumed.' + line.state))}</span></p>` });
+  }
+  for (const e of next) {
+    const w = words(e), key = e.id + (e.finish ? ':out' : '');
+    if (cards.some((c) => c.key === key)) continue;
+    cards.push({ key, id: e.id, at: e.at, name: w.name, reason: w.detail ? `<p class="d reason">${cuttable(w.detail)}</p>` : '', tick: now == null ? tickHTML({ id: e.id, state: 'notStarted' }, w.name, now) : nextTick({ ...e, text: w.name }) });
+  }
+  return cards.slice(0, MOST_CARDS);
+}
+
+// The cards as they were when something was ticked (held), each as it is now if it's still a card, and otherwise as it
+// was, with the tick it has now.
+function heldCards(held, fresh, P) {
+  return held.map((h) => {
+    const same = fresh.find((c) => c.key === h.key), x = findTickable(P, h.id);
+    if (same && !same.stake === !h.stake) return { ...same, tall: h.tall };
+    return { ...h, stake: false, says: '', reason: h.stake ? '' : h.reason, tick: tickHTML({ id: h.id, state: x?.state ?? 'done', implicit: x?.implicit, unconfirmed: x?.unconfirmed }, h.name, x ? P.now : null) };
+  });
+}
+
+// awake: false once the browser has refused to keep the screen on. held: the cards from when something was ticked, each
+// with its height (tall): until they're let go none comes or goes, so none moves under a finger.
+export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = true, held = null } = {}) {
   const now = P.now, words = wording(plan, P);
-  const { late, unticked, line, next, could } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
+  const { late, unticked, line, could } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
   const broken = brokenHTML(P, proposal);
   const lates = late.map((l) => { const w = words(l); return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), note: w.note }; });
   const others = broken || late.length > 0;
   const slot = broken + lateHTML(lates, now, !broken) + (unticked.length > (line ? 1 : 0) ? unconfirmedHTML(unticked.length, !!others) : '');
 
-  const cards = [];
-  if (line) {
-    const w = words(line);
-    cards.push(card({ id: line.id, at: line.at, name: w.name, stake: line.stake, says: saysHTML(line.id, w.name, line), tick: tickHTML({ ...line, unconfirmed: true }, w.name, now),
-      reason: `<p class="d why">${badge('ask')}<span>${esc(line.stake ? stakeText(line.stake) : t('status.assumed.' + line.state))}</span></p>` }));
-  }
-  for (const e of next) {
-    const w = words(e);
-    cards.push(card({ id: e.id, at: e.at, name: w.name, reason: w.detail ? `<p class="d reason">${cuttable(w.detail)}</p>` : '', tick: now == null ? tickHTML({ id: e.id, state: 'notStarted' }, w.name, now) : nextTick({ ...e, text: w.name }) }));
-  }
+  const fresh = cookCards(plan, P), cards = (held ? heldCards(held, fresh, P) : fresh).map(card);
 
   const ahead = [...could.map((b) => `<button type="button" class="row-btn" data-act="bar" data-k="${esc(b.key)}"><b>${esc(stepName(b))}</b> ${timed('day.by', { at: b.latest })}</button>`).slice(0, 1),
     ...P.jobs.filter((j) => j.any && j.state !== 'done' && now != null).map((j) => `<button type="button" class="row-btn" data-act="row" data-id="${esc(j.job.id)}"><b>${esc(j.job.name)}</b> ${esc(t('cook.anytime'))}</button>`)];
@@ -92,7 +110,7 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
     ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
     ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div>` : ''}
     ${slot ? `<div class="ckslot">${slot}</div>` : ''}
-    <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.slice(0, MOST_CARDS).join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
+    <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
     ${ahead.length ? `<section class="ckcould"><h2 class="ckcaps">${esc(t('day.could'))}</h2>${ahead.join('')}</section>` : ''}
     ${course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : ''}`;
 }
