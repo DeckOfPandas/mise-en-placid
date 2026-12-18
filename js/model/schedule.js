@@ -84,6 +84,8 @@ export function timeBlocks(plan, shift = {}) {
       Object.assign(unit, { served, needed, ready, start });
     }
   }
+  // n: its place in the menu, to order two that start together.
+  blocks.forEach((b, n) => { b.n = n; });
   return { blocks, units };
 }
 

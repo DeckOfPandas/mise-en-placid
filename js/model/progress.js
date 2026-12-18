@@ -226,8 +226,9 @@ export function dueTimes(P) {
   for (const b of P.blocks) due.set(b.step.id, b.due);
   for (const j of P.jobs) if (!j.any) due.set(j.job.id, j.due);
   for (const x of P.extras) {
-    // Heating is timed from the start of the step it's for, and that may have been ticked early or late.
-    const b = x.id.startsWith('heat:') ? step.get(x.id.split(':').at(-1)) : null;
+    // Heating is timed from the start of the step it's for, and that may have been ticked early or late. So is
+    // setting an oven's shelves before it's turned on.
+    const b = x.id.startsWith('heat:') ? step.get(x.id.split(':').at(-1)) : x.fromStart ? step.get(x.fromStart) : null;
     due.set(x.id, x.due + (b ? b.due - b.start : 0));
   }
   for (const [id, x] of Object.entries(ticksOf(P.plan))) if (due.has(id) && x.state !== 'notStarted' && Number.isFinite(x.due)) due.set(id, x.due);

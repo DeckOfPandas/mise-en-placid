@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { load } from '../js/model/store.js';
 import { compute, applyPicks } from '../js/model/compute.js';
-import { toMin } from '../js/model/time.js';
+import { toMin, hm } from '../js/model/time.js';
+import { planRows } from '../js/views/plan.js';
 
 const here = new URL('.', import.meta.url);
 // The app ships the example too, as "Load the Christmas example".
 export const fixtureText = readFileSync(new URL('../js/data/christmas-example.json', here), 'utf8');
 
-// The Christmas example as a schema 1 document, fresh each call.
+// The Christmas example as a document of today's schema, fresh each call.
 export const christmas = () => load(fixtureText);
 export const planOf = (doc, id) => doc.plans.find((p) => p.id === id);
 export const itemOf = (plan, name) => plan.items.find((i) => i.name === name);
@@ -59,3 +60,56 @@ export function realDay() {
   const block = (P, item, label = null, kind = null) => P.blocks.find((b) => b.unit.item.name === item && (!label || b.step.label === label) && (!kind || b.step.kind === kind));
   return { doc, plan, at, clock, block };
 }
+
+// What a plan comes to, in plain values: where every oven step went, every row, and every issue.
+export function planSnapshot(doc, plan, clock = OFF_DAY) {
+  const P = compute(doc, plan, clock);
+  const pick = (r) => ({ kind: r.kind, tick: r.tick, start: r.start, end: r.end, due: r.due, title: r.title, sub: r.sub, name: r.name, detail: r.detail, lane: r.lane, state: r.state, stat: r.stat });
+  return {
+    places: Object.fromEntries(P.blocks.filter((b) => b.step.kind === 'oven').map((b) => { const p = P.place.get(b.step.id); return [b.step.id, p ? `${p.oven.id}|${p.shelf.id}|${p.kit.id}` : null]; })),
+    rows: planRows(plan, P).map(pick),
+    issues: P.issues.map((i) => ({ lvl: i.lvl, msg: i.msg, ids: i.ids })),
+  };
+}
+
+// One oven whose upper rack has three positions and comes out: four shelf setups. The upper shelves crisp.
+export function fourSetups() {
+  const shelves = (id, upper, lower) => [...(upper ? [{ id: id + '-up', name: 'Upper', headroomCm: upper, crisps: true }] : []), { id: id + '-low', name: 'Lower', headroomCm: lower, crisps: false }];
+  return { id: 'bottom', name: 'Bottom oven', kind: 'fan', widthCm: 46, depthCm: 40, maxDialC: null, setups: [
+    { id: 'two', name: 'Two shelves', how: 'Upper rack on the middle runner', shelves: shelves('two', 15, 10) },
+    { id: 'below', name: 'Tall below', how: 'Upper rack on the top runner', shelves: shelves('below', 5, 21) },
+    { id: 'above', name: 'Tall above', how: 'Upper rack on the bottom runner', shelves: shelves('above', 21, 6) },
+    { id: 'one', name: 'One shelf', how: 'Upper rack out', shelves: shelves('one', 0, 26) },
+  ] };
+}
+
+// An oven with one setup: its shelves as [name, headroom]. All of them crisp.
+export const plainOven = (id, name, shelves, more = {}) => ({ id, name, kind: 'fan', widthCm: 46, depthCm: 40, maxDialC: null, ...more,
+  setups: [{ id: 's1', name: '', how: '', shelves: shelves.map(([shelf, headroomCm]) => ({ id: `${id}-${shelf.toLowerCase()}`, name: shelf, headroomCm, crisps: true })) }] });
+
+// A plan of foods that each roast once, in a kitchen of the ovens given. Each food: [name, from, to, { cm, tempC,
+// crisp, kitId, ovenId, minSize, needs }]. A big tin fills a shelf of the four-setup oven; two small ones share it.
+export function roasts(foods, ovens = [fourSetups()]) {
+  const tin = (id, size, w, d, h) => ({ id, name: id, kind: 'roastingTin', size, widthCm: w, depthCm: d, heightCm: h });
+  const kit = [tin('big1', 'large', 40, 30, 7), tin('big2', 'large', 40, 30, 7), tin('big3', 'large', 40, 30, 7), tin('small1', 'small', 20, 20, 5), tin('small2', 'small', 20, 20, 5),
+    { id: 'tray', name: 'tray', kind: 'bakingTray', size: 'medium', widthCm: 38, depthCm: 28, heightCm: 2 }];
+  const times = [...new Set(foods.map((f) => f[2]))];
+  const plan = {
+    id: 'p', name: 'Roasts', date: '2026-12-25', kitchenId: 'k', cooks: 1, rehearsalTime: null, progress: {}, rehearsalProgress: {}, jobs: [],
+    courses: times.map((at) => ({ id: 'c' + at, name: 'Course at ' + at, servedAt: at })),
+    items: foods.map(([name, from, to, o = {}]) => ({
+      id: 'i-' + name, name, courseId: 'c' + to, serveIn: '', recipeUrl: '', notes: '', finish: null,
+      parts: [{ id: 'part-' + name, name: '', holdMins: 0, readyEarlyMins: 0, heightCm: o.cm ?? null, whereToFind: '', madeAheadAs: '', steps: [{
+        id: name, kind: 'oven', label: 'Roast', mins: toMin(to) - toMin(from), earliestFrom: null, reminders: [], ovenId: o.ovenId || 'auto', kitId: o.kitId || 'auto',
+        tempC: o.tempC ?? 180, needs: o.needs || 'roastingTin', minSize: o.minSize || 'large', wantsCrisping: !!o.crisp,
+      }] }],
+    })),
+  };
+  const doc = load({ app: 'mise-en-placid', schema: 2, currentPlanId: 'p', kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: [] }], kit, plans: [plan],
+    ui: { planOrder: 'time', planWindow: 'all', openItems: {}, kitchenShown: 'k' } });
+  return { doc, plan: doc.plans[0] };
+}
+
+// Where a food went, and the oven's shelf rows, in words: for a test to read.
+export const shelfOf = (P, name) => { const p = P.place.get(name); return p ? `${p.setup.name}, ${p.shelf.name.toLowerCase()}, ${p.kit.id}` : null; };
+export const shelfRows = (P) => P.extras.filter((x) => x.type === 'setup').sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.text}`);

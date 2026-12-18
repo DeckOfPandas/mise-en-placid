@@ -95,6 +95,8 @@ export const STRINGS = {
   'day.turnUp': 'Turn up to {temp}',
   'day.turnDown': 'Turn down to {temp}',
   'day.turnOff': 'Turn off',
+  'day.setupSet': 'Set the shelves to {setup|lower}', // temporary
+  'day.setupMove': 'Move the shelves to {setup|lower}', // temporary
   'day.tempShort': '{t}°C',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
   'status.momentLate': 'Should have been done at {at|time}', // temporary
@@ -130,6 +132,7 @@ export const STRINGS = {
   'key.lines': 'Lines', // temporary
   'key.oven': 'In the oven',
   'key.heat': 'Oven heating up, or changing temperature', // temporary
+  'key.setup': 'Oven shelves to set or move', // temporary
   'key.off': 'Oven off', // temporary
   'key.hob': 'On the hob',
   'key.hands': 'Hands-on: prep, peel, toss',
@@ -294,6 +297,10 @@ export const STRINGS = {
   'issue.jobLate': '{job} should have started at {at|time}',
   'issue.microwave': '{unit} is pinned to the {oven}, which can\'t roast',
   'issue.nowhere': 'Nowhere fits {unit}: no {oven} shelf has room for a {kit}{height}',
+  'issue.nowhereTemp': 'Nowhere fits {unit}: no oven with room for it goes up to {t}°C fan', // temporary
+  'issue.tooHot': '{unit} is pinned to the {oven}, which only goes up to {max}°C; it needs {temp}', // temporary
+  'issue.setupClash': 'The {oven} can’t be set for both {a} and {b} at {at|time}', // temporary
+  'issue.setupShort': 'Only {gap} mins to move the {oven} shelves between {a} and {b}', // temporary
   'issue.nowhereOven': 'oven',
   'issue.nowhereTin': 'tin',
   'issue.nowhereKit': '{needs|lower} ({size} or bigger)',
@@ -313,6 +320,10 @@ export const STRINGS = {
   'event.ovenUp': 'Turn the {oven} up to {temp}',
   'event.ovenDown': 'Turn the {oven} down to {temp}',
   'event.ovenOff': 'Turn the {oven} off',
+  'event.setupSet': 'Set the {oven} shelves to {setup|lower}', // temporary
+  'event.setupMove': 'Move the {oven} shelves to {setup|lower}', // temporary
+  'event.setupFor': 'Before {unit} goes in at {at|time}.', // temporary
+  'event.setupForPlural': 'Before {unit} go in at {at|time}.', // temporary
   'event.wash': 'Wash the {kit|lower}',
   'event.washDetail': 'Out of {a}, needed for {b} at {at|time}',
 
@@ -517,6 +528,8 @@ export const STRINGS = {
   'remove.oven': 'the {oven} from {kitchen}',
   'remove.ovenNote': 'Anything pinned to it will need a new oven.',
   'remove.shelf': 'the {shelf|lower} of the {oven}',
+  'remove.setup': 'the “{setup}” shelf setup of the {oven}', // temporary
+  'remove.setupNote': 'Its shelves go with it.', // temporary
   'remove.kit': '{name} from your kit',
   'remove.kitNote': 'Steps that used it go back to letting Placido choose.',
   'remove.hob': '{hob} from {kitchen}',
@@ -545,6 +558,7 @@ export const STRINGS = {
   'oven.kind': 'Oven type',
   'oven.w': 'Inside width (cm)',
   'oven.d': 'Inside depth (cm)',
+  'oven.max': 'Maximum on its dial (°C)', // temporary
   'oven.remove': 'Remove oven',
   'oven.micro': 'Microwave only: Placido never roasts in it.',
   'oven.add': '+ Add an oven',
@@ -559,6 +573,14 @@ export const STRINGS = {
   'shelf.remove': 'Remove shelf', // temporary
   'shelf.add': '+ Add a shelf',
   'shelf.newName': 'Shelf',
+  'setup.name': 'Shelf setup', // temporary
+  'setup.how': 'How to set it', // temporary
+  'setup.add': '+ Add a shelf setup', // temporary
+  'setup.remove': 'Remove setup', // temporary
+  'setup.newName': 'Setup {n}', // temporary
+  'setup.help': 'A shelf with the same name in two setups is in the same place in both, so food on it can stay in while the others move.', // temporary
+  'setup.shelf': '{shelf}: {cm} cm of headroom', // temporary
+  'setup.shelfCrisps': '{shelf}: {cm} cm of headroom, crisps well', // temporary
   'hob.zone': 'Zone',
   'hob.note': 'Note',
   'hob.remove': 'Remove zone', // temporary
@@ -586,6 +608,8 @@ export const STRINGS = {
   'ph.ovenW': 'wall to wall',
   'ph.ovenD': 'door to back wall',
   'ph.headroom': 'to the shelf above',
+  'ph.setupHow': 'e.g. Upper rack on the middle runner', // temporary
+  'ph.ovenMax': 'none', // temporary
   'ph.kitWD': 'outside, handles in',
   'ph.kitH': 'outside, cm',
 };

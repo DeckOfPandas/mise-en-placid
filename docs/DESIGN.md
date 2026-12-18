@@ -196,6 +196,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
   - hands-on: `--handsbg` fill, 2.5 px `--hands` (teal) border
   - rest or wait: `--ink` dots on `--paper`, 2 px `--ink` outline
   - oven heating up or changing: a thin 8 px `--oven` line
+  - oven shelves to set or move: the same line, from when it's due to when the food goes in. The words tell the two apart
   - oven off: a 4 px upright `--oven` line
   - wash: 2 px dashed `--ink` outline, no fill
   - table job: 2 px dotted `--ink` outline, no fill
@@ -206,6 +207,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 - **Now line:** blue, full height, with a 2 px `--bg` casing so that it shows over bars. No now line when there's no now (real time, another day).
 - **Tick circle** at the left of each row: 32 px, 3 px border, in a 52 px tappable square. See "Status".
 - **Undo line:** docked along the foot of the page at its full width, `--okbg`: the "✓" badge, the words in ink and a secondary **Undo**. `--dock` is its height: the page is that much longer, and Key sits that much higher, so it never covers the end of the list. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
+- **Shelf setups** (Kitchen), kept plain until the Kitchen page is redesigned: an oven's setups one under another inside its card, a hairline between them; the setup's name and "how" fields on one row with **✕ Remove setup** in the quiet removal style; **+ Add a shelf setup** dashed, like every add button; the help line small and muted. No new component.
 - **Kit that only some plans use** (Kitchen): "Used by: …" on a line of its own under the fields, small and muted, like a kitchen's. A label, not a control.
 - **Early window:** a 2 px `--soft` line from the window's start to the bar, through its centre, with a 2×14 px upright cap at the start. Under the row's time, "from 12:00", small, `--soft`.
 - **In Next**, from the top:

@@ -1,5 +1,7 @@
-// Changes made on the Kitchen page. Kitchens hold ovens, shelves and hob zones; kit is shared by every kitchen.
+// Changes made on the Kitchen page. Kitchens hold ovens, each with its shelf setups, and hob zones; kit is shared by
+// every kitchen.
 import { uid } from './time.js';
+import { setupsOf, shelvesOf } from './planner.js';
 import { t } from '../strings.js';
 
 const NUMBERS = new Set(['widthCm', 'depthCm', 'headroomCm', 'heightCm']);
@@ -18,7 +20,8 @@ function target(doc, kitchenId, kind, id, ovenId) {
   switch (kind) {
     case 'kitchen': return kitchen;
     case 'oven': return ovenOf(kitchen, id);
-    case 'shelf': return ovenOf(kitchen, ovenId)?.shelves.find((s) => s.id === id);
+    case 'setup': return setupsOf(ovenOf(kitchen, ovenId) || {}).find((x) => x.id === id);
+    case 'shelf': return shelvesOf(ovenOf(kitchen, ovenId) || {}).find((s) => s.id === id);
     case 'hob': return kitchen?.hobZones.find((h) => h.id === id);
     case 'kit': return doc.kit.find((x) => x.id === id);
   }
@@ -28,16 +31,18 @@ function target(doc, kitchenId, kind, id, ovenId) {
 export function setField(doc, kitchenId, kind, id, field, raw, ovenId = null) {
   const obj = target(doc, kitchenId, kind, id, ovenId);
   if (!obj) return;
-  obj[field] = NUMBERS.has(field) ? Math.max(0, +raw || 0) : raw;
+  // A maximum of nothing is no maximum.
+  obj[field] = field === 'maxDialC' ? Math.max(0, +raw || 0) || null : NUMBERS.has(field) ? Math.max(0, +raw || 0) : raw;
 }
 
 const shelf = (name, headroomCm) => ({ id: uid('h'), name, headroomCm, crisps: true });
+const oneSetup = (shelves) => [{ id: uid('u'), name: '', how: '', shelves }];
 
 export function newKitchen(doc) {
   const kitchen = {
     id: uid('kn'), name: t('kitchen.newName'),
-    ovens: [{ id: uid('o'), name: t('skeleton.oven'), kind: 'fan', widthCm: 45, depthCm: 40,
-      shelves: [shelf(t('skeleton.upper'), 18), shelf(t('skeleton.lower'), 20)] }],
+    ovens: [{ id: uid('o'), name: t('skeleton.oven'), kind: 'fan', widthCm: 45, depthCm: 40, maxDialC: null,
+      setups: oneSetup([shelf(t('skeleton.upper'), 18), shelf(t('skeleton.lower'), 20)]) }],
     hobZones: [1, 2, 3, 4].map((n) => ({ id: uid('z'), name: t('skeleton.zone', { n }), note: '' })),
   };
   doc.kitchens.push(kitchen);
@@ -55,12 +60,23 @@ export function copyKitchen(doc, kitchenId) {
 }
 
 export function addOven(doc, kitchenId) {
-  kitchenOf(doc, kitchenId)?.ovens.push({ id: uid('o'), name: t('oven.newName'), kind: 'fan', widthCm: 45, depthCm: 40,
-    shelves: [shelf(t('shelf.newName'), 18)] });
+  kitchenOf(doc, kitchenId)?.ovens.push({ id: uid('o'), name: t('oven.newName'), kind: 'fan', widthCm: 45, depthCm: 40, maxDialC: null,
+    setups: oneSetup([shelf(t('shelf.newName'), 18)]) });
 }
 
-export function addShelf(doc, kitchenId, ovenId) {
-  ovenOf(kitchenOf(doc, kitchenId), ovenId)?.shelves.push(shelf(t('shelf.newName'), 18));
+// setupId: which setup gets it; the oven's first, if none is named.
+export function addShelf(doc, kitchenId, ovenId, setupId = null) {
+  const setups = setupsOf(ovenOf(kitchenOf(doc, kitchenId), ovenId) || {});
+  (setups.find((x) => x.id === setupId) || setups[0])?.shelves.push(shelf(t('shelf.newName'), 18));
+}
+
+// A copy of the oven's last setup, so that its shelves keep their names and are the same shelves in both. Every
+// setup needs a name once there are two.
+export function addSetup(doc, kitchenId, ovenId) {
+  const setups = setupsOf(ovenOf(kitchenOf(doc, kitchenId), ovenId) || {}), from = setups.at(-1);
+  if (!from) return;
+  setups.forEach((x, i) => { if (!String(x.name ?? '').trim()) x.name = t('setup.newName', { n: i + 1 }); });
+  setups.push({ ...structuredClone(from), id: uid('u'), name: t('setup.newName', { n: setups.length + 1 }), how: '', shelves: from.shelves.map((s) => ({ ...structuredClone(s), id: uid('h') })) });
 }
 
 export function addHob(doc, kitchenId) {
@@ -75,7 +91,7 @@ export function addKit(doc, kind) {
 
 const everyStep = (doc) => doc.plans.flatMap((p) => p.items.flatMap((i) => [...i.parts.flatMap((c) => c.steps), ...(i.finish?.steps || [])]));
 
-// kind: kitchen, oven, shelf (with ovenId), hob, kit. Steps pinned to an oven or zone that goes stay
+// kind: kitchen, oven, setup and shelf (with ovenId), hob, kit. An oven keeps its last setup. Steps pinned to an oven or zone that goes stay
 // pinned, and the plan flags them; steps that used kit that goes ask Placido for the same kind and size.
 export function remove(doc, kitchenId, kind, id, ovenId = null) {
   const kitchen = kitchenOf(doc, kitchenId);
@@ -87,7 +103,11 @@ export function remove(doc, kitchenId, kind, id, ovenId = null) {
   if (kind === 'oven' && kitchen) kitchen.ovens = kitchen.ovens.filter((o) => o.id !== id);
   if (kind === 'shelf') {
     const oven = ovenOf(kitchen, ovenId);
-    if (oven) oven.shelves = oven.shelves.filter((s) => s.id !== id);
+    for (const x of setupsOf(oven || {})) x.shelves = x.shelves.filter((s) => s.id !== id);
+  }
+  if (kind === 'setup') {
+    const oven = ovenOf(kitchen, ovenId);
+    if (oven && setupsOf(oven).length > 1) oven.setups = oven.setups.filter((x) => x.id !== id);
   }
   if (kind === 'hob' && kitchen) kitchen.hobZones = kitchen.hobZones.filter((h) => h.id !== id);
   if (kind === 'kit') {

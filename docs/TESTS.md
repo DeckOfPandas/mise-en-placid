@@ -32,6 +32,29 @@ Use the Christmas example fixture:
 - A step whose kit is too tall for every shelf gives a "Nowhere fits" clash, not a crash.
 - The solver stays within its node budget and returns its best arrangement found (time a large synthetic plan; it must stay under about 200 ms on a laptop).
 
+## Shelf setups and the maximum temperature (`model/setups.test.js`, `views/setups.test.js`)
+
+The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups: Two shelves (lower 10, upper 15), Tall below (lower 21, upper 5), Tall above (lower 6, upper 21) and One shelf (lower 26). The uppers crisp; the lower doesn't.
+
+1. With one setup an oven, the four example plans come out as they did: placements, rows and issues (`tests/fixtures/plans-on-schema-1.json`).
+2. A tall roast until 13:00, then two deep tins from 13:10: a tall setup first, one move, both tins placed.
+3. A plan that fits one setup has the "Set" row, 5 minutes before the oven goes on, and no "Move" row.
+4. Food on the lower shelf stays in through a move when it fits both headrooms, and blocks the move when it doesn't. Two foods that no one setup holds together are a clash that says so.
+5. A tall dish that wants crisping, with a short one that doesn't: tall above.
+6. A step ticked as started holds its shelf through a re-plan and through Placido's fix, and the oven is never set without it.
+7. A shelf row's tick survives the plan moving 20 minutes, and its id is never built from its time. If Placido chooses another setup, its row is another row, not the one that was ticked.
+8. On the day: unticked after its time is not confirmed; the answer works; "Everything up to now went to plan" settles it; a late one moves nothing.
+9. Loading: a document saved before setups (`tests/fixtures/saved-by-schema-1.json`) loads and plans the same; saving again changes nothing; unknown fields are kept.
+10. Maximum temperature: as the dial reads, so a conventional oven's is compared with fan plus 20; nowhere to go says temperature is why; a step pinned to an oven that's too cool is a clash that says so.
+
+**Why the costs are what they are:** one lot of shelf-sharing doesn't justify a move; two lots do; a crisping miss does, and no crisping at stake doesn't; a compromise temperature does, and matching temperatures don't; a move with under 5 minutes costs 4 more, so Placido takes the roomier gap when there is one, and won't rush a move just to crisp something.
+
+Also: an oven turned off before a move has its shelves moved before it's turned on again; shelf names match whatever their capitals and outer spaces, and twins pair up in order.
+
+Drawn (`views/setups.test.js`): Kitchen with one setup (no name, no "how", no remove), with two, and the maximum field; the shelf rows on Plan in both orders, in Next and in cook mode, each with a tick; at one time, the food out, then the shelves, then the turn up; the row's sheet with its shelves; the Key's line.
+
+In a browser (`browser/test_setups.py`): a setup is added on Kitchen, named and removed; the row that moves the shelves is cook mode's first Next card, and ticks and un-ticks; on its one-line row the how line is what's cut, with the food and the time whole; its sheet lists the setup's shelves.
+
 ## Events (`events.js`)
 
 - First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.
@@ -41,7 +64,7 @@ Use the Christmas example fixture:
 
 ## Saving and loading (`store.js`)
 
-- A schema 1 document round-trips through download and load unchanged.
+- A document of the current schema round-trips through download and load unchanged.
 - One tap works the plan out once (`test_ticks.py`, in a browser).
 - **Loading a file adds its plans** (`adding.test.js`): nothing here changes, each plan cooks as it did where it came from, the same file twice adds nothing, and SPEC.md's rules for plans, kitchens and kit that are nearly the same. The Christmas example comes out with the same schedule, ovens, shelves and tins in a fresh browser and beside kit with the same names at other sizes, and the plans already there don't change.
 - **The prototype's Christmas example (`v:4`) imports:** 2 plans; 11 items in the first; the cabbage keeps its 3 parts and its finish; reminders become `reminders` with `everyMins` null where blank; `who` fields are gone; kit is a single shared list; kitchens become an array.
@@ -119,7 +142,7 @@ As HTML (`views/cook.test.js`):
 - The held status slot: a ticked late card keeps its shape and height with its new tick; two bands stay two bands whichever is ticked; "and 2 more late" counts what it stands for and leaves a gap when that's nothing; the not-confirmed band leaves a gap; a newly late job comes in under the held one, and the broken box at the top.
 - In cook mode no step's sheet has a control that changes the plan, and it asks what its tick asks only while that's not confirmed. The Key starts with its title, the theme and Close, and ends with the version.
 
-Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the eight states `tools/shots.py` pictures (`COOK`):
+Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/shots.py` pictures (`COOK`):
 
 - **Nothing covers a tick or a row,** in every state, at 1366 × 1024, 1024 × 1366 and 390 × 844: each tick and each row is scrolled into view and what's at its corners and middle must be itself. No row lies on another, no block of the column on another, no flag hangs below the header, and the page is no wider than the screen. The same with the Undo line showing.
 - **The column never grows past the screen:** every mix of broken box or bubble, 0 to 3 late jobs, the not-confirmed band, the REHEARSAL tag and the "can't keep the screen on" line, at 1024 and 992 px tall, with the example's words and with very long ones. Each must fit with one to three whole cards, with nothing that mustn't be cut cut, and words given up only in the order in SPEC.md.

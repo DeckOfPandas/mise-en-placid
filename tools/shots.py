@@ -11,7 +11,7 @@ The clock is fixed (Playwright's clock API), fonts are waited for, and animation
 Shots are at the iPad's density, 2 pixels a point: at 1 the fonts snap to different shapes.
 Main shots use WebKit, the engine nearest Safari; the forced hover and focus-visible variants
 use Chromium, because CSS.forcePseudoState is a Chromium DevTools call.
-Every Plan, cook-mode, Food and kitchen sink shot also comes as -deutan and -protan (complete red-green colour blindness,
+Every Plan, cook-mode, Food, Kitchen and kitchen sink shot also comes as -deutan and -protan (complete red-green colour blindness,
 Machado 2009) and -glance (a third of the size, for what still reads across a kitchen).
 Writes screenshots/*.png (gitignored), rewrites the shot table in screenshots/MANIFEST.md,
 and zips the folder to screenshots.zip.
@@ -139,6 +139,29 @@ def the_day(*not_started, until=NOW):
     return setup
 
 
+def moving_shelves(until=NOW):
+    """The calm day in real time, ticked as planned until then, in a kitchen whose double oven has two shelf setups: the
+    turkey needs the upper rack out, and the sprouts, kept to that oven, need it back in to crisp."""
+    def setup(doc, plan):
+        the_day(until=until)(doc, plan)
+        p = next(p for p in doc['plans'] if p['id'] == plan)
+        oven = next(o for k in doc['kitchens'] if k['id'] == p['kitchenId'] for o in k['ovens'] if o['name'] == 'Double oven')
+        upper, lower = oven['setups'][0]['shelves']
+        oven['setups'] = [
+            {'id': 'two', 'name': 'Two shelves', 'how': 'Upper rack on the middle runner', 'shelves': [{**upper, 'headroomCm': 20}, {**lower, 'headroomCm': 22}]},
+            {'id': 'one', 'name': 'One shelf', 'how': 'Upper rack out', 'shelves': [{**lower, 'id': 'one-low', 'headroomCm': 56}]},
+        ]
+        roast = lambda name: next(s for i in p['items'] if i['name'] == name for part in i['parts'] for s in part['steps'] if s['kind'] == 'oven')
+        roast('Sprouts')['ovenId'] = oven['id']
+        turkey = roast('Turkey')
+        was = turkey['lastPlacement'].split('|')
+        turkey['lastPlacement'] = '|'.join([was[0], 'one-low', was[2]])
+        # The cook set the shelves when the plan said to: 20 minutes before the turkey went in.
+        start = AS_PLANNED[turkey['id']][0] - 20
+        if start <= until: p['progress'][f"setup:{oven['id']}:{turkey['id']}:one"] = {'state': 'done', 'startedAt': start, 'doneAt': start}
+    return setup
+
+
 def rehearse_at(minutes):
     def setup(doc, plan):
         next(p for p in doc['plans'] if p['id'] == plan)['rehearsalTime'] = minutes
@@ -174,6 +197,8 @@ COOK = {
     'placido': ('Placido\'s fix, previewed before it is applied', dict(setup=the_day(PARBOIL), at=ON_THE_DAY, act=click('[data-act=fixme]'))),
     'not-today': ('a plan for 27 Dec, seen on 14 Dec: ticks off', dict(plan='xmas-away')),
     'rehearsal': ('mid-rehearsal at 13:20', dict(plan='mid')),
+    'shelves': (f'a double oven with two shelf setups, {WHERE}: the shelves move between the turkey and the chestnuts', dict(setup=moving_shelves(), at=ON_THE_DAY)),
+    'shelves-move': ('the same at 13:27, the turkey out: moving the shelves is the first Next card', dict(setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27))),
 }
 
 
@@ -229,6 +254,8 @@ def shots():
         Shot('kitchen-home', 'Kitchen: Home kitchen selected.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home')),
         Shot('kitchen-away', 'Kitchen: Other kitchen selected.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='away')),
         Shot('kitchen-oven', 'Kitchen: an oven with its shelves.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home'), act=scroll_to('.oven'), full=False),
+        Shot('kitchen-setups', 'Kitchen: an oven with two shelf setups.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY, act=scroll_to('.oven:has(.setup + .setup)'), full=False),
+        Shot('plan-shelves-by-oven', 'Plan, ordered by oven, with a double oven whose shelves move.', setup=moving_shelves(), at=ON_THE_DAY, act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
         Shot('kitchen-kit', 'Kitchen: the kit list.', hash='kitchen', act=scroll_to('.kit-title'), full=False),
         Shot('save-and-load', 'The Save and load box.', act=click('[data-act=data]'), full=False),
         Shot('save-and-load-added', 'Save and load, after adding the example to a browser that already has a changed copy of it.', act=both(
@@ -247,6 +274,7 @@ def shots():
         cook('fold-open', 'the fold opened in place', plan='mid', act=click('[data-act=fold]')),
         cook('step-sheet', 'a step\'s sheet over the timeline, the column still in view', plan='mid', act=click('.ckrow.k-oven .ckmain')),
         cook('clash-sheet', 'the sheet that lists what\'s broken', plan='wrong', act=click('[data-act=clashes]')),
+        cook('shelves-sheet', 'the sheet for a row that moves an oven\'s shelves', setup=moving_shelves(), at=ON_THE_DAY, act=click('.ckrow.k-setup .ckmain')),
         cook('key', 'the Key, as a sheet over the timeline', plan='mid', sizes=('1366', '390'), act=click('[data-act=cookkey]')),
     ]
     for kind, row in (('started', '.s-unconfirmed .t-started'), ('done', '.k-handsOn .t-done.imp'), ('moment', '.k-heat .t-done.imp')):
@@ -419,7 +447,7 @@ def main():
                 for scheme in SCHEMES:
                     try:
                         errors = take(engines['chromium' if shot.force else 'webkit'], base, doc, shot, size, scheme)
-                        if shot.name.startswith(('cook-', 'plan-', 'food-', 'kitchen-sink')):
+                        if shot.name.startswith(('cook-', 'plan-', 'food-', 'kitchen-')):
                             whole = OUT / f'{shot.name}-{size}-{scheme}.png'
                             parts = [whole] if whole.exists() else sorted(OUT.glob(f'{whole.stem}-part[0-9].png'))
                             for part in parts: derive(engines['chromium'], part, size)

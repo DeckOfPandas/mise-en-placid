@@ -5,11 +5,25 @@ import { uid, dropSeconds } from './time.js';
 import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
 
 export const APP = 'mise-en-placid';
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 export const STORAGE_KEY = 'mise-en-placid';
 
 // MIGRATIONS[n] turns a schema n document into schema n + 1. Each one is pure and tested.
-export const MIGRATIONS = {};
+export const MIGRATIONS = {
+  // An oven's shelves become its one shelf setup. What isn't a list of ovens is left for isWhole() to refuse.
+  1: (doc) => ({
+    ...doc,
+    schema: 2,
+    kitchens: !Array.isArray(doc.kitchens) ? doc.kitchens : doc.kitchens.map((k) => (!Array.isArray(k?.ovens) ? k : {
+      ...k,
+      ovens: k.ovens.map((o) => {
+        if (!o || typeof o !== 'object' || 'setups' in o) return o;
+        const { shelves, ...oven } = o;
+        return { ...oven, setups: [{ id: 's1', name: '', how: '', shelves }] };
+      }),
+    })),
+  }),
+};
 
 export class LoadError extends Error {}
 
@@ -173,10 +187,10 @@ export function skeletonPlan(kitchen) {
 export function skeleton() {
   const kitchen = {
     id: 'mine', name: t('skeleton.kitchen'),
-    ovens: [{ id: 'oven', name: t('skeleton.oven'), kind: 'fan', widthCm: 46, depthCm: 40, shelves: [
+    ovens: [{ id: 'oven', name: t('skeleton.oven'), kind: 'fan', widthCm: 46, depthCm: 40, maxDialC: null, setups: [{ id: 's1', name: '', how: '', shelves: [
       { id: 'up', name: t('skeleton.upper'), headroomCm: 18, crisps: true },
       { id: 'low', name: t('skeleton.lower'), headroomCm: 22, crisps: true },
-    ] }],
+    ] }] }],
     hobZones: [1, 2, 3, 4].map((n) => ({ id: 'h' + n, name: t('skeleton.zone', { n }), note: '' })),
   };
   const kit = [

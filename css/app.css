@@ -222,6 +222,7 @@ button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink
 .k-handsOn .dbar { background: var(--handsbg); border: 2.5px solid var(--hands); }
 .k-rest .dbar { background: var(--dots), var(--paper); border: 2px solid var(--ink); }
 .k-heat .dbar { background: var(--oven); height: 8px; margin-top: -4px; border-radius: var(--radius-pill); }
+.k-setup .dbar { background: var(--oven); height: 8px; margin-top: -4px; border-radius: var(--radius-pill); }
 .k-off .dbar { background: var(--oven); width: 4px !important; min-width: 4px; }
 .k-wash .dbar { border: 2px dashed var(--ink); }
 .k-job .dbar { border: 2px dotted var(--ink); }
@@ -373,6 +374,8 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .trim-title .ckcard h3, .trim-late .ckband .a, .trim-reason .reason .cut, .cklabel .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.trim-reason .reason, .cklabel .d) { display: flex; }
 .keep { flex: none; white-space: pre; }
+/* It takes only the room the words before it leave, so they lose nothing until it has gone. */
+.cut.spare { flex: 1 1 0; }
 #v-cook .ckcard .why { display: flex; margin: var(--space-1) 0; }
 .ckcard .btn { --control-height: var(--control); background: var(--panel); }
 #v-cook .ckcard .tick { --tick-size: var(--ck-tick-card); }
@@ -576,6 +579,9 @@ body.cook:not(.two) {
 .oven { border: var(--border-strong) solid var(--line); border-left: var(--part-edge) solid var(--oven); border-radius: var(--radius-card); background: var(--panel); padding: var(--space-2) var(--space-3) var(--space-3); }
 .oven .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
 .shelves { list-style: none; padding: 0; margin: var(--space-2) 0; display: grid; gap: var(--space-2); }
+.setup + .setup { border-top: var(--border-hair) solid var(--line); margin-top: var(--space-3); padding-top: var(--space-2); }
+.addsetup { margin: var(--space-3) 0 0; }
+.setupshelves { margin: var(--space-2) 0 0; padding-left: var(--space-4); }
 .shelves li { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; background: var(--bg); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); }
 
 /* ---------- footer, from Is It Rhubarb Yet ---------- */
