@@ -63,7 +63,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rows:** one per job, sorted by start time. As the day goes on, finished jobs drift off the top.
   - **Left:** start time, title (the item, or for a part of a multi-part item, the part with its item: "Chestnuts (for Cabbage with pancetta and chestnuts)"), and a one-line instruction. For example: "Roast · Single oven, upper shelf · 200°C · medium roasting tin".
   - **Right:** a bar on a shared timeline.
-- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, oven shelves to set or move ("Move the Bottom oven shelves: two shelves"), washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
+- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, oven shelves to set or move ("Bottom oven: move the shelves to two shelves"), washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
 - **Bars are told apart by shape, never colour alone:**
   - oven: solid
   - hob: horizontal stripes
@@ -321,9 +321,11 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - A started or done step stays on its shelf, so the oven stays in a setup that has it.
 - Moving the shelves is a small cost to him: he does it to crisp something or to avoid a compromise temperature, not to save one lot of sharing (PLANNER.md, section 2a).
 - **The rows** (only for an oven with more than one setup):
-  - "Set the Bottom oven shelves: tall below", 5 minutes before the oven is turned on.
-  - "Move the Bottom oven shelves: two shelves", due when the last food that can't stay comes out, or 5 minutes before the oven is turned on again if it went off.
-  - Detail: the setup's "how" line, then "Before Roast potatoes go in at 13:10."
+  - "Bottom oven: set the shelves to tall below", 5 minutes before the oven is turned on.
+  - "Bottom oven: move the shelves to two shelves", due when the last food that can't stay comes out, or 5 minutes before the oven is turned on again if it went off.
+  - The words are composed like the other oven rows'. In cook mode's rows and Next cards and in the sheet: "Bottom oven: move the shelves to two shelves". On Plan, under the oven's name: "Move the shelves to two shelves". Where the oven's name sits inside the sentence, as in Plan's Next lines: "Move the Bottom oven shelves to two shelves".
+  - Detail: what it's for, then the setup's "how" line: "Before Roast potatoes go in at 13:10. Upper rack on the middle runner." Where a row has to cut it short, the how line is cut from its end, never the food or the time.
+  - At one time, for one oven: the food comes out, then the shelves row, then turn up or down.
   - They behave like oven-on moments: a tick; due for 5 minutes, then not confirmed and taken as done on the day; settled by **Everything up to now went to plan**; a late one moves nothing.
   - They're on Plan in both orders, in cook mode's timeline and Next cards, and have a step sheet, which lists the setup's shelves and headrooms.
 - **Clash:** "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10". **Worth a look:** under 5 minutes to move the shelves.

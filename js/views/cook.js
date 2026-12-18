@@ -12,8 +12,13 @@ export const BACK = 20, AHEAD = 120;
 const MOST_CARDS = 3;
 
 const dayShort = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-// Words that may be cut to one line. A time they end with is kept whole, after the cut, with its full stop if it has one.
-const cuttable = (s) => { const [, words, time] = s.match(/^(.*?)((?: at)? \d\d:\d\d\.?)?$/s); return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}</span>` : ''}`; };
+// Words that may be cut to one line. A time they end with is kept whole, after the cut, with its full stop if it has
+// one. A sentence after that time is spare: it's cut first, from its end, before any of the words ahead of it.
+function cuttable(s) {
+  const [, first, spare] = s.match(/^(.*? \d\d:\d\d\.) (.+)$/s) || [null, s, ''];
+  const [, words, time] = first.match(/^(.*?)((?: at)? \d\d:\d\d\.?)?$/s);
+  return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}${spare ? ' ' : ''}</span>` : ''}${spare ? `<span class="cut spare">${esc(spare)}</span>` : ''}`;
+}
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
 /* ---------- the now column ---------- */
@@ -193,8 +198,10 @@ export function cookRows(plan, P, { hold = null, showing = false, before = null 
   const still = new Set(rows.map((r) => r.tick));
   for (const [id, r] of hold || []) if (!still.has(id)) rows.push({ ...r, gone: true });
   const spot = (r) => spots.get(r.tick) ?? spots.size;
-  // By name at the same time, because the order they come in changes with what's ticked.
-  rows.sort((a, b) => spot(a) - spot(b) || place(a) - place(b) || a.name.localeCompare(b.name));
+  // By name at the same time, because the order they come in changes with what's ticked; but an oven's shelves
+  // row comes before its turn up or down.
+  const named = (r) => (r.kind === 'setup' ? r.title + ': 0' : r.kind === 'heat' ? r.title + ': 1' : r.name);
+  rows.sort((a, b) => spot(a) - spot(b) || place(a) - place(b) || named(a).localeCompare(named(b)));
   const folds = (r) => isDone(r) && !hold?.has(r.tick);
   return { rows: showing ? rows : rows.filter((r) => !folds(r)), folded: rows.filter(folds) };
 }

@@ -44,23 +44,23 @@ test('2. a tall roast until 13:00, then two deep tins from 13:10: a tall setup f
   assert.deepEqual(bad(P), []);
   assert.ok(TALL.includes(shelfOf(P, 'Turkey')), shelfOf(P, 'Turkey'));
   assert.deepEqual([shelfOf(P, 'Roast potatoes'), shelfOf(P, 'Parsnips')].map((x) => x.slice(0, -1)).sort(), ['Two shelves, lower, big', 'Two shelves, upper, big']);
-  assert.deepEqual(shelfRows(P), [`09:40 Set the Bottom oven shelves: ${setupOf(P, 'Turkey').name.toLowerCase()}`, '13:00 Move the Bottom oven shelves: two shelves']);
-  assert.equal(rowOf(P, 'Move').detail, 'Upper rack on the middle runner. Before Roast potatoes go in at 13:10.');
+  assert.deepEqual(shelfRows(P), [`09:40 Set the Bottom oven shelves to ${setupOf(P, 'Turkey').name.toLowerCase()}`, '13:00 Move the Bottom oven shelves to two shelves']);
+  assert.equal(rowOf(P, 'Move').detail, 'Before Roast potatoes go in at 13:10. Upper rack on the middle runner.');
   assert.equal(hm(rowOf(P, 'Move').end), '13:10', 'expected its line to run until the food goes in');
 });
 
 test('3. a plan that fits one setup has the "Set" row, 5 minutes before the oven goes on, and no "Move" row', () => {
   const P = planned([['Potatoes', '12:00', '13:00', { cm: 6 }], ['Parsnips', '12:10', '13:00', { cm: 6 }]]);
-  assert.deepEqual(shelfRows(P), ['11:40 Set the Bottom oven shelves: two shelves']);
+  assert.deepEqual(shelfRows(P), ['11:40 Set the Bottom oven shelves to two shelves']);
   assert.equal(hm(P.extras.find((x) => x.type === 'on').at), '11:45');
-  assert.equal(rowOf(P, 'Set').detail, 'Upper rack on the middle runner. Before Potatoes go in at 12:00.');
+  assert.equal(rowOf(P, 'Set').detail, 'Before Potatoes go in at 12:00. Upper rack on the middle runner.');
 });
 
 test('4. food on the lower shelf stays in through a move when it fits both headrooms, and blocks the move when it doesn\'t', () => {
   const P = planned(HAM_STAYS);
   assert.deepEqual(bad(P), []);
   assert.deepEqual(['Ham', 'Gratin', 'Goose'].map((n) => shelfOf(P, n)), ['Two shelves, lower, small1', 'Two shelves, upper, big1', 'Tall below, lower, small2']);
-  assert.deepEqual(shelfRows(P), ['10:40 Set the Bottom oven shelves: two shelves', '13:00 Move the Bottom oven shelves: tall below'], 'expected the shelves to move when the gratin is out, with the ham still in');
+  assert.deepEqual(shelfRows(P), ['10:40 Set the Bottom oven shelves to two shelves', '13:00 Move the Bottom oven shelves to tall below'], 'expected the shelves to move when the gratin is out, with the ham still in');
 
   // A taller ham fits under the upper rack only where it's high: it's in when the gratin needs the rack lower.
   const blocked = planned([['Ham', '11:00', '14:00', { cm: 12 }], ['Gratin', '12:00', '13:00', { cm: 12 }]]);
@@ -106,7 +106,7 @@ test('6. a step ticked as started holds its shelf through a re-plan and through 
   const after = at('12:20');
   assert.equal(shelfOf(after, 'Ham'), held);
   assert.deepEqual(bad(after), []);
-  assert.deepEqual(shelfRows(after).slice(1), ['13:20 Move the Bottom oven shelves: tall below'], 'expected the move to wait for the late gratin');
+  assert.deepEqual(shelfRows(after).slice(1), ['13:20 Move the Bottom oven shelves to tall below'], 'expected the move to wait for the late gratin');
 });
 
 test('7. a shelf row\'s tick survives the plan moving 20 minutes, and its id is never built from its time', () => {
@@ -210,27 +210,31 @@ const GOOSE_AND_TART = [['Goose', '10:00', '12:00', { cm: 20 }], ['Tart', '10:00
 const small = (kitId, more = {}) => ({ cm: 6, minSize: 'small', kitId, ...more });
 const moves = (P) => shelfRows(P).filter((r) => r.includes('Move')).length;
 
-test('a move costs more than sharing a shelf once (4), so Placido doesn\'t move the shelves just to spread two dishes out', () => {
+test('a move (5) costs more than sharing a shelf once (4), so Placido doesn\'t move the shelves just to spread two dishes out', () => {
   const P = planned([...GOOSE_AND_TART, ['Carrots', '12:30', '13:30', small('small1')], ['Parsnips', '12:30', '13:30', small('small2')]]);
   assert.equal(moves(P), 0);
   assert.deepEqual([shelfOf(P, 'Carrots'), shelfOf(P, 'Parsnips')], ['Tall below, lower, small1', 'Tall below, lower, small2']);
 });
 
-test('a move costs less than a crisping miss (8), so he moves them to get potatoes onto a shelf that crisps, and not otherwise', () => {
+test('a move (5) costs less than a crisping miss (8), so he moves them to get potatoes onto a shelf that crisps, and not otherwise', () => {
   const crisp = planned([...GOOSE_AND_TART, ['Potatoes', '12:30', '13:30', { cm: 6, crisp: true }]]);
   assert.equal(shelfOf(crisp, 'Potatoes'), 'Two shelves, upper, big2');
-  assert.deepEqual(shelfRows(crisp).slice(1), ['12:00 Move the Bottom oven shelves: two shelves']);
+  assert.deepEqual(shelfRows(crisp).slice(1), ['12:00 Move the Bottom oven shelves to two shelves']);
   assert.deepEqual(worth(crisp), []);
   const plain = planned([...GOOSE_AND_TART, ['Potatoes', '12:30', '13:30', { cm: 6 }]]);
   assert.equal(moves(plain), 0);
   assert.equal(shelfOf(plain, 'Potatoes'), 'Tall below, lower, big2');
 });
 
-test('he moves them to avoid three lots of sharing a shelf (12), which cost more than a move and three of sharing the oven (9)', () => {
-  const others = [['First', '12:30', '13:00', small('small2')], ['Second', '13:10', '13:40', small('small2')], ['Third', '13:50', '14:30', small('small2')]];
-  const P = planned([...GOOSE_AND_TART, ['Long', '12:30', '14:30', small('small1')], ...others]);
+test('he moves them to avoid two lots of sharing a shelf (8), which cost more than a move and two of sharing the oven (7)', () => {
+  const others = [['First', '12:30', '13:00', small('small2')], ['Second', '13:10', '13:40', small('small2')]];
+  const P = planned([...GOOSE_AND_TART, ['Long', '12:30', '13:40', small('small1')], ...others]);
   assert.equal(moves(P), 1);
-  assert.equal(new Set(['Long', 'First'].map((n) => P.place.get(n).place)).size, 2, 'expected them spread over two shelves');
+  for (const other of ['First', 'Second']) assert.notEqual(P.place.get(other).place, P.place.get('Long').place, `expected ${other} on another shelf from Long`);
+  // One lot: the same day without Second. A move and one of sharing the oven (6) cost more than sharing the shelf (4).
+  const once = planned([...GOOSE_AND_TART, ['Long', '12:30', '13:40', small('small1')], others[0]]);
+  assert.equal(moves(once), 0);
+  assert.equal(once.place.get('First').place, once.place.get('Long').place);
 });
 
 test('he moves them to avoid a compromise temperature (10), and not when the temperatures match', () => {
@@ -252,12 +256,12 @@ test('a move with less than 5 minutes costs 3 more: where food can go in first a
   // The stuffing fits under either setup. Going in after a move, it would leave 2 minutes to make it.
   const P = planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Stuffing', '12:02', '12:30', { cm: 5 }], ['Potatoes', '12:40', '13:30', { cm: 6 }], ['Parsnips', '12:40', '13:30', { cm: 6 }]]);
   assert.equal(setupOf(P, 'Stuffing'), setupOf(P, 'Turkey'), 'expected the stuffing to go in before the shelves move');
-  assert.deepEqual(shelfRows(P).slice(1), ['12:02 Move the Bottom oven shelves: two shelves']);
+  assert.deepEqual(shelfRows(P).slice(1), ['12:02 Move the Bottom oven shelves to two shelves']);
   assert.deepEqual(worth(P), []);
 
   // With nothing to go in first, the move is rushed, and that's worth a look.
   const rushed = planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Potatoes', '12:02', '13:30', { cm: 6 }], ['Parsnips', '12:02', '13:30', { cm: 6 }]]);
-  assert.deepEqual(shelfRows(rushed).slice(1), ['12:00 Move the Bottom oven shelves: two shelves']);
+  assert.deepEqual(shelfRows(rushed).slice(1), ['12:00 Move the Bottom oven shelves to two shelves']);
   assert.deepEqual(worth(rushed), ['Only 2 mins to move the Bottom oven shelves between Turkey and Potatoes']);
   assert.deepEqual(worth(planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Potatoes', '12:05', '13:30', { cm: 6 }], ['Parsnips', '12:05', '13:30', { cm: 6 }]])), [], 'expected 5 minutes to be enough');
 });

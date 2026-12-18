@@ -95,8 +95,8 @@ export const STRINGS = {
   'day.turnUp': 'Turn up to {temp}',
   'day.turnDown': 'Turn down to {temp}',
   'day.turnOff': 'Turn off',
-  'day.setupSet': 'Set the shelves: {setup|lower}', // temporary
-  'day.setupMove': 'Move the shelves: {setup|lower}', // temporary
+  'day.setupSet': 'Set the shelves to {setup|lower}', // temporary
+  'day.setupMove': 'Move the shelves to {setup|lower}', // temporary
   'day.tempShort': '{t}°C',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
   'status.momentLate': 'Should have been done at {at|time}', // temporary
@@ -320,8 +320,8 @@ export const STRINGS = {
   'event.ovenUp': 'Turn the {oven} up to {temp}',
   'event.ovenDown': 'Turn the {oven} down to {temp}',
   'event.ovenOff': 'Turn the {oven} off',
-  'event.setupSet': 'Set the {oven} shelves: {setup|lower}', // temporary
-  'event.setupMove': 'Move the {oven} shelves: {setup|lower}', // temporary
+  'event.setupSet': 'Set the {oven} shelves to {setup|lower}', // temporary
+  'event.setupMove': 'Move the {oven} shelves to {setup|lower}', // temporary
   'event.setupFor': 'Before {unit} goes in at {at|time}.', // temporary
   'event.setupForPlural': 'Before {unit} go in at {at|time}.', // temporary
   'event.wash': 'Wash the {kit|lower}',

@@ -11,9 +11,9 @@ export const accepts = (needs, kind) =>
 
 export const pickOf = (c) => `${c.oven.id}|${c.shelf.id}|${c.kit.id}`;
 
-// The costs of moving an oven's shelves: more than sharing a shelf, less than a crisping miss; and a little more
-// when there's under SHORT_MOVE minutes to do it in.
-const MOVE = 6, RUSHED = 3;
+// The costs of moving an oven's shelves: more than sharing a shelf once, less than sharing one twice or a crisping
+// miss; and a little more when there's under SHORT_MOVE minutes to do it in.
+const MOVE = 5, RUSHED = 3;
 export const SHORT_MOVE = 5;
 
 export const setupsOf = (oven) => oven.setups || [];

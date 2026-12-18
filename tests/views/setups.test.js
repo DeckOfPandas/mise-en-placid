@@ -6,8 +6,9 @@ import * as kitchens from '../../js/model/kitchens.js';
 import { confirmAll, tick } from '../../js/model/progress.js';
 import { toMin } from '../../js/model/time.js';
 import { kitchenHTML, kitchenRemovalText } from '../../js/views/kitchen.js';
+import { moments } from '../../js/model/events.js';
 import { dayHTML, keyHTML, nextHTML, planRows } from '../../js/views/plan.js';
-import { cookCards, cookDayHTML } from '../../js/views/cook.js';
+import { cookCards, cookDayHTML, cookRows } from '../../js/views/cook.js';
 import { rowSheetHTML } from '../../js/views/sheet.js';
 import { christmas, roasts } from '../helpers.js';
 
@@ -69,33 +70,44 @@ test('Kitchen: a maximum temperature is a number, and blank or nothing is none',
 test('a shelf row is a row on Plan in both orders, with the oven as its title and its line until the food goes in', () => {
   const { doc, plan, P } = at('09:00'), rows = planRows(plan, P).filter((r) => r.kind === 'setup');
   assert.deepEqual(rows.map((r) => `${r.title} | ${r.sub} | ${r.start}–${r.end} | ${r.lane}`), [
-    `Bottom oven | Set the shelves: ${P.place.get('Turkey').setup.name.toLowerCase()} | ${toMin('09:40')}–${toMin('10:00')} | temp:bottom`,
-    `Bottom oven | Move the shelves: two shelves | ${toMin('13:00')}–${toMin('13:10')} | temp:bottom`]);
+    `Bottom oven | Set the shelves to ${P.place.get('Turkey').setup.name.toLowerCase()} | ${toMin('09:40')}–${toMin('10:00')} | temp:bottom`,
+    `Bottom oven | Move the shelves to two shelves | ${toMin('13:00')}–${toMin('13:10')} | temp:bottom`]);
   for (const order of ['time', 'oven']) {
     const html = dayHTML(plan, P, { ...doc.ui, planOrder: order }).rows;
     assert.equal(count(html, 'class="drow k-setup'), 2, order);
-    assert.match(text(html), /Bottom oven Move the shelves: two shelves/);
+    assert.match(text(html), /Bottom oven Move the shelves to two shelves/);
   }
-  assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves: tall (below|above) Upper rack on the (top|bottom) runner\. Before Turkey goes in at 10:00\./);
+  assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00\. Upper rack on the (top|bottom) runner\./);
 });
 
 test('in cook mode a shelf row is a Next card and a row in the list, each with a tick', () => {
   const { plan, P } = turkeyOut(), [first] = cookCards(plan, P);
-  assert.equal(first.name, 'Move the Bottom oven shelves: two shelves');
+  assert.equal(first.name, 'Bottom oven: move the shelves to two shelves');
   assert.equal(first.id, 'setup:bottom:Roast potatoes:two');
-  assert.equal(text(first.reason), 'Upper rack on the middle runner. Before Roast potatoes go in at 13:10.');
-  assert.match(first.reason, /<span class="keep"> at 13:10\.<\/span>/, 'expected the time kept whole if the line is cut');
+  assert.equal(text(first.reason), 'Before Roast potatoes go in at 13:10. Upper rack on the middle runner.');
+  assert.match(first.reason, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at 13:10\. <\/span><span class="cut spare">Upper rack on the middle runner\.<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
   assert.match(first.tick, /data-act="tick" data-id="setup:bottom:Roast potatoes:two"/);
   const row = cookDayHTML(plan, P).rows.split('<li class="ckrow').find((h) => h.includes('data-id="setup:bottom:Roast potatoes:two"'));
   assert.match(row, /^ k-setup"/);
   assert.match(row, /data-act="tick"/);
   assert.match(row, /data-act="row" data-id="setup:bottom:Roast potatoes:two"/);
-  assert.match(text('<li' + row), /12:58 Move the Bottom oven shelves: two shelves Upper rack on the middle runner\. Before Roast potatoes go in at 13:10/);
+  assert.match(text('<li' + row), /12:58 Bottom oven: move the shelves to two shelves Before Roast potatoes go in at 13:10\. Upper rack on the middle runner\./);
+});
+
+test('at one time, for one oven: the food comes out, then the shelves move, then the oven is turned up', () => {
+  // The turkey at 160°C is out at 13:00; the tins go in at 200°C at 13:10, so the oven is turned up at 13:00 too.
+  const foods = [['Turkey', '10:00', '13:00', { cm: 20, tempC: 160 }], ['Roast potatoes', '13:10', '14:00', { cm: 6, tempC: 200 }], ['Parsnips', '13:10', '14:00', { cm: 6, tempC: 200 }]];
+  const { doc, plan } = roasts(foods), P = compute(doc, plan, { today: plan.date, minutes: toMin('09:00') });
+  const then = toMin('13:00'), EXPECTED = ['Turkey out of the Bottom oven', 'Move the Bottom oven shelves to two shelves', 'Turn the Bottom oven up to 200°C fan'];
+  assert.deepEqual(moments(plan, P).filter((m) => m.at === then && !m.serve).map((m) => m.text), EXPECTED);
+  const ROWS = ['Bottom oven: move the shelves to two shelves', 'Bottom oven: turn up to 200°C'];
+  assert.deepEqual(planRows(plan, P).filter((r) => r.tick && (r.at ?? r.start) === then).map((r) => r.name), ROWS);
+  assert.deepEqual(cookRows(plan, P).rows.filter((r) => r.due === then).map((r) => r.name), ROWS);
 });
 
 test('the sheet for a shelf row gives how to set it, what it\'s for, and the setup\'s shelves and headrooms', () => {
   const { plan, P } = at('12:58'), row = planRows(plan, P).find((r) => r.tick === 'setup:bottom:Roast potatoes:two');
-  assert.equal(text(rowSheetHTML(row)), 'Close Move the Bottom oven shelves: two shelves 13:00 – 13:10 Upper rack on the middle runner. Before Roast potatoes go in at 13:10. Upper: 15 cm of headroom, crisps well Lower: 10 cm of headroom');
+  assert.equal(text(rowSheetHTML(row)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 Before Roast potatoes go in at 13:10. Upper rack on the middle runner. Upper: 15 cm of headroom, crisps well Lower: 10 cm of headroom');
 });
 
 test('the Key has a line for the shelf rows, drawn like a change of temperature', () => {

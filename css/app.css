@@ -374,6 +374,8 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .trim-title .ckcard h3, .trim-late .ckband .a, .trim-reason .reason .cut, .cklabel .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.trim-reason .reason, .cklabel .d) { display: flex; }
 .keep { flex: none; white-space: pre; }
+/* It takes only the room the words before it leave, so they lose nothing until it has gone. */
+.cut.spare { flex: 1 1 0; }
 #v-cook .ckcard .why { display: flex; margin: var(--space-1) 0; }
 .ckcard .btn { --control-height: var(--control); background: var(--panel); }
 #v-cook .ckcard .tick { --tick-size: var(--ck-tick-card); }

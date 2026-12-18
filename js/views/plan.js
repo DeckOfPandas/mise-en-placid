@@ -77,7 +77,10 @@ export function planRows(plan, P) {
   for (const x of P.extras) {
     const ticks = { due: due.get(x.id), tick: x.id, moment: true, state: x.state, implicit: x.implicit, unconfirmed: x.unconfirmed, late: x.late, stat: momentStatus(x) };
     if (x.type === 'wash') rows.push({ ...ticks, kind: 'wash', start: x.at, end: x.end, title: x.text, sub: x.detail, name: x.text, detail: t('cook.washFor', x.needed), lane: 'prep' });
-    else if (x.type === 'setup') rows.push({ ...ticks, kind: 'setup', start: x.at, end: x.end, title: x.oven.name, sub: t(x.move ? 'day.setupMove' : 'day.setupSet', { setup: x.setup.name }), name: x.text, detail: x.detail, lane: 'temp:' + x.oven.id, setup: x.setup });
+    else if (x.type === 'setup') {
+      const sub = t(x.move ? 'day.setupMove' : 'day.setupSet', { setup: x.setup.name });
+      rows.push({ ...ticks, kind: 'setup', start: x.at, end: x.end, title: x.oven.name, sub, name: t('cook.ovenName', { oven: x.oven.name, what: sub[0].toLowerCase() + sub.slice(1) }), detail: x.detail, lane: 'temp:' + x.oven.id, setup: x.setup });
+    }
     else {
       const temp = x.tempC != null ? tempShort(x.oven, x.tempC) : '';
       const sub = x.type === 'off' ? t('day.turnOff') : x.type === 'on' ? t('day.turnOn', { temp }) : t(x.up ? 'day.turnUp' : 'day.turnDown', { temp });
@@ -99,7 +102,10 @@ export function planRows(plan, P) {
     const at = toMin(c.servedAt);
     if (at != null) rows.push({ kind: 'serve', start: at, end: at, title: t('moment.served', { course: c.name }), sub: '', lane: 'serve' });
   }
-  return rows.sort((a, b) => (a.at ?? a.start) - (b.at ?? b.start) || a.end - b.end);
+  // At one time an oven's shelves row comes before its turn up or down, whichever of the two ends first.
+  const when = (r) => r.at ?? r.start;
+  for (const r of rows) if (r.kind === 'setup') r.order = Math.min(r.end, ...rows.filter((h) => h.kind === 'heat' && h.lane === r.lane && when(h) === when(r)).map((h) => h.end - 0.5));
+  return rows.sort((a, b) => when(a) - when(b) || (a.order ?? a.end) - (b.order ?? b.end));
 }
 
 // A row's one status: the worst of what's true of it. `now` is for the rows with no tick, a course being served.

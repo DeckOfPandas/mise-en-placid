@@ -101,8 +101,8 @@ On Kitchen, with **Home** chosen, find the **Double oven**. Leave the calm day's
 | 22d | Press **+ Add a shelf setup**. Does a second set of shelves appear under the first, with **Shelf setup** and **How to set it** fields over each, without the page jumping? | |
 | 22e | Name the first one "Two shelves" and give its Lower shelf 22 cm of headroom. Name the second "One shelf", type "Upper rack out" in **How to set it**, remove its Upper shelf and give its Lower shelf 56. Does the keyboard cover the field you're typing in at any point? | |
 | 22e2 | On Food, open **Sprouts**, then its **Roast** step, and under **Which oven?** choose the Double oven. Does Placido still say everything fits? | |
-| 22f | Start cooking. Is there a row "Set the Double oven shelves: one shelf" before the turkey, and "Move the Double oven shelves: two shelves" after it, each with a thin purple line and a circle to tick? | |
-| 22g | Tap the "Move" row's words. Does the sheet say how to set it, and list the shelves with their headroom? | |
+| 22f | Start cooking. Is there a row "Double oven: set the shelves to one shelf" before the turkey, and "Double oven: move the shelves to two shelves" after it, each with a thin purple line and a circle to tick? | |
+| 22g | Tap the "Move" row's words. Does the sheet say what it's for, then how to set it, and list the shelves with their headroom? | |
 | 22h | On Kitchen, press **✕ Remove setup** on the second one, then **Remove**. Is the oven back to how it looked, with no setup fields? The turkey now has nowhere to go, because the Lower shelf is 22 cm: set it back to 34, and the sprouts' oven back to Placido's choice. | |
 
 ## 5. No wifi, and bad wifi

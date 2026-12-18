@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
 DOUBLE = '.oven:has(input.name[value="Double oven"])'
-MOVE = 'Move the Double oven shelves: two shelves'
+MOVE = 'Double oven: move the shelves to two shelves'
 
 
 def double_oven(a, page):
@@ -75,11 +75,17 @@ def test_the_row_that_moves_the_shelves_is_the_first_card_in_cook_mode_and_ticks
     a, page = moving
     card = page.locator('.cknext .ckcard').first
     assert card.locator('h3').inner_text() == MOVE
-    assert 'Upper rack on the middle runner.' in card.inner_text()
-    assert 'Before Chestnuts go in at 13:35.' in card.inner_text()
+    assert 'Before Chestnuts go in at 13:35. Upper rack on the middle runner.' in ' '.join(card.inner_text().split())
     row = page.locator('.cklist .ckrow.k-setup')
     assert row.count() == 1, 'the shelves that were set this morning are in the fold'
     assert MOVE in row.inner_text()
+    # On one line, the how line gives way first: what it's for and the time are whole.
+    cut = row.locator('.d span').evaluate_all('''(spans) => spans.map((e) => {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        return [e.className, words.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.01, e.getBoundingClientRect().right <= e.parentElement.getBoundingClientRect().right + 1];
+    })''')
+    assert cut == [['cut', False, True], ['keep', False, True], ['cut spare', True, True]]
     id = row.get_attribute('data-id')
     oven = double_oven(a, page)
     assert id.startswith(f"setup:{oven['id']}:") and id.endswith(':two')

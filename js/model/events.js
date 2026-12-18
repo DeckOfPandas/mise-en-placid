@@ -78,27 +78,30 @@ export function ovenEvents(P, issue) {
       }
     }
     let cur = null, until = -1e9, last = null;
-    const offBefore = new Set();
-    const off = (at) => extras.push({ type: 'off', oven: o, at, end: at, id: `off:${o.id}:${last}`, text: t('event.ovenOff', { oven: o.name }) });
+    const offBefore = new Set(), heat = [];
+    const off = (at) => heat.push({ type: 'off', oven: o, at, end: at, id: `off:${o.id}:${last}`, text: t('event.ovenOff', { oven: o.name }) });
     for (const b of ob) {
       const temp = +b.step.tempC || 0;
       if (cur != null && b.start > until + 45) { off(until); cur = null; offBefore.add(b); }
       if (cur !== temp) {
         const up = cur == null || temp > cur, lead = cur == null ? 15 : up ? 10 : 5, at = b.start - lead;
         const key = cur == null ? 'event.ovenOn' : up ? 'event.ovenUp' : 'event.ovenDown';
-        extras.push({ type: cur == null ? 'on' : 'change', up, oven: o, at, end: b.start, tempC: temp, id: `heat:${o.id}:${b.step.id}`, text: t(key, { oven: o.name, temp: tempText(o, temp) }) });
+        heat.push({ type: cur == null ? 'on' : 'change', up, oven: o, at, end: b.start, tempC: temp, id: `heat:${o.id}:${b.step.id}`, text: t(key, { oven: o.name, temp: tempText(o, temp) }) });
         cur = temp;
       }
       if (b.end > until) { until = b.end; last = b.step.id; }
     }
     if (cur != null) off(until);
+    // An oven's shelf events come before its heat events: at one time, the shelves move before the dial is turned.
+    const first = extras.length;
+    extras.push(...heat);
     if (setupsOf(o).length < 2 || !ob.length) continue;
     // Its shelves: set before it's first turned on, and moved once the last food that can't stay is out, or before
     // it's turned on again.
-    const shelves = (b, setup, at, move) => extras.push({
+    const moved = [], shelves = (b, setup, at, move) => moved.push({
       type: 'setup', move, oven: o, setup, at, end: b.start, id: `setup:${o.id}:${b.step.id}:${setup.id}`, ...(at === b.start - SET_LEAD && { fromStart: b.step.id }),
       text: t(move ? 'event.setupMove' : 'event.setupSet', { oven: o.name, setup: setup.name }),
-      detail: [sentence(String(setup.how ?? '').trim()), t(/s$/.test(b.unit.title) ? 'event.setupForPlural' : 'event.setupFor', { unit: b.unit.title, at: b.start })].filter(Boolean).join(' '),
+      detail: [t(/s$/.test(b.unit.title) ? 'event.setupForPlural' : 'event.setupFor', { unit: b.unit.title, at: b.start }), sentence(String(setup.how ?? '').trim())].filter(Boolean).join(' '),
     });
     const inOven = ob.map((b) => ({ ...P.place.get(b.step.id), b })).sort((p, q) => (earlier(p.b, q.b) ? -1 : 1));
     shelves(inOven[0].b, inOven[0].setup, inOven[0].b.start - SET_LEAD, false);
@@ -109,6 +112,7 @@ export function ovenEvents(P, issue) {
       const gap = m.last ? m.b.start - m.last.end : SHORT_MOVE;
       if (gap < SHORT_MOVE) issue('warn', t('issue.setupShort', { gap, oven: o.name, a: m.last.unit.title, b: m.b.unit.title }), [m.last.key, m.b.key]);
     }
+    extras.splice(first, 0, ...moved);
   }
   return extras;
 }
