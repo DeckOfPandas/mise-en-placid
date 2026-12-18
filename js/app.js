@@ -16,7 +16,7 @@ import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookCards, cookDayHTML, cookRows, fitColumn } from './views/cook.js';
+import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -211,8 +211,8 @@ function renderPlan(plan, P, draw) {
 /* ---------- cook mode ---------- */
 
 // The list as it was when something was ticked, a Map of id to row: nothing in it moves or folds while that tick can
-// be undone, so nothing moves under a finger. The Next cards as they were then, for the same reason. And whether the
-// fold is open.
+// be undone, so nothing moves under a finger. The status slot and the Next cards as they were then, for the same
+// reason. And whether the fold is open.
 let hold = null, held = null, showing = false;
 // False once the browser has said no to keeping the screen on.
 let awake = true;
@@ -228,7 +228,12 @@ function renderCook(plan, P, draw, shown) {
   if (!fixHTML(P, proposal)) proposal = null;
   const slide = watchRows();
   draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
-  fit();
+  // A held slot that no longer fits is let go, rather than the screen changing to one column for it.
+  if (fit() && held?.slot) {
+    held = { ...held, slot: null };
+    draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
+    fit();
+  }
   const see = cookView(plan, P);
   const day = cookDayHTML(see.plan, see.P, { ...see.opts, width: $('#cookHead .ax')?.offsetWidth || undefined, undo: undoHTML(undoSays()) });
   draw('#cookHead', day.head);
@@ -240,10 +245,11 @@ function renderCook(plan, P, draw, shown) {
 // Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page scrolls.
 const bigEnough = matchMedia('(width >= 1100px) and (height >= 900px)');
 function fit() {
-  if (!isCook()) return;
-  document.body.classList.toggle('two', bigEnough.matches);
-  if (bigEnough.matches && fitColumn($('#nowCol')) > 0) document.body.classList.remove('two');
+  if (!isCook()) return false;
+  const over = bigEnough.matches && fitColumn($('#nowCol')) > 0;
+  document.body.classList.toggle('two', bigEnough.matches && !over);
   if (!document.body.classList.contains('two')) fitColumn($('#nowCol'), true);
+  return over;
 }
 addEventListener('resize', () => { if (isCook()) render(); });
 
@@ -253,18 +259,20 @@ function heldRows(plan) {
   return new Map(cookRows(plan, drawn.P, { showing }).rows.map((r) => [r.tick, { ...r, tall: tall.get(r.tick) }]));
 }
 
-function heldCards(plan) {
-  const tall = new Map([...document.querySelectorAll('.ckcard')].map((c) => [c.dataset.id, c.getBoundingClientRect().height]));
-  return cookCards(plan, drawn.P).map((c) => ({ ...c, tall: tall.get(c.key) }));
+function heldColumn(plan) {
+  const tall = (sel) => { const all = new Map([...document.querySelectorAll(sel)].map((c) => [c.dataset.id, c.getBoundingClientRect().height])); return (c) => ({ ...c, tall: all.get(c.key) }); };
+  return { slot: cookSlot(plan, drawn.P, proposal).blocks.map(tall('.ckslot > *')), cards: cookCards(plan, drawn.P).map(tall('.ckcard')) };
 }
 
-// Rows and cards that a redraw moves slide there, once they've been let go.
+// What a redraw moves slides there, once it's been let go: rows, and in the column the slot's blocks, the cards and
+// what's under them.
 let letGo = false;
 function watchRows() {
   const still = !letGo || matchMedia('(prefers-reduced-motion: reduce)').matches;
   letGo = false;
   if (still) return () => {};
-  const rows = () => [...document.querySelectorAll('.ckrow, .ckcard')].filter((r) => r.checkVisibility()), name = (r) => (r.matches('.ckcard') ? 'card ' : 'row ') + r.dataset.id;
+  const rows = () => [...document.querySelectorAll('.ckrow, .ckslot > *, .cknext > h2, .ckcard, .ckcould')].filter((r) => r.checkVisibility());
+  const name = (r) => (r.closest('.ckslot') ? 'slot' : r.className.split(' ')[0]) + ' ' + (r.dataset.id ?? '');
   const tops = new Map(rows().map((r) => [name(r), r.getBoundingClientRect().top]));
   return () => {
     for (const r of rows()) {
@@ -330,7 +338,7 @@ function offerUndo(plan, was, said) {
   undoable = { planId: plan.id, said, was, undoAll: plan.undoAll };
   delete plan.undoAll;
   if (proposal?.kind === 'none') proposal = null;
-  if (isCook() && drawn && !hold) { hold = heldRows(plan); held = heldCards(plan); }
+  if (isCook() && drawn && !hold) { hold = heldRows(plan); held = heldColumn(plan); }
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
     undoable = null;

@@ -6,7 +6,7 @@ import { hm } from '../../js/model/time.js';
 import { compute } from '../../js/model/compute.js';
 import { confirmAll, dueTimes, tick, untick } from '../../js/model/progress.js';
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
-import { columnHTML, cookCards, cookDayHTML, cookRows, nextCourse } from '../../js/views/cook.js';
+import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, nextCourse } from '../../js/views/cook.js';
 import { cookKeyHTML, stepSheetHTML } from '../../js/views/sheet.js';
 import { christmas, planOf, realDay, OFF_DAY } from '../helpers.js';
 
@@ -169,7 +169,7 @@ test('held cards: none comes or goes, and a ticked one shows its new tick and as
   assert.ok(held[0].stake);
   untick(d.plan, d.P, held[0].id, 'notStarted');
   tick(d.plan, d.P, held[1].id);
-  const P = d.at('13:20'), let_go = columnHTML(d.plan, P), holding = columnHTML(d.plan, P, { held });
+  const P = d.at('13:20'), let_go = columnHTML(d.plan, P), holding = columnHTML(d.plan, P, { held: { cards: held } });
   assert.deepEqual(ids(holding), held.map((c) => c.key));
   assert.ok(!ids(let_go).includes(held[0].key) && !ids(let_go).includes(held[1].key));
   const [first, second] = holding.split('<li class="ckcard').slice(1);
@@ -197,4 +197,83 @@ test('the Key has its title, the theme and Close first, and the version last', (
   assert.match(key, /^<div class="keytop"><h3[^>]*>Key<\/h3>\s*<fieldset.*?<\/fieldset><button[^>]*data-act="close"/s);
   assert.match(key, /id="key-dark" value="dark" checked/);
   assert.match(key, /<p class="version">[^<]+<\/p>$/);
+});
+
+// The day with n late jobs and everything else confirmed, and the slot held as it stands.
+const lateDay = (n, confirmed = true) => {
+  const d = fresh('13:20');
+  if (confirmed) { confirmAll(d.plan, d.P); delete d.plan.undoAll; }
+  const ids = [d.P.jobs.find((j) => j.job.name === 'Lay the table').job.id, d.block(d.P, 'Pigs in blankets', 'Wrap in bacon').step.id, d.block(d.P, 'Bread sauce', 'Leave to infuse').step.id].slice(0, n);
+  for (const id of ids) untick(d.plan, d.P, id, 'notStarted');
+  const P = d.at('13:20'), slot = cookSlot(d.plan, P).blocks.map((b) => ({ ...b, tall: 60 }));
+  const blocks = (opts) => (columnHTML(d.plan, d.at('13:20'), opts).match(/<div class="ckslot">(.*?)<\/div>\s*<section/s)?.[1] ?? '').split(/(?=<div data-id=)/).filter(Boolean)
+    .map((h) => ({ html: h, key: h.match(/data-id="([^"]+)"/)[1], cls: h.match(/class="([^"]+)"/)[1], tick: h.match(/class="tick (t-\w+)/)?.[1], tall: /^<div data-id="[^"]+" style="height:60px"/.test(h), text: text(h) }));
+  return { ...d, P, ids, slot, blocks, held: () => blocks({ held: { slot } }) };
+};
+
+test('a held late card stays where it is, the same shape and height, with its new tick', () => {
+  const d = lateDay(1), [id] = d.ids;
+  assert.deepEqual(d.blocks().map((b) => [b.key, b.cls, b.tick]), [['late ' + id, 'latecard lateband', 't-notStarted']]);
+  tick(d.plan, d.P, id);
+  assert.deepEqual(d.blocks(), [], 'let go, it leaves');
+  const [card, ...rest] = d.held();
+  assert.deepEqual([card.key, card.cls, card.tall, rest.length], ['late ' + id, 'latecard lateband', true, 0]);
+  assert.notEqual(card.tick, 't-notStarted');
+  assert.match(card.text, /Late Lay the table Should have started 13:10/);
+});
+
+test('held late bands keep their places and stay bands, whichever is ticked', () => {
+  for (const n of [0, 1]) {
+    const d = lateDay(2), keys = d.blocks().map((b) => b.key);
+    assert.deepEqual(keys.toSorted(), d.ids.map((id) => 'late ' + id).toSorted());
+    assert.deepEqual(d.blocks().map((b) => b.cls), ['ckband lateband', 'ckband lateband']);
+    tick(d.plan, d.P, keys[n].slice(5));
+    assert.deepEqual(d.blocks().map((b) => [b.key, b.cls]), [[keys[1 - n], 'latecard lateband']], 'let go, the other has the card');
+    const held = d.held();
+    assert.deepEqual(held.map((b) => [b.key, b.cls, b.tall]), keys.map((k) => [k, 'ckband lateband', true]));
+    assert.notEqual(held[n].tick, 't-notStarted');
+    assert.equal(held[1 - n].tick, 't-notStarted');
+  }
+});
+
+test('held with a third late job: the second band still counts the ones it stands for', () => {
+  // With the third late the meal is broken too: the box is at the top, live, and never a fixed height.
+  const d = lateDay(3), [box, first, more] = d.blocks(), shown = first.key.slice(5), rest = d.ids.filter((id) => id !== shown);
+  assert.deepEqual([box.key, first.cls, more.key, more.text], ['broken', 'ckband lateband', 'more', '? and 2 more late']);
+  tick(d.plan, d.P, shown);
+  let held = d.held();
+  assert.deepEqual(held.map((b) => [b.key, b.tall]), [['broken', false], [first.key, true], ['more', true]]);
+  assert.notEqual(held[1].tick, 't-notStarted');
+  assert.match(held[2].text, /and 2 more late/);
+  tick(d.plan, d.at('13:20'), rest[0]);
+  assert.match(d.held().at(-1).text, /and 1 more late/);
+  tick(d.plan, d.at('13:20'), rest[1]);
+  const gap = d.held().at(-1);
+  assert.deepEqual([gap.key, gap.cls, gap.tall, gap.text], ['more', 'ckgap', true, ''], 'nothing left to count: a gap its height');
+});
+
+test('a held slot: what goes leaves a gap, and what’s new comes in without moving what was ticked', () => {
+  // The not-confirmed band goes: the cards under it stay where they are.
+  const a = lateDay(1, false);
+  assert.deepEqual(a.blocks().map((b) => b.key), ['late ' + a.ids[0], 'unconfirmed']);
+  confirmAll(a.plan, a.at('13:20'));
+  assert.deepEqual(a.held().map((b) => [b.key, b.cls, b.tall]), [['late ' + a.ids[0], 'latecard lateband', true], ['unconfirmed', 'ckgap', true]]);
+
+  // A job that turns late while one is held has a band under it, and the band at the foot stays the last.
+  const b = lateDay(1, false);
+  untick(b.plan, b.at('13:20'), b.block(b.P, 'Pigs in blankets', 'Wrap in bacon').step.id, 'notStarted');
+  assert.deepEqual(b.blocks().map((x) => x.cls), ['ckband lateband', 'ckband lateband', 'band small']);
+  assert.deepEqual(b.held().map((x) => x.cls), ['latecard lateband', 'ckband lateband', 'band small']);
+
+  // Nothing held in the slot: a late job comes in as it would anyway.
+  const c = lateDay(0);
+  assert.deepEqual(c.slot, []);
+  untick(c.plan, c.at('13:20'), c.P.jobs.find((j) => j.job.name === 'Lay the table').job.id, 'notStarted');
+  assert.deepEqual(c.held().map((x) => x.cls), ['latecard lateband']);
+
+  // The broken box comes in at the top at once, at its own height.
+  const w = wrong(), late = cookSlot(w.plan, w.P).blocks;
+  assert.equal(late[0].key, 'broken');
+  const top = columnHTML(w.plan, w.P, { held: { slot: late.slice(1).map((x) => ({ ...x, tall: 60 })) } }).match(/<div class="ckslot">(<div[^>]*>)/)[1];
+  assert.equal(top, '<div data-id="broken" class="fixbox">');
 });

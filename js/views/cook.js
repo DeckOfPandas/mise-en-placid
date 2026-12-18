@@ -20,15 +20,15 @@ const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
 const lateTick = (l, now) => tickHTML(l, l.name, now);
 
-function lateHTML(late, now, alone) {
-  if (!late.length) return '';
-  if (alone && late.length === 1) {
-    const [l] = late;
+const band = (inner) => `<div class="ckband lateband">${badge('ask', { big: true })}${inner}</div>`;
+const moreLate = (n) => band(`<span class="a">${esc(t('cook.moreLate', { n }))}</span>`);
+
+// One late job: the full card, or a one-line band.
+function lateHTML(l, now, card) {
+  if (card) {
     return `<div class="latecard lateband"><div><p class="latehead">${badge('ask', { big: true })}<b class="ckcaps">${esc(t('day.late'))}</b></p><h3>${esc(l.name)}</h3><p class="d">${esc([l.says, l.note].filter(Boolean).map(sentence).join(' '))}</p></div>${lateTick(l, now)}</div>`;
   }
-  const band = (inner) => `<div class="ckband lateband">${badge('ask', { big: true })}${inner}</div>`;
-  const one = (l) => band(`<b class="ckcaps">${esc(t('day.late'))}</b><span class="a">${esc(l.name)}</span>${lateTick(l, now)}`);
-  return one(late[0]) + (late.length === 2 ? one(late[1]) : late.length > 2 ? band(`<span class="a">${esc(t('cook.moreLate', { n: late.length - 1 }))}</span>`) : '');
+  return band(`<b class="ckcaps">${esc(t('day.late'))}</b><span class="a">${esc(l.name)}</span>${lateTick(l, now)}`);
 }
 
 const unconfirmedHTML = (n, small) => `<div class="band${small ? ' small' : ''}">${badge('ask', { big: true })}<b>${esc(t('day.unconfirmed', { n }))}</b>
@@ -79,27 +79,67 @@ export function cookCards(plan, P) {
   return cards.slice(0, MOST_CARDS);
 }
 
+// The tick a step or job has now, whatever it had.
+const tickNow = (P, id) => { const x = findTickable(P, id); return { id, state: x?.state ?? 'done', implicit: x?.implicit, unconfirmed: x?.unconfirmed }; };
+
 // The cards as they were when something was ticked (held), each as it is now if it's still a card, and otherwise as it
 // was, with the tick it has now.
 function heldCards(held, fresh, P) {
   return held.map((h) => {
-    const same = fresh.find((c) => c.key === h.key), x = findTickable(P, h.id);
+    const same = fresh.find((c) => c.key === h.key);
     if (same && !same.stake === !h.stake) return { ...same, tall: h.tall };
-    return { ...h, stake: false, says: '', reason: h.stake ? '' : h.reason, tick: tickHTML({ id: h.id, state: x?.state ?? 'done', implicit: x?.implicit, unconfirmed: x?.unconfirmed }, h.name, x ? P.now : null) };
+    return { ...h, stake: false, says: '', reason: h.stake ? '' : h.reason, tick: tickHTML(tickNow(P, h.id), h.name, findTickable(P, h.id) ? P.now : null) };
   });
 }
 
-// awake: false once the browser has refused to keep the screen on. held: the cards from when something was ticked, each
-// with its height (tall): until they're let go none comes or goes, so none moves under a finger.
-export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = true, held = null } = {}) {
-  const now = P.now, words = wording(plan, P);
-  const { late, unticked, line, could } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
-  const broken = brokenHTML(P, proposal);
+// The status slot's blocks, from the top: the broken box or Placido, the late jobs, the not-confirmed band. One late job
+// with nothing broken has the full card; otherwise each has a band, two at most, and from a third the second band
+// counts the rest. key: which block it is, to hold it by. lates: every late job, shown by itself or not.
+export function cookSlot(plan, P, proposal = null) {
+  const words = wording(plan, P), { late, unticked, line } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
+  const broken = brokenHTML(P, proposal), blocks = broken ? [{ key: 'broken', html: broken }] : [];
   const lates = late.map((l) => { const w = words(l); return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), note: w.note }; });
-  const others = broken || late.length > 0;
-  const slot = broken + lateHTML(lates, now, !broken) + (unticked.length > (line ? 1 : 0) ? unconfirmedHTML(unticked.length, !!others) : '');
+  for (const l of lates.slice(0, lates.length > 2 ? 1 : 2)) blocks.push({ key: 'late ' + l.id, late: l, card: !broken && lates.length === 1 });
+  if (lates.length > 2) blocks.push({ key: 'more', n: lates.length - 1 });
+  if (unticked.length > (line ? 1 : 0)) blocks.push({ key: 'unconfirmed', n: unticked.length, small: !!(broken || lates.length) });
+  return { blocks, lates };
+}
 
-  const fresh = cookCards(plan, P), cards = (held ? heldCards(held, fresh, P) : fresh).map(card);
+// The slot as it was when something was ticked (held), so that nothing in it moves under a finger. A late job that was
+// there stays in its place and its shape, with the tick it has now. A block with nothing left to say leaves a gap its
+// own height. What's new can't wait: the broken box comes in at the top, a newly late job under the late ones, and the
+// not-confirmed band at the foot.
+function heldSlot(held, { blocks, lates }, P) {
+  const now = (key) => blocks.find((b) => b.key === key), was = (key) => held.some((h) => h.key === key);
+  const shown = held.filter((h) => h.late), unshown = lates.filter((l) => !shown.some((h) => h.late.id === l.id));
+  const kept = held.map((h) => {
+    if (h.late) return { ...h, late: lates.find((l) => l.id === h.late.id) || { ...h.late, ...tickNow(P, h.late.id), over: false } };
+    if (h.key === 'more') return unshown.length ? { ...h, n: unshown.length } : { ...h, gone: true };
+    if (h.key === 'unconfirmed') return now(h.key) ? { ...h, n: now(h.key).n } : { ...h, gone: true };
+    return now(h.key) || { ...h, gone: true };
+  });
+  const added = was('more') || !unshown.length ? [] : !shown.length ? blocks.filter((b) => b.late || b.key === 'more')
+    : shown.length === 1 && unshown.length === 1 ? [{ key: 'late ' + unshown[0].id, late: unshown[0], card: false }] : [{ key: 'more', n: unshown.length }];
+  const foot = kept.findIndex((b) => b.key === 'unconfirmed');
+  kept.splice(foot < 0 ? kept.length : foot, 0, ...added);
+  if (!was('broken') && now('broken')) kept.unshift(now('broken'));
+  if (!was('unconfirmed') && now('unconfirmed')) kept.push(now('unconfirmed'));
+  return kept;
+}
+
+// tall: the height a held block keeps. The broken box says what it has to, at whatever height that takes.
+function slotHTML(b, now) {
+  const html = b.gone ? '<div class="ckgap" aria-hidden="true"></div>' : b.html ?? (b.late ? lateHTML(b.late, now, b.card) : b.key === 'more' ? moreLate(b.n) : unconfirmedHTML(b.n, b.small));
+  return html.replace('<div ', `<div data-id="${esc(b.key)}"${b.tall && (b.gone || !b.html) ? ` style="height:${b.tall}px"` : ''} `);
+}
+
+// awake: false once the browser has refused to keep the screen on. held: the slot's blocks and the cards from when
+// something was ticked, each with its height (tall): until they're let go none of them goes, so none moves under a finger.
+export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = true, held = null } = {}) {
+  const now = P.now, { could } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
+  const live = cookSlot(plan, P, proposal), slot = (held?.slot ? heldSlot(held.slot, live, P) : live.blocks).map((b) => slotHTML(b, now)).join('');
+
+  const fresh = cookCards(plan, P), cards = (held?.cards ? heldCards(held.cards, fresh, P) : fresh).map(card);
 
   const ahead = [...could.map((b) => `<button type="button" class="row-btn" data-act="bar" data-k="${esc(b.key)}"><b>${esc(stepName(b))}</b> ${timed('day.by', { at: b.latest })}</button>`).slice(0, 1),
     ...P.jobs.filter((j) => j.any && j.state !== 'done' && now != null).map((j) => `<button type="button" class="row-btn" data-act="row" data-id="${esc(j.job.id)}"><b>${esc(j.job.name)}</b> ${esc(t('cook.anytime'))}</button>`)];

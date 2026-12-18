@@ -68,6 +68,7 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 15e | Tap the time beside a circle, not the circle. Does that tick it too? | | |
 | 15f | Tap a row's title. A sheet should open over the day, with the left column still showing. It should have no "Keep it here" and no earlier or later buttons. Close it. | | |
 | 15g | Tap the circle on the first card under NEXT. The card should stay where it is for 8 seconds, with its circle changed, then go, and the cards below should slide up. Does anything jump before that? | | |
+| 15h | When a yellow **LATE** card or band shows in the left column, tap its circle. It should stay where it is for 8 seconds, with its circle changed, then go, and what's under it should slide up. Does anything jump before that? | | |
 | 16 | At the top of the day, press **Show**. Find **Roast potatoes: parboil**, tap its dotted circle and press **Not started**. A box with a striped top appears in the left column. Press **Placido, please fix this!** How long until he answers? | | |
 | 16a | His bubble should say a new serving time and how many steps move. In the day, do the bars that would move show a faint copy where they were, and do their rows say "Was" and a time? | | |
 | 16b | Press **Do it**. Does the bottom line say "Placido's fix is in", and do the moved rows still say "Was"? Then press **Undo**. | | |

@@ -445,3 +445,77 @@ def test_everything_in_the_key_can_be_reached(state, size):
     assert page.evaluate('document.documentElement.dataset.theme') == 'dark'
     page.locator('#modalBox [data-act=close]').click()
     assert page.locator('#modal').is_hidden()
+
+
+# ---- the status slot holds too: anything ticked stays where it is while its Undo shows ----
+
+COLUMN = """() => [...document.querySelectorAll('.ckslot > *, .ckcard')].filter((e) => e.checkVisibility()).map((e) => { const b = e.getBoundingClientRect();
+    return [e.dataset.id, e.className.split(' ')[0], Math.round(b.top), Math.round(b.height)]; })"""
+COLUMN_SLIDING = "() => [...document.querySelectorAll('.ckslot > *, .ckcard, .cknext > h2')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
+END_SLIDES = "for (const e of document.querySelectorAll('#nowCol *, .ckrow')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()"
+MIDDLE = "(e) => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }"
+
+
+@pytest.mark.parametrize('name, still', [('one-late', False), ('one-late', True), ('two-late', False), ('broken-late-unconfirmed', False), ('rehearsal', False)])
+def test_a_ticked_late_job_stays_where_it_is_for_eight_seconds_then_what_is_under_it_moves_up(state, name, still):
+    page = state(name)
+    page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
+    before = page.evaluate(COLUMN)
+    tick = page.locator('.ckslot .lateband .tick').first
+    id, was, spot = tick.get_attribute('data-id'), tick.get_attribute('class'), tick.evaluate(MIDDLE)
+    tick.click()
+    for wait in (0, 7_000):
+        page.clock.run_for(wait)
+        assert page.evaluate(COLUMN) == before, f'{wait} ms on'
+        assert page.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('.tick')?.dataset.id", spot) == id, 'the same tick is under the finger'
+    assert tick.get_attribute('class') != was, 'expected its new tick'
+    assert page.locator(f'.ckrow[data-id="{id}"] .tick').get_attribute('class').split()[1] == tick.get_attribute('class').split()[1], 'the row and the slot agree'
+    page.clock.run_for(1_500)
+    assert (page.evaluate(COLUMN_SLIDING) > 0) is not still
+    page.evaluate(END_SLIDES)
+    after = page.evaluate(COLUMN)
+    assert f'late {id}' not in [b[0] for b in after], 'then it leaves'
+    cards = lambda col: [b for b in col if b[1] == 'ckcard']
+    if name == 'two-late':
+        assert [b[1] for b in after if b[0].startswith('late ')] == ['latecard'], 'the one still late has the card now'
+    else:
+        assert cards(after)[0][2] < cards(before)[0][2], 'and the cards move up'
+    assert page.evaluate("document.body.classList.contains('two')")
+
+
+def test_undo_puts_a_held_late_job_back_as_it_was(state):
+    page = state('one-late')
+    before = page.evaluate(COLUMN)
+    tick = page.locator('.ckslot .lateband .tick').first
+    was = tick.get_attribute('class')
+    tick.click()
+    page.locator(UNDO).click()
+    assert page.evaluate(COLUMN) == before and tick.get_attribute('class') == was
+    page.clock.run_for(9_000)
+    assert page.evaluate(COLUMN) == before
+
+
+def test_a_tick_on_a_row_holds_the_slot_too(state):
+    page = state('two-late')
+    before = page.evaluate(COLUMN)
+    id = page.locator('.ckslot .lateband .tick').nth(1).get_attribute('data-id')
+    page.locator(f'.ckrow[data-id="{id}"] .tick').click()
+    assert page.evaluate(COLUMN) == before
+    assert 't-notStarted' not in page.locator('.ckslot .lateband .tick').nth(1).get_attribute('class')
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert [b[1] for b in page.evaluate(COLUMN)][0] == 'latecard', 'let go, the one still late has the card'
+
+
+def test_a_held_slot_that_no_longer_fits_is_let_go_and_the_two_columns_stay(state):
+    page = state('one-late')
+    page.locator('.ckslot .lateband .tick').first.click()
+    assert page.locator('.ckslot .latecard').count() == 1
+    redraw = "dispatchEvent(new Event('resize'))"
+    page.evaluate(redraw)
+    assert page.locator('.ckslot .latecard').count() == 1, 'a redraw alone leaves it held'
+    page.add_style_tag(content='.ckslot .latecard { min-height: 900px; }')
+    page.evaluate(redraw)
+    assert page.locator('.ckslot .latecard').count() == 0
+    assert page.evaluate("document.body.classList.contains('two')")
+    assert page.locator(UNDO).count() == 1, 'its Undo is still offered'
