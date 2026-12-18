@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compute, applyPicks } from '../../js/model/compute.js';
-import { load, serialize } from '../../js/model/store.js';
+import { load, serialize, SCHEMA } from '../../js/model/store.js';
 import { tick, untick, confirmAll } from '../../js/model/progress.js';
 import { proposeFix, applyFix } from '../../js/model/fix.js';
 import { byHand } from '../../js/model/moving.js';
@@ -159,7 +159,7 @@ test('9. loading: a document saved before setups loads and plans the same; savin
   const text = fixture('saved-by-schema-1.json'), was = JSON.parse(fixture('plans-on-schema-1.json'));
   assert.equal(JSON.parse(text).schema, 1);
   const doc = load(text);
-  assert.equal(doc.schema, 2);
+  assert.equal(doc.schema, SCHEMA);
   for (const plan of doc.plans) assert.deepEqual(JSON.parse(JSON.stringify(planSnapshot(doc, plan))), was[plan.id], plan.name);
   const oven = doc.kitchens[0].ovens[0], before = JSON.parse(text).kitchens[0].ovens[0];
   assert.deepEqual(oven.setups, [{ id: 's1', name: '', how: '', shelves: before.shelves }]);

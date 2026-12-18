@@ -1,6 +1,7 @@
 // Changes made on the Food page. Each takes the document or plan and changes it in place.
 import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
+import { can, inOven, modeOf, usesKit } from './planner.js';
 import { t } from '../strings.js';
 import { moveCourses } from './schedule.js';
 
@@ -46,14 +47,20 @@ function target(plan, kind, id, stepId) {
   return null;
 }
 
-// A step that becomes an oven or hob step gets what Placido needs to place it.
+// A step that becomes one in an oven or on the hob gets what Placido needs to place it. One pinned to an oven that
+// can't do what it now asks goes back to his choice.
 function rekind(step, kind, kitchen) {
-  if (kind === 'oven') {
-    step.ovenId ||= 'auto';
+  if (inOven({ kind })) {
+    const pinned = kitchen?.ovens?.find((o) => o.id === step.ovenId);
+    if (!step.ovenId || (pinned && !can(pinned, modeOf({ kind })))) step.ovenId = 'auto';
+  }
+  if (usesKit({ kind })) {
     if (!step.kitId) step.kitId = 'auto';
-    step.tempC ||= 180;
     step.needs ||= 'tinOrTray';
     step.minSize ||= 'small';
+  }
+  if (kind === 'oven') {
+    step.tempC ||= 180;
     step.wantsCrisping ??= false;
   }
   if (kind === 'hob') {
@@ -174,12 +181,13 @@ export function deletePlan(doc, planId) {
   if (!doc.plans.some((p) => p.id === doc.currentPlanId)) doc.currentPlanId = doc.plans[0].id;
 }
 
-// Unpins every oven step; a pinned piece of kit becomes the kind and size the step needs.
+// Unpins every step that's in an oven; a pinned piece of kit becomes the kind and size the step needs.
 export function letPlacidoChoose(doc, plan) {
   for (const item of plan.items) {
     for (const step of allSteps(item)) {
-      if (step.kind !== 'oven') continue;
+      if (!inOven(step)) continue;
       step.ovenId = 'auto';
+      if (!usesKit(step)) continue;
       if (step.kitId && step.kitId !== 'auto') {
         const piece = doc.kit.find((k) => k.id === step.kitId);
         if (piece) { step.needs = piece.kind; step.minSize = piece.size; }

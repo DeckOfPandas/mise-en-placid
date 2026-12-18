@@ -1,7 +1,8 @@
 // The sheets that rise from the bottom: a step's details, and Save and load.
 import { VERSION } from '../version.js';
 import { t } from '../strings.js';
-import { tempText, whereText } from '../model/events.js';
+import { tempText, wattsText, whereText } from '../model/events.js';
+import { usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
 import { badge, esc, issueHTML, keyHTML, removal, stepName, timeHTML, timed } from './plan.js';
 
@@ -14,6 +15,12 @@ function stepLine(P, s) {
     const p = P.place.get(s.id);
     if (!p) return t('sheet.lineOvenNowhere', { step: s.label || t('sheet.oven'), mins });
     return t('sheet.lineOven', { step: s.label ? s.label + ': ' : '', where: whereText(p), temp: tempText(p.oven, +s.tempC || 0), mins, kit: p.kit.name });
+  }
+  if (s.kind === 'grill' || s.kind === 'microwave') {
+    const p = P.place.get(s.id), step = s.label || t('step.' + s.kind);
+    if (!p) return t('sheet.lineOvenNowhere', { step, mins });
+    return s.kind === 'grill' ? t('sheet.lineGrill', { step, where: whereText(p), mins, kit: p.kit.name })
+      : t('sheet.lineMicrowave', { step, where: [p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '), mins });
   }
   if (s.kind === 'hob') {
     const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
@@ -39,6 +46,14 @@ export function stepSheetHTML(P, key, { cook = false } = {}) {
     facts.push([t('sheet.temp'), esc(p ? tempText(p.oven, +s.tempC || 0) : t('day.tempShort', { t: +s.tempC || 0 }))]);
     facts.push([t('sheet.kit'), p ? choice(p.kit.name, s.kitId === 'auto') : '']);
   }
+  if (s.kind === 'grill') {
+    facts.push([t('sheet.grill'), p ? choice(whereText(p), s.ovenId === 'auto') : esc(t('where.undecided'))]);
+    facts.push([t('sheet.kit'), p ? choice(p.kit.name, s.kitId === 'auto') : '']);
+  }
+  if (s.kind === 'microwave') {
+    facts.push([t('sheet.microwave'), p ? choice(p.oven.name, s.ovenId === 'auto') : esc(t('where.undecided'))]);
+    if (p && wattsText(p.oven)) facts.push([t('sheet.power'), esc(wattsText(p.oven))]);
+  }
   if (s.kind === 'hob') {
     const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
     facts.push([t('sheet.hob'), esc(h ? h.name + (h.note ? ` (${h.note})` : '') : t('moment.noHob'))]);
@@ -55,7 +70,7 @@ export function stepSheetHTML(P, key, { cook = false } = {}) {
     <h3 id="modalTitle">${esc(cook ? stepName(b) : u.full)}</h3>
     <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
-    ${!cook && p && (s.ovenId === 'auto' || s.kitId === 'auto') ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
+    ${!cook && p && (s.ovenId === 'auto' || (usesKit(s) && s.kitId === 'auto')) ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
     <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
     ${cook ? '' : `<div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>`}
     ${reminders.length ? `<p class="remind"><b>${esc(t('sheet.checks'))}</b> ${reminders.map((r) => timed('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', ')}</p>` : ''}

@@ -45,6 +45,8 @@ export const STRINGS = {
   'cook.outName': '{name}: out of the oven', // temporary
   'cook.ovenDetail': '{where} · {temp} · {kit|lower}',
   'cook.ovenNowhere': 'No shelf fits yet', // temporary
+  'cook.grillDetail': '{where} · grill · {kit|lower}', // temporary
+  'cook.microwaveNowhere': 'No microwave yet', // temporary
   'cook.jobDetail': 'Done by {by|time}',
   'cook.restDetail': 'Until {at|time}',
   'cook.handsDetail': 'Hands-on',
@@ -90,11 +92,13 @@ export const STRINGS = {
   'day.state.done': 'done',
   'day.ovenSub': '{step} · {where} · {temp} · {kit|lower}',
   'day.ovenNowhere': '{step} · no shelf fits yet',
+  'day.stepSub': '{step} · {where}', // temporary
   'day.hobSub': '{step} · {hob}{kit}',
   'day.turnOn': 'Turn on to {temp}',
   'day.turnUp': 'Turn up to {temp}',
   'day.turnDown': 'Turn down to {temp}',
   'day.turnOff': 'Turn off',
+  'day.grillOn': 'Turn the grill on', // temporary
   'day.setupSet': 'Set the shelves to {setup|lower}', // temporary
   'day.setupMove': 'Move the shelves to {setup|lower}', // temporary
   'day.tempShort': '{t}°C',
@@ -131,6 +135,8 @@ export const STRINGS = {
   'key.states': 'Ticks and rows', // temporary
   'key.lines': 'Lines', // temporary
   'key.oven': 'In the oven',
+  'key.grill': 'Under the grill', // temporary
+  'key.microwave': 'In the microwave', // temporary
   'key.heat': 'Oven heating up, or changing temperature', // temporary
   'key.setup': 'Oven shelves to set or move', // temporary
   'key.off': 'Oven off', // temporary
@@ -163,6 +169,9 @@ export const STRINGS = {
   'sheet.oven': 'Oven',
   'sheet.temp': 'Temperature',
   'sheet.kit': 'Kit',
+  'sheet.grill': 'Grill', // temporary
+  'sheet.microwave': 'Microwave', // temporary
+  'sheet.power': 'Power', // temporary
   'sheet.placido': 'Placido decides',
   'sheet.pinned': 'pinned',
   'sheet.hob': 'Which hob?',
@@ -210,6 +219,8 @@ export const STRINGS = {
   'tick.startedLabel': '{title}: still going', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
+  'sheet.lineGrill': '{step}: {where}, under the grill, {mins} mins, in the {kit|lower}', // temporary
+  'sheet.lineMicrowave': '{step}: {where}, {mins} mins', // temporary
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',
   'sheet.lineOther': '{step}, {mins} mins',
 
@@ -277,6 +288,8 @@ export const STRINGS = {
 
   'step.handsOn': 'Prep',
   'step.oven': 'Roast',
+  'step.grill': 'Grill', // temporary
+  'step.microwave': 'Microwave', // temporary
   'step.hob': 'On the hob',
   'step.rest': 'Leave it',
   'step.thisStep': 'this step',
@@ -286,6 +299,7 @@ export const STRINGS = {
   'temp.conventional': '{c}°C (conventional; recipe says {t}°C fan)',
   'where.shelf': '{oven}, {shelf|lower}',
   'where.undecided': 'oven to be decided',
+  'where.watts': '{w} W', // temporary
 
   'issue.handsCrowded': 'More hands-on jobs at {at|time} than {cooks} you can count on: {list}',
   'issue.cooks': { one: 'the 1 cook', other: 'the {n} cooks' },
@@ -296,6 +310,17 @@ export const STRINGS = {
   'issue.stepLate': '{unit}: {step|lower} should have started at {at|time}',
   'issue.jobLate': '{job} should have started at {at|time}',
   'issue.microwave': '{unit} is pinned to the {oven}, which can\'t roast',
+  'issue.cantGrill': '{unit} is pinned to the {oven}, which can’t grill', // temporary
+  'issue.cantMicrowave': '{unit} is pinned to the {oven}, which can’t microwave', // temporary
+  'issue.noGrill': 'Nowhere to grill {unit}: no oven in this kitchen grills', // temporary
+  'issue.noMicrowave': 'Nowhere to microwave {unit}: no oven in this kitchen microwaves', // temporary
+  'issue.pickMicrowave': '{unit}: pick an oven to microwave in', // temporary
+  'issue.nowhereGrill': 'Nowhere to grill {unit}: no {oven} top shelf has room for a {kit}{height}', // temporary
+  'issue.grillClash': 'The {oven} can’t grill {a} while {b} roasts', // temporary
+  'issue.grillClashPlural': 'The {oven} can’t grill {a} while {b} roast', // temporary
+  'issue.microwaveClash': 'The {oven} can’t microwave {a} while {b} is in it', // temporary
+  'issue.microwaveClashPlural': 'The {oven} can’t microwave {a} while {b} are in it', // temporary
+  'issue.heatShort': { one: 'Only 1 min to heat the {oven} after {a}', other: 'Only {n} mins to heat the {oven} after {a}' }, // temporary
   'issue.nowhere': 'Nowhere fits {unit}: no {oven} shelf has room for a {kit}{height}',
   'issue.nowhereTemp': 'Nowhere fits {unit}: no oven with room for it goes up to {t}°C fan', // temporary
   'issue.tooHot': '{unit} is pinned to the {oven}, which only goes up to {max}°C; it needs {temp}', // temporary
@@ -320,6 +345,7 @@ export const STRINGS = {
   'event.ovenUp': 'Turn the {oven} up to {temp}',
   'event.ovenDown': 'Turn the {oven} down to {temp}',
   'event.ovenOff': 'Turn the {oven} off',
+  'event.grillOn': 'Turn the {oven} grill on', // temporary
   'event.setupSet': 'Set the {oven} shelves to {setup|lower}', // temporary
   'event.setupMove': 'Move the {oven} shelves to {setup|lower}', // temporary
   'event.setupFor': 'Before {unit} goes in at {at|time}.', // temporary
@@ -331,6 +357,9 @@ export const STRINGS = {
   'moment.ovenIn': '{unit} into the {where}',
   'moment.ovenInDetail': '{temp} · {kit|lower} · {mins} mins',
   'moment.ovenOut': '{unit} out of the {oven}',
+  'moment.grillIn': '{unit} under the {oven} grill', // temporary
+  'moment.grillInDetail': '{shelf} · {kit|lower} · {mins} mins', // temporary
+  'moment.microwaveIn': '{unit} into the {oven} to microwave', // temporary
   'moment.mins': '{mins} mins',
   'moment.noHob': 'hob?',
   'moment.reminder': '{unit}: {label|lower}',
@@ -460,6 +489,8 @@ export const STRINGS = {
 
   'kind.handsOn': 'Hands-on',
   'kind.oven': 'Oven',
+  'kind.grill': 'Grill', // temporary
+  'kind.microwave': 'Microwave', // temporary
   'kind.hob': 'Hob',
   'kind.rest': 'Rest or wait',
   'size.small': 'small',
@@ -476,6 +507,7 @@ export const STRINGS = {
   'step.ovenWhich': 'Which oven?',
   'step.placido': 'Placido decides',
   'step.pinned': 'Pinned: {name}',
+  'step.pinnedWatts': 'Pinned: {name} ({watts})', // temporary
   'step.temp': '°C fan',
   'step.kit': 'Kit',
   'step.needs': 'Kit needed',
@@ -565,8 +597,12 @@ export const STRINGS = {
   'oven.newName': 'New oven',
   'ovenKind.fan': 'Fan',
   'ovenKind.conventional': 'Conventional',
-  'ovenKind.combi': 'Microwave combi',
-  'ovenKind.microwave': 'Microwave only',
+  'ovenKind.none': 'Doesn’t roast', // temporary
+  'oven.grills': 'Grills', // temporary
+  'oven.microwaves': 'Microwaves', // temporary
+  'oven.watts': 'Microwave power (W)', // temporary
+  'oven.grillHelp': 'List the shelves from the top down: the grill uses the first.', // temporary
+  'oven.nothing': 'Say what this oven does: roast, grill or microwave.', // temporary
   'shelf.name': 'Shelf name',
   'shelf.headroom': 'Headroom (cm)',
   'shelf.crisp': 'Crisps well',
@@ -610,6 +646,7 @@ export const STRINGS = {
   'ph.headroom': 'to the shelf above',
   'ph.setupHow': 'e.g. Upper rack on the middle runner', // temporary
   'ph.ovenMax': 'none', // temporary
+  'ph.watts': 'not known', // temporary
   'ph.kitWD': 'outside, handles in',
   'ph.kitH': 'outside, cm',
 };

@@ -1,7 +1,8 @@
 // Taking back a tick or one of Placido's fixes: everything either can change, as it was.
+import { inOven } from './planner.js';
 
 const holders = (plan) => plan.items.flatMap((i) => [...i.parts.map((p) => [p.id, p]), ...(i.finish ? [[i.id + '~fin', i.finish]] : [])]);
-const ovenSteps = (plan) => holders(plan).flatMap(([, h]) => h.steps).filter((s) => s.kind === 'oven');
+const ovenSteps = (plan) => holders(plan).flatMap(([, h]) => h.steps).filter(inOven);
 const ticks = (plan) => ({ progress: plan.progress || {}, rehearsalProgress: plan.rehearsalProgress || {} });
 
 export const snapshot = (plan) => structuredClone({

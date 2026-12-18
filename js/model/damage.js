@@ -12,9 +12,9 @@ const has = (o, ...fields) => fields.every((f) => o[f] != null);
 const tidy = (o) => Object.entries(o).every(([k, v]) => !KNOWN.has(k) || (WORDS.has(k) ? text(v) : simple(v)));
 const WORDS = new Set(['name', 'label', 'servedAt', 'earliestFrom', 'doneBy', 'date', 'where', 'recipeUrl', 'notes', 'note', 'kind', 'needs', 'minSize', 'size', 'lastPlacement', 'how']);
 const KNOWN = new Set([...WORDS, 'mins', 'tempC', 'holdMins', 'readyEarlyMins', 'heightCm', 'whereToFind', 'madeAheadAs', 'serveIn', 'courseId', 'ovenId', 'kitId',
-  'hobZoneId', 'kitchenId', 'cooks', 'rehearsalTime', 'widthCm', 'depthCm', 'headroomCm', 'crisps', 'wantsCrisping', 'afterMins', 'everyMins', 'maxDialC']);
+  'hobZoneId', 'kitchenId', 'cooks', 'rehearsalTime', 'widthCm', 'depthCm', 'headroomCm', 'crisps', 'wantsCrisping', 'afterMins', 'everyMins', 'maxDialC', 'grills', 'microwaves', 'microwaveWatts']);
 
-const KINDS = ['handsOn', 'oven', 'hob', 'rest'];
+const KINDS = ['handsOn', 'oven', 'grill', 'microwave', 'hob', 'rest'];
 const NEEDS = ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'any'];
 const STATES = ['notStarted', 'started', 'done'];
 

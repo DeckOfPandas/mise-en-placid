@@ -2,7 +2,8 @@
 // Cook mode (cook.js) is drawn from the same rows, bars, ticks and badges. Everything here returns HTML; app.js puts it in place.
 import { t } from '../strings.js';
 import { hm, toMin } from '../model/time.js';
-import { moments, whereText, kitOfBlock } from '../model/events.js';
+import { moments, wattsText, whereText, kitOfBlock } from '../model/events.js';
+import { inOven } from '../model/planner.js';
 import { dueTimes, isMoment, MOMENT_MINS } from '../model/progress.js';
 import { problems } from '../model/fix.js';
 import { courseOf } from '../model/schedule.js';
@@ -53,22 +54,30 @@ export function planRows(plan, P) {
   const rows = [], due = dueTimes(P);
   for (const b of P.blocks) {
     const s = b.step, u = b.unit, p = P.place.get(s.id);
-    let sub, lane;
+    let sub, lane, where;
     if (s.kind === 'oven') {
       sub = p ? t('day.ovenSub', { step: stepWord(s), where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('day.ovenNowhere', { step: stepWord(s) });
       lane = p ? `shelf:${p.oven.id}:${p.shelf.id}` : 'nowhere';
+      where = p ? t('cook.ovenDetail', { where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('cook.ovenNowhere');
+    } else if (s.kind === 'grill') {
+      where = p ? t('cook.grillDetail', { where: whereText(p), kit: p.kit.name }) : t('cook.ovenNowhere');
+      sub = p ? t('day.stepSub', { step: stepWord(s), where }) : t('day.ovenNowhere', { step: stepWord(s) });
+      lane = p ? `shelf:${p.oven.id}:${p.shelf.id}` : 'nowhere';
+    } else if (s.kind === 'microwave') {
+      where = p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(' · ') : t('cook.microwaveNowhere');
+      sub = t('day.stepSub', { step: stepWord(s), where: p ? where : where.toLowerCase() });
+      lane = p ? 'oven:' + p.oven.id : 'nowhere';
     } else if (s.kind === 'hob') {
       const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
       sub = t('day.hobSub', { step: stepWord(s), hob: h ? h.name : t('moment.noHob'), kit: k ? ' · ' + k.name.toLowerCase() : '' });
       lane = 'hob:' + s.hobZoneId;
-    } else { sub = stepWord(s); lane = 'prep'; }
-    const where = s.kind === 'oven' ? (p ? t('cook.ovenDetail', { where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('cook.ovenNowhere'))
-      : s.kind === 'hob' ? sub.slice(stepWord(s).length + 3) : s.kind === 'rest' ? t('cook.restDetail', { at: b.end }) : t('cook.handsDetail');
+      where = sub.slice(stepWord(s).length + 3);
+    } else { sub = stepWord(s); lane = 'prep'; where = s.kind === 'rest' ? t('cook.restDetail', { at: b.end }) : t('cook.handsDetail'); }
     rows.push({
       name: stepName(b), detail: where, due: due.get(s.id),
       key: b.key, kind: s.kind, start: b.start, end: b.end, at: b.late ? b.due : b.start,
       food: u.title, title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
-      stat: progressText(b, s.kind === 'oven', b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
+      stat: progressText(b, inOven(s), b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
       from: b.state === 'notStarted' && !b.late && !b.critical ? b.from : null,
       reminders: P.reminders.filter((r) => r.block === b).map((r) => ({ at: r.at, label: r.reminder.label })),
       broken: broken.get(b.key) || broken.get(u.id), worth: warn.has(b.key) || warn.has(u.id), serve: toMin(courseOf(plan, u.item.courseId)?.servedAt),
@@ -83,7 +92,7 @@ export function planRows(plan, P) {
     }
     else {
       const temp = x.tempC != null ? tempShort(x.oven, x.tempC) : '';
-      const sub = x.type === 'off' ? t('day.turnOff') : x.type === 'on' ? t('day.turnOn', { temp }) : t(x.up ? 'day.turnUp' : 'day.turnDown', { temp });
+      const sub = x.type === 'off' ? t('day.turnOff') : x.type === 'grill' ? t('day.grillOn') : x.type === 'on' ? t('day.turnOn', { temp }) : t(x.up ? 'day.turnUp' : 'day.turnDown', { temp });
       const b = x.type === 'off' ? null : P.blocks.find((y) => x.id.endsWith(':' + y.step.id));
       const detail = b ? t(/s$/.test(b.unit.title) ? 'cook.goIn' : 'cook.goesIn', { unit: b.unit.title, at: b.start }) : '';
       rows.push({ ...ticks, name: t('cook.ovenName', { oven: x.oven.name, what: sub[0].toLowerCase() + sub.slice(1) }), detail, kind: x.type === 'off' ? 'off' : 'heat', start: x.at, end: x.type === 'off' ? x.at : x.end, title: x.oven.name, sub, lane: 'temp:' + x.oven.id });
@@ -143,7 +152,7 @@ export function nextStrip(plan, P, { ahead = 2, only = () => true } = {}) {
   const now = P.now, ev = moments(plan, P).filter(only);
   const still = now == null ? [] : ev.filter((e) => e.slot && e.at < now && now < e.at + MOMENT_MINS);
   const next = [...still, ...(now == null ? ev : ev.filter((e) => e.at >= now)).slice(0, ahead)];
-  const verb = (b) => t(b.step.kind === 'oven' ? 'status.out' : 'status.doneVerb');
+  const verb = (b) => t(inOven(b.step) ? 'status.out' : 'status.doneVerb');
   const timeless = [...P.extras, ...P.reminders];
   const late = [
     ...P.blocks.filter((b) => b.late || b.overdue).map((b) => ({
@@ -267,7 +276,7 @@ export function dayHTML(plan, P, ui) {
   if (ui.planOrder === 'oven') {
     const groups = [];
     for (const o of P.kitchen.ovens) {
-      const rs = rows.filter((r) => r.lane === 'temp:' + o.id || r.lane?.startsWith('shelf:' + o.id + ':'));
+      const rs = rows.filter((r) => r.lane === 'temp:' + o.id || r.lane === 'oven:' + o.id || r.lane?.startsWith('shelf:' + o.id + ':'));
       if (rs.length) groups.push([o.name, rs]);
     }
     const hob = rows.filter((r) => r.lane?.startsWith('hob:'));
@@ -317,7 +326,7 @@ export function mealHTML(doc, plan) {
 const swatch = (cls, inner = '') => `<span class="sw ${cls}"><span class="dbar">${inner}</span></span>`;
 const IN_OUT = '<i class="mk-in"></i><i class="mk-out"></i>';
 const KEY = [
-  ['key.bars', [[swatch('k-oven', IN_OUT), 'key.oven'], [swatch('k-heat'), 'key.heat'], [swatch('k-setup'), 'key.setup'], [swatch('k-off'), 'key.off'], [swatch('k-hob', IN_OUT), 'key.hob'], [swatch('k-handsOn'), 'key.hands'],
+  ['key.bars', [[swatch('k-oven', IN_OUT), 'key.oven'], [swatch('k-grill'), 'key.grill'], [swatch('k-microwave'), 'key.microwave'], [swatch('k-heat'), 'key.heat'], [swatch('k-setup'), 'key.setup'], [swatch('k-off'), 'key.off'], [swatch('k-hob', IN_OUT), 'key.hob'], [swatch('k-handsOn'), 'key.hands'],
     [swatch('k-rest'), 'key.rest'], [swatch('k-wash'), 'key.wash'], [swatch('k-job'), 'key.task'], [swatch('k-serve'), 'key.serveDot'], [swatch('k-oven', '<i class="over" style="left:50%"></i>'), 'key.over']]],
   ['key.marks', [[swatch('k-oven', IN_OUT), 'key.inOut'], [swatch('k-oven', '<i class="mk-ck" style="left:50%"></i>'), 'key.check'],
     ['<span class="sw k-handsOn"><span class="dwin cap" style="left:0;width:55%"></span><span class="dbar" style="left:55%;width:45%"></span></span>', 'key.early']]],
