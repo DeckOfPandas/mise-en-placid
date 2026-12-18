@@ -64,7 +64,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
     undoAll: undefined | { progress, at }                      // before "Everything up to now went to plan", until the next tick or change
   }],
 
-  ui: { planOrder: "time" | "kit", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }
+  ui: { planOrder: "time" | "oven", planWindow: "near" | "all", openItems: { [itemId]: true }, kitchenShown: kitchenId }
 }
 
 Step = {
@@ -141,7 +141,7 @@ The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStor
 | `kitchen.hobs[]` | `hobZones[]` |
 | `kit[]` `kind`: `tin` / `tray` / `dish` / `casserole` / `plates` / `pan`; `w`, `d`, `h` | `roastingTin` / `bakingTray` / `ovenproofDish` / `casserole` / `plates` / `pan`; `widthCm`, `depthCm`, `heightCm` |
 | `mealId` | `currentPlanId` |
-| `dayOrder`, `dayZoom`, `open`, `setupK` | `ui.planOrder`, `ui.planWindow`, `ui.openItems`, `ui.kitchenShown` |
+| `dayOrder` (`kit` = by oven), `dayZoom`, `open`, `setupK` | `ui.planOrder` (`oven`), `ui.planWindow`, `ui.openItems`, `ui.kitchenShown` |
 | `meal.sim` (older exports: a top-level `sim` for every plan) | `plan.rehearsalTime` |
 | `meal.cooks` | `plan.cooks` (default 1) |
 | step `from` | `earliestFrom` |

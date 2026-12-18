@@ -168,7 +168,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 
 Rows use projected times (6b). Late rows show their latest start as their time.
 
-**Next strip:** up to two late or overdue jobs first, then the two unconfirmed ones that were due last, then, from all the moments below, anything of no length that was due in the last 5 minutes and isn't ticked, and the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
+**Next strip:** up to two late or overdue jobs first; then the band, with how many jobs aren't confirmed; then the Next line, which asks about at most one of them (SPEC.md, "Started and done", says which); then, from all the moments below, anything of no length that was due in the last 5 minutes and isn't ticked, and the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
 
 - step starts
 - oven steps' **in** and **out**

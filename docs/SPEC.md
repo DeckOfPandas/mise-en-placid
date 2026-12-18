@@ -269,7 +269,7 @@ Step fields:
 
 Once it has loaded, the app opens with no network. Online, it looks for a newer version first, but waits at most 3 seconds: then the whole of that opening comes from the copy kept on the device, and the next opening tries again.
 
-**Which version this is** shows at the foot of Save and load and in the footer: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
+**Which version this is** shows at the foot of Save and load, in the footer, and as the last line of cook mode's Key: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
 
 ### Removing things
 
@@ -360,7 +360,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 
 ## Visual design
 
-Designed, and recorded in **DESIGN.md**. Follow it. Helen will get a design review after she has used the built app, so build so that restyling never means restructuring: every colour, font and spacing value in `css/tokens.css`.
+Designed, and recorded in **DESIGN.md**. Follow it. Helen's design review has happened: what it settled is in `design-decisions.md`, and its steps are being built one at a time. Restyling must never mean restructuring: every colour, font and spacing value is in `css/tokens.css`.
 
 The colour-blind rules are not optional: each status has a shape of its own, with words, before it has a colour, and there's no red or green.
 
@@ -387,5 +387,4 @@ The colour-blind rules are not optional: each status has a shape of its own, wit
 - Editing hob bridges in the Kitchen page.
 - Fixes beyond "push serving back" and "ready earlier" (move to the hob, use a different kit).
 - Timers or sounds when something's due out.
-- A design review, after Helen has cooked with it.
 - kitchen-sync: linking items to Helen Triages Food recipes properly.

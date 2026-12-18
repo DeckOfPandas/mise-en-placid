@@ -1,5 +1,7 @@
 # Mise en Placid: answers from the code
 
+**Superseded, and kept as history.** This is a read of the code as it was on 15 December 2026, and most of it has since changed. What's decided now is in `design-decisions.md` and `DESIGN.md`.
+
 15 December 2026. Line references are to commit `0d1ee49`, which is the current `origin/main`. Nothing but this file was changed.
 
 **How it was checked.** I read all the app code, ran its tests (79 pass), and ran two kinds of experiment: the planning code on its own, and a local copy of the app in WebKit and Chromium. "Measured" below means one of those. I have no iPad here, so anything about iPadOS itself is marked as such.
