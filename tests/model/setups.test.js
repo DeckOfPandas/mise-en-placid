@@ -202,7 +202,7 @@ test('10. maximum temperature: as the dial reads, so a conventional oven\'s is c
   assert.deepEqual(bad(planned([['At250', '13:10', '14:00', { tempC: 250, cm: 5, ovenId: 'top' }]], [top(null)])), []);
 });
 
-/* ---------- tuning: why a move costs 6, and a rushed one 3 more ---------- */
+/* ---------- tuning: why a move costs 5, and a rushed one 4 more ---------- */
 
 // A goose on the lower shelf and a tart crisping above it: only "Tall below" does both. What comes next decides
 // whether the shelves move.
@@ -252,7 +252,18 @@ test('he moves them to avoid a compromise temperature (10), and not when the tem
   assert.equal(moves(alike), 0);
 });
 
-test('a move with less than 5 minutes costs 3 more: where food can go in first and the shelves move round it, they do', () => {
+test('a rushed move (9) costs more than a crisping miss (8): with 2 minutes he leaves the shelves and the potatoes miss out; with 5 he moves them', () => {
+  const rushed = planned([...GOOSE_AND_TART, ['Potatoes', '12:02', '13:30', { cm: 6, crisp: true }]]);
+  assert.equal(moves(rushed), 0);
+  assert.equal(shelfOf(rushed, 'Potatoes'), 'Tall below, lower, big2');
+  assert.equal(worth(rushed).filter((m) => /Potatoes/.test(m) && /crisp/.test(m)).length, 1, 'expected the crisping miss to be worth a look');
+  const inTime = planned([...GOOSE_AND_TART, ['Potatoes', '12:05', '13:30', { cm: 6, crisp: true }]]);
+  assert.equal(moves(inTime), 1);
+  assert.equal(shelfOf(inTime, 'Potatoes'), 'Two shelves, upper, big2');
+  assert.deepEqual(worth(inTime), []);
+});
+
+test('a move with less than 5 minutes costs 4 more: where food can go in first and the shelves move round it, they do', () => {
   // The stuffing fits under either setup. Going in after a move, it would leave 2 minutes to make it.
   const P = planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Stuffing', '12:02', '12:30', { cm: 5 }], ['Potatoes', '12:40', '13:30', { cm: 6 }], ['Parsnips', '12:40', '13:30', { cm: 6 }]]);
   assert.equal(setupOf(P, 'Stuffing'), setupOf(P, 'Turkey'), 'expected the stuffing to go in before the shelves move');

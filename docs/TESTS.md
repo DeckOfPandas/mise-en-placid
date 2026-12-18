@@ -47,7 +47,7 @@ The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups:
 9. Loading: a document saved before setups (`tests/fixtures/saved-by-schema-1.json`) loads and plans the same; saving again changes nothing; unknown fields are kept.
 10. Maximum temperature: as the dial reads, so a conventional oven's is compared with fan plus 20; nowhere to go says temperature is why; a step pinned to an oven that's too cool is a clash that says so.
 
-**Why the costs are what they are:** one lot of shelf-sharing doesn't justify a move; two lots do; a crisping miss does, and no crisping at stake doesn't; a compromise temperature does, and matching temperatures don't; a move with under 5 minutes costs 3 more, so Placido takes the roomier gap when there is one.
+**Why the costs are what they are:** one lot of shelf-sharing doesn't justify a move; two lots do; a crisping miss does, and no crisping at stake doesn't; a compromise temperature does, and matching temperatures don't; a move with under 5 minutes costs 4 more, so Placido takes the roomier gap when there is one, and won't rush a move just to crisp something.
 
 Also: an oven turned off before a move has its shelves moved before it's turned on again; shelf names match whatever their capitals and outer spaces, and twins pair up in order.
 

@@ -53,7 +53,7 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 | Changing an oven's temperature within 10 mins of a dish coming out | +3 | No time to reach heat |
 | Wants crisping, but on a shelf that doesn't crisp | +8 | The double oven's lower shelf doesn't crisp much |
 | Moving an oven's shelves to another setup (the first setup of the day is free) | +5 | It's a job with a hot oven: worth it to crisp something or to save two lots of shelf-sharing, not one |
-| …with under 5 mins since the last food that can't stay came out | +3 more | Barely time to do it |
+| …with under 5 mins since the last food that can't stay came out | +4 more | Barely time to do it: a rushed move (9) costs more than a crisping miss (8) |
 | Reusing kit another step has finished with | +2 | Creates washing up |
 | …with less than 10 mins between the two uses | +5 more | Barely time to wash |
 | Kit larger than `minSize` | +0.3 per size step | Smallest adequate kit |
@@ -72,11 +72,11 @@ An oven has one or more **shelf setups**: ways its racks can be arranged, each w
 - **What a candidate names.** In an oven with one setup, a candidate is oven, shelf and kit, and everything is as it was before setups: the same placements, costs and search order. In an oven with more, a candidate is oven, **place** and kit, with the shelf it would be on under each setup that has room for it.
 - **Choosing the setups.** For each oven, given the places chosen so far, `setupsFor()` works out the setup the oven is in as each food goes in, for the least cost. It goes through the foods in the order they go in (two that go in together: the one first on the menu), trying every setup for each and keeping the cheapest way of reaching each. The cost of putting a step somewhere in that oven is what that total rises by.
   - **Hard:** 1 for each food still in that can't stay in the setup the next one goes in under.
-  - **Soft:** +5 for each change of setup, +3 more when the last food that can't stay came out under 5 minutes before the food that needs the move goes in; and each step's own costs under the setup it goes in under (crisping is judged on that shelf; `lastPlacement` names a shelf, so it names a setup too).
+  - **Soft:** +5 for each change of setup, +4 more when the last food that can't stay came out under 5 minutes before the food that needs the move goes in; and each step's own costs under the setup it goes in under (crisping is judged on that shelf; `lastPlacement` names a shelf, so it names a setup too).
 - **A step that's started or done** keeps its shelf, so its setup: only that one is offered for it.
 - **After the search,** every step gets its setup and shelf. A food that could as well go in after a move as before it (it fits both, crisps no worse, and strands nothing) is counted as after, so the shelves move as early as they can.
 
-Why 5: sharing a shelf costs +4, and foods on separate shelves of one oven still cost +1 a pair. A move that saves one lot of shelf-sharing costs 5 + 1 against 4, so Placido doesn't make it. One that saves two lots costs 5 + 1 + 1 against 8, so he does. A compromise temperature (+10) and a crisping miss (+8) are each worth a move too. `tests/model/setups.test.js` has a test for each of these.
+Why 5: sharing a shelf costs +4, and foods on separate shelves of one oven still cost +1 a pair. A move that saves one lot of shelf-sharing costs 5 + 1 against 4, so Placido doesn't make it. One that saves two lots costs 5 + 1 + 1 against 8, so he does. A compromise temperature (+10) and a crisping miss (+8) are each worth a move too, but a crisping miss isn't worth a rushed one (5 + 4). `tests/model/setups.test.js` has a test for each of these.
 
 ## 3. Does this kit fit on this shelf?
 
@@ -100,6 +100,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - More than 45 mins idle after the last step ends: **turn off** at that end, and the next use turns it on again.
 - After the last use: **turn off**.
 - A conventional oven shows the fan temperature +20°C, e.g. "220°C (conventional; recipe says 200°C fan)".
+- **Known, and left as it is:** two foods that go into one oven a few minutes apart at different temperatures can give two heat rows at the same minute, such as "turn down to 140°C" for the first and "turn up to 150°C" for the second.
 
 **Shelf events,** for an oven with more than one setup, from its placed steps in the order they go in:
 
