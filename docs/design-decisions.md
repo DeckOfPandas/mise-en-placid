@@ -14,7 +14,7 @@ Pink is the brand, not the problem colour. Each colour has one job.
 | Deeper pink | Pink text at small sizes (section labels, link hover) | `#c2185b` |
 | Yellow | Late, or worth a look. Nothing else | `#ffd84d` card, `#ffe27a` row tint |
 | Blue | Fine, under way, the now line, and the word "placid" | `#1f5fbf`, fill `#dde8fb` |
-| Purple | Ovens only: oven bars, oven heating line, oven cards on Kitchen | `#6d49d2` |
+| Purple | Ovens only: oven, grill and microwave bars, the oven heating line, oven cards on Kitchen | `#6d49d2` |
 | Orange | Hob bars | `#c86000` with `#e7a468` stripes |
 | Teal | Hands-on bars | `#00989d` outline on `#d4f1ef` |
 | Ink | Text, borders, the "broken" signal, resting, washing and table-job patterns | `#1c1714` |
@@ -32,6 +32,8 @@ Pink is the brand, not the problem colour. Each colour has one job.
 | Kind | Mark |
 | --- | --- |
 | In the oven | Solid purple bar, in and out markers |
+| Under the grill | Purple outline, the top half solid purple, the rest pale purple |
+| In the microwave | Upright purple pulses riding a gentle wave, with no outline |
 | Oven heating up or changing | Thin purple line |
 | On the hob | Orange horizontal stripes |
 | Hands-on | Teal outline, pale fill |
@@ -209,6 +211,33 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - **Unreadable saved data is announced,** with a way to download the unreadable copy. The app never falls back to the starter plan in silence.
 - **A rehearsal is loud:** the solid pink "REHEARSAL" tag in cook mode and an equivalent on Plan.
 
+### Shelf setups
+
+Decided on 18 December. Shelves can move during a cook.
+
+- **Each oven has one or more shelf setups.** A setup has a name, a line saying how to set it, and its own shelves, each with its headroom and whether it crisps. An oven with one setup behaves as it always has.
+- **The same shelf in two setups.** Within one oven, a shelf with the same name in two setups is in the same place in both. Food on it stays in while the other shelves move, if it fits the headroom in both. A shelf that moves must be empty first.
+- **Placido chooses the setup** and may change it during the plan. He moves shelves to avoid a clash, or to get food that wants crisping onto a shelf that crisps, and he prefers plans with fewer moves.
+- **Rows.** Before an oven with more than one setup is first turned on, a row says how to set it: “Set the Bottom oven shelves: tall below”. A later change reads “Move the Bottom oven shelves: two shelves”, due when the last food comes off the shelves that move. The detail gives the setup’s own line and what it is for: “Upper rack on the middle runner. Before Roast potatoes go in at 13:10.”
+- **Ticks.** Each of these rows has a tick. Left unticked, it is not confirmed and taken as done, like turning an oven on.
+- **Mark.** Drawn like a temperature change: the thin purple line.
+- **Less than 5 minutes to move the shelves** between one food coming out and the next going in is worth a look.
+- **Kitchen** gets a plain way to edit setups for now. Its layout is drawn with the rest of the Kitchen step.
+- **Maximum temperature.** Each oven can have a maximum, as its own dial reads. Placido never puts a hotter step in it.
+
+### Grill and microwave
+
+Decided on 18 December. Grill and microwave are two more kinds of step, both in an oven. They are built after shelf setups.
+
+- **Each oven says what it can do:** roast (fan or conventional), grill and microwave, in any mix, with the microwave’s watts.
+- **A grill step** is like an oven step with no temperature. Placido picks an oven that grills, a tin or tray, and the shelf that puts the food closest to the element.
+- **While an oven grills,** nothing in it roasts or microwaves. Two grill steps can share a shelf if their trays fit.
+- **A microwave step** takes the whole oven for its length and uses no tin.
+- **Which microwave.** Placido picks whichever is free and prefers one that has not just been roasting. A step can be pinned to one when the power matters. The row shows the power: “Top oven · 900 W”.
+- **Rows.** “Turn the Top oven’s grill on” comes 5 minutes before. Roasting after a grill or microwave step gets its usual turn-on row.
+- **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
+- **Not included:** microwave and oven heat together on one dish.
+
 ### Unchanged from the brief
 
 - No names or "who's doing what"; ticks are anonymous.
@@ -229,7 +258,7 @@ Raised by the code, and decided on 16 December:
 - **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same part.
 - **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad. Checked on the iPad on 17 December: the app was added from Chrome, which is the only browser used there, it started with its own empty storage as expected, and a file downloaded in Chrome loaded into it. The app keeps the screen awake, ticks are easy to hit and feel instant, and time fields show no seconds.
 - **Times in sentences.** Standalone times are mono now; times inside sentences follow in the Plan details step.
-- **Build order.** Small fixes, tick and fix logic, tokens, status and cook mode were all built by 18 December. Work carries on before Christmas with Food, Kitchen and Plan details, to a freeze date still to be set.
+- **Build order.** Small fixes, tick and fix logic, tokens, status and cook mode were all built by 18 December. Work carries on before Christmas with shelves that can move mid-cook, then Food, Kitchen and Plan details. The freeze is the end of Wednesday 23 December: after it, only fixes from rehearsals.
 
 * **Started but not finished.** A step ticked as started and never ticked as finished is treated as finished on time and flagged "? not confirmed". It runs over only when someone says "Still going".
 * **What holds still.** A ticked or unconfirmed step never moves, whether the plan is moved by Placido's fix or by a serving time changed by hand.
