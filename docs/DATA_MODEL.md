@@ -4,14 +4,14 @@ One JSON document holds everything. It lives in localStorage under `mise-en-plac
 
 **The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
 
-## Schema 1
+## Schema 2
 
 All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
 
 ```js
 {
   app: "mise-en-placid",
-  schema: 1,
+  schema: 2,
   lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
@@ -21,7 +21,11 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       id, name,
       kind: "fan" | "conventional" | "combi" | "microwave",   // "microwave" never roasts
       widthCm, depthCm,                                       // inside, wall to wall
-      shelves: [{ id, name, headroomCm, crisps: true|false }]
+      maxDialC: 230 | null,                                   // the most its own dial goes to; null = no limit
+      setups: [{                                              // shelf setups: at least one
+        id, name, how,                                        // how: "Upper rack on the middle runner"
+        shelves: [{ id, name, headroomCm, crisps: true|false }]
+      }]
     }],
     hobZones: [{ id, name, note, occupies: [zoneId, …] | undefined }]  // a bridge occupies two zones
   }],
@@ -100,6 +104,7 @@ A `tickId` is a step's or job's id or, for a moment the plan works out, one buil
 |---|---|
 | Oven on, up or down | `heat:<ovenId>:<stepId>`, the step it's for |
 | Oven off | `off:<ovenId>:<stepId>`, the last step out |
+| Oven shelves to set or move | `setup:<ovenId>:<stepId>:<setupId>`, the step they're set for and the setup |
 | Washing up | `wash:<kitId>:<stepId>`, the step that used it |
 | A reminder | `check:<stepId>:<reminderId>:<n>`, `n` counting its repeats from 0 |
 
@@ -115,9 +120,26 @@ The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in loc
 
 "auto" means the planner chooses. Any other id means Helen has pinned it.
 
+## Shelf setups and the maximum temperature
+
+- An oven is in one setup at a time. A shelf id is unique within its oven, across setups, so `lastPlacement` (`oven|shelf|kit`) names the setup as well.
+- A shelf with the same name in two setups of one oven is the same shelf in the same place (PLANNER.md, section 2a). Nothing is stored to say so: the name is the link.
+- An oven with one setup shows no setup name and makes no shelf rows; its setup's `name` and `how` may be blank.
+- `maxDialC` is the one temperature that isn't fan: it's the number on the oven's own dial. For a conventional oven the planner compares it with the step's fan temperature plus 20.
+
+## Migrations
+
+| From | To | What changes |
+|---|---|---|
+| 1 | 2 | Each oven's `shelves` becomes `setups: [{ id: "s1", name: "", how: "", shelves }]`. Nothing else changes: shelf ids are kept, so every `lastPlacement` and tick still points where it did. `maxDialC` is absent, which means no limit. |
+
+`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Both must keep loading and matching.
+
+**Room for the grill and the microwave.** `kind` says how an oven roasts. A grill and a microwave are things an oven also has, so they'd go beside it as fields of their own (`grills`, `microwaveWatts`), with `kind` narrowed to how it roasts, in a migration from 2 to 3. Setups and `maxDialC` wouldn't change.
+
 ## Importing prototype exports (`v: 4`)
 
-The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStorage key `hmd.proto.v1`, and exports the same object. Loading a `v:4` file must convert it to schema 1. The prototype already upgrades its own v1–v3 saves to v4, so v4 is the only prototype shape to support.
+The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStorage key `hmd.proto.v1`, and exports the same object. Loading a `v:4` file converts it to schema 1, and the migrations take it on from there. The prototype already upgrades its own v1–v3 saves to v4, so v4 is the only prototype shape to support.
 
 | Prototype v4 | Schema 1 |
 |---|---|

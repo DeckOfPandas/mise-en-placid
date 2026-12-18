@@ -26,8 +26,9 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 **Candidates for an oven step** are every combination of oven, shelf and kit where:
 
 - the oven is the pinned one, or any oven except `microwave`
+- the oven goes that hot: a step hotter than the oven's `maxDialC`, read as its dial reads (fan + 20 for a conventional oven), has no candidate there, pinned or not
 - the kit is the pinned one, or any kit whose kind matches `needs` (`tinOrTray` accepts `roastingTin` and `bakingTray`; `any` accepts everything except `pan`) and whose size is at least `minSize`
-- `max(food height, kit height) ≤ shelf headroom`
+- `max(food height, kit height) ≤ shelf headroom`, on a shelf of at least one of the oven's shelf setups (section 2a)
 - the kit fits on the shelf on its own (section 3)
 
 **Search:** branch and bound. Take the steps with the fewest candidates first, breaking ties by longest step first. Within each step, try candidates cheapest first. Stop exploring at 25,000 nodes, keeping the best arrangement found so far. Cost is compared as `hard × 1000 + soft`, so any arrangement with fewer hard costs always wins.
@@ -39,6 +40,7 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 | Two overlapping steps in one oven more than 15°C apart | 1 per pair |
 | Kit that doesn't fit together on one shelf at the moment the later item goes in | 1 |
 | One piece of kit in use by two steps at once (including hob uses of a casserole) | 1 per pair |
+| Food still in an oven when another goes in under a shelf setup it can't stay in (section 2a) | 1 per food |
 | A step with no candidates at all | 5 |
 
 **Soft costs** (smallest total wins):
@@ -50,6 +52,8 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 | Overlapping in one oven at temperatures 1–15°C apart | +10 | Works as a compromise, but not ideal |
 | Changing an oven's temperature within 10 mins of a dish coming out | +3 | No time to reach heat |
 | Wants crisping, but on a shelf that doesn't crisp | +8 | The double oven's lower shelf doesn't crisp much |
+| Moving an oven's shelves to another setup (the first setup of the day is free) | +6 | It's a job with a hot oven: worth it to crisp something, not to save one lot of shelf-sharing |
+| …with under 5 mins since the last food that can't stay came out | +3 more | Barely time to do it |
 | Reusing kit another step has finished with | +2 | Creates washing up |
 | …with less than 10 mins between the two uses | +5 more | Barely time to wash |
 | Kit larger than `minSize` | +0.3 per size step | Smallest adequate kit |
@@ -58,6 +62,21 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 After solving, store each auto step's choice as `lastPlacement`.
 
 Spreading out was Helen's explicit choice: cooking is more predictable when dishes aren't crammed together. Don't bring back a "fewest ovens on" preference.
+
+## 2a. Shelf setups
+
+An oven has one or more **shelf setups**: ways its racks can be arranged, each with its own shelves. At any moment it's in one of them.
+
+- **Places.** A shelf with the same name in two setups of one oven is the same shelf in the same place, ignoring capitals and spaces at the ends. Two shelves of one name in one setup pair up in order with the two in another. With one setup, every shelf is its own place.
+- **Staying in.** Food on a shelf can stay through a move when the new setup has a shelf in that place with the headroom for it. Anything else must be out first.
+- **What a candidate names.** In an oven with one setup, a candidate is oven, shelf and kit, and everything is as it was before setups: the same placements, costs and search order. In an oven with more, a candidate is oven, **place** and kit, with the shelf it would be on under each setup that has room for it.
+- **Choosing the setups.** For each oven, given the places chosen so far, `setupsFor()` works out the setup the oven is in as each food goes in, for the least cost. It goes through the foods in the order they go in (two that go in together: the one first on the menu), trying every setup for each and keeping the cheapest way of reaching each. The cost of putting a step somewhere in that oven is what that total rises by.
+  - **Hard:** 1 for each food still in that can't stay in the setup the next one goes in under.
+  - **Soft:** +6 for each change of setup, +3 more when the last food that can't stay came out under 5 minutes before the food that needs the move goes in; and each step's own costs under the setup it goes in under (crisping is judged on that shelf; `lastPlacement` names a shelf, so it names a setup too).
+- **A step that's started or done** keeps its shelf, so its setup: only that one is offered for it.
+- **After the search,** every step gets its setup and shelf. A food that could as well go in after a move as before it (it fits both, crisps no worse, and strands nothing) is counted as after, so the shelves move as early as they can.
+
+Why 6: sharing a shelf costs +4, and foods on separate shelves of one oven still cost +1 a pair. A move that saves one lot of shelf-sharing costs 6 + 1 against 4, so Placido doesn't make it. Two lots are a tie (8 against 6 + 1 + 1). Three lots (12 against 6 + 3) are worth a move, and so are a compromise temperature (+10) and a crisping miss (+8). `tests/model/setups.test.js` has a test for each of these but the tie.
 
 ## 3. Does this kit fit on this shelf?
 
@@ -82,6 +101,14 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - After the last use: **turn off**.
 - A conventional oven shows the fan temperature +20°C, e.g. "220°C (conventional; recipe says 200°C fan)".
 
+**Shelf events,** for an oven with more than one setup, from its placed steps in the order they go in:
+
+- **Set the shelves** for the first food: 5 mins before the oven is turned on, so 20 mins before the food goes in.
+- **Move the shelves** before each food that goes in under a different setup from the one before it: when the last food that can't stay comes out (never before the food before it went in). If the oven was turned off in between, 5 mins before it's turned on again.
+- Each runs until its food goes in. Its detail is the setup's "how" line, then "Before Roast potatoes go in at 13:10."
+- Under 5 mins between that last food coming out and the next going in raises a worth-a-look: "Only 3 mins to move the Bottom oven shelves between Turkey and Roast potatoes".
+- An oven with one setup has none of these.
+
 **Washing:** when two different steps use the same piece of kit one after the other (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
 
 **Reminders:** each reminder gives a 5-min moment at `step.start + afterMins`, then repeats every `everyMins` while it's still before the step ends.
@@ -96,7 +123,9 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - kit that doesn't fit side by side on a shelf
 - kit needed in two places at once
 - two steps on the same hob zone at once (a bridge occupies its two zones)
-- no oven shelf has room for a step
+- no oven shelf has room for a step; when the only ovens with room don't go hot enough, it says so: "no oven with room for it goes up to 230°C fan"
+- a step pinned to an oven that doesn't go hot enough
+- an oven that can't be set for two foods at once: "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10"
 - a step pinned to a microwave-only oven
 - a hob step with no zone
 
@@ -106,6 +135,7 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - wants crisping but placed on a shelf that doesn't crisp
 - held longer than it holds
 - under 10 mins to wash kit
+- under 5 mins to move an oven's shelves
 
 ## 6. When nothing fits: one suggestion
 
@@ -162,6 +192,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 
 - every step block
 - oven turn on/up/down (from the heat event to when the dish goes in) and turn off
+- oven shelves to set or move (from when it's due to when the food goes in)
 - wash rows
 - jobs with `doneBy` (from `doneBy − mins` to `doneBy`)
 - one "*Course* on the table" row per course
@@ -173,7 +204,7 @@ Rows use projected times (6b). Late rows show their latest start as their time.
 - step starts
 - oven steps' **in** and **out**
 - reminders
-- heat, off and wash events
+- heat, off, wash and shelf events
 - job starts
 - served times
 

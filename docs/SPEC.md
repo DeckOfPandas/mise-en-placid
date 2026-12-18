@@ -33,6 +33,7 @@ The prototype went through several rounds of naming. Use these words in the inte
 | Something to do partway through a step (baste, turn, shake) | **Remember to…** | `reminder` |
 | Tins, trays, dishes, casseroles, pans, plates | **Kit** | `kit` |
 | A kitchen you cook in: ovens, shelves, hob | Kitchen | `kitchen` |
+| One way an oven's racks can be arranged, with its own shelves | **Shelf setup** | `setup` |
 | Non-cooking jobs: lay the table, open the red | Table and drinks jobs | `job` |
 | The oven planner | **Placido**, a character with a robot face (DESIGN.md) | `planner` |
 | Running through the day at a time other than now | **Rehearsal** ("REHEARSAL", "Rehearse") | `rehearsal` |
@@ -62,13 +63,14 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rows:** one per job, sorted by start time. As the day goes on, finished jobs drift off the top.
   - **Left:** start time, title (the item, or for a part of a multi-part item, the part with its item: "Chestnuts (for Cabbage with pancetta and chestnuts)"), and a one-line instruction. For example: "Roast · Single oven, upper shelf · 200°C · medium roasting tin".
   - **Right:** a bar on a shared timeline.
-- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
+- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, oven shelves to set or move ("Move the Bottom oven shelves: two shelves"), washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
 - **Bars are told apart by shape, never colour alone:**
   - oven: solid
   - hob: horizontal stripes
   - hands-on: outlined
   - rest or wait: ink dots, outlined
   - oven heating up or changing: a thin line
+  - oven shelves to set or move: the same thin line, from when it's due to when the food goes in
   - oven off: a short upright line
   - wash: dashed outline
   - table job: dotted outline
@@ -235,7 +237,9 @@ Step fields:
 - The selected kitchen underneath:
   - **Kitchen name**, "Used by: …", **Copy this kitchen**, **✕ Remove this kitchen**
   - **Ovens:** **Oven name**, **Oven type** (fan, conventional, microwave combi, microwave only), inside width and depth in cm (faint hints "wall to wall", "door to back wall")
+    - **Maximum on its dial (°C)**, blank for none: the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
     - **shelves:** **Shelf name**, headroom in cm (hint "to the shelf above"), crisps well (yes or no)
+    - **shelf setups:** an oven's shelves are in one or more setups, one after another: **Shelf setup** (its name), **How to set it** ("Upper rack on the middle runner"), then its shelves. **+ Add a shelf setup** copies the one above it; **✕ Remove setup** asks first, and the last one can't be removed. With one setup, its name and "how" fields are hidden and the oven looks as it always did. With two or more, one line of help: "A shelf with the same name in two setups is in the same place in both, so food on it can stay in while the others move."
     - a microwave-only oven says "Microwave only: Placido never roasts in it."
   - **Hobs:** name, note. A bridge zone occupies two others (data only; no editor needed yet).
 - **Kit**, entered once and shared by every kitchen, since Helen brings her own when she cooks elsewhere. A piece that only some plans use, because it was loaded with them, says "Used by: …" under it:
@@ -277,6 +281,7 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 
 - "Remove step 2 ("Roast") from Turkey?"
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
+- "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
 - "Remove Medium roasting tin from your kit? Steps that used it go back to letting the planner choose."
 - "Remove the plan "Christmas 2026"? There's no undo, so save a copy first if you might want it back."
 
@@ -309,10 +314,24 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the "?" badge: "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
 - Never "!": helpers often turn up.
 
+### Shelf setups
+
+- Placido chooses the setup an oven is in, and may change it during the cook. Everything in the oven at one moment is on a shelf of the setup it's in then, and fits that shelf's headroom.
+- To change setup, every shelf that isn't in both must be empty. Food on a shelf that is in both stays in, if it fits both.
+- A started or done step stays on its shelf, so the oven stays in a setup that has it.
+- Moving the shelves is a small cost to him: he does it to crisp something or to avoid a compromise temperature, not to save one lot of sharing (PLANNER.md, section 2a).
+- **The rows** (only for an oven with more than one setup):
+  - "Set the Bottom oven shelves: tall below", 5 minutes before the oven is turned on.
+  - "Move the Bottom oven shelves: two shelves", due when the last food that can't stay comes out, or 5 minutes before the oven is turned on again if it went off.
+  - Detail: the setup's "how" line, then "Before Roast potatoes go in at 13:10."
+  - They behave like oven-on moments: a tick; due for 5 minutes, then not confirmed and taken as done on the day; settled by **Everything up to now went to plan**; a late one moves nothing.
+  - They're on Plan in both orders, in cook mode's timeline and Next cards, and have a step sheet, which lists the setup's shelves and headrooms.
+- **Clash:** "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10". **Worth a look:** under 5 minutes to move the shelves.
+
 ### Started and done
 
 - The **tick circle** is an ink ring (not started), a blue ring, half filled (under way), or pink with a ✓ (done). Dotted, it's only what the plan has assumed. Tap once for started, again for done. Tapping a done circle asks: **Keep it done**, **Still going** or **Not started**.
-- **Moments take one tap:** oven on, up, down and off, "out of the oven", a reminder (baste, turn), washing up, and any step or job that takes no time. Tapping a done one asks **Keep it done** or **Not done**. "Out of the oven" marks the roast done, even if nobody ticked it going in.
+- **Moments take one tap:** oven on, up, down and off, oven shelves to set or move, "out of the oven", a reminder (baste, turn), washing up, and any step or job that takes no time. Tapping a done one asks **Keep it done** or **Not done**. "Out of the oven" marks the roast done, even if nobody ticked it going in.
 - **A moment stays in Next** until it's ticked or, 5 minutes after it's due, becomes not confirmed like anything else. What's already due never pushes out the next two things. Marked **Not done**, it's late: "Should have been done at 10:10". That doesn't move the plan.
 - A step that's over takes its reminders with it.
 - Rows are muted and drift off the top **because they're done**, never just because their time has passed.
