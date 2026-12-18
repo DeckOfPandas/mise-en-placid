@@ -195,11 +195,13 @@ export const cookKeyHTML = (theme) => `<div class="keytop"><h3 id="modalTitle">$
 // Everything that's broken, whole: cook mode's box has room for the first few lines of one.
 export const clashesHTML = (P) => { const bad = problems(P); return `${closeHTML()}<h3 id="modalTitle">${esc(t('cook.clashes', { n: bad.length }))}</h3><ul class="issuelist">${bad.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>`; };
 
-// A row with no step behind it: heating, washing up, or a table job. r: from planRows(), or { job } for one to do at any time.
+// A row with no step behind it: heating, an oven's shelves, washing up, or a table job. r: from planRows(), or { job }
+// for one to do at any time. A shelf row lists the setup's shelves.
 export function rowSheetHTML(r) {
   const any = r.job, name = any ? r.job.name : r.name, detail = any ? r.job.note : r.detail;
   return `${closeHTML()}<h3 id="modalTitle">${esc(name)}</h3>
     <p class="what">${any ? esc(t('day.anytime').replace(':', '')) : timeHTML(r.start) + (r.end > r.start ? '–' + timeHTML(r.end) : '')}</p>
     ${detail ? `<p>${esc(detail)}</p>` : ''}
+    ${r.setup ? `<ul class="setupshelves">${r.setup.shelves.map((x) => `<li>${esc(t(x.crisps ? 'setup.shelfCrisps' : 'setup.shelf', { shelf: x.name, cm: +x.headroomCm || 0 }))}</li>`).join('')}</ul>` : ''}
     ${any ? `<div class="answers"><button class="btn primary" type="button" data-act="tick" data-finish="1" data-id="${esc(r.job.id)}">${esc(t('ask.finished'))}</button></div>` : ''}`;
 }

@@ -97,7 +97,7 @@ def test_start_again_keeps_the_originals(app, calm):
     page.locator('[data-act=reset]').click()
     page.locator('[data-act=replace]').click()
     assert a.saved(page, KEPT) == original
-    assert json.loads(a.saved(page))['schema'] == 1
+    assert json.loads(a.saved(page))['schema'] == 2
 
 
 def test_a_plan_no_page_can_draw_gives_a_page_and_keeps_it(app, calm):

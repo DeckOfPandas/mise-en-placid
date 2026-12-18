@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { load, serialize, skeleton, SCHEMA } from '../../js/model/store.js';
 import { christmas, fixtureText, planOf, itemOf } from '../helpers.js';
 
-test('a schema 1 document round-trips through download and load unchanged', () => {
+test('a document round-trips through download and load unchanged', () => {
   const doc = christmas();
   assert.deepEqual(load(serialize(doc)), doc);
 });
 
-test('the prototype\'s Christmas example (v4) imports as schema 1', () => {
+test('the prototype\'s Christmas example (v4) imports as the schema of the day', () => {
   const doc = christmas();
-  assert.equal(doc.schema, 1);
+  assert.equal(doc.schema, SCHEMA);
   assert.deepEqual(doc.plans.map((p) => p.name), ['Example: a calm day', 'Example: mid-rehearsal', 'Example: it’s all gone wrong', 'Christmas Day away']);
   const calm = planOf(doc, 'calm');
   assert.equal(calm.items.length, 11, 'expected 11 foods in the calm day');
@@ -39,7 +39,7 @@ test('rehearsal ticks import with the new words', () => {
 
 test('a document from a future schema is refused with a clear message, not half-loaded', () => {
   const future = JSON.stringify({ app: 'mise-en-placid', schema: SCHEMA + 1, plans: [] });
-  assert.throws(() => load(future), /newer version of Mise en Placid \(schema 2; this version reads up to 1\)/);
+  assert.throws(() => load(future), new RegExp(`newer version of Mise en Placid \\(schema ${SCHEMA + 1}; this version reads up to ${SCHEMA}\\)`));
 });
 
 test('unknown fields survive a load and save', () => {

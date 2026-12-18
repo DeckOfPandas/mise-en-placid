@@ -12,8 +12,8 @@ export const BACK = 20, AHEAD = 120;
 const MOST_CARDS = 3;
 
 const dayShort = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-// Words that may be cut to one line. A time they end with is kept whole, after the cut.
-const cuttable = (s) => { const [, words, time] = s.match(/^(.*?)((?: at)? \d\d:\d\d)?$/s); return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}</span>` : ''}`; };
+// Words that may be cut to one line. A time they end with is kept whole, after the cut, with its full stop if it has one.
+const cuttable = (s) => { const [, words, time] = s.match(/^(.*?)((?: at)? \d\d:\d\d\.?)?$/s); return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}</span>` : ''}`; };
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
 /* ---------- the now column ---------- */

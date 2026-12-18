@@ -1,35 +1,48 @@
-// The Kitchen page: your kitchens, the shown kitchen's ovens, shelves and hob, then the kit every kitchen shares.
+// The Kitchen page: your kitchens, the shown kitchen's ovens, their shelf setups and its hob, then the kit every
+// kitchen shares.
 import { t } from '../strings.js';
 import { esc, removal } from './plan.js';
 import { BOT } from './sheet.js';
 import { opt, input, number, select } from './food.js';
 import { shownKitchen } from '../model/kitchens.js';
+import { setupsOf } from '../model/planner.js';
 
 const OVEN_KINDS = ['fan', 'conventional', 'combi', 'microwave'];
 const KIT_KINDS = ['roastingTin', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'pan'];
 const SIZES = ['small', 'medium', 'large'];
 
-// Every field says what it edits: data-kedit (kind), data-id, data-field, and data-oven for a shelf.
+// Every field says what it edits: data-kedit (kind), data-id, data-field, and data-oven for a shelf or a setup.
 const at = (kind, id, field, ovenId) => `data-kedit="${kind}" data-id="${esc(id)}" data-field="${field}"${ovenId ? ` data-oven="${esc(ovenId)}"` : ''}`;
 const del = (kind, id, label, ovenId) => removal(`data-act="kdel" data-kind="${kind}" data-id="${esc(id)}"${ovenId ? ` data-oven="${esc(ovenId)}"` : ''}`, label);
 const cm = (label, attrs, value, hint) => number(label, attrs + (hint ? ` placeholder="${esc(t(hint))}"` : ''), value, '', 1);
 
+// An oven's setups, one after another. With only one, its name and how to set it stay out of sight.
 function ovenHTML(o) {
-  const a = (f) => at('oven', o.id, f);
-  const shelves = o.shelves.map((s) => {
+  const a = (f) => at('oven', o.id, f), setups = setupsOf(o), many = setups.length > 1;
+  const shelf = (s) => {
     const b = (f) => at('shelf', s.id, f, o.id);
     return `<li>${input(t('shelf.name'), b('name'), s.name, 'grow')}
       ${cm(t('shelf.headroom'), b('headroomCm'), s.headroomCm, 'ph.headroom')}
       <label class="f chk"><input type="checkbox" ${b('crisps')}${s.crisps ? ' checked' : ''}>${esc(t('shelf.crisp'))}</label>
       ${del('shelf', s.id, t('shelf.remove'), o.id)}</li>`;
-  }).join('');
+  };
+  const setup = (x) => {
+    const b = (f) => at('setup', x.id, f, o.id);
+    return `<section class="setup">${many ? `<div class="row">${input(t('setup.name'), b('name'), x.name)}
+      ${input(t('setup.how'), b('how') + ` placeholder="${esc(t('ph.setupHow'))}"`, x.how, 'grow')}${del('setup', x.id, t('setup.remove'), o.id)}</div>` : ''}
+      <ol class="shelves">${x.shelves.map(shelf).join('')}</ol>
+      <button class="btn add" type="button" data-act="addshelf" data-oven="${esc(o.id)}" data-setup="${esc(x.id)}">${esc(t('shelf.add'))}</button></section>`;
+  };
+  const roasts = o.kind !== 'microwave';
   return `<article class="oven"><div class="row">${input(t('oven.name'), a('name') + ' class="name"', o.name, 'grow')}
     ${select(t('oven.kind'), a('kind'), OVEN_KINDS.map((k) => opt(k, t('ovenKind.' + k), o.kind)).join(''))}
     ${cm(t('oven.w'), a('widthCm'), o.widthCm, 'ph.ovenW')}
     ${cm(t('oven.d'), a('depthCm'), o.depthCm, 'ph.ovenD')}
+    ${roasts ? number(t('oven.max'), a('maxDialC') + ` placeholder="${esc(t('ph.ovenMax'))}"`, o.maxDialC ?? '') : ''}
     ${del('oven', o.id, t('oven.remove'))}</div>
-    ${o.kind === 'microwave' ? `<p class="sample">${esc(t('oven.micro'))}</p>`
-      : `<ol class="shelves">${shelves}</ol><button class="btn add" type="button" data-act="addshelf" data-oven="${esc(o.id)}">${esc(t('shelf.add'))}</button>`}</article>`;
+    ${roasts ? `${setups.map(setup).join('')}
+    <p class="addsetup"><button class="btn add" type="button" data-act="addsetup" data-oven="${esc(o.id)}">${esc(t('setup.add'))}</button></p>${many ? `<p class="sample">${esc(t('setup.help'))}</p>` : ''}`
+      : `<p class="sample">${esc(t('oven.micro'))}</p>`}</article>`;
 }
 
 // doc: to name the plans, for a piece that only some of them use.
@@ -84,8 +97,12 @@ export function kitchenRemovalText(doc, kitchenId, kind, id, ovenId) {
       return o ? { what: t('remove.oven', { oven: o.name, kitchen: k.name }), note: t('remove.ovenNote') } : null;
     }
     case 'shelf': {
-      const o = k?.ovens.find((x) => x.id === ovenId), s = o?.shelves.find((x) => x.id === id);
+      const o = k?.ovens.find((x) => x.id === ovenId), s = o && setupsOf(o).flatMap((x) => x.shelves).find((x) => x.id === id);
       return s ? { what: t('remove.shelf', { shelf: s.name, oven: o.name }) } : null;
+    }
+    case 'setup': {
+      const o = k?.ovens.find((x) => x.id === ovenId), x = o && setupsOf(o).find((y) => y.id === id);
+      return x && setupsOf(o).length > 1 ? { what: t('remove.setup', { setup: x.name, oven: o.name }), note: t('remove.setupNote') } : null;
     }
     case 'hob': {
       const h = k?.hobZones.find((x) => x.id === id);

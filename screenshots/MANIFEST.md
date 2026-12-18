@@ -63,7 +63,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 Names are `<shot>-<size>-<scheme>.png`: sizes 1366 (1366×1024, iPad landscape, the main one), 1024 (1024×1366) and 390 (390×844); schemes light and dark. Pictures are at the iPad's density, so a 1366 shot is 2732 pixels wide. "Viewport" shots are scrolled to the thing they show; "as it opens" is the first screen, left where the app scrolls to; the rest are full page, from the top. A page too tall for one picture comes as `-part1`, `-part2` and so on.
 
-Every Plan, cook-mode, Food and kitchen sink shot has three more beside it, ending `-deutan` and `-protan` (complete red-green colour blindness, the two kinds, by the same Machado 2009 matrices the review used) and `-glance` (a third of the size, at one pixel a point).
+Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside it, ending `-deutan` and `-protan` (complete red-green colour blindness, the two kinds, by the same Machado 2009 matrices the review used) and `-glance` (a third of the size, at one pixel a point).
 
 <!-- shots:start -->
 | Shot | Sizes | Engine | Full page | What it is for |
@@ -116,6 +116,8 @@ Every Plan, cook-mode, Food and kitchen sink shot has three more beside it, endi
 | `kitchen-home-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Kitchen: Home kitchen selected. |
 | `kitchen-away-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Kitchen: Other kitchen selected. |
 | `kitchen-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with its shelves. |
+| `kitchen-setups-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with two shelf setups. |
+| `plan-shelves-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven, with a double oven whose shelves move. |
 | `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit list. |
 | `save-and-load-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | The Save and load box. |
 | `save-and-load-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Save and load, after adding the example to a browser that already has a changed copy of it. |
@@ -130,6 +132,8 @@ Every Plan, cook-mode, Food and kitchen sink shot has three more beside it, endi
 | `cook-placido-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, Placido's fix, previewed before it is applied. |
 | `cook-not-today-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a plan for 27 Dec, seen on 14 Dec: ticks off. |
 | `cook-rehearsal-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, mid-rehearsal at 13:20. |
+| `cook-shelves-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a double oven with two shelf setups, 25 Dec 13:20: the shelves move between the turkey and the chestnuts. |
+| `cook-shelves-move-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 13:27, the turkey out: moving the shelves is the first Next card. |
 | `cook-gone-wrong-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, it's all gone wrong at 13:40, the board's own example. |
 | `cook-gone-wrong-placido-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with Placido's fix previewed. |
 | `cook-gone-wrong-fixed-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, after Do it: the Undo line, and "Was" on what moved. |
@@ -138,6 +142,7 @@ Every Plan, cook-mode, Food and kitchen sink shot has three more beside it, endi
 | `cook-fold-open-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the fold opened in place. |
 | `cook-step-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a step's sheet over the timeline, the column still in view. |
 | `cook-clash-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet that lists what's broken. |
+| `cook-shelves-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet for a row that moves an oven's shelves. |
 | `cook-key-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the Key, as a sheet over the timeline. |
 | `cook-answer-started-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as started. |
 | `cook-answer-done-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as done. |

@@ -10,9 +10,9 @@ const has = (o, ...fields) => fields.every((f) => o[f] != null);
 
 // No lists or objects where a page expects words or numbers, and words where it handles them as words.
 const tidy = (o) => Object.entries(o).every(([k, v]) => !KNOWN.has(k) || (WORDS.has(k) ? text(v) : simple(v)));
-const WORDS = new Set(['name', 'label', 'servedAt', 'earliestFrom', 'doneBy', 'date', 'where', 'recipeUrl', 'notes', 'note', 'kind', 'needs', 'minSize', 'size', 'lastPlacement']);
+const WORDS = new Set(['name', 'label', 'servedAt', 'earliestFrom', 'doneBy', 'date', 'where', 'recipeUrl', 'notes', 'note', 'kind', 'needs', 'minSize', 'size', 'lastPlacement', 'how']);
 const KNOWN = new Set([...WORDS, 'mins', 'tempC', 'holdMins', 'readyEarlyMins', 'heightCm', 'whereToFind', 'madeAheadAs', 'serveIn', 'courseId', 'ovenId', 'kitId',
-  'hobZoneId', 'kitchenId', 'cooks', 'rehearsalTime', 'widthCm', 'depthCm', 'headroomCm', 'crisps', 'wantsCrisping', 'afterMins', 'everyMins']);
+  'hobZoneId', 'kitchenId', 'cooks', 'rehearsalTime', 'widthCm', 'depthCm', 'headroomCm', 'crisps', 'wantsCrisping', 'afterMins', 'everyMins', 'maxDialC']);
 
 const KINDS = ['handsOn', 'oven', 'hob', 'rest'];
 const NEEDS = ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'any'];
@@ -27,7 +27,8 @@ const ticks = (x) => x == null || (isObject(x) && Object.values(x).every((y) => 
   && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt) && simple(y.saidAt) && simple(y.due)));
 const plan = (p) => named(p) && list(p.courses, named, 1) && list(p.items, item)
   && list(p.jobs, named) && ticks(p.progress) && ticks(p.rehearsalProgress);
-const kitchen = (k) => named(k) && list(k.ovens, (o) => named(o) && list(o.shelves, named)) && list(k.hobZones, named);
+const setup = (x) => id(x) && tidy(x) && list(x.shelves, named);
+const kitchen = (k) => named(k) && list(k.ovens, (o) => named(o) && list(o.setups, setup, 1)) && list(k.hobZones, named);
 
 // Which plans a piece of kit is for, or which kit a plan does without.
 export const isIds = (x) => Array.isArray(x) && x.every((y) => typeof y === 'string');

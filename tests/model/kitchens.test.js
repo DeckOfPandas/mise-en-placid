@@ -7,7 +7,7 @@ import { christmas, planOf, itemOf, OFF_DAY } from '../helpers.js';
 const turkeyRoast = (plan) => itemOf(plan, 'Turkey').parts[0].steps.find((s) => s.kind === 'oven');
 
 test('fields keep their types: sizes as numbers, crisping as yes or no', () => {
-  const doc = christmas(), kitchen = doc.kitchens[0], oven = kitchen.ovens[0], shelf = oven.shelves[0];
+  const doc = christmas(), kitchen = doc.kitchens[0], oven = kitchen.ovens[0], shelf = oven.setups[0].shelves[0];
   k.setField(doc, kitchen.id, 'oven', oven.id, 'widthCm', '52');
   k.setField(doc, kitchen.id, 'shelf', shelf.id, 'headroomCm', '', oven.id);
   k.setField(doc, kitchen.id, 'shelf', shelf.id, 'crisps', false, oven.id);
@@ -63,6 +63,6 @@ test('a copied kitchen keeps its oven ids, so a plan moved to it keeps its pins'
 test('a new kitchen has an oven with two shelves and four hob zones', () => {
   const doc = christmas();
   const kitchen = k.newKitchen(doc);
-  assert.deepEqual([kitchen.ovens.length, kitchen.ovens[0].shelves.length, kitchen.hobZones.length], [1, 2, 4]);
+  assert.deepEqual([kitchen.ovens.length, kitchen.ovens[0].setups[0].shelves.length, kitchen.hobZones.length], [1, 2, 4]);
   assert.equal(doc.ui.kitchenShown, kitchen.id);
 });

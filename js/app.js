@@ -576,7 +576,8 @@ document.addEventListener('click', (e) => {
     case 'newkitchen': kitchens.newKitchen(doc); break;
     case 'copykitchen': kitchens.copyKitchen(doc, kitchens.shownKitchen(doc, plan).id); break;
     case 'addoven': kitchens.addOven(doc, kitchens.shownKitchen(doc, plan).id); break;
-    case 'addshelf': kitchens.addShelf(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven); break;
+    case 'addshelf': kitchens.addShelf(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven, b.dataset.setup); break;
+    case 'addsetup': kitchens.addSetup(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven); break;
     case 'addhob': kitchens.addHob(doc, kitchens.shownKitchen(doc, plan).id); break;
     case 'addkit': kitchens.addKit(doc, b.dataset.kind); break;
     case 'toggle': (u.openItems ||= {})[b.dataset.id] = !u.openItems[b.dataset.id]; break;
