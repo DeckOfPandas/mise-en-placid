@@ -224,7 +224,8 @@ export function nextHTML(plan, P) {
 
 // A row's bar, with everything drawn on it, on an axis from `lo` for `span` minutes. was: where it was, for a ghost there.
 export function barHTML(r, pct, span, lo, was = null) {
-  const width = r.kind === 'serve' || r.kind === 'off' ? '' : `width:calc(${((r.end - r.start) / span * 100).toFixed(3)}% - 2px);`;
+  // A microwave bar's width is whole pulses: the stylesheet works that out from --w.
+  const width = r.kind === 'serve' || r.kind === 'off' ? '' : `${r.kind === 'microwave' ? '--w' : 'width'}:calc(${((r.end - r.start) / span * 100).toFixed(3)}% - 2px);`;
   const marks = r.kind === 'oven' || r.kind === 'hob' ? '<i class="mk-in"></i><i class="mk-out"></i>' : '';
   const dots = (r.reminders || []).map((c) => `<i class="mk-ck" style="left:${((c.at - r.start) / Math.max(1, r.end - r.start) * 100).toFixed(2)}%" title="${esc(c.label)} ${hm(c.at)}"></i>`).join('');
   const f = r.from != null ? Math.max(r.from, lo) : null;

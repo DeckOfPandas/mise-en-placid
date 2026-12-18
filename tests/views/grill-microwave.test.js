@@ -1,0 +1,192 @@
+// Grill and microwave steps as HTML: their rows and bars on Plan and in cook mode, the Key, the sheet, Food's step
+// editor and Kitchen's fields.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compute, applyPicks } from '../../js/model/compute.js';
+import { moments } from '../../js/model/events.js';
+import { tick } from '../../js/model/progress.js';
+import { toMin, hm } from '../../js/model/time.js';
+import { barHTML, dayHTML, keyHTML, kitUsedHTML, nextHTML, planRows } from '../../js/views/plan.js';
+import { cookCards, cookDayHTML } from '../../js/views/cook.js';
+import { stepSheetHTML } from '../../js/views/sheet.js';
+import { foodHTML } from '../../js/views/food.js';
+import { kitchenHTML } from '../../js/views/kitchen.js';
+import { roasts, fourSetups, plainOven, OFF_DAY } from '../helpers.js';
+
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+const count = (html, what) => html.split(what).length - 1;
+// The top oven roasts, grills and microwaves at 900 W; the main oven only roasts; the combi's power isn't known.
+const top = () => ({ ...fourSetups(), id: 'top', name: 'Top oven', grills: true, microwaves: true, microwaveWatts: 900 });
+const main = () => plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]]);
+const combi = () => plainOven('combi', 'Combi', [['Shelf', 20]], { microwaves: true });
+const FOODS = [['Ham', '11:00', '12:00', { cm: 9 }], ['Toast', '12:30', '12:40', { kind: 'grill', cm: 4, minSize: 'small' }], ['Peas', '12:50', '12:55', { kind: 'microwave' }]];
+function day(foods = FOODS, ovens = [main(), top()], time = null) {
+  const { doc, plan } = roasts(foods, ovens), P = compute(doc, plan, time ? { today: plan.date, minutes: toMin(time) } : OFF_DAY);
+  applyPicks(plan, P.picks);
+  return { doc, plan, P, rows: planRows(plan, P) };
+}
+const rowOf = (rows, name) => rows.find((r) => r.name === name);
+
+test('a grill step\'s row: "Top oven, upper · grill · small1"; a microwave step\'s: "Top oven · 900 W", or just the oven when its power isn\'t known', () => {
+  const { rows } = day();
+  const toast = rowOf(rows, 'Toast: grill'), peas = rowOf(rows, 'Peas: microwave');
+  assert.deepEqual([toast.kind, toast.detail, toast.sub, toast.lane], ['grill', 'Top oven, upper · grill · small1', 'Grill · Top oven, upper · grill · small1', 'shelf:top:below-up']);
+  assert.deepEqual([peas.kind, peas.detail, peas.sub, peas.lane], ['microwave', 'Top oven · 900 W', 'Microwave · Top oven · 900 W', 'oven:top']);
+  const blank = rowOf(day([['Peas', '12:50', '12:55', { kind: 'microwave' }]], [combi()]).rows, 'Peas: microwave');
+  assert.deepEqual([blank.detail, blank.sub], ['Combi', 'Microwave · Combi']);
+  const big = rowOf(day([['Peas', '12:50', '12:55', { kind: 'microwave' }]], [{ ...combi(), microwaveWatts: 1200 }]).rows, 'Peas: microwave');
+  assert.equal(big.detail, 'Combi · 1,200 W');
+  // With nowhere to go, each says so.
+  const none = day([FOODS[1], FOODS[2]], [main()]).rows;
+  assert.deepEqual([rowOf(none, 'Toast: grill').detail, rowOf(none, 'Peas: microwave').detail], ['No shelf fits yet', 'No microwave yet']);
+});
+
+test('the grill\'s own row is worded and ticked like the other oven rows: "Top oven: turn the grill on", and "Turn the grill on" under its oven', () => {
+  const { rows } = day([FOODS[1]]);
+  const on = rows.find((r) => r.kind === 'heat'), off = rows.find((r) => r.kind === 'off');
+  assert.deepEqual([on.name, on.sub, on.title, on.detail, on.tick, hm(on.start), on.lane], ['Top oven: turn the grill on', 'Turn the grill on', 'Top oven', 'Toast goes in at 12:30', 'grill:top:Toast', '12:25', 'temp:top']);
+  assert.deepEqual([off.name, off.tick, hm(off.start)], ['Top oven: turn off', 'off:top:Toast', '12:40']);
+  assert.ok(on.moment, 'expected a row with no length, ticked once');
+});
+
+test('bars: neither has in and out markers; a microwave bar gives its width to the stylesheet, which keeps whole pulses', () => {
+  const { rows } = day(), pct = (m) => `${m}%`;
+  const bar = (name) => barHTML(rowOf(rows, name), pct, 240, 600);
+  assert.match(bar('Ham: roast'), /mk-in.*mk-out/);
+  assert.doesNotMatch(bar('Toast: grill'), /mk-in|mk-out/);
+  assert.doesNotMatch(bar('Peas: microwave'), /mk-in|mk-out/);
+  assert.match(bar('Toast: grill'), /style="left:750%;width:calc\(4\.167% - 2px\);"/);
+  assert.match(bar('Peas: microwave'), /style="left:770%;--w:calc\(2\.083% - 2px\);"/);
+  // Reminders still sit on either.
+  const { doc, plan } = roasts([FOODS[1]], [top()]);
+  plan.items[0].parts[0].steps[0].reminders.push({ id: 'r', label: 'Turn', afterMins: 5, everyMins: null });
+  const P = compute(doc, plan, OFF_DAY);
+  assert.match(barHTML(rowOf(planRows(plan, P), 'Toast: grill'), pct, 240, 600), /mk-ck/);
+});
+
+test('the Key shows both, after "In the oven"', () => {
+  const key = keyHTML();
+  assert.match(text(key), /In the oven Under the grill In the microwave Oven heating up/);
+  assert.equal(count(key, 'class="sw k-grill"'), 1);
+  assert.equal(count(key, 'class="sw k-microwave"'), 1);
+  assert.doesNotMatch(key.match(/<span class="sw k-grill">.*?<\/span><\/span>/)[0], /mk-in/);
+});
+
+test('Plan ordered by oven lists both under their oven, and neither under "Everything else"', () => {
+  const { plan, P } = day();
+  const html = dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows;
+  const groups = html.split('<div class="grph">').slice(1).map((g) => [text(g.slice(0, g.indexOf('</div>'))), [...g.matchAll(/class="drow k-(\w+)/g)].map((m) => m[1])]);
+  assert.deepEqual(groups.map(([name]) => name), ['Main oven', 'Top oven', 'Everything else']);
+  assert.deepEqual(groups[1][1], ['setup', 'heat', 'grill', 'off', 'microwave']);
+  assert.deepEqual(groups[2][1], ['serve', 'serve', 'serve']);
+});
+
+test('Kit used and the wash-up rows include a grill step\'s tin; a microwave step has none', () => {
+  const { P, rows } = day([['Toast', '12:30', '12:40', { kind: 'grill', cm: 4, minSize: 'small', kitId: 'small1' }], ['Pie', '13:00', '13:30', { cm: 4, kitId: 'small1' }], FOODS[2]]);
+  const used = text(kitUsedHTML(P));
+  assert.match(used, /small1 Toast 12:30 – 12:40 · Pie 13:00 – 13:30/);
+  assert.doesNotMatch(used, /Peas/);
+  assert.deepEqual(rows.filter((r) => r.kind === 'wash').map((r) => `${hm(r.start)} ${r.name} | ${r.detail}`), ['12:40 Wash the small1 | Needed for Pie at 13:00']);
+});
+
+test('the Next lines: "Toast under the Top oven grill", "Peas into the Top oven to microwave", and each "out of the Top oven"', () => {
+  const { plan, P } = day();
+  const lines = moments(plan, P).map((m) => `${hm(m.at)} ${m.text}${m.detail ? ' | ' + m.detail : ''}`);
+  for (const line of ['12:25 Turn the Top oven grill on', '12:30 Toast under the Top oven grill | Upper · small1 · 10 mins', '12:40 Toast out of the Top oven', '12:40 Turn the Top oven off',
+    '12:50 Peas into the Top oven to microwave | 900 W · 5 mins', '12:55 Peas out of the Top oven']) assert.ok(lines.includes(line), `expected "${line}" among\n${lines.join('\n')}`);
+  const blank = day([FOODS[2]], [combi()]);
+  assert.ok(moments(blank.plan, blank.P).some((m) => m.text === 'Peas into the Combi to microwave' && m.detail === '5 mins'));
+  assert.match(text(nextHTML(plan, P)), /Ham into the Main oven, upper/);
+});
+
+test('cook mode: each is a row with its bar and its tick, and a Next card going in and coming out', () => {
+  const before = day(FOODS, [main(), top()], '12:26');
+  const html = cookDayHTML(before.plan, before.P).rows;
+  for (const kind of ['grill', 'microwave']) assert.equal(count(html, `class="ckrow k-${kind}`), 1, kind);
+  assert.match(html, /data-id="Toast"[^>]*>.*?data-act="tick" data-id="Toast"/s);
+  assert.match(text(html), /Toast: grill Top oven, upper · grill · small1/);
+  assert.match(text(html), /Peas: microwave Top oven · 900 W/);
+  const cards = (d) => cookCards(d.plan, d.P).map((c) => `${c.name} | ${text(c.reason)}`);
+  assert.ok(cards(before).includes('Toast: grill | Top oven, upper · grill · small1'), cards(before).join('\n'));
+
+  // Under way, each says when it comes out, and its card is for taking it out.
+  const { doc, plan } = roasts(FOODS, [main(), top()]), clock = (time) => ({ today: plan.date, minutes: toMin(time) });
+  const at = (time) => { const P = compute(doc, plan, clock(time)); applyPicks(plan, P.picks); return P; };
+  for (const id of P_IDS(at('11:00'))) tick(plan, at('11:00'), id);
+  tick(plan, at('12:00'), 'Ham', { finish: true });
+  tick(plan, at('12:30'), 'Toast');
+  const grilling = at('12:31');
+  assert.match(text(cookDayHTML(plan, grilling).rows), /Toast: grill Out at 12:40 · Top oven, upper · grill · small1/);
+  assert.ok(cookCards(plan, grilling).some((c) => c.name === 'Toast: out from under the grill'));
+  tick(plan, at('12:40'), 'Toast', { finish: true });
+  tick(plan, at('12:50'), 'Peas');
+  const waving = at('12:51');
+  assert.match(text(cookDayHTML(plan, waving).rows), /Peas: microwave Out at 12:55 · Top oven · 900 W/);
+  assert.ok(cookCards(plan, waving).some((c) => c.name === 'Peas: out of the microwave'));
+});
+// What's due by then: the ham going in, and the oven's row before it.
+const P_IDS = (P) => [...P.extras.filter((x) => x.at <= P.now).map((x) => x.id), ...P.blocks.filter((b) => b.start <= P.now).map((b) => b.step.id)];
+
+test('the step sheet says where each is, with the microwave\'s power, and offers "Keep it here"', () => {
+  const { P } = day();
+  const key = (name) => P.blocks.find((b) => b.step.id === name).key;
+  const toast = text(stepSheetHTML(P, key('Toast'))), peas = text(stepSheetHTML(P, key('Peas')));
+  assert.match(toast, /Grill: Top oven, upper, under the grill, 10 mins, in the small1 12:30 – 12:40/);
+  assert.match(toast, /Grill Top oven, upper · Placido decides Kit small1 · Placido decides/);
+  assert.doesNotMatch(toast, /Temperature/);
+  assert.match(peas, /Microwave: Top oven, 900 W, 5 mins 12:50 – 12:55/);
+  assert.match(peas, /Microwave Top oven · Placido decides Power 900 W/);
+  for (const name of ['Toast', 'Peas']) assert.match(stepSheetHTML(P, key(name)), /data-act="pin"/, name);
+});
+
+test('Food: the step editor offers both kinds with only their fields, and only the ovens that can do it', () => {
+  const { doc, plan, P } = day(FOODS, [main(), top(), { ...combi(), microwaveWatts: 1200 }]);
+  const editor = (name) => { const html = foodHTML(doc, plan, P, { openItems: { ['i-' + name]: true }, openStep: name }); return html.slice(html.indexOf('<li class="open">'), html.indexOf('class="stepacts"')); };
+  const fields = (html) => [...html.matchAll(/data-field="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(fields(editor('Ham')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'tempC', 'kitId', 'needs', 'minSize', 'wantsCrisping']);
+  assert.deepEqual(fields(editor('Toast')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'kitId', 'needs', 'minSize']);
+  assert.deepEqual(fields(editor('Peas')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId']);
+  const options = (html, field) => [...html.match(new RegExp(`data-field="${field}">(.*?)</select>`, 's'))[1].matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]);
+  assert.deepEqual(options(editor('Ham'), 'kind'), ['Hands-on', 'Oven', 'Grill', 'Microwave', 'Hob', 'Rest or wait']);
+  assert.deepEqual(options(editor('Ham'), 'ovenId'), ['Placido decides', 'Pinned: Main oven', 'Pinned: Top oven', 'Pinned: Combi']);
+  assert.deepEqual(options(editor('Toast'), 'ovenId'), ['Placido decides', 'Pinned: Top oven']);
+  assert.deepEqual(options(editor('Peas'), 'ovenId'), ['Placido decides', 'Pinned: Top oven (900 W)', 'Pinned: Combi (1,200 W)']);
+  assert.match(text(editor('Toast')), /Goes in: Top oven, upper, small1/);
+  // The top oven has just grilled the toast, so the peas go in the other one.
+  assert.match(text(editor('Peas')), /Goes in: Combi, 1,200 W/);
+  // A pin to an oven that can't do it stays on show, so that it can be seen and changed.
+  plan.items[2].parts[0].steps[0].ovenId = 'main';
+  const pinned = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), { openItems: { 'i-Peas': true }, openStep: 'Peas' });
+  assert.match(pinned, /<option value="main" selected>Pinned: Main oven<\/option>/);
+  assert.match(text(pinned), /Peas is pinned to the Main oven, which can’t microwave/);
+});
+
+test('Food: the folded step line names where each goes, and Placido\'s count of choices includes the grill step and not the microwave step', () => {
+  const { doc, plan, P } = day();
+  const html = foodHTML(doc, plan, P, { openItems: { 'i-Toast': true, 'i-Peas': true }, openStep: null });
+  assert.match(text(html), /I chose oven, shelf and kit for 2 steps\./);
+  assert.match(text(html), /Grill 10 mins · Top oven, upper · small1/);
+  assert.match(text(html), /Microwave 5 mins · Top oven · 900 W/);
+  assert.equal(count(html, 'class="sw k-grill"'), 1);
+  assert.equal(count(html, 'class="sw k-microwave"'), 1);
+});
+
+test('Kitchen: each oven has "Grills" and "Microwaves" ticks; the power field shows for one that microwaves, and the grill\'s line for one that grills', () => {
+  const { doc, plan } = roasts(FOODS, [main(), top(), plainOven('mw', 'Microwave', [['Turntable', 20]], { kind: 'none', microwaves: true })]);
+  const html = kitchenHTML(doc, plan), ovens = html.split('<article class="oven">').slice(1);
+  assert.equal(ovens.length, 3);
+  const has = (o, what) => o.includes(what);
+  const ticked = (o, field) => new RegExp(`data-field="${field}" checked`).test(o);
+  assert.deepEqual(ovens.map((o) => [ticked(o, 'grills'), ticked(o, 'microwaves'), has(o, 'data-field="microwaveWatts"'), has(o, 'List the shelves from the top down: the grill uses the first.'), has(o, 'data-act="addshelf"')]), [
+    [false, false, false, false, true],
+    [true, true, true, true, true],
+    [false, true, true, false, false],
+  ]);
+  assert.match(ovens[1], /Microwave power \(W\)<input [^>]*data-field="microwaveWatts"[^>]* value="900"/);
+  assert.match(ovens[2], /data-field="microwaveWatts" placeholder="not known" value=""/);
+  assert.match(text(ovens[2]), /Microwave only: Placido never roasts in it\./);
+  for (const o of ovens) assert.deepEqual([...o.match(/data-field="kind">(.*?)<\/select>/s)[1].matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]), ['Fan', 'Conventional', 'Doesn’t roast']);
+  // One that does nothing yet says what to tick.
+  const idle = roasts(FOODS, [plainOven('x', 'New', [['Shelf', 18]], { kind: 'none' })]);
+  assert.match(text(kitchenHTML(idle.doc, idle.plan)), /Say what this oven does: roast, grill or microwave\./);
+});

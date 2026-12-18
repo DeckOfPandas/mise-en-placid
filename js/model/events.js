@@ -10,7 +10,7 @@ export const tempText = (oven, tempC) =>
 
 // A microwave step is in an oven, on no shelf.
 export const whereText = (p) => (!p ? t('where.undecided') : p.shelf ? t('where.shelf', { oven: p.oven.name, shelf: p.shelf.name }) : p.oven.name);
-export const wattsText = (oven) => (+oven.microwaveWatts > 0 ? t('where.watts', { w: +oven.microwaveWatts }) : '');
+export const wattsText = (oven) => (+oven.microwaveWatts > 0 ? t('where.watts', { w: (+oven.microwaveWatts).toLocaleString('en-GB') }) : '');
 
 const CANT = { roast: 'issue.microwave', grill: 'issue.cantGrill', microwave: 'issue.cantMicrowave' };
 

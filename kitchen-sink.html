@@ -111,7 +111,20 @@ const shelves = (() => {
   p.items.find((i) => i.name === 'Sprouts').parts[0].steps.find((x) => x.kind === 'oven').ovenId = oven.id;
   return dayHTML(p, compute(d, p, OFF), { planOrder: 'time', planWindow: 'all' });
 })();
-const allRows = [calm, calmNear, mid, midLater, wrong, shelves].map((d) => d.rows).join('');
+// The calm day in a kitchen whose single oven also grills and microwaves: the pigs in blankets are grilled, and the
+// bread sauce and the pudding microwaved.
+const grilling = (() => {
+  const d = structuredClone(doc), p = d.plans.find((x) => x.id === 'calm'), ovens = d.kitchens.find((k) => k.id === p.kitchenId).ovens;
+  Object.assign(ovens.find((o) => o.name === 'Single oven'), { grills: true, microwaves: true, microwaveWatts: 900 });
+  ovens.find((o) => o.name === 'Microwave combi').microwaveWatts = 1200;
+  const part = (name) => p.items.find((i) => i.name === name).parts[0];
+  Object.assign(part('Pigs in blankets').steps.find((x) => x.kind === 'oven'), { kind: 'grill', label: 'Grill', mins: 15 });
+  Object.assign(part('Bread sauce').steps.at(-1), { kind: 'microwave', label: 'Reheat', mins: 5, ovenId: 'auto' });
+  part('Bread sauce').readyEarlyMins = 0;
+  Object.assign(part('Christmas pudding').steps.at(-1), { kind: 'microwave', label: '', mins: 5, ovenId: 'auto' });
+  return dayHTML(p, compute(d, p, OFF), { planOrder: 'time', planWindow: 'all' });
+})();
+const allRows = [calm, calmNear, mid, midLater, wrong, shelves, grilling].map((d) => d.rows).join('');
 const plan$ = (inner, tick = calm.tickWidth) => `<div id="v-plan" class="sink-plan" style="--tick:${tick}"><div class="rows">${inner}</div></div>`;
 const row = (sel, html = allRows) => pick(html, sel);
 let html = '';
@@ -185,6 +198,9 @@ html = html.replace('href="#food" data-t="nav.food"', 'href="#food" class="is-ho
 html += section('Bars, one row of each kind', 'Real rows from the calm day (whole day): oven and hob bars carry in and out markers; reminder dots sit on the bar.',
   plan$(['oven', 'hob', 'handsOn', 'rest', 'heat', 'off', 'wash', 'job', 'serve'].map((k) => `<p class="sink-cap">k-${k}</p>` + row(`.drow.k-${k}`, calm.rows)).join('')
   + '<p class="sink-cap">k-setup (an oven with two shelf setups)</p>' + row('.drow.k-setup:has(.t-notStarted)', shelves.rows)
+  + '<p class="sink-cap">k-grill (under the grill: no in and out markers)</p>' + row('.drow.k-grill', grilling.rows)
+  + '<p class="sink-cap">k-microwave (in the microwave: whole pulses only)</p>' + row('.drow.k-microwave', grilling.rows)
+  + '<p class="sink-cap">k-heat, for a grill</p>' + row('.drow.k-heat:has(+ .k-grill)', grilling.rows)
   + '<p class="sink-cap">reminder dots (.mk-ck)</p>' + row('.drow:has(.mk-ck)', calm.rows)))
   + `<p class="sink-cap">the flags, on the axis</p><div class="axisrow"><div></div><div class="ax">${mid.axis}</div></div>`
   + '<div class="sink-keybox"><p class="sink-cap">the Key</p><div class="keybox">' + keyHTML() + '</div></div>';

@@ -43,6 +43,8 @@ export const STRINGS = {
   'cook.outAt': 'Out at {at|time}',
   'cook.doneAt': 'Done at {at|time}',
   'cook.outName': '{name}: out of the oven', // temporary
+  'cook.outGrill': '{name}: out from under the grill', // temporary
+  'cook.outMicrowave': '{name}: out of the microwave', // temporary
   'cook.ovenDetail': '{where} · {temp} · {kit|lower}',
   'cook.ovenNowhere': 'No shelf fits yet', // temporary
   'cook.grillDetail': '{where} · grill · {kit|lower}', // temporary
