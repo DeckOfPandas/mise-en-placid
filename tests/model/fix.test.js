@@ -122,7 +122,7 @@ test('what was assumed stays where it was after the fix, still flagged, and can 
   const later = block(at('13:40'), 'Turkey', null, 'oven');
   assert.equal(`${later.state} ${later.unconfirmed} ${later.overdue} ${hm(later.end)}`, `done true false ${hm(turkey.end)}`, 'expected it to finish as planned, not run over');
   tick(plan, at('13:21'), sauce.step.id, { yes: true });
-  assert.deepEqual(plan.progress[sauce.step.id], { state: 'done', startedAt: sauce.start, doneAt: sauce.end });
+  assert.deepEqual(plan.progress[sauce.step.id], { state: 'done', startedAt: sauce.start, doneAt: sauce.end, due: sauce.start });
   confirmAll(plan, at('13:21'));
   assert.equal(Object.values(plan.progress).some((x) => x.assumed), false);
 });

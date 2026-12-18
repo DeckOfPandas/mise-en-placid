@@ -12,7 +12,7 @@ The palette and type are borrowed from Helen's site **Is It Rhubarb Yet** (`Deck
 - **Bars are told apart by shape** (solid, striped, outlined, dotted, dashed, thin), never by colour alone. See SPEC.md, "Plan".
 - **One tokens file.** Every colour, type size, space, corner, border and control height lives in `css/tokens.css`. Nothing else writes one down, and `tests/tokens.test.js` fails if it does. `kitchen-sink.html` shows them all: tune them in the one file and look there.
 - **Light and dark** come from the same tokens, using `light-dark()`. A footer switch chooses Light, Auto (follow the device) or Dark, remembered per browser.
-- **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and in cook mode and for every tick, even where what's drawn is smaller; a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
+- **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and for every tick, even where what's drawn is smaller; a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
 - **Text only, no images**, apart from small line icons (Placido, the footer's sun, screen, moon and GitHub marks, and the hearts).
 
 ## Tokens
@@ -31,16 +31,18 @@ One scale, for sans and mono alike, each step with one line height.
 | `--text-body` | 17 | Atkinson 400 and 700 | Row titles (700), body text, buttons, field values, selects |
 | `--text-small` | 14 | Atkinson 400 and 700 | Field labels, row detail, status lines, reminders, notes, tags, the axis, the footer |
 
-Cook mode has its own, so that nothing in it is smaller than it was before it gets its own layout:
+Cook mode uses these six and no others. There, the sizes above are set to them, so what it shares with other pages (sheets, badges, buttons) comes out at one of the six:
 
-| Token | Size | Used for now |
+| Token | Size | Used for |
 |---|---|---|
 | `--cook-clock` | 60 | The clock |
-| `--cook-late` | 34 | Nothing yet |
-| `--cook-next` | 30 | Sheet titles |
-| `--cook-could` | 24 | The Next strip's titles and times; the plan's name |
-| `--cook-row` | 21 | Row titles and times; "Placido, please fix this!" |
-| `--cook-detail` | 16 | Row detail, the Next strip's detail, any-time jobs, the Key |
+| `--cook-late` | 34 | The late card's title |
+| `--cook-next` | 30 | Next cards' times and titles; the serving time; sheet titles |
+| `--cook-could` | 24 | "Could do now"; the broken sentence; the bubble's headline; "Main on the table" |
+| `--cook-row` | 21 | Row times and titles; band text; the Anton labels (NEXT, LATE, REHEARSAL); the primary buttons; the Undo line |
+| `--cook-detail` | 16 | Row detail; card reasons; the axis and its flags; the plan's name; the fold and last lines; secondary buttons; everything in a sheet but its title |
+
+Its wordmark keeps the sizes on the boards (`--ck-wordmark`, 30 and 21).
 
 - **Two weights,** 400 and 700, apart from the logo's 300 and the status symbols' 800. IBM Plex Mono comes in one weight, so a time is never bold.
 - The logo and the status symbols have sizes of their own (`--logo-*`, `--symbol-*`).
@@ -181,7 +183,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
   - "Code: MIT · © 2026"
   - the version, not in capitals, so that it reads as GitHub writes it
   - the Rhubarb hearts signature
-- **Cook mode** hides the header, rehearsal bar and footer entirely (SPEC.md).
+- **Cook mode** has none of the header, rehearsal bar or footer: its Key holds the theme switch and the version.
 
 ## Plan page
 
@@ -218,10 +220,32 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 
 ## Cook mode
 
-- Nothing but the plan: top strip, toggles, axis, rows, the Key.
-- **Clock** at the top right: `--cook-clock`, mono, tabular figures, ink, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion.
-- **REHEARSAL** under it when not on real time: a solid `--pink` tag, Anton, `--ink-fixed` text. The same tag sits beside the time in Plan's clock bar.
-- **Exit cook mode**: a secondary button under the clock, in the pinned top, where it covers nothing. With Placido's box showing it's beside Next, below the box. Below 600 px wide it and the clock have their own line above Next. Esc also leaves.
+What it does is in SPEC.md. The pictures it was built from are the boards "Jobs first: ink cards", "Final · Broken and late", "Final · Placido previews his fix", "Final · Not confirmed" and "Final · Ticks, the answer box and Undo". Layout, shapes, colours and wording are theirs; the sizes are the six above. Its measures are the `--ck-*` tokens.
+
+**The now column:** `--paper`, 440 px, a 4 px `--pink` right edge, padding 20 px 28 px 24 px, 16 px between blocks.
+
+- **Top:** Placido's face at 48 px and the wordmark; the **clock** on the right in mono at `--cook-clock`, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion.
+- **Controls,** 48 px tall: **REHEARSAL** on the left when rehearsing (a solid `--pink` tag, Anton, `--ink-fixed` text); "Exit cook mode" and "Key" on the right, both secondary.
+- **The broken box** as on Plan, with its sentence at `--cook-could` and the button the box's full width.
+- **Placido's bubble:** his face at 48 px, the headline bold at `--cook-could`, what else moves at `--cook-detail` in ink, then "Do it" (primary) and "Not now" (secondary), equal widths, 52 px tall, 14 px apart.
+- **The late card:** `--late` fill, 3 px `--ink` border, the "?" badge and "LATE" in Anton, the title at `--cook-late`, one line of detail, a 64 px tick.
+- **A late band:** the same fill and border in one line, text at `--cook-row`, a 44 px tick.
+- **The not-confirmed band:** `--late-tint`, no border, text at `--cook-row`.
+- **Next cards:** "NEXT" in Anton in `--pink-text`; each card `--panel`, 3 px `--ink` border, `--radius-card`; the time in mono and the title bold, both at `--cook-next`; the reason at `--cook-detail` in `--soft`; a 56 px tick on the right. A card for a job at stake is `--late-tint`, its reason in ink behind the "?" badge.
+- **Could do now:** "COULD DO NOW" in Anton, then lines at `--cook-could`, the job in ink and the rest in `--soft`.
+- **Serving,** at the foot: `--pink` fill, `--radius-card`, `--ink-fixed` text, "Main on the table" bold at `--cook-could`, the time in mono at `--cook-next`.
+
+**The timeline:**
+
+- **Header,** 48 px, with a 3 px `--ink` line under it: the plan's name bold at `--cook-detail` over the titles; the axis times in mono in `--soft`; the "now" and "serve" flags as on Plan. A proposed serving time hangs lower than the others, beside the faded one it would replace, and still inside the header.
+- **The fold,** 44 px, on `--paper`: a pink "✓" disc and "8 done", the "?" badge and "4 not confirmed", then "Show" in `--soft` with a pink underline.
+- **Rows,** at least 72 px: a 52 px tick drawn at full size, the time in mono and the title bold, both at `--cook-row`, and one line of detail at `--cook-detail` in `--soft`, cut with "…" if it's long (a time at its end stays whole). The title may wrap to two lines. Bars are 28 px.
+- **Statuses** as on Plan, one a row. The hazard edge sits inside the row; a late row is `--late-tint` across its whole width; an under-way row has the `--ok` edge.
+- **Ghosts:** a bar's old place, at 30%. The old serving line and flag, at 45%.
+- **The last line,** 68 px: `--cook-detail` in `--soft`. The Undo line in its place is `--okbg`, with the "✓" pill, its words bold at `--cook-row` (two lines at most) and the Undo button.
+- **Sheets** open over the timeline only, so the column stays in view. Their titles are `--cook-next`.
+
+**One column** (SPEC.md says when): the column's contents, with the Next cards side by side where there's room, then the timeline. The header and the last line stay pinned. Below 600 px wide each row's bar is under its title, the lines run behind the ticks and times, and the header isn't pinned.
 
 ## Food page (the editor)
 

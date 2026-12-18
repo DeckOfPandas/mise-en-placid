@@ -3,7 +3,7 @@
 import { toMin, hm } from './time.js';
 import { t } from '../strings.js';
 import { compute, applyPicks, samePlace } from './compute.js';
-import { holdAssumed, sayNotStarted, idOf } from './progress.js';
+import { dueTimes, holdAssumed, sayNotStarted, idOf } from './progress.js';
 import { moveCourses } from './schedule.js';
 import { byHand, landedInThePast } from './moving.js';
 import { snapshot, restore, keepForUndo, restoreFix } from './undo.js';
@@ -51,7 +51,9 @@ function tryOut(doc, plan, P, clock, change, budget) {
 function offer(plan, P, change, tried) {
   const left = problems(tried.P).length, kind = change.unitId ? 'shift' : 'push';
   const text = change.unitId ? shiftText(P, change) + (left ? '' : t('fix.shiftFits')) : pushText(plan, P, tried) + (left ? '' : t('fix.pushFits'));
-  return { planId: plan.id, kind, change, text: text + (left ? t('fix.shiftLeft', { n: left }) : ''), ...tried };
+  const rest = (change.unitId ? '' : pushRest(plan, P, tried, stepsText(P, tried))) + (left ? t('fix.shiftLeft', { n: left }) : '');
+  const head = change.unitId ? shiftText(P, change) : t('fix.push', moves(plan, tried)[0]);
+  return { planId: plan.id, kind, change, text: text + (left ? t('fix.shiftLeft', { n: left }) : ''), said: { head, rest: rest.trim() }, ...tried };
 }
 
 function shiftText(P, { unitId, mins }) {
@@ -59,8 +61,29 @@ function shiftText(P, { unitId, mins }) {
   return t('fix.shift', { unit: unit.full, mins, hold: unit.holdMins });
 }
 
-function pushText(plan, P, tried) {
-  const [first, ...rest] = plan.courses.map((c, i) => ({ course: c.name, old: c.servedAt, at: tried.plan.courses[i].servedAt })).filter((x) => x.old !== x.at);
+const moves = (plan, tried) => plan.courses.map((c, i) => ({ course: c.name, old: c.servedAt, at: tried.plan.courses[i].servedAt })).filter((x) => x.old !== x.at);
+const pushText = (plan, P, tried) => t('fix.push', moves(plan, tried)[0]) + pushRest(plan, P, tried);
+
+// What moves from one P to another, by id: it hasn't begun, isn't late, and is due at another time.
+export function movedBetween(P, next) {
+  const was = dueTimes(P), then = dueTimes(next), out = new Map();
+  for (const x of [...next.blocks, ...next.extras, ...next.jobs]) {
+    const id = idOf(x);
+    if (x.state === 'notStarted' && !x.late && was.has(id) && then.has(id) && was.get(id) !== then.get(id)) out.set(id, then.get(id) - was.get(id));
+  }
+  return out;
+}
+
+// How many steps move and by how much, table jobs aside. Not all move by as much, nor at all: one that follows
+// something already cooking goes by that.
+function stepsText(P, tried) {
+  const jobs = new Set(P.jobs.map(idOf)), by = new Map();
+  for (const [id, mins] of movedBetween(P, tried.P)) if (!jobs.has(id)) by.set(mins, (by.get(mins) || 0) + 1);
+  return [...by].sort((a, b) => b[1] - a[1]).map(([mins, n]) => t(mins > 0 ? 'fix.stepsLater' : 'fix.stepsEarlier', { n, mins: t('fix.minutes', { n: Math.abs(mins) }) })).join('');
+}
+
+function pushRest(plan, P, tried, steps = '') {
+  const rest = moves(plan, tried).slice(1);
   const moved = [];
   for (const b of P.blocks) {
     if (b.step.kind !== 'oven' || b.state !== 'notStarted') continue;
@@ -71,11 +94,11 @@ function pushText(plan, P, tried) {
     }
   }
   const jobs = P.jobs.filter((j, i) => j.state === 'notStarted' && j.job.doneBy !== tried.plan.jobs[i].doneBy).length;
-  return t('fix.push', first) + rest.map((x) => t('fix.pushOther', x)).join('') + (jobs ? t('fix.pushJobs', { n: jobs }) : '') + moved.slice(0, 2).map((x) => ' ' + x).join('');
+  return rest.map((x) => t('fix.pushOther', x)).join('') + steps + (jobs ? t('fix.pushJobs', { n: jobs }) : '') + moved.slice(0, 2).map((x) => ' ' + x).join('');
 }
 
 export function proposeFix(doc, plan, clock, P = compute(doc, plan, clock)) {
-  const none = (key) => ({ planId: plan.id, kind: 'none', text: t(key) });
+  const none = (key) => { const [head, ...rest] = t(key).split(/(?<=\.) /); return { planId: plan.id, kind: 'none', text: t(key), said: { head, rest: rest.join(' ') } }; };
   // Found with a small budget; what's offered is what the page will draw with the whole of it.
   const settled = (change) => tryOut(doc, plan, P, clock, change);
 
@@ -116,13 +139,15 @@ export function refreshFix(doc, plan, clock, fix, P = null) {
   return tried && offer(plan, P, fix.change, tried);
 }
 
-// Makes the plan as proposed, and keeps what undoing it needs in the plan, until the plan next changes.
-export function applyFix(plan, fix) {
+// Makes the plan as proposed, and keeps what undoing it needs in the plan, until the plan next changes. P: the plan as
+// it was, for when each thing that moves was due.
+export function applyFix(plan, fix, P = null) {
   if (!fix.plan) return;
+  const old = P && dueTimes(P), due = P && Object.fromEntries([...movedBetween(P, fix.P).keys()].map((id) => [id, old.get(id)]));
   const was = snapshot(plan);
   restore(plan, snapshot(fix.plan));
   holdAssumed(plan, fix.P);
-  keepForUndo(plan, was);
+  keepForUndo(plan, was, due);
 }
 
 // Undoing it moves the plan too, so what has happened since holds still.

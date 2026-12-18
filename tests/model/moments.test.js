@@ -62,7 +62,7 @@ test('"out of the oven" is the roast done, in one tap, whether or not its start 
 test('a moment stays in the Next lines for five minutes, then is flagged, never lost', () => {
   const { plan, at } = realDay();
   const baste = at('09:00').reminders.find((r) => hm(r.at) === '12:25');
-  const label = 'Baste: Turkey';
+  const label = 'Turkey: baste';
   for (const time of ['12:25', '12:26', '12:29']) assert.ok(nextTexts(plan, at(time)).includes(label), `expected it in Next at ${time}`);
   const strip = nextStrip(plan, at('12:30'));
   assert.ok(!strip.next.some((e) => e.text === label && e.at === baste.at));

@@ -107,7 +107,7 @@ export function kitEvents(P, issue) {
       const a = kb[i - 1], b = kb[i];
       if (a.unit === b.unit || b.start < a.end || x.noWash) continue;
       const gap = b.start - a.end;
-      extras.push({ type: 'wash', kit: x, at: a.end, end: b.start, id: `wash:${x.id}:${a.step.id}`, text: t('event.wash', { kit: x.name }), detail: t('event.washDetail', { a: a.unit.title, b: b.unit.title, at: b.start }) });
+      extras.push({ type: 'wash', kit: x, at: a.end, end: b.start, id: `wash:${x.id}:${a.step.id}`, text: t('event.wash', { kit: x.name }), detail: t('event.washDetail', { a: a.unit.title, b: b.unit.title, at: b.start }), needed: { b: b.unit.title, at: b.start } });
       if (gap < 10) issue('warn', t('issue.washShort', { gap, kit: x.name, a: a.unit.title, b: b.unit.title }), [a.key, b.key]);
     }
   }

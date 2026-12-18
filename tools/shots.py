@@ -122,15 +122,20 @@ def forgotten_step(item, kind):
     return setup
 
 
-def said_not_started(item, label):
-    """The calm day in real time, ticked as planned, but for one step that someone has said isn't started."""
+def the_day(*not_started, until=NOW):
+    """The calm day in real time, ticked as planned until then, but for what someone has said isn't started: a job's
+    name, or a food and its step's label."""
     def setup(doc, plan):
-        ticked_until(NOW)(doc, plan)
+        ticked_until(until)(doc, plan)
         p = next(p for p in doc['plans'] if p['id'] == plan)
-        steps = next(i for i in p['items'] if i['name'] == item)['parts'][0]['steps']
-        at = next(n for n, s in enumerate(steps) if s['label'] == label)
-        for s in steps[at + 1:]: p['progress'].pop(s['id'], None)
-        p['progress'][steps[at]['id']] = {'state': 'notStarted', 'saidAt': NOW}
+        for it in not_started:
+            if isinstance(it, str):
+                p['progress'][next(j for j in p['jobs'] if j['name'] == it)['id']] = {'state': 'notStarted', 'saidAt': NOW}
+                continue
+            steps = next(i for i in p['items'] if i['name'] == it[0])['parts'][0]['steps']
+            at = next(n for n, s in enumerate(steps) if s['label'] == it[1])
+            for s in steps[at + 1:]: p['progress'].pop(s['id'], None)
+            p['progress'][steps[at]['id']] = {'state': 'notStarted', 'saidAt': NOW}
     return setup
 
 
@@ -156,10 +161,25 @@ def tick_a_few(page):
 CABBAGE = 'Cabbage with pancetta and chestnuts'
 
 
-def cook(name, what, **more):
-    """A cook-mode scene twice: the whole page from the top, and the screen as it really opens."""
-    return [Shot(f'cook-{name}', f'Cook mode, {what}.', hash='cook', sizes=('1366', '1024'), **more),
-            Shot(f'cook-{name}-opened', f'Cook mode as it opens, {what}.', hash='cook', sizes=('1366', '1024'), full=False, opened=True, **more)]
+TABLE, PIGS, PARBOIL = 'Lay the table', ('Pigs in blankets', 'Wrap in bacon'), ('Roast potatoes', 'Parboil')
+WHERE = '25 Dec 13:20'
+
+# Cook mode in each state of its now column. tests/browser/test_cook.py opens them too.
+COOK = {
+    'calm': (f'the calm day in real time, {WHERE}, everything due so far ticked', dict(setup=the_day(), at=ON_THE_DAY)),
+    'one-late': ('the same, with one late job: the late card', dict(setup=the_day(TABLE), at=ON_THE_DAY)),
+    'two-late': ('the same, with two late jobs, a band each', dict(setup=the_day(TABLE, PIGS), at=ON_THE_DAY)),
+    'broken-late-unconfirmed': ('broken, late and not confirmed together', dict(setup=the_day(PARBOIL, until=735), at=ON_THE_DAY)),
+    'at-stake': ('nothing ticked all day, so the first card is a job with something at stake', dict(setup=ticked_until(0), at=ON_THE_DAY)),
+    'placido': ('Placido\'s fix, previewed before it is applied', dict(setup=the_day(PARBOIL), at=ON_THE_DAY, act=click('[data-act=fixme]'))),
+    'not-today': ('a plan for 27 Dec, seen on 14 Dec: ticks off', dict(plan='xmas-away')),
+    'rehearsal': ('mid-rehearsal at 13:20', dict(plan='mid')),
+}
+
+
+def cook(name, what, sizes=('1366',), **more):
+    """Cook mode as the screen opens: it never needs more than the screen."""
+    return Shot(f'cook-{name}', f'Cook mode, {what}.', hash='cook', sizes=sizes, full=False, opened=True, **more)
 
 
 def shots():
@@ -176,7 +196,6 @@ def shots():
         if ticks:
             out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the tick "done" box, from tapping a done step.', plan=plan,
                             act=click('#dayRows .tick.t-done:not([disabled])'), full=False))
-        out += cook(slug, slug, plan=plan)
     out += [
         Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "Could do now".', full=False),
         Shot('plan-calm-day-early-windows', 'Calm day, Whole day: early-window lines, with and without their caps.',
@@ -218,24 +237,27 @@ def shots():
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),
         Shot('kitchen-sink', 'Every component in every state (kitchen-sink.html).', hash='', page='kitchen-sink.html'),
     ]
-    out += cook('real-day-no-ticks', 'the calm day in real time, 25 Dec 13:20, with nothing ticked: not confirmed, and the plan as it was', setup=ticked_until(0), at=ON_THE_DAY)
-    out += cook('real-day-some-ticks', 'the calm day in real time, 25 Dec 13:20, ticked as planned until 12:15 and then forgotten', setup=ticked_until(735), at=ON_THE_DAY)
-    out += cook('real-day-all-ticks', 'the calm day in real time, 25 Dec 13:20, everything due so far ticked', setup=ticked_until(NOW), at=ON_THE_DAY)
-    out += cook('real-day-caught-up', 'the same, after "Everything up to now went to plan", with Undo', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]'))
-    out += cook('real-day-not-started', 'the calm day in real time, 25 Dec 13:20, all ticked but the parboiling, which someone says isn\'t started: late, with the broken box', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY)
-    out += cook('real-day-proposal', 'the same, with Placido\'s proposal', setup=said_not_started('Roast potatoes', 'Parboil'), at=ON_THE_DAY, act=click('[data-act=fixme]'))
-    for kind, row in (('started', '.s-unconfirmed .t-started'), ('done', '.k-handsOn.s-unconfirmed .t-done'), ('moment', '.k-heat.s-unconfirmed .t-done')):
-        out.append(Shot(f'cook-answer-{kind}', f'Cook mode on the day: the box a dotted tick opens, for something taken as {kind if kind != "moment" else "done that has no length"}.', hash='cook',
-                        sizes=('1366', '390'), setup=ticked_until(0), at=ON_THE_DAY, act=click('#dayRows ' + row), full=False))
-    out.append(Shot('cook-undo', 'Cook mode on the day: the Undo line after a tick, with the list scrolled to its end above it.', hash='cook', sizes=('1366', '390'), setup=ticked_until(735),
-                    at=ON_THE_DAY, act=both(click('#anytime .tick'), lambda p: p.evaluate('scrollTo(0, 1e6)')), full=False))
-    out += cook('late-step', 'mid-rehearsal at 13:20 with the roast potatoes marked as not in: a late step', plan='mid', setup=forgotten_step('Roast potatoes', 'oven'))
+    out += [cook(name, what, sizes=('1366', '1024', '390') if name == 'broken-late-unconfirmed' else ('1366',), **more) for name, (what, more) in COOK.items()]
+    out += [
+        cook('gone-wrong', 'it\'s all gone wrong at 13:40, the board\'s own example', plan='wrong'),
+        cook('gone-wrong-placido', 'the same, with Placido\'s fix previewed', plan='wrong', act=click('[data-act=fixme]')),
+        cook('gone-wrong-fixed', 'the same, after Do it: the Undo line, and "Was" on what moved', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
+        cook('caught-up', 'after "Everything up to now went to plan", with Undo', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]')),
+        cook('undo', 'the Undo line after a tick, the ticked row still in its place', sizes=('1366', '390'), setup=the_day(), at=ON_THE_DAY, act=click('.ckrow .t-notStarted')),
+        cook('fold-open', 'the fold opened in place', plan='mid', act=click('[data-act=fold]')),
+        cook('step-sheet', 'a step\'s sheet over the timeline, the column still in view', plan='mid', act=click('.ckrow.k-oven .ckmain')),
+        cook('clash-sheet', 'the sheet that lists what\'s broken', plan='wrong', act=click('[data-act=clashes]')),
+        cook('key', 'the Key, as a sheet over the timeline', plan='mid', sizes=('1366', '390'), act=click('[data-act=cookkey]')),
+    ]
+    for kind, row in (('started', '.s-unconfirmed .t-started'), ('done', '.k-handsOn .t-done.imp'), ('moment', '.k-heat .t-done.imp')):
+        out.append(cook(f'answer-{kind}', f'the box a dotted tick opens, for something taken as {kind if kind != "moment" else "done that has no length"}',
+                        sizes=('1366', '390') if kind == 'started' else ('1366',), setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=fold]', click('.ckrow' + row if row.startswith('.s') else row))))
     out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes).', plan='mid',
-                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.s-broken.k-oven'), full=False)]
+                 setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.s-late.k-oven'), full=False)]
     for state in ('hover', 'focus-visible'):
         out += [
             Shot(f'forced-{state}-plan-calm-day', f'Plan, calm day: every link, button and input forced {state}.', force=state, sizes=('1366', '390')),
-            Shot(f'forced-{state}-cook-mid-rehearsal', f'Cook mode, mid-rehearsal: everything forced {state}.', hash='cook', plan='mid', force=state, sizes=('1366', '390')),
+            Shot(f'forced-{state}-cook-mid-rehearsal', f'Cook mode, mid-rehearsal: everything forced {state}.', hash='cook', plan='mid', force=state, sizes=('1366', '390'), full=False),
             Shot(f'forced-{state}-food-cabbage', f'Food, the cabbage open: everything forced {state}.', hash='food', setup=open_items(CABBAGE), force=state, sizes=('1366', '390')),
         ]
     return out
@@ -298,13 +320,15 @@ def take(browser, base, doc, shot, size, scheme):
         sessionStorage.setItem('seeded', '1'); localStorage.clear(); {seed}
         localStorage.setItem({json.dumps(THEME_KEY)}, {json.dumps(scheme)});
     }}""")
+    # Not every engine here can keep a screen on, and cook mode says so when it can't. An iPad can.
+    ctx.add_init_script("Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => Object.assign(new EventTarget(), { release: async () => {} }) } })")
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.clock.set_fixed_time(shot.at)
     page.goto(base + shot.page + (f'#{shot.hash}' if shot.hash else ''))
     if shot.page == 'kitchen-sink.html': page.wait_for_selector('html[data-sink-ready]')
-    else: page.wait_for_selector('main .view:not([hidden])')
+    else: page.wait_for_selector('main > section:not([hidden])')
     page.add_style_tag(content=STILL)
     page.evaluate('document.fonts.ready')
     page.wait_for_timeout(150)

@@ -38,9 +38,8 @@
 <div class="wrap" id="notice"></div>
 <section id="v-plan" class="view" hidden>
   <div class="daytop">
-    <div class="cookclock" aria-hidden="true"><span class="cc" id="cookTime"></span><small class="rehearsal" id="ccTag" data-t="cook.rehearsal"></small></div>
     <div id="fixBox"></div>
-    <div class="nextrow"><div class="nextgrid" id="nextUp" aria-live="polite"></div><a class="btn secondary cookexit" href="#plan" data-t="cook.exit"></a></div>
+    <div class="nextgrid" id="nextUp" aria-live="polite"></div>
     <div id="planNotice"></div>
     <div class="daybar"><span id="mealPick"></span><a class="btn primary startcook" href="#cook" data-t="cook.start"></a><span class="anytime" id="anytime"></span><span id="clashNote"></span>
       <span class="toggle" role="group" data-t-aria="day.zoomLabel"><button type="button" data-act="zoom" data-v="near" data-t="day.near"></button><button type="button" data-act="zoom" data-v="all" data-t="day.all"></button></span>
@@ -51,6 +50,16 @@
   <section class="wrap kitused" id="kitUsed"></section>
   <button type="button" class="btn secondary keybtn" data-act="key" aria-expanded="false" aria-controls="keyBox" data-t="key.button"></button>
   <div class="keybox" id="keyBox" hidden></div>
+</section>
+
+<section id="v-cook" hidden>
+  <aside class="nowcol" id="nowCol"></aside>
+  <div class="ckday">
+    <div id="cookNotice"></div>
+    <div class="ckhead" id="cookHead"></div>
+    <div class="ckrows" id="cookRows"></div>
+    <div class="cklast" id="cookLast" role="status"></div>
+  </div>
 </section>
 
 <section id="v-food" class="view wrap" hidden>

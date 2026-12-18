@@ -1,9 +1,9 @@
 // The Plan page: Next strip, the day's rows on one time axis, and Kit used.
-// Cook mode is this page with body.cook. Everything here returns HTML; app.js puts it in place.
+// Cook mode (cook.js) is drawn from the same rows, bars, ticks and badges. Everything here returns HTML; app.js puts it in place.
 import { t } from '../strings.js';
 import { hm, toMin } from '../model/time.js';
 import { moments, whereText, kitOfBlock } from '../model/events.js';
-import { isMoment, MOMENT_MINS } from '../model/progress.js';
+import { dueTimes, isMoment, MOMENT_MINS } from '../model/progress.js';
 import { problems } from '../model/fix.js';
 import { courseOf } from '../model/schedule.js';
 import { atStake } from '../model/stake.js';
@@ -50,7 +50,7 @@ export function planRows(plan, P) {
   const broken = new Map(), warn = new Set();
   for (const i of problems(P)) for (const id of i.ids) if (!broken.has(id)) broken.set(id, i);
   for (const i of P.issues) if (i.lvl !== 'bad') for (const id of i.ids) warn.add(id);
-  const rows = [];
+  const rows = [], due = dueTimes(P);
   for (const b of P.blocks) {
     const s = b.step, u = b.unit, p = P.place.get(s.id);
     let sub, lane;
@@ -62,9 +62,12 @@ export function planRows(plan, P) {
       sub = t('day.hobSub', { step: stepWord(s), hob: h ? h.name : t('moment.noHob'), kit: k ? ' · ' + k.name.toLowerCase() : '' });
       lane = 'hob:' + s.hobZoneId;
     } else { sub = stepWord(s); lane = 'prep'; }
+    const where = s.kind === 'oven' ? (p ? t('cook.ovenDetail', { where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('cook.ovenNowhere'))
+      : s.kind === 'hob' ? sub.slice(stepWord(s).length + 3) : s.kind === 'rest' ? t('cook.restDetail', { at: b.end }) : t('cook.handsDetail');
     rows.push({
+      name: stepName(b), detail: where, due: due.get(s.id),
       key: b.key, kind: s.kind, start: b.start, end: b.end, at: b.late ? b.due : b.start,
-      title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
+      food: u.title, title: u.full, sub, lane, tick: s.id, state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
       stat: progressText(b, s.kind === 'oven', b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
       from: b.state === 'notStarted' && !b.late && !b.critical ? b.from : null,
       reminders: P.reminders.filter((r) => r.block === b).map((r) => ({ at: r.at, label: r.reminder.label })),
@@ -72,17 +75,20 @@ export function planRows(plan, P) {
     });
   }
   for (const x of P.extras) {
-    const ticks = { tick: x.id, moment: true, state: x.state, implicit: x.implicit, unconfirmed: x.unconfirmed, late: x.late, stat: momentStatus(x) };
-    if (x.type === 'wash') rows.push({ ...ticks, kind: 'wash', start: x.at, end: x.end, title: x.text, sub: x.detail, lane: 'prep' });
+    const ticks = { due: due.get(x.id), tick: x.id, moment: true, state: x.state, implicit: x.implicit, unconfirmed: x.unconfirmed, late: x.late, stat: momentStatus(x) };
+    if (x.type === 'wash') rows.push({ ...ticks, kind: 'wash', start: x.at, end: x.end, title: x.text, sub: x.detail, name: x.text, detail: t('cook.washFor', x.needed), lane: 'prep' });
     else {
       const temp = x.tempC != null ? tempShort(x.oven, x.tempC) : '';
       const sub = x.type === 'off' ? t('day.turnOff') : x.type === 'on' ? t('day.turnOn', { temp }) : t(x.up ? 'day.turnUp' : 'day.turnDown', { temp });
-      rows.push({ ...ticks, kind: x.type === 'off' ? 'off' : 'heat', start: x.at, end: x.type === 'off' ? x.at : x.end, title: x.oven.name, sub, lane: 'temp:' + x.oven.id });
+      const b = x.type === 'off' ? null : P.blocks.find((y) => x.id.endsWith(':' + y.step.id));
+      const detail = b ? t(/s$/.test(b.unit.title) ? 'cook.goIn' : 'cook.goesIn', { unit: b.unit.title, at: b.start }) : '';
+      rows.push({ ...ticks, name: t('cook.ovenName', { oven: x.oven.name, what: sub[0].toLowerCase() + sub.slice(1) }), detail, kind: x.type === 'off' ? 'off' : 'heat', start: x.at, end: x.type === 'off' ? x.at : x.end, title: x.oven.name, sub, lane: 'temp:' + x.oven.id });
     }
   }
   for (const j of P.jobs) {
     if (j.any) continue;
     rows.push({
+      name: j.job.name, detail: j.job.note || t('cook.jobDetail', { by: j.by }), due: j.due,
       kind: 'job', start: j.start, end: j.end, at: j.late ? j.latest : j.start, title: j.job.name, sub: j.job.note || '', lane: 'prep',
       tick: j.job.id, moment: isMoment(j), state: j.state, implicit: j.implicit, unconfirmed: j.unconfirmed, unfinished: j.unfinished, late: j.late, overdue: j.overdue,
       stat: progressText({ ...j, actualStart: j.start }, false, j.latest, +j.job.mins || 0),
@@ -105,7 +111,7 @@ export function rowStatus(r, now) {
   return r.state === 'started' ? 'underway' : '';
 }
 
-const statusText = (r, status) => (status === 'broken' ? r.over > 0 ? t('status.overdueBy', { n: r.over }) : r.broken.short || r.broken.msg
+export const statusText = (r, status) => (status === 'broken' ? r.over > 0 ? t('status.overdueBy', { n: r.over }) : r.broken.short || r.broken.msg
   : status === 'unconfirmed' ? t('status.assumed.' + r.state) : r.stat);
 
 // "Next 4 hours" starts at the half hour at or before now − 60, within the plan's range.
@@ -125,10 +131,11 @@ export function timeWindow(rows, now, mode) {
 // next two moments; then up to three things that could be done now. A job keeps the line for JUST_PASSED minutes after
 // it came due. One the meal depends on (stake.js) keeps it until someone answers.
 const JUST_PASSED = 15;
-export function nextStrip(plan, P) {
-  const now = P.now, ev = moments(plan, P);
+// ahead: how many moments. only: which of them count.
+export function nextStrip(plan, P, { ahead = 2, only = () => true } = {}) {
+  const now = P.now, ev = moments(plan, P).filter(only);
   const still = now == null ? [] : ev.filter((e) => e.slot && e.at < now && now < e.at + MOMENT_MINS);
-  const next = [...still, ...(now == null ? ev : ev.filter((e) => e.at >= now)).slice(0, 2)];
+  const next = [...still, ...(now == null ? ev : ev.filter((e) => e.at >= now)).slice(0, ahead)];
   const verb = (b) => t(b.step.kind === 'oven' ? 'status.out' : 'status.doneVerb');
   const timeless = [...P.extras, ...P.reminders];
   const late = [
@@ -159,20 +166,20 @@ export function nextStrip(plan, P) {
 }
 
 // Ticks count only when there's a now: on the plan's own day, or in a rehearsal.
-const tickHTML = (x, title, now, where = '') => { const { cls, mark } = tickLook(x); return `<button type="button" class="${cls}${where}" data-act="tick" data-id="${esc(x.id)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title, state: t((x.implicit || x.unconfirmed ? 'day.assumed.' : 'day.state.') + x.state) }))}">${mark}</button>`; };
+export const tickHTML = (x, title, now, where = '') => { const { cls, mark } = tickLook(x); return `<button type="button" class="${cls}${where}" data-act="tick" data-id="${esc(x.id)}"${now == null ? ' disabled' : ''} aria-label="${esc(t('day.tickLabel', { title, state: t((x.implicit || x.unconfirmed ? 'day.assumed.' : 'day.state.') + x.state) }))}">${mark}</button>`; };
 // On the Next line, the way to say it didn't go to plan: not started, not done, or still going.
-const saysHTML = (id, title, x) => {
+export const saysHTML = (id, title, x) => {
   const [to, said, label] = x.unfinished ? ['started', 'tick.started', 'tick.startedLabel'] : x.moment ? ['notStarted', 'tick.notDone', 'tick.notDoneLabel'] : ['notStarted', 'tick.todo', 'tick.todoLabel'];
   return `<button type="button" class="btn secondary" data-act="untick" data-id="${esc(id)}" data-to="${to}" aria-label="${esc(t(label, { title }))}">${esc(t(said))}</button>`;
 };
-const nextTick = (e) => `<button type="button" class="${tickLook({ state: 'notStarted' }).cls} inl" data-act="tick" data-id="${esc(e.id)}"${e.finish ? ' data-finish="1"' : ''} aria-label="${esc(t('next.tickLabel', { title: e.text }))}"></button>`;
+export const nextTick = (e) => `<button type="button" class="${tickLook({ state: 'notStarted' }).cls} inl" data-act="tick" data-id="${esc(e.id)}"${e.finish ? ' data-finish="1"' : ''} aria-label="${esc(t('next.tickLabel', { title: e.text }))}"></button>`;
 
 function duration(mins) {
   const h = Math.floor(mins / 60), m = mins % 60, hours = t('next.hours', { n: h });
   return !h ? t('next.mins', { n: m }) : m ? t('next.hoursMins', { hours, mins: t('next.mins', { n: m }) }) : hours;
 }
 
-function stakeText({ course, mins, spare, late }) {
+export function stakeText({ course, mins, spare, late }) {
   if (mins != null) return t('next.stake', { course: course.name, late: duration(mins) });
   return t(`next.spare${late ? 'Later' : ''}${spare ? '' : 'None'}`, { course: course.name, spare: duration(spare) });
 }
@@ -199,35 +206,44 @@ export function nextHTML(plan, P) {
   return html;
 }
 
-function rowHTML(r, now, pct, span, lo) {
-  const status = rowStatus(r, now), says = statusText(r, status);
+// A row's bar, with everything drawn on it, on an axis from `lo` for `span` minutes. was: where it was, for a ghost there.
+export function barHTML(r, pct, span, lo, was = null) {
   const width = r.kind === 'serve' || r.kind === 'off' ? '' : `width:calc(${((r.end - r.start) / span * 100).toFixed(3)}% - 2px);`;
   const marks = r.kind === 'oven' || r.kind === 'hob' ? '<i class="mk-in"></i><i class="mk-out"></i>' : '';
   const dots = (r.reminders || []).map((c) => `<i class="mk-ck" style="left:${((c.at - r.start) / Math.max(1, r.end - r.start) * 100).toFixed(2)}%" title="${esc(c.label)} ${hm(c.at)}"></i>`).join('');
   const f = r.from != null ? Math.max(r.from, lo) : null;
   const win = f != null && f < r.start ? `<span class="dwin${r.from >= lo ? ' cap' : ''}" style="left:${pct(f)};width:${((r.start - f) / span * 100).toFixed(3)}%"></span>` : '';
-  const ico = status === 'broken' ? badge('broken', { label: t('day.clash') }) : status === 'late' ? badge('ask', { label: t('day.late') })
-    : status === 'unconfirmed' ? badge('ask') : status === 'worth' ? badge('ask', { label: t('day.worth') }) : '';
   const past = r.serve != null && r.end > r.serve ? `<i class="over" style="left:${(Math.max(0, r.serve - r.start) / (r.end - r.start) * 100).toFixed(2)}%"></i>` : '';
+  const ghost = was == null ? '' : `<span class="dbar ghost" style="left:${pct(was)};${width}"></span>`;
+  return `${win}${ghost}<span class="dbar" style="left:${pct(r.start)};${width}">${past}${marks}${dots}</span>`;
+}
+
+// The badge before a row's title, for its one status.
+export const rowBadge = (status) => (status === 'broken' ? badge('broken', { label: t('day.clash') }) : status === 'late' ? badge('ask', { label: t('day.late') })
+  : status === 'unconfirmed' ? badge('ask') : status === 'worth' ? badge('ask', { label: t('day.worth') }) : '');
+
+function rowHTML(r, now, pct, span, lo) {
+  const status = rowStatus(r, now), says = statusText(r, status), ico = rowBadge(status);
   const tick = r.tick ? tickHTML({ ...r, id: r.tick }, r.title, now) : '';
   const open = r.key ? `<button type="button" class="dmain row-btn" data-act="bar" data-k="${esc(r.key)}">` : '<div class="dmain">';
   return `<div class="drow k-${r.kind}${status ? ' s-' + status : ''}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`
     + `<span class="dl"><span class="dt">${timeHTML(r.at ?? r.start)}${r.from != null ? `<small class="dfrom">${timed('day.from', { at: r.from })}</small>` : ''}</span>`
     + `<span class="dtitle">${ico}${esc(r.title)}</span>${says ? `<span class="dstat">${esc(says)}</span>` : ''}${r.sub ? `<span class="dsub">${esc(r.sub)}</span>` : ''}</span>`
-    + `<span class="dtrack">${win}<span class="dbar" style="left:${pct(r.start)};${width}">${past}${marks}${dots}</span></span>${r.key ? '</button>' : '</div>'}</div>`;
+    + `<span class="dtrack">${barHTML(r, pct, span, lo)}</span>${r.key ? '</button>' : '</div>'}</div>`;
 }
 
 // The flags stand on the axis, at the head of their lines: to the right of them, unless there's no room or the two
 // would overlap. Widths are shares of the axis on the narrowest iPad.
 const FLAG = { now: 8, serve: 18 };
-function flagsHTML(served, now, at) {
+// size: those widths, where the axis is another length. key: what the serving flags say.
+export function flagsHTML(served, now, at, size = FLAG, key = 'day.serveFlag') {
   const n = now != null && at(now) >= 0 && at(now) <= 100 ? at(now) : null;
   const serves = served.map((m) => ({ m, x: at(m) })).filter(({ x }) => x >= 0 && x <= 100)
-    .map((f) => ({ ...f, left: f.x > 100 - FLAG.serve || (n != null && n >= f.x && n < f.x + FLAG.serve && f.x > FLAG.serve) }));
-  const free = (from, to) => !serves.some(({ x, left }) => from < (left ? x : x + FLAG.serve) && to > (left ? x - FLAG.serve : x));
-  const nowLeft = n > 100 - FLAG.now || (!free(n, n + FLAG.now) && free(n - FLAG.now, n));
+    .map((f) => ({ ...f, left: f.x > 100 - size.serve || (n != null && n >= f.x && n < f.x + size.serve && f.x > size.serve) }));
+  const free = (from, to) => !serves.some(({ x, left }) => from < (left ? x : x + size.serve) && to > (left ? x - size.serve : x));
+  const nowLeft = n > 100 - size.now || (!free(n, n + size.now) && free(n - size.now, n));
   const flag = (kind, x, left, text) => `<span class="flag f-${kind}${left ? ' left' : ''}" style="left:${x.toFixed(3)}%">${text}</span>`;
-  return serves.map(({ m, x, left }) => flag('serve', x, left, timed('day.serveFlag', { at: m }))).join('') + (n == null ? '' : flag('now', n, nowLeft, esc(t('day.nowFlag'))));
+  return serves.map(({ m, x, left }) => flag('serve', x, left, timed(key, { at: m }))).join('') + (n == null ? '' : flag('now', n, nowLeft, esc(t('day.nowFlag'))));
 }
 
 // Why no tick can be tapped, when there's no now.
@@ -305,5 +321,5 @@ const KEY = [
   ['key.lines', [[() => `<span class="sw line"><span class="flag f-now">${esc(t('day.nowFlag'))}</span><span class="vl now"></span></span>`, 'key.now'],
     [() => `<span class="sw line"><span class="flag f-serve">${timed('day.serveFlag', { at: 870 })}</span><span class="vl serve"></span></span>`, 'key.serve']]],
 ];
-export const keyHTML = () => `<div class="keyhead"><h3>${esc(t('key.button'))}</h3><button type="button" class="btn secondary" data-act="key">${esc(t('sheet.close'))}</button></div><div class="keygroups">`
+export const keyHTML = ({ head = true } = {}) => (head ? `<div class="keyhead"><h3>${esc(t('key.button'))}</h3><button type="button" class="btn secondary" data-act="key">${esc(t('sheet.close'))}</button></div>` : '') + '<div class="keygroups">'
   + KEY.map(([title, items]) => `<section><h4>${esc(t(title))}</h4><ul>${items.map(([sw, key]) => `<li><span class="swatch" aria-hidden="true">${typeof sw === 'function' ? sw() : sw}</span><span>${esc(t(key))}</span></li>`).join('')}</ul></section>`).join('') + '</div>';

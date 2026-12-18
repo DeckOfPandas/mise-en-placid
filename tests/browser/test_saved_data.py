@@ -56,7 +56,7 @@ def test_unreadable_plans_are_kept_and_the_page_says_so(app, calm, spoil, hash):
     page = a.open(hash)
     assert page.locator(UNREAD).is_visible()
     assert 'can’t be read' in page.locator('.trouble').first.inner_text()
-    assert page.locator('main .view:not([hidden])').inner_text().strip(), 'expected a page, not a blank'
+    assert page.locator('main > section:not([hidden])').inner_text().strip(), 'expected a page, not a blank'
     page.clock.run_for(65_000)
     assert a.saved(page) == original, 'expected looking at the page to leave the originals where they are'
     text, name = downloaded(page, UNREAD)
@@ -125,7 +125,7 @@ def test_a_full_browser_says_so_until_it_can_save(app, calm, hash):
         page.locator(NAME).fill('Not saved')
         page.locator(NAME).press('Enter')
     else:
-        page.locator('#dayRows .tick.t-notStarted').first.click()
+        page.locator('#cookRows .tick.t-notStarted').first.click()
     page.clock.run_for(50)
     box = page.locator('.trouble[role=alert]')
     assert box.count() == 1 and 'can’t save' in box.inner_text()

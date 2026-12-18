@@ -87,7 +87,7 @@ Use the fixture's *calm day* plan (one cook):
 
 - No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
 - Every button is exactly one of the six control styles; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
-- In a browser (`browser/test_controls.py`): how big every control's tappable part is, that no two ticks in Next overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
 
 ## Status (`views/status.test.js`)
 
@@ -110,3 +110,34 @@ If Helen wants them, add Playwright smoke tests at the end:
 
 - What publishing writes is the short commit and its date, and the app can read it. A copy that wasn't published says so.
 - In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file.
+
+## Cook mode
+
+As HTML (`views/cook.test.js`):
+
+- After any one tick, the rows are in the order of the plan's times, the ticked row's time is what it was, and rows whose times haven't changed are in the order they were in.
+- While a tick can be undone, no row changes place or folds, whichever row was ticked.
+- The fold's counts, done and not confirmed, and that Show puts those rows back in time order.
+- Titles say the food first, reminders included.
+- The preview: every row that would move says "Was" and its old time, shows its new one and keeps its place; a bar's ghost is as far behind it as it moves; nothing else has a ghost; rows under way say they stay; the old serving flag and line fade and the new ones are there.
+- Placido's bubble gives the number of steps that move, and after Do it "Was" is on those rows only, for as long as the fix can be undone. Undoing the fix puts a step ticked since back at the time the plan first had.
+- The status slot: the late card for one late job, bands for more, "and 2 more late" from a third; the not-confirmed band, whole and shrunk. A job at stake is the first card.
+- The next course at the foot; the last line's count; another day's banner, with every tick off.
+- Held cards: none comes or goes, and a ticked one shows its new tick and asks nothing more.
+- In cook mode no step's sheet has a control that changes the plan, and it asks what its tick asks only while that's not confirmed. The Key starts with its title, the theme and Close, and ends with the version.
+
+Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the eight states `tools/shots.py` pictures (`COOK`):
+
+- **Nothing covers a tick or a row,** in every state, at 1366 × 1024, 1024 × 1366 and 390 × 844: each tick and each row is scrolled into view and what's at its corners and middle must be itself. No row lies on another, no block of the column on another, no flag hangs below the header, and the page is no wider than the screen. The same with the Undo line showing.
+- **The column never grows past the screen:** every mix of broken box or bubble, 0 to 3 late jobs, the not-confirmed band, the REHEARSAL tag and the "can't keep the screen on" line, at 1024 and 992 px tall, with the example's words and with very long ones. Each must fit with one to three whole cards, with nothing that mustn't be cut cut, and words given up only in the order in SPEC.md.
+- A screen under 1100 px wide or 900 px tall has one column, and the page scrolls.
+- Only the six cook sizes are on screen, sheets included.
+- **A ticked row keeps its place for 8 seconds:** every row in turn is ticked, and no row's place in the list changes, at once or 7 seconds on; Undo puts everything back. Then the row slides into the fold, without the slide under reduced motion. A second tick holds the first.
+- **A ticked card keeps its place for 8 seconds,** showing its new tick, in three states, and a tick on a row holds the cards too. Then it leaves and the next card slides to where it was, without the slide under reduced motion.
+- The step sheet in cook mode has no Keep it here and no earlier or later buttons, and has the dotted tick's three answers; Plan's sheet still has them.
+- **Everything in the Key can be reached,** at 1366 × 1024, 1024 × 1366, 390 × 844, 1366 × 700 and 390 × 500: the sheet is all on screen, the switch is beside Close (under it on a phone), the top row stays in view when the Key is scrolled to its end, the version is in view there, no swatch runs into its words, and at 1366 × 1024 nothing needs scrolling.
+- Show and Hide; the time is part of the tick's target; a minute without a touch takes the list to its top, and a touch starts the minute again.
+- The fix: previewed with nothing changed, "Do it" and "Not now" the same size and 14 px apart, done, "Was" still there a minute later, and undone.
+- **No control leaves the page:** the only link is Exit cook mode, with each kind of sheet open too; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
+- **A wake lock is requested** on entering, on coming back into view and on coming back from Plan; the line under the controls shows when it's refused.
+- Each tap works the plan out once.

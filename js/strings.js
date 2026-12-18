@@ -23,6 +23,36 @@ export const STRINGS = {
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
   'cook.rehearsal': 'Rehearsal',
+  'cook.next': 'Next',
+  'cook.asleep': 'Can’t keep the screen on. It may go dark.', // temporary
+  'cook.notToday': 'Not today. This plan is for {date}.',
+  'cook.notTodayNoDate': 'Not today. This plan has no date yet.', // temporary
+  'cook.rehearse': 'Rehearse it',
+  'cook.moreLate': 'and {n} more late',
+  'cook.anytime': 'any time', // temporary
+  'cook.folded': '{n} done',
+  'cook.show': 'Show',
+  'cook.hide': 'Hide',
+  'cook.toGo': '{n} to go before the {course|lower} goes out',
+  'cook.noneToGo': 'Nothing left to do before the {course|lower} goes out', // temporary
+  'cook.toGoEnd': '{n} to go', // temporary
+  'cook.was': 'Was {at|time}',
+  'cook.wasFlag': 'was {at|time}',
+  'cook.stays': 'stays where it is',
+  'cook.startedAt': 'Started {at|time}',
+  'cook.outAt': 'Out at {at|time}',
+  'cook.doneAt': 'Done at {at|time}',
+  'cook.outName': '{name}: out of the oven', // temporary
+  'cook.ovenDetail': '{where} · {temp} · {kit|lower}',
+  'cook.ovenNowhere': 'No shelf fits yet', // temporary
+  'cook.jobDetail': 'Done by {by|time}',
+  'cook.restDetail': 'Until {at|time}',
+  'cook.handsDetail': 'Hands-on',
+  'cook.ovenName': '{oven}: {what}',
+  'cook.washFor': 'Needed for {b} at {at|time}',
+  'cook.goesIn': '{unit} goes in at {at|time}',
+  'cook.goIn': '{unit} go in at {at|time}',
+  'cook.clashes': { one: '1 thing is broken', other: '{n} things are broken' }, // temporary
 
   'meal.meal': 'Meal name',
   'meal.rename': 'Rename this meal',
@@ -292,7 +322,7 @@ export const STRINGS = {
   'moment.ovenOut': '{unit} out of the {oven}',
   'moment.mins': '{mins} mins',
   'moment.noHob': 'hob?',
-  'moment.reminder': '{label}: {unit}',
+  'moment.reminder': '{unit}: {label|lower}',
   'moment.reminderDefault': 'Check',
   'moment.job': 'done by {by|time}',
   'moment.served': '{course} on the table',
@@ -304,16 +334,19 @@ export const STRINGS = {
   'fix.ok': 'OK',
   'fix.push':'Serve the {course|lower} at {at}, not {old}.',
   'fix.pushOther': ' {course} moves to {at}.',
+  'fix.stepsLater': { one: ' 1 step moves {mins} later.', other: ' {n} steps move {mins} later.' },
+  'fix.stepsEarlier': { one: ' 1 step moves {mins} earlier.', other: ' {n} steps move {mins} earlier.' }, // temporary
+  'fix.minutes': { one: '1 minute', other: '{n} minutes' },
   'fix.pushJobs': { one: ' 1 table job moves too.', other: ' {n} table jobs move too.' }, // temporary
   'fix.pushMoved': '{unit} {verb} in the {oven} instead.',
   'fix.verbSingular': 'goes',
   'fix.verbPlural': 'go',
   'fix.pushFits': ' Everything else fits.',
-  'fix.pushNone': 'Placido can’t find a fix, even moving serving back three hours. This one needs a human.',
+  'fix.pushNone': 'I can’t find a fix, even moving serving back three hours. This one needs a human.',
   'fix.shift': 'Have {unit} ready {mins} mins earlier (it holds {hold}).',
   'fix.shiftLeft': { one: ' That still leaves 1 clash.', other: ' That still leaves {n} clashes.' },
   'fix.shiftFits': ' Everything else fits.',
-  'fix.none': 'Placido can’t find a single change that fixes this. Try moving something to the hob, letting it hold longer, unpinning, or checking the sizes in Kitchen.',
+  'fix.none': 'I can’t find a single change that fixes this. Try moving something to the hob, letting it hold longer, unpinning, or checking the sizes in Kitchen.',
 
   'store.futureSchema': 'This file was saved by a newer version of Mise en Placid (schema {found}; this version reads up to {known}). Nothing was loaded.',
   'store.notAPlan': 'This doesn’t look like a Mise en Placid file. Nothing was loaded.',
@@ -343,7 +376,7 @@ export const STRINGS = {
   'food.title': 'Food',
   'food.lead': 'Add the foods for each course. Each food is a few steps, or a few parts with their own steps.',
   'planner.title': 'Placido’s verdict:',
-  'planner.chose': { one: 'Placido chose oven, shelf and kit for 1 step.', other: 'Placido chose oven, shelf and kit for {n} steps.' },
+  'planner.chose': { one: 'I chose oven, shelf and kit for 1 step.', other: 'I chose oven, shelf and kit for {n} steps.' },
   'planner.pins': { one: '1 has something pinned by you.', other: '{n} have something pinned by you.' },
   'planner.autoall': 'Let Placido choose everything',
   'planner.ok': 'No cooking space or equipment clashes.',

@@ -49,7 +49,7 @@ The prototype went through several rounds of naming. Use these words in the inte
 
 There are three pages, plus Save and load, plus **cook mode**. **Plan is the home page.** Food and Kitchen are smaller links in the header. The current page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
 
-Every page **opens at the top**, so a first-time visitor sees the name and what it's for. Only cook mode opens scrolled to now.
+Every page **opens at the top**, so a first-time visitor sees the name and what it's for.
 
 Times of day are hours and minutes. If a browser's time field gives seconds too, they're dropped.
 
@@ -123,21 +123,62 @@ This is the source of truth on the day. It answers "what's happening, and what's
 
 ### Cook mode: `#cook`
 
-The Plan page with **no other furniture whatsoever**, for the kitchen iPad on the day. Its own address, so it can be a home-screen icon.
+Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13-inch iPad in landscape, by someone with full hands. Its own address, so it can be a home-screen icon. It draws the same plan as the Plan page, with the same rows, bars, badges, ticks and answer box.
 
-- Hidden: header, nav, rehearsal bar, footer, kit used, Start cooking, the meal switcher. The meal name shows but can't be edited.
-- Kept: the Next lines, the toggles, the axis, the rows and the floating **Key**.
-- A big **clock** at the top right (DESIGN.md), with a pink "REHEARSAL" tag under it when not on real time.
-- Opens at the first row that's neither finished nor taken as done.
-- **Exit cook mode**, under the clock, and Esc, go back to `#plan`.
-- **Keeps the screen awake** (Wake Lock API) while in cook mode, re-requested when the page becomes visible again.
+- **Two columns** on a screen at least 1100 px wide and 900 px tall, and only if the now column's contents fit its height. The **now column** is 440 px, on the left, the height of the screen: it never scrolls and never grows. The **timeline** takes the rest and scrolls on its own.
+- **One column** on anything smaller, an 11-inch iPad in landscape included: the now column's contents, then the timeline, and the page scrolls. Below 600 px wide each row's bar is under its title and the axis isn't pinned.
+- **Nothing floats,** so nothing ever covers a row or a tick.
+- **Not in cook mode:** the header, nav, rehearsal bar and footer, Kit used, the view toggles, and any link to another page but **Exit cook mode** (Esc does the same). The plan's name can't be edited. A recipe's address is shown, not linked.
+- **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "Can't keep the screen on. It may go dark."
+- **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. Ticks are off.
+
+**The now column,** from the top:
+
+1. Placido's face and the wordmark, and the **clock**.
+2. The REHEARSAL tag when rehearsing, then **Exit cook mode** and **Key**.
+3. **The status slot,** in this order:
+   - the broken box, or Placido's bubble while he's proposing a fix. The broken sentence is itself a button: it opens a sheet listing everything that's broken, whole;
+   - late jobs. Exactly one, with no broken box or bubble showing, has the full **late card**: the title, one line of detail and its own tick. Otherwise each is a one-line band with a tick, at most two, and from a third on the second band reads "and 2 more late";
+   - the not-confirmed band: the count, and "Everything up to now went to plan" on a second line. With anything else in the slot it's one line, and the button reads "All to plan".
+4. **Next:** one to three cards, each a time, a title, one or two lines of reason and a tick. The Next rules below still hold: a not-confirmed job with something at stake is the first card, pale yellow, with its line about what's at stake and "Not started". Courses being served aren't cards: the foot of the column says that.
+5. **Could do now:** one job and its deadline ("Cabbage: shred by 14:05"), then any-time jobs. Tapping one opens its sheet.
+6. **The next course to be served,** at the foot: "Main on the table 14:30".
+
+**What gives way when the column is full.** The status slot never does. "Could do now" goes first, then the third card, then the second. If one card still doesn't fit, words are cut to one line with "…", in this order and only as far as needed: card reasons, then the card's title, then late bands' titles. The broken sentence, the line about what's at stake and a time of day are never cut. If that isn't enough either, the screen gets the one-column layout. On a 13-inch iPad every mix fits (TESTS.md).
+
+**The timeline:**
+
+- **Header:** the plan's name over the titles, then the axis with its "now" and "serve" flags.
+- **The window is fixed at now:** 20 minutes back and 2 hours ahead. A bar cut by its edge fades out there.
+- **The fold,** first in the list: "✓ 8 done · ? 4 not confirmed", then **Show**. Finished rows and rows taken as done fold into it, wherever they sit. Show opens them in place, in time order, and becomes Hide.
+- **Rows:** a tick, the time, the title and one line of detail. Every step, oven on and off, wash and timed job has one; a course being served has none. The tick and the time together are the tick's target; a tap anywhere else opens the row's sheet, over the timeline, with the column still in view. In cook mode a step's sheet has the step's details and, while its tick is dotted, the question and answers that tick asks. It has no **Keep it here** and no earlier and later buttons: nothing in it changes the plan.
+- **Titles say the food first,** then what to do, reminders included: "Turkey: baste", "Double oven: turn up to 200°C".
+- **A row's time is when the plan expects it,** not when it was ticked, and the list is in that order. The line under the title says what really happened: "Started 10:30 · out at 13:30".
+  - A tick never moves its own row.
+  - A step started late does move the later steps of the same food, to when they can now happen: with the turkey in 25 minutes late, its rest shows 13:50, after the 13:45 jobs.
+  - Rows at the same time are in alphabetical order, so that a tick can't swap them.
+- **Nothing moves while a tick can be undone** (8 seconds): not the ticked row, not the rows its tick moves, and no row changes height. A row the plan no longer needs, such as heating an oven that's now already on, stays until then with its tick off. A second tick starts the 8 seconds again for all of them. Then the rows slide to their places, or into the fold, in about 200 ms; with reduced motion set they move without the slide.
+- **The Next cards hold too.** For the same 8 seconds, whichever tick started them, no card comes or goes. A card whose job has been ticked stays where it is, the same height, showing its new tick; it no longer asks anything. Then it leaves and the cards below move up with the same slide. The status slot above the cards doesn't hold: a late card goes as soon as its job is ticked.
+- **The last line,** pinned under the list: "14 to go before the main goes out". The Undo line takes its place while there's something to undo, so it covers nothing.
+- **The Key** opens as a sheet over the timeline. Its title, the Light / Auto / Dark switch and Close are in one row at the top, which stays in view; on a phone the switch has the line under Close. The version is its last line. On a 13-inch iPad it shows whole; on a shorter screen it scrolls inside itself, and the sheet never runs off the screen.
+- **After 60 seconds without a touch** the list goes back to its top.
+
+**Placido's fix is previewed before it's applied.** "Placido, please fix this!" puts his bubble where the broken box was: the headline ("Serve the main at 14:50, not 14:30."), what else moves ("Pudding moves to 16:50. 17 steps move 20 minutes later. 2 table jobs move too."), then **Do it** and **Not now**. The number is of steps and oven moments, and is always given; table jobs have their own sentence. While the bubble shows, the timeline shows the plan as it would be:
+
+- a bar that would move is drawn at its new time, with a ghost at its old one;
+- its row shows the new time and "Was 13:45";
+- a row that's under way says "stays where it is";
+- the old serving flag fades and reads "was 14:30"; the new one reads "serve 14:50";
+- rows keep their places, so the times may be out of order until **Do it**.
+
+**Do it** applies it, and the rows slide to their places. The rows it moved keep "Was 13:45" for as long as its Undo shows. **Not now** brings the broken box back.
 
 ### Food (the editor): `#dishes` in the prototype, `#food` here (redirect `#menu` and `#dishes`)
 
 At the top:
 
 - The **broken box**, like Plan's, when something is broken.
-- **Placido's verdict:** "Placido chose oven, shelf and kit for 8 steps." plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
+- **Placido's verdict:** "I chose oven, shelf and kit for 8 steps." plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
 - If nothing fits, it offers a **suggestion** with a **Do it** button: "Nothing fits at these times. Smallest fix: have Turkey ready 15 mins earlier (it holds 30)."
 - Then the list of clashes ("!") and things worth a look ("?"), or a single "✓" "No cooking space or equipment clashes." line.
 
@@ -305,9 +346,10 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 
 - Whenever something is **broken** (a food won't be ready by its serving time, or a clash), the **broken box** appears at the top of Plan, cook mode and Food: hazard stripes across its top, the "!" badge, the problem in one sentence, and a pink **Placido, please fix this!** button.
 - Pressing it swaps the box for Placido, in a speech bubble, with **one proposal, never a list**, and **Do it** / **Not now**:
-  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started.
+  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started. Cook mode also says how many steps move, and shows the fix on the timeline first (above).
   - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6), of something that hasn't started.
   - **No fix:** say so plainly, with an **OK**.
+  - He speaks in the first person, wherever he speaks: "I can't find a single change that fixes this".
 - **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "not confirmed". The same in a rehearsal. No step or table job is moved into the past either: a proposal that does hasn't cleared the problem.
 - **Every proposal is tried first**, from the day as it stands: the clock and the ticks. It's offered only if it clears the problem in the box and makes no new one. Any other clash it leaves is said: "That still leaves 1 clash." Left on screen, it's checked again at each redraw, and goes if it would no longer work.
 - **"Placido's fix is in. Main at 14:50":** after **Do it**, the line at the foot of the page says so and offers **Undo** until the plan is edited, a serving time is changed by hand or another fix is made, even after a reload. It puts back the serving times, the table jobs, and the oven, shelf and tin choices, exactly. Ticks don't end it, and ticks made since are kept: what has begun since stays where it is.

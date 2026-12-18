@@ -4,18 +4,19 @@ import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from 
 import { saver } from './model/saving.js';
 import { addFrom } from './model/adding.js';
 import { compute, applyPicks, pin } from './model/compute.js';
-import { nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
+import { idOf, nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
-import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, versionText, inFileText, addedHTML } from './views/sheet.js';
+import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, versionText, inFileText, addedHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { patch } from './views/patch.js';
+import { columnHTML, cookCards, cookDayHTML, cookRows, fitColumn } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -60,9 +61,9 @@ const VIEWS = ['plan', 'food', 'kitchen'];
 const OLD = { '#menu': '#food', '#dishes': '#food', '#setup': '#kitchen' };
 if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
 const isCook = () => location.hash === '#cook';
-const view = () => { const h = location.hash.slice(1); return h === 'cook' ? 'plan' : VIEWS.includes(h) ? h : 'plan'; };
+const view = () => { const h = location.hash.slice(1); return h === 'cook' || VIEWS.includes(h) ? h : 'plan'; };
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-let scrollToNow = isCook();
+let scrollToNow = false;
 
 /* ---------- theme ---------- */
 
@@ -70,8 +71,7 @@ const themeNow = () => { try { return localStorage.getItem(THEME_KEY) || 'auto';
 function applyTheme() {
   const theme = themeNow();
   if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
-  const radio = document.getElementById('theme-' + theme);
-  if (radio) radio.checked = true;
+  for (const at of ['theme-', 'key-']) { const radio = document.getElementById(at + theme); if (radio) radio.checked = true; }
 }
 
 /* ---------- rendering ---------- */
@@ -116,16 +116,18 @@ function drawPage(settled) {
   const notice = noticeHTML({ unread: saved.original() != null, paused: saved.isPaused(), cantSave });
 
   document.body.classList.toggle('cook', isCook());
+  if (!isCook()) document.body.classList.remove('two');
   document.body.dataset.view = v;
+  $('#v-cook').hidden = v !== 'cook';
   for (const x of VIEWS) {
     $('#v-' + x).hidden = x !== v;
     const a = document.querySelector(`nav.tabs a[href="#${x}"]`);
     if (x === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
 
-  // In the sticky strip on Plan, or cook mode would open scrolled past it.
   draw('#planNotice', v === 'plan' ? notice : '');
-  draw('#notice', v === 'plan' ? '' : notice);
+  draw('#cookNotice', v === 'cook' ? notice : '');
+  draw('#notice', v === 'plan' || v === 'cook' ? '' : notice);
 
   const shown = plan.rehearsalTime ?? now.minutes;
   $('#clockBar').hidden = v !== 'plan';
@@ -142,20 +144,20 @@ function drawPage(settled) {
   range.value = shown;
   // On the day, a brush of the slider mustn't swap the real plan for a rehearsal.
   range.disabled = plan.rehearsalTime == null && P.now != null;
-  draw('#cookTime', timeHTML(shown, 'colon'));
-  $('#ccTag').hidden = $('#clockTag').hidden = plan.rehearsalTime == null;
+  $('#clockTag').hidden = plan.rehearsalTime == null;
 
   // The clock and the ticks may have moved on since Placido offered it.
   if (proposal) proposal = proposal.planId === plan.id ? refreshFix(doc, plan, now, proposal, P) : null;
   if (v === 'plan') renderPlan(plan, P, draw);
+  if (v === 'cook') renderCook(plan, P, draw, shown);
   if (v === 'food') {
     draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
     pinParts();
   }
-  drawUndo();
+  if (v !== 'cook') drawUndo();
   if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
   if (!$('#modal').hidden && sheetKey) {
-    const html = stepSheetHTML(P, sheetKey);
+    const html = stepSheetHTML(P, sheetKey, { cook: isCook() });
     if (html) draw('#modalBox', html); else closeSheet();
   }
 }
@@ -206,6 +208,85 @@ function renderPlan(plan, P, draw) {
   }
 }
 
+/* ---------- cook mode ---------- */
+
+// The list as it was when something was ticked, a Map of id to row: nothing in it moves or folds while that tick can
+// be undone, so nothing moves under a finger. The Next cards as they were then, for the same reason. And whether the
+// fold is open.
+let hold = null, held = null, showing = false;
+// False once the browser has said no to keeping the screen on.
+let awake = true;
+const SLIDE_MS = 200, IDLE_MS = 60000;
+
+// What cook mode draws: the plan or, while Placido is proposing a fix, the plan as it would be.
+function cookView(plan, P) {
+  const tried = proposal?.plan ? proposal : null, undo = plan.undo;
+  return { plan: tried?.plan ?? plan, P: tried?.P ?? P, opts: { hold, showing, before: tried && { plan, P }, due: undoable?.planId === plan.id ? null : undo?.due } };
+}
+
+function renderCook(plan, P, draw, shown) {
+  if (!fixHTML(P, proposal)) proposal = null;
+  const slide = watchRows();
+  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
+  fit();
+  const see = cookView(plan, P);
+  const day = cookDayHTML(see.plan, see.P, { ...see.opts, width: $('#cookHead .ax')?.offsetWidth || undefined, undo: undoHTML(undoSays()) });
+  draw('#cookHead', day.head);
+  draw('#cookRows', day.rows);
+  draw('#cookLast', day.last);
+  slide();
+}
+
+// Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page scrolls.
+const bigEnough = matchMedia('(width >= 1100px) and (height >= 900px)');
+function fit() {
+  if (!isCook()) return;
+  document.body.classList.toggle('two', bigEnough.matches);
+  if (bigEnough.matches && fitColumn($('#nowCol')) > 0) document.body.classList.remove('two');
+  if (!document.body.classList.contains('two')) fitColumn($('#nowCol'), true);
+}
+addEventListener('resize', () => { if (isCook()) render(); });
+
+// Each row as it is now, with its height: a title or a detail that changes mustn't move the rows below it.
+function heldRows(plan) {
+  const tall = new Map([...document.querySelectorAll('.ckrow')].map((r) => [r.dataset.id, r.getBoundingClientRect().height]));
+  return new Map(cookRows(plan, drawn.P, { showing }).rows.map((r) => [r.tick, { ...r, tall: tall.get(r.tick) }]));
+}
+
+function heldCards(plan) {
+  const tall = new Map([...document.querySelectorAll('.ckcard')].map((c) => [c.dataset.id, c.getBoundingClientRect().height]));
+  return cookCards(plan, drawn.P).map((c) => ({ ...c, tall: tall.get(c.key) }));
+}
+
+// Rows and cards that a redraw moves slide there, once they've been let go.
+let letGo = false;
+function watchRows() {
+  const still = !letGo || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  letGo = false;
+  if (still) return () => {};
+  const rows = () => [...document.querySelectorAll('.ckrow, .ckcard')].filter((r) => r.checkVisibility()), name = (r) => (r.matches('.ckcard') ? 'card ' : 'row ') + r.dataset.id;
+  const tops = new Map(rows().map((r) => [name(r), r.getBoundingClientRect().top]));
+  return () => {
+    for (const r of rows()) {
+      const by = tops.has(name(r)) ? tops.get(name(r)) - r.getBoundingClientRect().top : 0;
+      if (by) r.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: 'ease-out' });
+    }
+  };
+}
+
+// After a minute without a touch, the list is back at its top: what's under way, and what's next.
+let idle = 0;
+function touched() {
+  clearTimeout(idle);
+  if (!isCook()) return;
+  idle = setTimeout(() => {
+    const how = { top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' };
+    $('#cookRows').scrollTo(how);
+    if (!document.body.classList.contains('two')) window.scrollTo(how);
+  }, IDLE_MS);
+}
+for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.addEventListener(kind, touched, { passive: true });
+
 /* ---------- undo ---------- */
 
 // The last tick, for a few seconds: { planId, said, was, undoAll }. Two last longer, so they're kept in the plan,
@@ -214,7 +295,7 @@ function renderPlan(plan, P, draw) {
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
   'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
@@ -238,15 +319,24 @@ function drawUndo() {
   document.documentElement.style.setProperty('--dock', $('#undoBar').offsetHeight + 'px');
 }
 
-const nameOf = (x) => (!x ? '' : x.step ? stepName(x) : x.job?.name ?? x.text);
+// Lets the list go: whatever has moved slides there at the next redraw.
+const release = () => { letGo = true; hold = held = null; };
+
+// What to call it: in cook mode, as its row there does.
+const nameOf = (x) => (!x ? '' : (isCook() && planRows(currentPlan(), drawn.P).find((r) => r.tick === idOf(x))?.name) || (x.step ? stepName(x) : x.job?.name ?? x.text));
 
 // Takes the plan as it was before a tick; call it once the tick is made.
 function offerUndo(plan, was, said) {
   undoable = { planId: plan.id, said, was, undoAll: plan.undoAll };
   delete plan.undoAll;
   if (proposal?.kind === 'none') proposal = null;
+  if (isCook() && drawn && !hold) { hold = heldRows(plan); held = heldCards(plan); }
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => { undoable = null; drawUndo(); }, UNDO_MS);
+  undoTimer = setTimeout(() => {
+    undoable = null;
+    release();
+    if (isCook()) rerender(); else drawUndo();
+  }, UNDO_MS);
 }
 
 // Re-render. A control that had to be replaced hands its focus to the one that took its place.
@@ -335,13 +425,16 @@ function addPlans(from) {
 
 let wake = null;
 async function cookLock() {
+  const was = awake;
   try {
-    if (isCook() && !wake && navigator.wakeLock) {
+    if (isCook() && !wake) {
       wake = await navigator.wakeLock.request('screen');
       wake.addEventListener('release', () => { wake = null; });
+      awake = true;
     }
-    if (!isCook() && wake) { await wake.release(); wake = null; }
-  } catch { /* refused, e.g. low battery: the plan still works */ }
+    if (!isCook() && wake) { const held = wake; wake = null; await held.release(); }
+  } catch { awake = false; /* refused, e.g. low battery, or there's none to ask for: the column says so */ }
+  if (awake !== was && isCook()) rerender();
 }
 
 /* ---------- events ---------- */
@@ -354,11 +447,20 @@ document.addEventListener('click', (e) => {
   const held = CHANGES_NOTHING.has(b.dataset.act) ? null : planChanged();
   switch (b.dataset.act) {
     case 'bar': {
-      const html = stepSheetHTML(seen(), b.dataset.k);
+      const html = stepSheetHTML(seen(), b.dataset.k, { cook: isCook() });
       if (html) showSheet(html, b.dataset.k);
       return;
     }
     case 'close': return closeSheet();
+    case 'row': {
+      const any = plan.jobs.find((j) => j.id === b.dataset.id && toMin(j.doneBy) == null);
+      const r = any ? { job: any } : planRows(plan, seen()).find((x) => x.tick === b.dataset.id);
+      if (r) showSheet(rowSheetHTML(r));
+      return;
+    }
+    case 'clashes': return showSheet(clashesHTML(seen()));
+    case 'cookkey': return showSheet(cookKeyHTML(themeNow()));
+    case 'fold': showing = !showing; break;
     case 'tick': {
       const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
       const did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish, yes: !!b.dataset.yes });
@@ -374,8 +476,9 @@ document.addEventListener('click', (e) => {
       if (!$('#modal').hidden) closeSheet();
       break;
     }
-    case 'confirmall': confirmAll(plan, seen()); undoable = null; break;
+    case 'confirmall': confirmAll(plan, seen()); undoable = null; release(); break;
     case 'undo':
+      release();
       if (undoable?.planId === plan.id) {
         restore(plan, undoable.was);
         if (undoable.undoAll) plan.undoAll = undoable.undoAll;
@@ -392,7 +495,8 @@ document.addEventListener('click', (e) => {
       proposal = undoable = null;
       if (!fix) break;
       delete plan.undoAll;
-      applyFix(plan, fix);
+      release();
+      applyFix(plan, fix, seen());
       break;
     }
     case 'nudge': nudgeReady(plan, b.dataset.u, +b.dataset.d); break;
@@ -492,7 +596,7 @@ document.addEventListener('focusout', (e) => { if (e.target.dataset?.field === '
 
 document.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.name === 'theme') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
+  if (el.name === 'theme' || el.name === 'themeInKey') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from), true)); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
@@ -541,7 +645,9 @@ addEventListener('hashchange', () => {
   if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
   closeSheet();
   window.scrollTo(0, 0);
-  scrollToNow = isCook();
+  showing = false;
+  release();
+  touched();
   cookLock();
   render();
 });
@@ -551,7 +657,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) { takeNews(); rerender(); } });
 
 // On real time, the clock moves the plan on.
-setInterval(() => { if (currentPlan().rehearsalTime == null && $('#modal').hidden) rerender(); }, 30000);
+setInterval(() => { if (currentPlan().rehearsalTime == null && (isCook() || $('#modal').hidden)) rerender(); }, 30000);
 
 // Offline once loaded. Refused on file:// and in some private windows: the app still works online.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -559,5 +665,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 document.addEventListener('touchstart', () => {}, { passive: true });
 applyTheme();
 fillStaticText();
-cookLock();
 render();
+touched();
+cookLock();
+document.fonts?.ready.then(fit);
