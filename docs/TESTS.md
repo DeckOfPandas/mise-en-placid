@@ -1,6 +1,6 @@
-# Mise en Placid — tests to write first
+# Mise en Placid — tests
 
-The test runner is Node's built-in one (`node --test`), with no npm packages. Tests cover the logic modules, which never touch the page.
+Two kinds. The logic modules, which never touch the page, and the views, as the HTML they return, run in Node's built-in runner with no npm packages: `node --test 'tests/**/*.test.js'`, which CI runs on every PR and push. What only a browser can show (typing, taps, two tabs, saving, offline, what's drawn in cook mode) runs in WebKit and Chromium through Playwright: `python3 -m pytest tests/browser`. CI doesn't run those.
 
 As in Helen's other projects, tests are **experiments**: write down how it should work, then make it work. Prefer a few precise tests with failure messages that explain themselves ("expected the medium roasting tin and the enamel tray to share a 46×40 shelf") over many vague ones.
 
@@ -97,14 +97,6 @@ Use the fixture's *calm day* plan (one cook):
 - The hazard stripe is measured against the bar's own course.
 - The Key has every mark those days draw.
 - In a browser (`browser/test_ticks.py`): nothing covers a tick while Undo shows, on an iPad either way up and on a phone.
-
-## A few smoke checks on the page (optional, later)
-
-If Helen wants them, add Playwright smoke tests at the end:
-
-- Plan renders the example with no console errors.
-- Tapping a row opens its detail sheet.
-- Removing a step asks first.
 
 ## Which version this is (`version.test.js`)
 

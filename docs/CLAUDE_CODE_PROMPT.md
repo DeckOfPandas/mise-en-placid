@@ -1,5 +1,7 @@
 # Prompt for Claude Code: build Mise en Placid
 
+**Superseded, and kept as history.** This is the prompt the first build started from on 14 December 2026. What's decided now is in `design-decisions.md` and `DESIGN.md`.
+
 Paste everything below the line into Claude Code, in a new repository `DeckOfPandas/mise-en-placid`, with these files in `docs/`:
 
 - `SPEC.md`

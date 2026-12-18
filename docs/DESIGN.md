@@ -1,6 +1,6 @@
 # Mise en Placid — design
 
-The look was agreed with Helen on 14 December 2026, in the prototype (`prototype-v0.10.html`). This file records it. Her design review followed, and what it settled is in `design-decisions.md`. Its steps are being built one at a time: the tokens, the six control styles, the statuses and the timeline marks below are in; cook mode's own layout is still the prototype's.
+The look was agreed with Helen on 14 December 2026, in the prototype (`prototype-v0.10.html`). This file records it. Her design review followed, and what it settled is in `design-decisions.md`, which wins where the two differ. Its steps are being built one at a time: the tokens, the six control styles, the statuses, the timeline marks and cook mode's own layout are in. Food, Kitchen and the details of Plan are still as first built.
 
 ## Where it comes from
 
@@ -52,7 +52,7 @@ Its wordmark keeps the sizes on the boards (`--ck-wordmark`, 30 and 21).
 
 **A standalone time of day is always mono**, hours and minutes only, at the size of the text it sits with. `timeHTML()` in `js/views/plan.js` draws every one: row times, Next, the axis, "by 14:05", "from 11:00", part and food times ("13:35 → 14:30"), Kit used, sheets and the clocks. Time fields are mono too. Durations ("20 mins") and step and part numbers are in the body face: mono means a time on the clock. The tagline is mono because it belongs to the clock.
 
-Times inside sentences and status lines are still in the sentence's own face. They follow in January. Their strings, in `js/strings.js`:
+Times inside sentences and status lines are still in the sentence's own face. They follow in the Plan details step. Their strings, in `js/strings.js`:
 
 - `status.late`, `status.momentLate`, `status.overdue`, `status.started`, `status.done`
 - `next.late`, `next.momentLate`, `next.overdue`
