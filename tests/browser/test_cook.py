@@ -77,13 +77,17 @@ COVERED = """() => {
 }"""
 
 
+# States at the end of the day, with a row or two left: the others must have a screenful.
+NEARLY_OVER = {'microwave-next'}
+
+
 @pytest.mark.parametrize('size', SIZES)
 @pytest.mark.parametrize('name', list(shots.COOK))
 def test_nothing_covers_a_tick_or_a_row(state, name, size):
     page = state(name, size)
     assert page.evaluate("document.body.classList.contains('two')") == (size[0] >= 1100)
     ticks, rows, covered = page.evaluate(COVERED)
-    assert ticks > rows > 8 and covered == []
+    assert ticks > rows > (0 if name in NEARLY_OVER else 8) and covered == []
 
 
 @pytest.mark.parametrize('name', ['placido', 'broken-late-unconfirmed'])

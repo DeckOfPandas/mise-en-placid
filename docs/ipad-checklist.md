@@ -105,6 +105,22 @@ On Kitchen, with **Home** chosen, find the **Double oven**. Leave the calm day's
 | 22g | Tap the "Move" row's words. Does the sheet say what it's for, then how to set it, and list the shelves with their headroom? | |
 | 22h | On Kitchen, press **✕ Remove setup** on the second one, then **Remove**. Is the oven back to how it looked, with no setup fields? The turkey now has nowhere to go, because the Lower shelf is 22 cm: set it back to 34, and the sprouts' oven back to Placido's choice. | |
 
+## 4b. Grill and microwave steps
+
+On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's date and times as part 4 set them.
+
+| # | Question | Answer |
+|---|---|---|
+| 22i | Tick **Grills**, then **Microwaves**. Does a **Microwave power (W)** field appear on the oven's row without the page jumping, and a line under its shelves, "List the shelves from the top down: the grill uses the first."? | |
+| 22j | Tap **Microwave power (W)** and type 900. Is the keyboard the number one, and does it cover the field at any point? | |
+| 22k | On Food, open **Pigs in blankets**, then its **Roast** step. Change **Type of action** to **Grill** and the time to 15. Have the temperature and "Wants crisping" gone? Does **Which oven?** offer only the Single oven, and does Placido still say everything fits? | |
+| 22l | Open **Christmas pudding**, then its **Steam** step. Change **Type of action** to **Microwave** and the time to 5. Is **Which oven?** the only field left about where it goes, and does it list "Single oven (900 W)" and the Microwave combi? | |
+| 22m | On Plan, choose **Whole day**. Is the "Pigs in blankets" grill bar a purple outline with its top half filled, and the pudding's microwave bar a single upright purple pulse? Can you tell both from the solid oven bars at arm's length? | |
+| 22n | Open **Key**. Are "Under the grill" and "In the microwave" there, the second a row of whole pulses rising and falling, none cut off at the end? | |
+| 22o | Start cooking. Is there a row "Single oven: turn the grill on" with a circle to tick, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? | |
+| 22p | Tap the words of the "Pigs in blankets: grill" row. Does the sheet say it's under the grill, with its shelf and tin and no temperature? | |
+| 22q | Put it back: on Food, set the two steps to **Oven** (30 mins, 200°C, wants crisping) and **Hob** (120 mins); on Kitchen, untick **Grills** and **Microwaves**. Does Placido say everything fits? | |
+
 ## 5. No wifi, and bad wifi
 
 Open the app once on good wifi first, and wait for the page to finish.

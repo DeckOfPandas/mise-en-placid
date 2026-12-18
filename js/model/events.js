@@ -94,7 +94,8 @@ export function ovenEvents(P, issue) {
       seen.add(place);
       const sb = ob.filter((b) => P.place.get(b.step.id).place === place);
       for (const b of sb) {
-        const here = sb.filter((a) => a.start <= b.start && b.start < a.end);
+        // A grill step and a roast at once have their own clash, whatever their kit.
+        const here = sb.filter((a) => a.start <= b.start && b.start < a.end && mode(a) === mode(b));
         if (here.length > 1 && !fits(here.map((a) => P.place.get(a.step.id).kit), +o.widthCm, +o.depthCm)) {
           const list = here.map((a) => t('issue.shelfFullItem', { unit: a.unit.title, kit: P.place.get(a.step.id).kit.name })).join(' and ');
           issue('bad', t('issue.shelfFull', { oven: o.name, shelf: sh.name, list, at: b.start }), here.map((a) => a.key));
@@ -131,8 +132,9 @@ export function ovenEvents(P, issue) {
         if (b.end > until) { until = b.end; last = b.step.id; }
       } else {
         // The oven stops roasting, once its last roast is out. Turning the grill on soon after is the switch; before
-        // a microwave step, and before a grill long after, the roast gets its turn-off row.
-        if (cur != null && until <= b.start) { if (mode(b) === 'microwave' || b.start > until + 45) roastOff(); else cur = null; }
+        // a microwave step, and before a grill long after, the roast gets its turn-off row. A grill still on past the
+        // roast, which is a clash, has the turn-off row instead.
+        if (cur != null && until <= b.start) { if (!(grill && grill.until >= until) && (mode(b) === 'microwave' || b.start > until + 45)) roastOff(); else cur = null; }
         if (mode(b) === 'grill') {
           if (grill && b.start > grill.until + GRILL_IDLE) grillOff();
           if (!grill) {
@@ -144,8 +146,10 @@ export function ovenEvents(P, issue) {
       }
       busy = Math.max(busy, b.end);
     }
-    if (cur != null) roastOff();
-    if (grill) grillOff();
+    // Left roasting and grilling at once, which is a clash, the oven goes off once: when the later of them ends.
+    if (cur != null && grill) { if (until >= grill.until) roastOff(); else grillOff(); }
+    else if (cur != null) roastOff();
+    else if (grill) grillOff();
     // An oven's shelf events come before its heat events: at one time, the shelves move before the dial is turned.
     const first = extras.length;
     extras.push(...heat);

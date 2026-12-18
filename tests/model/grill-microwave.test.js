@@ -132,6 +132,11 @@ test('4. a grill step and a roast in the same oven at once is a clash that says 
   assert.deepEqual(P.issues[0].ids, P.blocks.map((b) => b.key), 'expected the clash on both rows');
   const plural = planned([['Roast potatoes', '11:00', '13:00', { cm: 6 }], ['Toast', '12:00', '12:10', TOAST]], [top()]);
   assert.deepEqual(bad(plural), ['The Top oven can’t grill Toast while Roast potatoes roast']);
+  // On one shelf, with tins that don't fit side by side, it's still the one clash; and the oven goes off once, when
+  // the later of the two is out, whatever comes after.
+  const late = planned([['Ham', '11:00', '12:15', { cm: 9, kitId: 'big1' }], ['Toast', '12:00', '12:30', { ...TOAST, kitId: 'big2' }], ['Peas', '14:00', '14:05', { kind: 'microwave' }]], [top()]);
+  assert.deepEqual(bad(late), ['The Top oven can’t grill Toast while Ham roasts']);
+  assert.deepEqual(late.extras.filter((x) => x.type === 'off').map((x) => hm(x.at)), ['12:30']);
   // Back to back is no clash, and with another oven to roast in there's none either.
   assert.deepEqual(bad(planned([['Ham', '11:00', '12:00', { cm: 9 }], ['Toast', '12:00', '12:10', TOAST]], [top()])), []);
   const two = planned(foods, [main(), top()]);

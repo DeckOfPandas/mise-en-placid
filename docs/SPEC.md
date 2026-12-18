@@ -63,9 +63,11 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rows:** one per job, sorted by start time. As the day goes on, finished jobs drift off the top.
   - **Left:** start time, title (the item, or for a part of a multi-part item, the part with its item: "Chestnuts (for Cabbage with pancetta and chestnuts)"), and a one-line instruction. For example: "Roast · Single oven, upper shelf · 200°C · medium roasting tin".
   - **Right:** a bar on a shared timeline.
-- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), oven off, oven shelves to set or move ("Bottom oven: move the shelves to two shelves"), washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
+- **Which rows appear:** every step, plus oven on/up/down events ("Single oven: turn up to 200°C"), the grill going on ("Single oven: turn the grill on"), oven off, oven shelves to set or move ("Bottom oven: move the shelves to two shelves"), washing kit between uses, table and drinks jobs that have a time, and "Main on the table" markers.
 - **Bars are told apart by shape, never colour alone:**
   - oven: solid
+  - grill: the oven's purple as an outline, the top half solid and the rest pale
+  - microwave: upright pulses of the oven's purple, 8px wide and 4px apart, riding a wave 3px up and down. Whole pulses only, at least one, and no outline
   - hob: horizontal stripes
   - hands-on: outlined
   - rest or wait: ink dots, outlined
@@ -76,7 +78,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - table job: dotted outline
   - course served: dot
   - running past serving: the part of the bar beyond its own course's serving time turns to a diagonal ink-and-pink **hazard stripe**. Diagonal stripes mean "broken" and nothing else
-  - Oven and hob bars carry an **in** marker (arrow) at the start and an **out** marker (square) at the end.
+  - Oven and hob bars carry an **in** marker (arrow) at the start and an **out** marker (square) at the end. Grill and microwave bars carry neither.
   - Each **reminder** is a dot on its bar, at its time.
   - There is no text on bars.
 - **Floating Key** button, bottom right, explaining every shape, marker, tick, badge and line, in four groups.
@@ -94,7 +96,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - A "2 clashes: see Food" button with the "!" badge, only when there are clashes.
   - Two toggles:
     - **Next 4 hours** (default) or **Whole day**. A whole day on one axis makes 5-minute bars invisible.
-    - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else.
+    - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else. Grill and microwave steps are under their oven.
   - The time axis.
 - **Now line** (blue) and **served lines** (dashed pink) across all rows, each with a flag on the axis: "now" and "serve 14:30".
 - **Row states** come from ticks, not the clock (see "On the day" below). A row shows **one status**, the worst of what's true of it:
@@ -114,7 +116,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - made ahead as, where to find it, serve in, notes, recipe link
   - its reminders with times
   - any clashes
-- **Kit used**, at the bottom of the page: every piece of kit the plan uses, in order of first use, with what goes in it and when. Helen packs from this list when cooking elsewhere.
+- **Kit used**, at the bottom of the page: every piece of kit the plan uses, in order of first use, with what goes in it and when. A grill step's kit is there; a microwave step has none. Helen packs from this list when cooking elsewhere.
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
   - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
@@ -183,7 +185,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 At the top:
 
 - The **broken box**, like Plan's, when something is broken.
-- **Placido's verdict:** "I chose oven, shelf and kit for 8 steps." plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
+- **Placido's verdict:** "I chose oven, shelf and kit for 8 steps." (oven and grill steps; a microwave step has no shelf or kit to choose) plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
 - If nothing fits, it offers a **suggestion** with a **Do it** button: "Nothing fits at these times. Smallest fix: have Turkey ready 15 mins earlier (it holds 30)."
 - Then the list of clashes ("!") and things worth a look ("?"), or a single "✓" "No cooking space or equipment clashes." line.
 
@@ -220,11 +222,14 @@ Courses: name, **Serving time**, add and remove. Clearing a serving time keeps t
 
 Step fields:
 
-- **Type of action** (hands-on, oven, hob, rest or wait), **What needs doing**, **Time it takes (mins)**, **Can be done early, from** (a time of day, optional)
+- **Type of action** (hands-on, oven, grill, microwave, hob, rest or wait), **What needs doing**, **Time it takes (mins)**, **Can be done early, from** (a time of day, optional)
 - **oven:** **Which oven?** (Placido decides, or pinned), °C fan, **Kit** (Placido decides, or pinned)
   - if the kit is left to Placido: **Kit needed** (roasting tin, tin or tray, baking tray, ovenproof dish, casserole, plates, anything ovenproof) and **Minimum size** (small, medium, large)
   - **wants crisping**
   - then "Goes in: Double oven, lower shelf, large roasting tin"
+- **grill:** **Which oven?** (Placido decides, or one that grills), **Kit**, **Kit needed** and **Minimum size** as for an oven step. No temperature, and no "wants crisping". Then "Goes in: Single oven, upper shelf, small roasting tin"
+- **microwave:** **Which oven?** (Placido decides, or one that microwaves, shown with its power: "Pinned: Single oven (900 W)"). No kit and no temperature. Then "Goes in: Microwave combi, 1,200 W"
+- **Which oven?** lists the ovens that can do that kind of step, and the one the step is pinned to if it can't, so that the pin can be seen and changed.
 - **hob:** **Which hob?**, pan
 - reminders: **Remember to…** [Baste] every / at … mins
 
@@ -236,11 +241,12 @@ Step fields:
 - **Your kitchens:** a toggle, each showing the kitchen's name and "2 plans", plus **+ New kitchen**.
 - The selected kitchen underneath:
   - **Kitchen name**, "Used by: …", **Copy this kitchen**, **✕ Remove this kitchen**
-  - **Ovens:** **Oven name**, **Oven type** (fan, conventional, microwave combi, microwave only), inside width and depth in cm (faint hints "wall to wall", "door to back wall")
+  - **Ovens:** **Oven name**, **Oven type** (how it roasts: fan, conventional, doesn't roast), **Grills** and **Microwaves** (ticks, in any mix), **Microwave power (W)** for one that microwaves (blank, hinted "not known", when it isn't), inside width and depth in cm (faint hints "wall to wall", "door to back wall")
     - **Maximum on its dial (°C)**, blank for none: the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
     - **shelves:** **Shelf name**, headroom in cm (hint "to the shelf above"), crisps well (yes or no)
     - **shelf setups:** an oven's shelves are in one or more setups, one after another: **Shelf setup** (its name), **How to set it** ("Upper rack on the middle runner"), then its shelves. **+ Add a shelf setup** copies the one above it; **✕ Remove setup** asks first, and the last one can't be removed. With one setup, its name and "how" fields are hidden and the oven looks as it always did. With two or more, one line of help: "A shelf with the same name in two setups is in the same place in both, so food on it can stay in while the others move."
-    - a microwave-only oven says "Microwave only: Placido never roasts in it."
+    - an oven that grills says, under its shelves: "List the shelves from the top down: the grill uses the first."
+    - an oven that only microwaves has no shelves to list and says "Microwave only: Placido never roasts in it." One that does nothing yet says "Say what this oven does: roast, grill or microwave."
   - **Hobs:** name, note. A bridge zone occupies two others (data only; no editor needed yet).
 - **Kit**, entered once and shared by every kitchen, since Helen brings her own when she cooks elsewhere. A piece that only some plans use, because it was loaded with them, says "Used by: …" under it:
   - tins, dishes and trays: name, **Type**, size, outside width, depth and height in cm, handles included (hints "outside, handles in")
@@ -314,6 +320,19 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the "?" badge: "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
 - Never "!": helpers often turn up.
 
+### Grill and microwave steps
+
+- An oven roasts (fan or conventional, or not at all), grills and microwaves, in any mix, and does one of them at a time.
+- **A grill step** is like an oven step with no temperature. It goes only in an oven that grills, on the top shelf of a setup (the first listed), as close under the grill as the food and its kit fit. Two grill steps can share that shelf if their kit fits side by side.
+- **A microwave step** has minutes and an oven. It takes the whole oven for its length, and prefers one that hasn't roasted or grilled in the 30 minutes before.
+- **Clashes:** "The Top oven can't grill Toast while Ham roasts"; "The Top oven can't microwave Peas while Ham is in it"; a step pinned to an oven that can't grill, or can't microwave; no oven that can; no top shelf with room.
+- **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 900 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
+- **The grill's own row:** "Top oven: turn the grill on", 5 minutes before the first grill step of a run, worded and ticked like the other oven rows; on Plan, under the oven's name, "Turn the grill on"; in Plan's Next lines, "Turn the Top oven grill on". Then "turn off", or the next roast's turn-on row (PLANNER.md, section 4, has the rules). A microwave step has no rows of its own.
+- **Too little time to heat:** a roast less than 15 minutes after a grill or microwave step in its oven is worth a look: "Only 5 mins to heat the Top oven after Toast".
+- **Next lines:** "Toast under the Top oven grill" and "Peas into the Top oven to microwave", then for each "… out of the Top oven". In cook mode a step under way has a card to take it out: "Toast: out from under the grill", "Peas: out of the microwave".
+- Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Let Placido choose everything".
+- The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 900 W, 5 mins") and offers **Keep it here**.
+
 ### Shelf setups
 
 - Placido chooses the setup an oven is in, and may change it during the cook. Everything in the oven at one moment is on a shelf of the setup it's in then, and fits that shelf's headroom.
@@ -347,7 +366,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
   - Only **Not started** makes it late, and only then does the plan move.
   - **The Next line** asks about one of them, with a **Not started** button (**Not done**, or **Still going**, where that fits). What it asks about, the first that applies:
     - **what the meal depends on**, tinted yellow, with no time limit:
-      - an oven or hob step, from the minute after it's due until someone answers it or ticks a later step of the same part, even after its own end. Of each part, only the latest one
+      - an oven, grill, microwave or hob step, from the minute after it's due until someone answers it or ticks a later step of the same part, even after its own end. Of each part, only the latest one
       - any other step, while it's taken as under way and a course would be later than it already is if it hadn't started
     - **what came due in the last 15 minutes**, whatever it is
   - It says what hangs on it: "If it hasn't started, you have 24 mins before the main is late." Once that has run out: "If it hasn't started, the main will be 11 mins late." If the course is late already, it's "before the main is later still". If several qualify, it's the one with the most minutes late or, failing that, the least time to spare.
