@@ -5,8 +5,15 @@ import { uid, dropSeconds } from './time.js';
 import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
 
 export const APP = 'mise-en-placid';
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 export const STORAGE_KEY = 'mise-en-placid';
+
+// What an oven of each old kind could do: how it roasted, and whether it microwaved.
+const WAS = { combi: ['fan', true], microwave: ['none', true] };
+
+const ovens = (doc, change) => (!Array.isArray(doc.kitchens) ? doc.kitchens : doc.kitchens.map((k) => (!Array.isArray(k?.ovens) ? k : {
+  ...k, ovens: k.ovens.map((o) => (!o || typeof o !== 'object' ? o : change(o))),
+})));
 
 // MIGRATIONS[n] turns a schema n document into schema n + 1. Each one is pure and tested.
 export const MIGRATIONS = {
@@ -14,14 +21,22 @@ export const MIGRATIONS = {
   1: (doc) => ({
     ...doc,
     schema: 2,
-    kitchens: !Array.isArray(doc.kitchens) ? doc.kitchens : doc.kitchens.map((k) => (!Array.isArray(k?.ovens) ? k : {
-      ...k,
-      ovens: k.ovens.map((o) => {
-        if (!o || typeof o !== 'object' || 'setups' in o) return o;
-        const { shelves, ...oven } = o;
-        return { ...oven, setups: [{ id: 's1', name: '', how: '', shelves }] };
-      }),
-    })),
+    kitchens: ovens(doc, (o) => {
+      if ('setups' in o) return o;
+      const { shelves, ...oven } = o;
+      return { ...oven, setups: [{ id: 's1', name: '', how: '', shelves }] };
+    }),
+  }),
+  // An oven's kind says only how it roasts; whether it grills and microwaves are its own fields. A "combi" was a fan
+  // oven that microwaves, and a "microwave" one that doesn't roast. Nothing grilled.
+  2: (doc) => ({
+    ...doc,
+    schema: 3,
+    kitchens: ovens(doc, (o) => {
+      if ('grills' in o || 'microwaves' in o) return o;
+      const [kind, microwaves] = WAS[o.kind] || [o.kind, false];
+      return { ...o, kind, grills: false, microwaves, microwaveWatts: null };
+    }),
   }),
 };
 
@@ -187,7 +202,7 @@ export function skeletonPlan(kitchen) {
 export function skeleton() {
   const kitchen = {
     id: 'mine', name: t('skeleton.kitchen'),
-    ovens: [{ id: 'oven', name: t('skeleton.oven'), kind: 'fan', widthCm: 46, depthCm: 40, maxDialC: null, setups: [{ id: 's1', name: '', how: '', shelves: [
+    ovens: [{ id: 'oven', name: t('skeleton.oven'), kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 46, depthCm: 40, maxDialC: null, setups: [{ id: 's1', name: '', how: '', shelves: [
       { id: 'up', name: t('skeleton.upper'), headroomCm: 18, crisps: true },
       { id: 'low', name: t('skeleton.lower'), headroomCm: 22, crisps: true },
     ] }] }],

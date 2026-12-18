@@ -1,14 +1,15 @@
 // The Food page: Placido's verdict, the plan bar, courses, the menu's items, and the table jobs.
 import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
-import { whereText } from '../model/events.js';
+import { wattsText, whereText } from '../model/events.js';
+import { can, modeOf, usesKit } from '../model/planner.js';
 import { findStep, findPart, kitOnlyFor } from '../model/edit.js';
 import { badge, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
 import { BOT, fixHTML } from './sheet.js';
 
 const NEEDS = ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'any'];
 const SIZES = ['small', 'medium', 'large'];
-const KINDS = ['handsOn', 'oven', 'hob', 'rest'];
+const KINDS = ['handsOn', 'oven', 'grill', 'microwave', 'hob', 'rest'];
 
 export const opt = (value, label, selected) => `<option value="${esc(value)}"${String(value) === String(selected ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
 // Every editable field says what it edits: data-edit (kind), data-id, data-field, and data-step for a reminder.
@@ -22,7 +23,7 @@ const del = (kind, id, label, stepId) => removal(`data-act="del" data-kind="${ki
 const issuesOf = (P, unitIds) => P.issues.filter((i) => i.ids.some((x) => unitIds.some((u) => x === u || x.startsWith(u + '/'))));
 
 function verdictHTML(P, proposal) {
-  const ovens = P.blocks.filter((b) => b.step.kind === 'oven');
+  const ovens = P.blocks.filter((b) => usesKit(b.step));
   const chosen = ovens.filter((b) => b.step.ovenId === 'auto' || b.step.kitId === 'auto').length;
   const pinned = ovens.filter((b) => b.step.ovenId !== 'auto' || b.step.kitId !== 'auto').length;
   const sorted = [...P.issues].sort((a, b) => (a.lvl === 'bad' ? 0 : 1) - (b.lvl === 'bad' ? 0 : 1));
@@ -54,18 +55,23 @@ function coursesHTML(plan) {
     <button class="btn add" type="button" data-act="addcourse">${esc(t('course.add'))}</button></div>`;
 }
 
+// The fields of a step that's in an oven. To roast: all of them. To grill: no temperature and no crisping. To
+// microwave: only which oven. The ovens offered are the ones that can do it, and the one it's pinned to now.
 function ovenFields(P, s) {
-  const p = P.place.get(s.id), a = (f) => at('step', s.id, f);
+  const p = P.place.get(s.id), a = (f) => at('step', s.id, f), mode = modeOf(s), roast = mode === 'roast';
   const kit = P.kit.filter((k) => k.kind !== 'pan');
-  return select(t('step.ovenWhich'), a('ovenId'), opt('auto', t('step.placido'), s.ovenId) + P.kitchen.ovens.map((o) => opt(o.id, t('step.pinned', { name: o.name }), s.ovenId)).join(''))
-    + number(t('step.temp'), a('tempC'), s.tempC)
-    + select(t('step.kit'), a('kitId'), opt('auto', t('step.placido'), s.kitId) + kit.map((k) => opt(k.id, t('step.pinned', { name: k.name }), s.kitId)).join(''))
-    + (s.kitId === 'auto'
-      ? select(t('step.needs'), a('needs'), NEEDS.map((n) => opt(n, t('needs.' + n), s.needs)).join(''))
-        + select(t('step.size'), a('minSize'), SIZES.map((n) => opt(n, t('size.' + n), s.minSize)).join(''))
-      : '')
-    + `<label class="f chk"><input type="checkbox" ${a('wantsCrisping')}${s.wantsCrisping ? ' checked' : ''}>${esc(t('step.crisp'))}</label>`
-    + `<p class="placed">${p ? `<b>${esc(t('step.goesIn'))}</b> ${esc(whereText(p))}, ${esc(p.kit.name.toLowerCase())}` : `<b>${esc(t('step.nowhere'))}</b>`}</p>`;
+  const pinned = (o) => (mode === 'microwave' && wattsText(o) ? t('step.pinnedWatts', { name: o.name, watts: wattsText(o) }) : t('step.pinned', { name: o.name }));
+  const ovens = P.kitchen.ovens.filter((o) => roast || can(o, mode) || o.id === s.ovenId);
+  const placed = !p ? '' : usesKit(s) ? `${esc(whereText(p))}, ${esc(p.kit.name.toLowerCase())}` : esc([p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '));
+  return select(t('step.ovenWhich'), a('ovenId'), opt('auto', t('step.placido'), s.ovenId) + ovens.map((o) => opt(o.id, pinned(o), s.ovenId)).join(''))
+    + (roast ? number(t('step.temp'), a('tempC'), s.tempC) : '')
+    + (!usesKit(s) ? '' : select(t('step.kit'), a('kitId'), opt('auto', t('step.placido'), s.kitId) + kit.map((k) => opt(k.id, t('step.pinned', { name: k.name }), s.kitId)).join(''))
+      + (s.kitId === 'auto'
+        ? select(t('step.needs'), a('needs'), NEEDS.map((n) => opt(n, t('needs.' + n), s.needs)).join(''))
+          + select(t('step.size'), a('minSize'), SIZES.map((n) => opt(n, t('size.' + n), s.minSize)).join(''))
+        : ''))
+    + (roast ? `<label class="f chk"><input type="checkbox" ${a('wantsCrisping')}${s.wantsCrisping ? ' checked' : ''}>${esc(t('step.crisp'))}</label>` : '')
+    + `<p class="placed">${p ? `<b>${esc(t('step.goesIn'))}</b> ${placed}` : `<b>${esc(t(mode === 'microwave' ? 'cook.microwaveNowhere' : 'step.nowhere'))}</b>`}</p>`;
 }
 
 function hobFields(P, s) {
@@ -82,6 +88,8 @@ function stepSummary(P, s, n) {
     const p = P.place.get(s.id);
     where = `${s.tempC}°C · ${p ? `${whereText(p)} · ${p.kit.name.toLowerCase()}` : t('step.noFit')}`;
   }
+  if (s.kind === 'grill') { const p = P.place.get(s.id); where = p ? `${whereText(p)} · ${p.kit.name.toLowerCase()}` : t('step.noFit'); }
+  if (s.kind === 'microwave') { const p = P.place.get(s.id); where = p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(' · ') : t('cook.microwaveNowhere').toLowerCase(); }
   if (s.kind === 'hob') where = [P.hob(s.hobZoneId)?.name, P.kitById(s.kitId)?.name.toLowerCase()].filter(Boolean).join(' · ');
   const rem = remindersText(s);
   return `<button type="button" class="sline row-btn" data-act="editstep" data-id="${esc(s.id)}" aria-label="${esc(t('step.edit', { n }))}"><span class="sn">${n}</span><span class="sw k-${s.kind}" aria-hidden="true"><span class="dbar"></span></span>
@@ -97,10 +105,10 @@ function stepEditor(P, s, n) {
     ${del('reminder', r.id, t('reminder.remove'), s.id)}</div>`).join('');
   return `<span class="shead">${esc(t('step.n', { n }))}</span>
     ${select(t('step.kind'), a('kind'), KINDS.map((k) => opt(k, t('kind.' + k), s.kind)).join(''))}
-    ${input(t('step.what'), a('label') + ` placeholder="${esc(t(s.kind === 'oven' ? 'ph.roast' : 'ph.what'))}"`, s.label, 'grow')}
+    ${input(t('step.what'), a('label') + ` placeholder="${esc(t(s.kind === 'oven' ? 'ph.roast' : modeOf(s) ? 'step.' + s.kind : 'ph.what'))}"`, s.label, 'grow')}
     ${number(t('step.mins'), a('mins'), s.mins)}
     ${input(t('step.from'), `type="time" step="60" ${a('earliestFrom')}`, s.earliestFrom)}
-    ${s.kind === 'oven' ? ovenFields(P, s) : s.kind === 'hob' ? hobFields(P, s) : ''}
+    ${modeOf(s) ? ovenFields(P, s) : s.kind === 'hob' ? hobFields(P, s) : ''}
     ${s.kind === 'handsOn' ? '' : `<div class="checks">${reminders}<div><button class="btn add" type="button" data-act="addreminder" data-id="${esc(s.id)}">${esc(t('step.addReminder', { n }))}</button></div></div>`}
     <div class="stepacts">${del('step', s.id, t('step.remove', { n }))}<button class="btn primary" type="button" data-act="editstep" data-id="${esc(s.id)}">${esc(t('step.done'))}</button></div>`;
 }

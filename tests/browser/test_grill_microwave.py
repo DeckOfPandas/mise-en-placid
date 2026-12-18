@@ -1,0 +1,169 @@
+"""Grill and microwave steps, as taps: an oven told what it can do on Kitchen, a step of each kind added on Food, and
+its bar and row seen and ticked in cook mode."""
+import copy
+import json
+import sys
+
+import pytest
+
+from .conftest import ON_THE_DAY, ROOT, App, plan_of
+
+sys.path.insert(0, str(ROOT / 'tools'))
+import shots  # noqa: E402
+
+SINGLE = '.oven:has(input.name[value="Single oven"])'
+PUDDING = '.dish:has(.dn:text("Christmas pudding"))'
+
+
+def single_oven(a, page):
+    doc = json.loads(a.saved(page))
+    home = next(k for k in doc['kitchens'] if k['id'] == plan_of(doc)['kitchenId'])
+    return next(o for o in home['ovens'] if o['name'] == 'Single oven')
+
+
+def pudding_steps(a, page):
+    plan = plan_of(json.loads(a.saved(page)))
+    return next(i for i in plan['items'] if i['name'] == 'Christmas pudding')['parts'][0]['steps']
+
+
+def test_an_oven_is_told_it_grills_and_microwaves_on_kitchen(app, calm):
+    a = app(calm)
+    page = a.open('#kitchen')
+    oven = page.locator(SINGLE)
+    before = single_oven(a, page)
+    assert (before['kind'], before['grills'], before['microwaves'], before['microwaveWatts']) == ('fan', False, False, None)
+    assert oven.locator('[data-field=microwaveWatts]').count() == 0, 'no power to give until it microwaves'
+    assert 'the grill uses the first' not in oven.inner_text()
+
+    oven.locator('[data-field=grills]').check()
+    # The page redraws a moment after the change, so wait for the line.
+    oven.get_by_text('List the shelves from the top down: the grill uses the first.').wait_for()
+    oven.locator('[data-field=microwaves]').check()
+    watts = oven.locator('[data-field=microwaveWatts]')
+    assert watts.input_value() == '', 'blank until someone knows it'
+    watts.fill('900')
+    watts.blur()
+    now = single_oven(a, page)
+    assert (now['kind'], now['grills'], now['microwaves'], now['microwaveWatts']) == ('fan', True, True, 900)
+    assert now['setups'] == before['setups'], 'its shelves are untouched'
+
+    watts = oven.locator('[data-field=microwaveWatts]')
+    watts.fill('')
+    watts.blur()
+    assert single_oven(a, page)['microwaveWatts'] is None
+    assert a.errors == []
+
+
+@pytest.fixture
+def kitchen(browser, base):
+    """The calm day, seen on another day, in a kitchen whose single oven also grills and microwaves at 900 W. Then the
+    same browser at 16:14 on the day itself: make(saved) opens it."""
+    doc = copy.deepcopy(shots.example_doc(browser, base))
+    doc['currentPlanId'] = 'calm'
+    plan = plan_of(doc)
+    plan.update(rehearsalTime=None, rehearsalProgress={}, progress={})
+    ovens = {o['name']: o for k in doc['kitchens'] if k['id'] == plan['kitchenId'] for o in k['ovens']}
+    ovens['Single oven'].update(grills=True, microwaves=True, microwaveWatts=900)
+    pudding = next(i for i in plan['items'] if i['name'] == 'Christmas pudding')
+    # It steams for 15 minutes less, which leaves room for the two steps the test adds after it.
+    pudding['parts'][0]['steps'][0]['mins'] -= 15
+    doc['ui']['openItems'] = {pudding['id']: True}
+    made = [App(browser, base, json.dumps(doc))]
+
+    def on_the_day(saved):
+        made.append(App(browser, base, saved, at=ON_THE_DAY.replace(hour=16, minute=14)))
+        return made[-1]
+    yield made[0], on_the_day
+    errors = [e for a in made for e in a.errors]
+    for a in made: a.context.close()
+    assert errors == []
+
+
+def add_step(page, kind, mins):
+    dish = page.locator(PUDDING)
+    dish.locator('.partfoot [data-act=addstep]').first.click()
+    editor = dish.locator('li.open')
+    editor.locator('[data-field=kind]').select_option(kind)
+    editor = dish.locator('li.open')
+    took = editor.locator('[data-field=mins]')
+    took.fill(str(mins))
+    took.blur()
+    return dish.locator('li.open')
+
+
+def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitchen):
+    a, on_the_day = kitchen
+    page = a.open('#food')
+
+    editor = add_step(page, 'microwave', 5)
+    fields = editor.locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)')
+    assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId'], 'a microwave step has no temperature and no kit'
+    ovens = editor.locator('[data-field=ovenId] option').all_inner_texts()
+    assert ovens == ['Placido decides', 'Pinned: Single oven (900 W)', 'Pinned: Microwave combi'], 'only the ovens that microwave, with their power'
+    assert 'Goes in:' in editor.inner_text()
+    editor.locator('.stepacts [data-act=editstep]').click()
+
+    editor = add_step(page, 'grill', 10)
+    fields = editor.locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)')
+    assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'kitId', 'needs', 'minSize'], 'a grill step has kit, and no temperature or crisping'
+    assert editor.locator('[data-field=ovenId] option').all_inner_texts() == ['Placido decides', 'Pinned: Single oven'], 'only the oven that grills'
+    assert 'Goes in: Single oven, upper shelf' in ' '.join(editor.inner_text().split())
+    editor.locator('.stepacts [data-act=editstep]').click()
+
+    steps = pudding_steps(a, page)
+    assert [s['kind'] for s in steps] == ['hob', 'microwave', 'grill']
+    microwave, grill = steps[1], steps[2]
+    assert 'kitId' not in microwave and 'tempC' not in microwave
+    assert (grill['ovenId'], grill['kitId']) == ('auto', 'auto') and 'tempC' not in grill
+    lines = page.locator(PUDDING).locator('.sline')
+    assert lines.locator('.sw.k-microwave').count() == 1 and lines.locator('.sw.k-grill').count() == 1
+
+    # Cook mode at 16:14 on the day: everything up to now went to plan, and the two new steps are next.
+    a = on_the_day(a.saved(page))
+    page = a.open('#cook')
+    page.locator('[data-act=confirmall]').click()
+    for kind, step, words in (('microwave', microwave, 'Christmas pudding: microwave'), ('grill', grill, 'Christmas pudding: grill')):
+        row = page.locator(f'.cklist .ckrow.k-{kind}')
+        assert row.count() == 1
+        assert row.get_attribute('data-id') == step['id']
+        assert words in row.inner_text()
+        bar = row.locator('.dbar').evaluate('''(e) => {
+            const s = getComputedStyle(e), box = e.getBoundingClientRect();
+            return { wide: box.width, tall: box.height, mask: s.maskImage || s.webkitMaskImage, fill: s.backgroundImage, marks: e.querySelectorAll('.mk-in, .mk-out').length };
+        }''')
+        assert bar['marks'] == 0, 'neither has in and out markers'
+        if kind == 'microwave':
+            assert bar['mask'].startswith('url('), 'pulses'
+            assert (bar['wide'] + 4) % 12 == 0 and bar['wide'] >= 8, f"whole pulses only, and at least one: {bar['wide']}px"
+            assert 'Single oven · 900 W' in row.inner_text() or 'Microwave combi' in row.inner_text()
+        else:
+            assert bar['fill'].startswith('linear-gradient'), 'half filled'
+            assert 'Single oven, upper shelf · grill ·' in row.inner_text()
+    assert page.locator('.cknext .ckcard h3').first.inner_text() == 'Christmas pudding: microwave'
+
+    for kind, step in (('microwave', microwave), ('grill', grill)):
+        page.locator(f'.cklist .ckrow.k-{kind} .tick').click()
+        said = plan_of(json.loads(a.saved(page)))['progress'][step['id']]
+        assert said['state'] == 'started', kind
+        assert page.locator(f'.cklist .ckrow[data-id="{step["id"]}"] .tick.t-started').count() == 1
+    page.locator('#cookLast [data-act=undo]').click()
+    assert grill['id'] not in plan_of(json.loads(a.saved(page)))['progress'], 'Undo takes the last tick back'
+    assert plan_of(json.loads(a.saved(page)))['progress'][microwave['id']]['state'] == 'started'
+
+
+def test_the_grill_row_is_turned_on_and_ticked_like_the_other_oven_rows(browser, base):
+    doc = copy.deepcopy(shots.example_doc(browser, base))
+    doc['currentPlanId'] = 'calm'
+    shots.grilling(until=shots.NOW + 50)(doc, 'calm')
+    a = App(browser, base, json.dumps(doc), at=ON_THE_DAY.replace(hour=14, minute=10))
+    page = a.open('#cook')
+    row = page.locator('.cklist .ckrow.k-heat', has_text='Single oven: turn the grill on')
+    assert row.count() == 1
+    assert 'Pigs in blankets go in at 14:15' in ' '.join(row.inner_text().split())
+    id = row.get_attribute('data-id')
+    assert id.startswith('grill:')
+    row.locator('.tick').click()
+    assert plan_of(json.loads(a.saved(page)))['progress'][id]['state'] == 'done'
+    errors = a.errors
+    a.context.close()
+    assert errors == []

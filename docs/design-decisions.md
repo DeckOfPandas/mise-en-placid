@@ -215,14 +215,14 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 
 Decided on 18 December. Shelves can move during a cook.
 
-- **Each oven has one or more shelf setups.** A setup has a name, a line saying how to set it, and its own shelves, each with its headroom and whether it crisps. An oven with one setup behaves as it always has.
+- **Each oven has one or more shelf setups.** A setup has a name, a line saying how to set it, and its own shelves, each with its headroom and whether it crisps. An oven with one setup behaves as it always has. Racks are not counted: Placido assumes any oven can be in any of its setups whatever the other ovens are doing, so a kitchen should only list setups its racks allow together.
 - **The same shelf in two setups.** Within one oven, a shelf with the same name in two setups is in the same place in both. Food on it stays in while the other shelves move, if it fits the headroom in both. A shelf that moves must be empty first.
-- **Placido chooses the setup** and may change it during the plan. He moves shelves to avoid a clash, or to get food that wants crisping onto a shelf that crisps, and he prefers plans with fewer moves.
-- **Rows.** Before an oven with more than one setup is first turned on, a row says how to set it: “Set the Bottom oven shelves: tall below”. A later change reads “Move the Bottom oven shelves: two shelves”, due when the last food comes off the shelves that move. The detail gives the setup’s own line and what it is for: “Upper rack on the middle runner. Before Roast potatoes go in at 13:10.”
-- **Ticks.** Each of these rows has a tick. Left unticked, it is not confirmed and taken as done, like turning an oven on.
+- **Placido chooses the setup** and may change it during the plan. He moves shelves when the plan is clearly better for it: to avoid a clash, a compromise temperature, a crisping miss, or food crowded onto shared shelves twice over. He prefers plans with fewer moves, and plans that leave at least 5 minutes for each move.
+- **Rows.** Before an oven with more than one setup is first turned on, a row says how to set it: “Bottom oven: set the shelves to tall below”. A later change reads “Bottom oven: move the shelves to two shelves”, due when the last food that can’t stay comes out. The detail says what it is for, then gives the setup’s own line: “Before Roast potatoes go in at 13:10. Upper rack on the middle runner.” At the same time as a temperature change in the same oven, the shelves row comes first.
+- **Ticks.** Each of these rows has a tick. Left unticked, it is not confirmed and taken as done, like turning an oven on. If Placido re-plans to a different setup, the new row comes back unticked.
 - **Mark.** Drawn like a temperature change: the thin purple line.
 - **Less than 5 minutes to move the shelves** between one food coming out and the next going in is worth a look.
-- **Kitchen** gets a plain way to edit setups for now. Its layout is drawn with the rest of the Kitchen step.
+- **Kitchen** gets a plain way to edit setups for now. Its layout is drawn with the rest of the Kitchen step, which must also make it plain which shelves stay put between setups: for now that rests on shelves sharing a name.
 - **Maximum temperature.** Each oven can have a maximum, as its own dial reads. Placido never puts a hotter step in it.
 
 ### Grill and microwave
@@ -230,11 +230,11 @@ Decided on 18 December. Shelves can move during a cook.
 Decided on 18 December. Grill and microwave are two more kinds of step, both in an oven. They are built after shelf setups.
 
 - **Each oven says what it can do:** roast (fan or conventional), grill and microwave, in any mix, with the microwave’s watts.
-- **A grill step** is like an oven step with no temperature. Placido picks an oven that grills, a tin or tray, and the shelf that puts the food closest to the element.
+- **A grill step** is like an oven step with no temperature. Placido picks an oven that grills, a tin or tray, and the shelf that puts the food closest to the element. That is always the top shelf of a setup, the one with nothing above it, and of those the one with the least headroom the food fits under.
 - **While an oven grills,** nothing in it roasts or microwaves. Two grill steps can share a shelf if their trays fit.
 - **A microwave step** takes the whole oven for its length and uses no tin.
 - **Which microwave.** Placido picks whichever is free and prefers one that has not just been roasting. A step can be pinned to one when the power matters. The row shows the power: “Top oven · 900 W”.
-- **Rows.** “Turn the Top oven’s grill on” comes 5 minutes before. Roasting after a grill or microwave step gets its usual turn-on row.
+- **Rows.** “Top oven: turn the grill on” comes 5 minutes before. After a grill or microwave step the oven counts as off for roasting, so the next roast gets its usual turn-on row, no earlier than that step ends. Too little time to heat is worth a look.
 - **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
 - **Not included:** microwave and oven heat together on one dish.
 

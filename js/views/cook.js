@@ -62,7 +62,7 @@ function wording(plan, P) {
     const r = rows.get(x.id), reminder = soon.get(x.id);
     if (reminder) return { name: reminder.text, detail: P.place.get(reminder.block.step.id) ? x.detail : '' };
     if (!r) return { name: x.text, detail: '' };
-    if (x.finish) return { name: t('cook.outName', { name: r.food }), detail: r.detail };
+    if (x.finish) return { name: t(OUT[r.kind] || 'cook.outName', { name: r.food }), detail: r.detail };
     if (r.kind === 'wash') return { name: r.name, detail: r.sub };
     return { name: r.name, detail: r.detail, stat: r.stat, note: r.kind === 'job' ? r.sub : '' };
   };
@@ -206,13 +206,16 @@ export function cookRows(plan, P, { hold = null, showing = false, before = null 
   return { rows: showing ? rows : rows.filter((r) => !folds(r)), folded: rows.filter(folds) };
 }
 
+const IN_OVEN = new Set(['oven', 'grill', 'microwave']);
+const OUT = { grill: 'cook.outGrill', microwave: 'cook.outMicrowave' };
+
 // What's under a row's title: one line, about its one status if it has one.
 function lineOf(r, status, { was, stays, oven }) {
   if (was != null) return t('cook.was', { at: was }) + (oven ? ' · ' + r.detail : '');
   if (status === 'late' || status === 'unconfirmed' || (status === 'broken' && !stays)) return statusText(r, status);
   if (r.state === 'done') return r.stat;
   if (r.state === 'started') {
-    const ends = t(r.kind === 'oven' ? 'cook.outAt' : 'cook.doneAt', { at: r.end });
+    const ends = t(IN_OVEN.has(r.kind) ? 'cook.outAt' : 'cook.doneAt', { at: r.end });
     const started = r.start !== r.due && !stays ? t('cook.startedAt', { at: r.start }) : '';
     return [started, started ? ends.toLowerCase() : ends, stays ? t('cook.stays') : r.kind === 'rest' || r.kind === 'handsOn' || r.kind === 'job' ? '' : r.detail].filter(Boolean).join(' · ');
   }
@@ -233,7 +236,7 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
     const status = rowStatus(r, now), done = isDone(r), then = old?.get(r.tick);
     const was = r.state === 'notStarted' && !r.late && then != null && then !== r.due ? then : null;
     const stays = !!before && r.state === 'started';
-    const says = lineOf(r, status, { was, stays, oven: r.kind === 'oven' && !!places && places.get(r.tick)?.detail !== r.detail });
+    const says = lineOf(r, status, { was, stays, oven: IN_OVEN.has(r.kind) && !!places && places.get(r.tick)?.detail !== r.detail });
     const cut = [r.start < lo && r.end > lo ? ' cut-l' : '', r.end > hi && r.start < hi ? ' cut-r' : ''].join('');
     const act = r.key ? `data-act="bar" data-k="${esc(r.key)}"` : `data-act="row" data-id="${esc(r.tick)}"`;
     return `<li class="ckrow k-${r.kind}${status ? ' s-' + status : ''}" data-id="${esc(r.tick)}" data-due="${r.due}"${hold?.get(r.tick)?.tall ? ` style="height:${hold.get(r.tick).tall}px"` : ''}>${tickHTML({ ...r, id: r.tick }, r.name, r.gone ? null : now)}${timeHTML(r.due)}`

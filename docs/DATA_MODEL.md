@@ -4,14 +4,14 @@ One JSON document holds everything. It lives in localStorage under `mise-en-plac
 
 **The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
 
-## Schema 2
+## Schema 3
 
 All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
 
 ```js
 {
   app: "mise-en-placid",
-  schema: 2,
+  schema: 3,
   lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
@@ -19,7 +19,10 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
     id, name,
     ovens: [{
       id, name,
-      kind: "fan" | "conventional" | "combi" | "microwave",   // "microwave" never roasts
+      kind: "fan" | "conventional" | "none",                  // how it roasts; "none" never roasts
+      grills: true | false,
+      microwaves: true | false,
+      microwaveWatts: 900 | null,                             // null = not known
       widthCm, depthCm,                                       // inside, wall to wall
       maxDialC: 230 | null,                                   // the most its own dial goes to; null = no limit
       setups: [{                                              // shelf setups: at least one
@@ -72,18 +75,23 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
 }
 
 Step = {
-  id, kind: "handsOn" | "oven" | "hob" | "rest", label, mins,
+  id, kind: "handsOn" | "oven" | "grill" | "microwave" | "hob" | "rest", label, mins,
   earliestFrom: "HH:MM" | null,           // can be done early, from
   reminders: [{ id, label, afterMins, everyMins: number | null }],   // null = once
 
-  // oven steps only
+  // oven, grill and microwave steps
   ovenId: id | "auto",
+  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability, and where a begun step stays;
+                                                       // a microwave step's is "ovenId||"
+
+  // oven and grill steps
   kitId:  id | "auto",
-  tempC,                                   // fan
   needs: "roastingTin" | "tinOrTray" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "any",
   minSize: "small" | "medium" | "large",
+
+  // oven steps only
+  tempC,                                   // fan
   wantsCrisping: true | false,
-  lastPlacement: "ovenId|shelfId|kitId" | undefined,   // the planner's last choice, kept for stability, and where a begun step stays
 
   // hob steps only
   hobZoneId, kitId: id | null              // pan or casserole
@@ -103,6 +111,7 @@ A `tickId` is a step's or job's id or, for a moment the plan works out, one buil
 | Moment | `tickId` |
 |---|---|
 | Oven on, up or down | `heat:<ovenId>:<stepId>`, the step it's for |
+| Grill on | `grill:<ovenId>:<stepId>`, the first grill step of the run |
 | Oven off | `off:<ovenId>:<stepId>`, the last step out |
 | Oven shelves to set or move | `setup:<ovenId>:<stepId>:<setupId>`, the step they're set for and the setup |
 | Washing up | `wash:<kitId>:<stepId>`, the step that used it |
@@ -127,19 +136,27 @@ The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in loc
 - An oven with one setup shows no setup name and makes no shelf rows; its setup's `name` and `how` may be blank.
 - `maxDialC` is the one temperature that isn't fan: it's the number on the oven's own dial. For a conventional oven the planner compares it with the step's fan temperature plus 20.
 
+## What an oven can do
+
+- `kind` says how an oven roasts: `fan`, `conventional`, or `none` for one that doesn't. `grills` and `microwaves` say what else it does, in any mix. An oven that does none of the three is allowed, and nothing is placed in it.
+- `microwaveWatts` is kept when `microwaves` is unticked, so ticking it again brings the number back. It's shown only for an oven that microwaves.
+- A grill step goes on the first shelf listed in a setup, so the order of `shelves` means something for an oven that grills: top down.
+- A step that changes kind gets the fields its new kind needs and keeps the rest, unused. If it's pinned to an oven that can't do the new kind, it goes back to "auto". A step whose oven later stops grilling or microwaving stays pinned, and is a clash, until someone changes it.
+
 ## Migrations
 
 | From | To | What changes |
 |---|---|---|
 | 1 | 2 | Each oven's `shelves` becomes `setups: [{ id: "s1", name: "", how: "", shelves }]`. Nothing else changes: shelf ids are kept, so every `lastPlacement` and tick still points where it did. `maxDialC` is absent, which means no limit. |
+| 2 | 3 | Each oven gets `grills`, `microwaves` and `microwaveWatts`, and `kind` is narrowed to how it roasts. `fan` and `conventional`: unchanged, with `grills: false`, `microwaves: false`, `microwaveWatts: null`. `combi` becomes `kind: "fan"`, `microwaves: true`. `microwave` becomes `kind: "none"`, `microwaves: true`. Neither had a grill or a known power, so `grills: false`, `microwaveWatts: null`. Ids are kept; steps don't change. An oven that already has `grills` or `microwaves` is left as it is. |
 
-`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Both must keep loading and matching.
+A `combi` roasts as a fan oven does, so after the migration its temperatures read "180°C fan", as any fan oven's do.
 
-**Room for the grill and the microwave.** `kind` says how an oven roasts. A grill and a microwave are things an oven also has, so they'd go beside it as fields of their own (`grills`, `microwaveWatts`), with `kind` narrowed to how it roasts, in a migration from 2 to 3. Setups and `maxDialC` wouldn't change.
+`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Both must keep loading and matching.
 
 ## Importing prototype exports (`v: 4`)
 
-The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStorage key `hmd.proto.v1`, and exports the same object. Loading a `v:4` file converts it to schema 1, and the migrations take it on from there. The prototype already upgrades its own v1–v3 saves to v4, so v4 is the only prototype shape to support.
+The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStorage key `hmd.proto.v1`, and exports the same object. Loading a `v:4` file converts it to schema 1, and the migrations take it on from there: its `combi` and `microwave` ovens go through migration 2 to 3 like any others. The prototype already upgrades its own v1–v3 saves to v4, so v4 is the only prototype shape to support.
 
 | Prototype v4 | Schema 1 |
 |---|---|

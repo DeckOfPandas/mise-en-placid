@@ -10,6 +10,8 @@ import { christmas, fixtureText, prototype, OFF_DAY } from '../helpers.js';
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const pick = (p) => (p ? `${p.oven.id}|${p.shelf.id}|${p.kit.id}` : null);
 const protoPick = (p) => (p ? `${p.o.id}|${p.sh.id}|${p.t.id}` : null);
+// The prototype's combi gives its temperatures bare. Here a combi is a fan oven that also microwaves, so it says "fan".
+const combiAsFan = (s) => (s.includes('Microwave combi') ? s.replace(/(\d+°C)(?! fan)/g, '$1 fan') : s);
 
 for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
   test(`${planId}: blocks, placements, issues and events match the prototype`, () => {
@@ -23,10 +25,10 @@ for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
     const blocks = (bs, pl) => Object.fromEntries(bs.map((b) => [b.key, `${b.start}–${b.end} ${pl(b)}`]));
     assert.deepEqual(blocks(got.blocks, (b) => pick(got.place.get(b.step.id))), blocks(want.blocks, (b) => protoPick(want.place[b.s.id])), 'block times or placements differ');
     assert.deepEqual(got.issues.map((i) => `${i.lvl} ${i.msg}`), plain(want.issues.map((i) => `${i.lvl} ${i.msg}`)), 'issues differ');
-    assert.deepEqual(got.extras.map((x) => `${x.at} ${x.text}`), plain(want.extras.map((x) => `${x.at} ${x.text}`)), 'heat, off and wash events differ');
+    assert.deepEqual(got.extras.map((x) => `${x.at} ${x.text}`), plain(want.extras.map((x) => combiAsFan(`${x.at} ${x.text}`))), 'heat, off and wash events differ');
     // The app names the food first in a reminder; the prototype names it last.
     const asPrototype = (e) => { const r = got.reminders.find((x) => x.id === e.id); return r ? `${r.reminder.label}: ${r.block.unit.title}` : e.text; };
-    assert.deepEqual(moments(plan, got).map((e) => `${e.at} ${asPrototype(e)} | ${e.detail}`), plain(proto.events(m, want).map((e) => `${e.at} ${e.text} | ${e.detail}`)), 'Next-strip moments differ');
+    assert.deepEqual(moments(plan, got).map((e) => `${e.at} ${asPrototype(e)} | ${e.detail}`), plain(proto.events(m, want).map((e) => combiAsFan(`${e.at} ${e.text} | ${e.detail}`))), 'Next-strip moments differ');
   });
 }
 

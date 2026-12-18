@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { load } from '../js/model/store.js';
+import { load, SCHEMA } from '../js/model/store.js';
 import { compute, applyPicks } from '../js/model/compute.js';
 import { toMin, hm } from '../js/model/time.js';
 import { planRows } from '../js/views/plan.js';
@@ -75,7 +75,7 @@ export function planSnapshot(doc, plan, clock = OFF_DAY) {
 // One oven whose upper rack has three positions and comes out: four shelf setups. The upper shelves crisp.
 export function fourSetups() {
   const shelves = (id, upper, lower) => [...(upper ? [{ id: id + '-up', name: 'Upper', headroomCm: upper, crisps: true }] : []), { id: id + '-low', name: 'Lower', headroomCm: lower, crisps: false }];
-  return { id: 'bottom', name: 'Bottom oven', kind: 'fan', widthCm: 46, depthCm: 40, maxDialC: null, setups: [
+  return { id: 'bottom', name: 'Bottom oven', kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 46, depthCm: 40, maxDialC: null, setups: [
     { id: 'two', name: 'Two shelves', how: 'Upper rack on the middle runner', shelves: shelves('two', 15, 10) },
     { id: 'below', name: 'Tall below', how: 'Upper rack on the top runner', shelves: shelves('below', 5, 21) },
     { id: 'above', name: 'Tall above', how: 'Upper rack on the bottom runner', shelves: shelves('above', 21, 6) },
@@ -84,11 +84,13 @@ export function fourSetups() {
 }
 
 // An oven with one setup: its shelves as [name, headroom]. All of them crisp.
-export const plainOven = (id, name, shelves, more = {}) => ({ id, name, kind: 'fan', widthCm: 46, depthCm: 40, maxDialC: null, ...more,
+export const plainOven = (id, name, shelves, more = {}) => ({ id, name, kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 46, depthCm: 40, maxDialC: null, ...more,
   setups: [{ id: 's1', name: '', how: '', shelves: shelves.map(([shelf, headroomCm]) => ({ id: `${id}-${shelf.toLowerCase()}`, name: shelf, headroomCm, crisps: true })) }] });
 
 // A plan of foods that each roast once, in a kitchen of the ovens given. Each food: [name, from, to, { cm, tempC,
-// crisp, kitId, ovenId, minSize, needs }]. A big tin fills a shelf of the four-setup oven; two small ones share it.
+// crisp, kitId, ovenId, minSize, needs, kind }]. kind: 'grill' or 'microwave', for a food that does that and doesn't
+// roast. A big tin fills a shelf of the four-setup oven; two small ones share it.
+const LABELS = { grill: 'Grill', microwave: 'Microwave' };
 export function roasts(foods, ovens = [fourSetups()]) {
   const tin = (id, size, w, d, h) => ({ id, name: id, kind: 'roastingTin', size, widthCm: w, depthCm: d, heightCm: h });
   const kit = [tin('big1', 'large', 40, 30, 7), tin('big2', 'large', 40, 30, 7), tin('big3', 'large', 40, 30, 7), tin('small1', 'small', 20, 20, 5), tin('small2', 'small', 20, 20, 5),
@@ -100,12 +102,13 @@ export function roasts(foods, ovens = [fourSetups()]) {
     items: foods.map(([name, from, to, o = {}]) => ({
       id: 'i-' + name, name, courseId: 'c' + to, serveIn: '', recipeUrl: '', notes: '', finish: null,
       parts: [{ id: 'part-' + name, name: '', holdMins: 0, readyEarlyMins: 0, heightCm: o.cm ?? null, whereToFind: '', madeAheadAs: '', steps: [{
-        id: name, kind: 'oven', label: 'Roast', mins: toMin(to) - toMin(from), earliestFrom: null, reminders: [], ovenId: o.ovenId || 'auto', kitId: o.kitId || 'auto',
-        tempC: o.tempC ?? 180, needs: o.needs || 'roastingTin', minSize: o.minSize || 'large', wantsCrisping: !!o.crisp,
+        id: name, kind: o.kind || 'oven', label: LABELS[o.kind] || 'Roast', mins: toMin(to) - toMin(from), earliestFrom: null, reminders: [], ovenId: o.ovenId || 'auto',
+        ...(o.kind !== 'microwave' && { kitId: o.kitId || 'auto', needs: o.needs || 'roastingTin', minSize: o.minSize || 'large' }),
+        ...(!o.kind && { tempC: o.tempC ?? 180, wantsCrisping: !!o.crisp }),
       }] }],
     })),
   };
-  const doc = load({ app: 'mise-en-placid', schema: 2, currentPlanId: 'p', kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: [] }], kit, plans: [plan],
+  const doc = load({ app: 'mise-en-placid', schema: SCHEMA, currentPlanId: 'p', kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: [] }], kit, plans: [plan],
     ui: { planOrder: 'time', planWindow: 'all', openItems: {}, kitchenShown: 'k' } });
   return { doc, plan: doc.plans[0] };
 }
