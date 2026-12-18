@@ -124,6 +124,7 @@ As HTML (`views/cook.test.js`):
 - The status slot: the late card for one late job, bands for more, "and 2 more late" from a third; the not-confirmed band, whole and shrunk. A job at stake is the first card.
 - The next course at the foot; the last line's count; another day's banner, with every tick off.
 - Held cards: none comes or goes, and a ticked one shows its new tick and asks nothing more.
+- The held status slot: a ticked late card keeps its shape and height with its new tick; two bands stay two bands whichever is ticked; "and 2 more late" counts what it stands for and leaves a gap when that's nothing; the not-confirmed band leaves a gap; a newly late job comes in under the held one, and the broken box at the top.
 - In cook mode no step's sheet has a control that changes the plan, and it asks what its tick asks only while that's not confirmed. The Key starts with its title, the theme and Close, and ends with the version.
 
 Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the eight states `tools/shots.py` pictures (`COOK`):
@@ -134,6 +135,7 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the eight states `too
 - Only the six cook sizes are on screen, sheets included.
 - **A ticked row keeps its place for 8 seconds:** every row in turn is ticked, and no row's place in the list changes, at once or 7 seconds on; Undo puts everything back. Then the row slides into the fold, without the slide under reduced motion. A second tick holds the first.
 - **A ticked card keeps its place for 8 seconds,** showing its new tick, in three states, and a tick on a row holds the cards too. Then it leaves and the next card slides to where it was, without the slide under reduced motion.
+- **A ticked late job keeps its place for 8 seconds,** as the card, as a band, with the broken box above it and in rehearsal: nothing in the slot or among the cards moves, the same tick stays under the finger, and the row's tick agrees. Then it leaves and the rest slides, without the slide under reduced motion. A tick on the row holds the slot too; Undo puts it back as it was; a held slot that no longer fits is let go and the two columns stay.
 - The step sheet in cook mode has no Keep it here and no earlier or later buttons, and has the dotted tick's three answers; Plan's sheet still has them.
 - **Everything in the Key can be reached,** at 1366 × 1024, 1024 × 1366, 390 × 844, 1366 × 700 and 390 × 500: the sheet is all on screen, the switch is beside Close (under it on a phone), the top row stays in view when the Key is scrolled to its end, the version is in view there, no swatch runs into its words, and at 1366 × 1024 nothing needs scrolling.
 - Show and Hide; the time is part of the tick's target; a minute without a touch takes the list to its top, and a touch starts the minute again.
