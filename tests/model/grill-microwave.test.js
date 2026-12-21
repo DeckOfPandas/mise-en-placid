@@ -258,15 +258,16 @@ test('grill closeness is 1 a spare cm: he moves the shelves (5) to bring the foo
   assert.deepEqual(rushed.issues, []);
 });
 
-test('grill closeness stops at 10: a rushed move (9) is worth it to bring the food 10 cm closer and not 8, and no shelf costs more than about 10', () => {
+test('grill closeness stops at 8, under a rushed move (9): he never rushes a move for closeness alone, however far the food would be', () => {
   // Toast 5 cm tall is right under the grill in the near setup.
   const tall = { ...TOAST, cm: 5 };
-  const after = (far) => planned([['Ham', '11:00', '11:58', { cm: far }], ['Toast', '12:00', '12:10', tall]], [nearAndFar(far)]);
-  assert.equal(where(after(13), 'Toast'), 'Top oven: far, upper, small1', 'expected 8 cm closer not to be worth a rushed move');
-  assert.equal(where(after(15), 'Toast'), 'Top oven: near, upper, small1');
-  // Past 10 cm a shelf costs a hundredth a cm more: enough to keep the least headroom first, never enough to move for.
+  const after = (far, hamOut) => planned([['Ham', '11:00', hamOut, { cm: far }], ['Toast', '12:00', '12:10', tall]], [nearAndFar(far)]);
+  for (const far of [13, 15, 40, 200]) assert.equal(where(after(far, '11:58'), 'Toast'), 'Top oven: far, upper, small1', `expected ${far - 5} cm closer not to be worth a rushed move`);
+  assert.equal(where(after(40, '11:50'), 'Toast'), 'Top oven: near, upper, small1', 'expected the same move to be made with 10 minutes to do it in');
+  // Past 8 cm a shelf costs a hundredth a cm more, for 50 cm: enough to keep the least headroom first, never enough to
+  // move for, and never as much as a rushed move.
   const alone = (far) => planned([['Toast', '12:00', '12:10', { ...tall, ovenId: 'top' }]], [{ ...nearAndFar(far), setups: nearAndFar(far).setups.slice(1) }]).solution.soft;
-  assert.deepEqual([alone(8), alone(15), alone(16), alone(40)].map((x) => Math.round(x * 100) / 100), [3, 10, 10.01, 10.25]);
+  assert.deepEqual([alone(8), alone(13), alone(14), alone(40), alone(63), alone(200)].map((x) => Math.round(x * 100) / 100), [3, 8, 8.01, 8.27, 8.5, 8.5]);
 });
 
 test('grill closeness is measured from the food, not its tin: he never takes a deeper tin to look closer', () => {

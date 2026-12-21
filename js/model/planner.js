@@ -24,11 +24,12 @@ export const can = (oven, mode) => (mode === 'roast' ? !!oven.kind && oven.kind 
 // Tuning. CLOSE: a grill step, for each spare cm above the food, up to FAR. WARM: a microwave step in an oven that
 // roasted or grilled in the JUST minutes before. COLD: a roast with under HEAT minutes to heat after a grill or
 // microwave step.
-const CLOSE = 1, FAR = 10, WARM = 2, COLD = 3;
+const CLOSE = 1, FAR = 8, WARM = 2, COLD = 3;
 export const JUST = 30, HEAT = 15;
 // Spare is above the food, not its tin: a deeper tin brings nothing closer. A food with no height counts from the
-// shelf. Past FAR, a hundredth a cm keeps the least headroom the first choice without being worth a move.
-const closeness = (shelf, tall) => { const spare = Math.max(0, (+shelf.headroomCm || 0) - tall); return CLOSE * Math.min(FAR, spare) + 0.01 * Math.max(0, spare - FAR); };
+// shelf. Past FAR, a hundredth a cm keeps the least headroom the first choice without being worth a move. The most
+// it can come to is under a rushed move's cost, so closeness alone never rushes one.
+const closeness = (shelf, tall) => { const spare = Math.max(0, (+shelf.headroomCm || 0) - tall); return CLOSE * Math.min(FAR, spare) + 0.01 * Math.min(50, Math.max(0, spare - FAR)); };
 
 // The costs of moving an oven's shelves: more than sharing a shelf once, less than sharing one twice or a crisping
 // miss; and with under SHORT_MOVE minutes to do it in, enough more that a rushed move costs more than that miss.
