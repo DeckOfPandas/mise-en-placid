@@ -23,9 +23,11 @@ Each step becomes a **block** `{start, end}`.
 
 The planner chooses the oven, shelf and kit together, because each depends on the others. Kit decides what fits on a shelf, and reusing kit creates a washing gap.
 
+Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps and **microwave** steps. All three go through one search. This section is about roasting; section 2b says what differs for the other two.
+
 **Candidates for an oven step** are every combination of oven, shelf and kit where:
 
-- the oven is the pinned one, or any oven except `microwave`
+- the oven roasts (`kind` is `fan` or `conventional`), and is the pinned one or any of them
 - the oven goes that hot: a step hotter than the oven's `maxDialC`, read as its dial reads (fan + 20 for a conventional oven), has no candidate there, pinned or not
 - the kit is the pinned one, or any kit whose kind matches `needs` (`tinOrTray` accepts `roastingTin` and `bakingTray`; `any` accepts everything except `pan`) and whose size is at least `minSize`
 - `max(food height, kit height) ≤ shelf headroom`, on a shelf of at least one of the oven's shelf setups (section 2a)
@@ -41,6 +43,7 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 | Kit that doesn't fit together on one shelf at the moment the later item goes in | 1 |
 | One piece of kit in use by two steps at once (including hob uses of a casserole) | 1 per pair |
 | Food still in an oven when another goes in under a shelf setup it can't stay in (section 2a) | 1 per food |
+| An oven grilling while it roasts, or microwaving while anything else is in it (section 2b) | 1 per pair |
 | A step with no candidates at all | 5 |
 
 **Soft costs** (smallest total wins):
@@ -56,6 +59,9 @@ The planner chooses the oven, shelf and kit together, because each depends on th
 | …with under 5 mins since the last food that can't stay came out | +4 more | Barely time to do it: a rushed move (9) costs more than a crisping miss (8) |
 | Reusing kit another step has finished with | +2 | Creates washing up |
 | …with less than 10 mins between the two uses | +5 more | Barely time to wash |
+| A grill step, for each spare centimetre between the food and the grill, up to 10 (section 2b) | +1 | Close to the grill is what browns |
+| A microwave step in an oven that roasted or grilled in the 30 mins before (section 2b) | +2 | The oven is hot and the door has just been open |
+| A roast with under 15 mins to heat after a grill or microwave step in that oven (section 2b) | +3 | No time to reach heat |
 | Kit larger than `minSize` | +0.3 per size step | Smallest adequate kit |
 | Different from `lastPlacement` | +0.5 | Things shouldn't jump about while Helen edits |
 
@@ -77,6 +83,32 @@ An oven has one or more **shelf setups**: ways its racks can be arranged, each w
 - **After the search,** every step gets its setup and shelf. A food that could as well go in after a move as before it (it fits both, crisps no worse, and strands nothing) is counted as after, so the shelves move as early as they can.
 
 Why 5: sharing a shelf costs +4, and foods on separate shelves of one oven still cost +1 a pair. A move that saves one lot of shelf-sharing costs 5 + 1 against 4, so Placido doesn't make it. One that saves two lots costs 5 + 1 + 1 against 8, so he does. A compromise temperature (+10) and a crisping miss (+8) are each worth a move too, but a crisping miss isn't worth a rushed one (5 + 4). `tests/model/setups.test.js` has a test for each of these.
+
+## 2b. Grill and microwave steps
+
+An oven does one thing at a time: it roasts, or grills, or microwaves. Two steps in one oven that overlap and aren't the same kind are a clash (hard, 1 per pair), and so are any two microwave steps that overlap in one oven.
+
+**A grill step** has minutes, an oven and kit, and no temperature. Its candidates are oven, shelf and kit where:
+
+- the oven grills (`grills`), and is the pinned one or any of them. A step pinned to an oven that doesn't grill has no candidate.
+- the shelf is the **first shelf listed** in one of the oven's setups: the top one, under the grill
+- the kit and the headroom rules are the ones for roasting
+
+What it costs:
+
+- **Closeness:** +1 for each spare centimetre of headroom above the food, up to 10. Past 10 it's a hundredth a centimetre, so the least headroom still comes first but is never worth a move. It's measured from the food's height, not the tin's: measured from the tin, a deeper tin would look closer. A food with no height counts as flat.
+- **Setups:** it may choose a setup, and moving the shelves for it follows section 2a's rules and costs. A setup whose top shelf is 6 cm or more closer is worth a move (6 against 5); one 4 cm closer isn't; and a rushed move (9) isn't worth it short of 10 cm.
+- **Sharing:** two grill steps at once share that shelf if their kit fits side by side (+4, as for roasting), and clash if it doesn't. "Wants crisping" doesn't apply.
+- Kit reuse, kit size and `lastPlacement` cost what they do for roasting.
+
+**A microwave step** has minutes and an oven: no shelf, no kit, no temperature. Its candidates are the ovens that microwave (`microwaves`), or the pinned one if it does. It takes the whole oven for its length.
+
+- **+2** in an oven where a roast or grill step ended in the 30 minutes before it starts. So with two ovens that microwave, it goes in the one that hasn't just been hot.
+- **+0.5** for a different oven from `lastPlacement`.
+
+**A roast after either.** After a grill or microwave step an oven counts as off for roasting. A roast that goes in less than 15 minutes after one ends in that oven pays **+3**, and is worth a look (section 4). The step it's measured from is the last one out before the roast goes in; a roast already in the oven means there's nothing to heat.
+
+`tests/model/grill-microwave.test.js` has a test for each of these numbers.
 
 ## 3. Does this kit fit on this shelf?
 
@@ -102,6 +134,17 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - A conventional oven shows the fan temperature +20°C, e.g. "220°C (conventional; recipe says 200°C fan)".
 - **Known, and left as it is:** two foods that go into one oven a few minutes apart at different temperatures can give two heat rows at the same minute, such as "turn down to 140°C" for the first and "turn up to 150°C" for the second.
 
+**The grill and the microwave,** in the same pass over the oven's steps:
+
+- **Turn the grill on** 5 mins before the first grill step of a run, and never before the step before it comes out: a grill step straight after a roast gets the row at the minute the roast comes out. It's ticked like the other heat rows; its id is `grill:<oven>:<step>`.
+- A grill step that starts within 15 mins of the last one ending is in the same run: the grill stays on. Further apart, the first run gets **turn off** and the next its own turn-on row.
+- After a run: **turn off** when its last step ends, unless a roast's turn-on row comes within 15 mins of that. Then the roast's row is the switch.
+- **A roast, then a grill step** within 45 mins: no turn-off row. Turning the grill on is the switch. Further apart, the roast gets its usual turn-off row.
+- **A roast, then a microwave step:** the roast gets its turn-off row when it ends, however soon the microwave step starts.
+- **A roast after a grill or microwave step** gets its usual turn-on row: 15 mins before, and no earlier than that step ends. Under 15 mins between them raises a worth-a-look: "Only 5 mins to heat the Top oven after Toast".
+- A microwave step has no heat rows of its own.
+- Shelves for a grill step are set 5 mins before the grill's turn-on row, so 10 mins before the food goes in.
+
 **Shelf events,** for an oven with more than one setup, from its placed steps in the order they go in:
 
 - **Set the shelves** for the first food: 5 mins before the oven is turned on, so 20 mins before the food goes in.
@@ -111,7 +154,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - Under 5 mins between that last food coming out and the next going in raises a worth-a-look: "Only 3 mins to move the Bottom oven shelves between Turkey and Roast potatoes".
 - An oven with one setup has none of these.
 
-**Washing:** when two different steps use the same piece of kit one after the other (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
+**Washing:** when two different steps use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
 
 **Reminders:** each reminder gives a 5-min moment at `step.start + afterMins`, then repeats every `everyMins` while it's still before the step ends.
 
@@ -128,7 +171,9 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - no oven shelf has room for a step; when the only ovens with room don't go hot enough, it says so: "no oven with room for it goes up to 230°C fan"
 - a step pinned to an oven that doesn't go hot enough
 - an oven that can't be set for two foods at once: "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10"
-- a step pinned to a microwave-only oven
+- an oven doing two things at once: "The Top oven can't grill Toast while Ham roasts", "The Top oven can't microwave Peas while Ham is in it"
+- a step pinned to an oven that can't do it: one that doesn't roast, "can't grill" or "can't microwave"
+- a grill step with no oven that grills, or no top shelf with room; a microwave step with no oven that microwaves
 - a hob step with no zone
 
 **Worth a look** ("?"):
@@ -138,12 +183,13 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - held longer than it holds
 - under 10 mins to wash kit
 - under 5 mins to move an oven's shelves
+- under 15 mins to heat an oven for a roast after a grill or microwave step
 
 ## 6. When nothing fits: one suggestion
 
 If there's a clash and nothing is late:
 
-- For each part, or finish, with an oven step that hasn't started, or with a step in the clash that hasn't, try making it ready earlier by 5, 10, … minutes, up to however long it holds minus its current ready-early time.
+- For each part, or finish, with an oven, grill or microwave step that hasn't started, or with a step in the clash that hasn't, try making it ready earlier by 5, 10, … minutes, up to however long it holds minus its current ready-early time.
 - Try each on a copy of the plan (section 6c) with a 3,000-node budget.
 - For each part, stop at the first shift that passes 6c's checks.
 - Offer the best overall: the fewest remaining clashes, then the smallest shift, then the lowest soft cost. Applying it adds the shift to that part's `readyEarlyMins`.
@@ -172,14 +218,14 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
   - **not started:** starts when it's due; if that's before now, it starts now, and it's **late** if the previous step is done
 - An item whose projected ready time is after its course's serving time is **broken**: "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
 - **Moments** (heat, off and wash events, reminders, and jobs of no length) are due for 5 minutes from their time, then count as done, unconfirmed on the day. A ticked one keeps its real time; the rest follow the steps they're for. A late one (`notStarted` after its time) moves nothing. A done step's reminders are done.
-- **What's at stake** (`stake.js`): for each unconfirmed step, the same walk is done again as if someone had said "Not started", without placing anything in an oven (`timing()`). If that makes its course later than it already is, the step is that many minutes late. If not, its time to spare is what's left before the course's serving time (or before the time it's already running to), less the step and everything after it in its food. Next asks about the step that's most late or, failing that, has the least to spare. A part's latest oven or hob step always counts, until it's answered: its first step would always look worst, and ticking the later one settles it. Any other step counts only while it's taken as under way and would make its course later.
+- **What's at stake** (`stake.js`): for each unconfirmed step, the same walk is done again as if someone had said "Not started", without placing anything in an oven (`timing()`). If that makes its course later than it already is, the step is that many minutes late. If not, its time to spare is what's left before the course's serving time (or before the time it's already running to), less the step and everything after it in its food. Next asks about the step that's most late or, failing that, has the least to spare. A part's latest oven, grill, microwave or hob step always counts, until it's answered: its first step would always look worst, and ticking the later one settles it. Any other step counts only while it's taken as under way and would make its course later.
 - **Ticking a step** also marks the earlier steps of its part done and, for a finishing step, every part's steps. They keep the times they were assumed or really had, cut off where the next step starts. One nobody said had begun gets no length, so it can't clash with what happened.
 - Timed jobs work the same way on their own: due at `doneBy − mins`.
-- **Placing:** a started or done oven step keeps the oven, shelf and kit it had (`lastPlacement`), unless someone has since pinned it elsewhere.
+- **Placing:** a started or done oven, grill or microwave step keeps the oven, shelf and kit it had (`lastPlacement`), unless someone has since pinned it elsewhere.
 
 ## 6c. Placido, please fix this
 
-- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven steps whose oven changed. "Do it" makes the plan the tried copy.
+- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven, grill or microwave steps whose oven changed. "Do it" makes the plan the tried copy.
 - **Otherwise, if there's a clash:** section 6's single suggestion.
 - **Otherwise:** no fix; say so.
 - **Trying one out:** copy the plan; keep every current placement; write down the times of everything that's assumed (`assumed` in `progress`), because they're worked out from the serving time; make the change; run everything with the same clock. It passes if:
@@ -204,7 +250,7 @@ Rows use projected times (6b). Late rows show their latest start as their time.
 **Next strip:** up to two late or overdue jobs first; then the band, with how many jobs aren't confirmed; then the Next line, which asks about at most one of them (SPEC.md, "Started and done", says which); then, from all the moments below, anything of no length that was due in the last 5 minutes and isn't ticked, and the first two at or after now (or the first two of the day when there's no now). Moments belonging to started steps' starts, done steps, and late jobs are left out.
 
 - step starts
-- oven steps' **in** and **out**
+- oven, grill and microwave steps' **in** and **out**
 - reminders
 - heat, off, wash and shelf events
 - job starts

@@ -94,7 +94,9 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--done-text` | `#6f675a` | `#948b78` | Titles of finished rows |
 | `--ok`, `--okbg` | `#1f5fbf`, `#dde8fb` | `#5ab8f0`, `#10324d` | Fine, under way, the now line, the Undo line, "placid" |
 | `--hazard` | | | Diagonal stripes, 8 px of `--ink` and 8 px of `--pink`: broken, and nothing else |
-| `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven bars, heating and off lines, and oven cards on Kitchen |
+| `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven, grill and microwave bars, heating and off lines, and oven cards on Kitchen |
+| `--oven-pale` | `#ddd3f7` | `#33295c` | A grill bar's lower half, away from the heat |
+| `--pulses`, `--ck-pulses` | | | A microwave bar's shape: a mask of four pulses, one whole wave, for a 22 px bar and for cook mode's 28 px bar |
 | `--hob`, `--hob-stripe` | `#c86000`, `#e7a468` | `#ff9a4d`, `#ffd9b3` | Hob bars |
 | `--hands`, `--handsbg` | `#00989d`, `#d4f1ef` | `#4fd1d6`, `#0f3a3b` | Hands-on bars |
 | `--dots` | | | Resting bars: `--ink` dots, 8 px apart |
@@ -192,6 +194,8 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 - Rows: label column on the left, bars on the right, hairline rules. Every row keeps the tick's place, a course being served included, so the times make one straight edge and so do the titles. How each status looks is under "Status".
 - Bars (22 px tall, `--radius-bar`, no text on them):
   - oven: solid `--oven` (Damson purple)
+  - grill: a 2.5 px `--oven` outline, the top half solid `--oven` and the rest `--oven-pale`. No in and out markers
+  - microwave: upright pulses of `--oven`, each `--pulse` (8 px) wide and `--pulse-gap` (4 px) apart, riding a wave 3 px up and down that repeats every four pulses. A pulse is 16 px tall in the 22 px bar, and 22 px in cook mode's 28 px bar. Whole pulses only: the bar's length is rounded down to them and is never under one. No outline, no corner radius and no in and out markers. Where the browser has no `round()`, the last pulse may be cut
   - hob: horizontal stripes of `--hob` (orange) and `--hob-stripe`
   - hands-on: `--handsbg` fill, 2.5 px `--hands` (teal) border
   - rest or wait: `--ink` dots on `--paper`, 2 px `--ink` outline
@@ -207,6 +211,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 - **Now line:** blue, full height, with a 2 px `--bg` casing so that it shows over bars. No now line when there's no now (real time, another day).
 - **Tick circle** at the left of each row: 32 px, 3 px border, in a 52 px tappable square. See "Status".
 - **Undo line:** docked along the foot of the page at its full width, `--okbg`: the "✓" badge, the words in ink and a secondary **Undo**. `--dock` is its height: the page is that much longer, and Key sits that much higher, so it never covers the end of the list. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
+- **Grill and microwave** (Kitchen and Food), kept plain until those pages are redesigned: on an oven's row, **Grills** and **Microwaves** are ticks like "Crisps well", and **Microwave power (W)** a number field beside them; the line about listing shelves from the top is small and muted under the shelves, like the setups' help line. Food's step editor shows the fields each kind has, in the order an oven step has them.
 - **Shelf setups** (Kitchen), kept plain until the Kitchen page is redesigned: an oven's setups one under another inside its card, a hairline between them; the setup's name and "how" fields on one row with **✕ Remove setup** in the quiet removal style; **+ Add a shelf setup** dashed, like every add button; the help line small and muted. No new component.
 - **Kit that only some plans use** (Kitchen): "Used by: …" on a line of its own under the fields, small and muted, like a kitchen's. A label, not a control.
 - **Early window:** a 2 px `--soft` line from the window's start to the bar, through its centre, with a 2×14 px upright cap at the start. Under the row's time, "from 12:00", small, `--soft`.

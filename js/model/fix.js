@@ -1,6 +1,7 @@
 // Placido, please fix this: one proposal, never a list. Each is tried out on a copy of the plan, with the
 // clock and the ticks as they are, and offered only if it clears the problem and moves nothing that's begun.
 import { toMin, hm } from './time.js';
+import { inOven } from './planner.js';
 import { t } from '../strings.js';
 import { compute, applyPicks, samePlace } from './compute.js';
 import { dueTimes, holdAssumed, sayNotStarted, idOf } from './progress.js';
@@ -86,7 +87,7 @@ function pushRest(plan, P, tried, steps = '') {
   const rest = moves(plan, tried).slice(1);
   const moved = [];
   for (const b of P.blocks) {
-    if (b.step.kind !== 'oven' || b.state !== 'notStarted') continue;
+    if (!inOven(b.step) || b.state !== 'notStarted') continue;
     const a = P.place.get(b.step.id), z = tried.P.place.get(b.step.id);
     if (a && z && a.oven.id !== z.oven.id && !moved.some((x) => x.includes(b.unit.title))) {
       const oven = z.oven.name.toLowerCase().startsWith('microwave') ? z.oven.name : z.oven.name.toLowerCase();
@@ -116,7 +117,7 @@ export function proposeFix(doc, plan, clock, P = compute(doc, plan, clock)) {
   const involved = new Set(P.issues.filter((i) => i.lvl === 'bad').flatMap((i) => i.ids)), found = [];
   for (const unit of P.units) {
     const mine = P.blocks.filter((b) => b.unit === unit), todo = mine.filter((b) => b.state === 'notStarted');
-    if (!todo.some((b) => b.step.kind === 'oven') && !todo.some((b) => involved.has(b.key))) continue;
+    if (!todo.some((b) => inOven(b.step)) && !todo.some((b) => involved.has(b.key))) continue;
     for (let mins = 5; mins <= unit.holdMins - unit.readyEarlyMins; mins += 5) {
       const change = { unitId: unit.id, mins }, tried = tryOut(doc, plan, P, clock, change, SHIFT_BUDGET);
       if (tried) { found.push({ change, left: problems(tried.P).length, soft: tried.P.solution.soft }); break; }

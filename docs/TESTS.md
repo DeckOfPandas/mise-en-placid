@@ -55,6 +55,31 @@ Drawn (`views/setups.test.js`): Kitchen with one setup (no name, no "how", no re
 
 In a browser (`browser/test_setups.py`): a setup is added on Kitchen, named and removed; the row that moves the shelves is cook mode's first Next card, and ticks and un-ticks; on its one-line row the how line is what's cut, with the food and the time whole; its sheet lists the setup's shelves.
 
+## Grill and microwave steps (`model/grill-microwave.test.js`, `views/grill-microwave.test.js`)
+
+The ovens: `top()` is `fourSetups()` grilling and microwaving at 900 W; `main()` only roasts; `combi()` roasts and microwaves.
+
+1. A document saved before this (`tests/fixtures/saved-by-schema-2.json`) loads and plans the same: placements, rows and issues; saving again changes nothing. An oven that neither grills nor microwaves gets no new rows and no new issues.
+2. A "combi" comes through the migration as a fan oven that microwaves, and a "microwave" as one that only microwaves; the prototype's v4 export still loads.
+3. A grill step goes to the oven that grills, on the top shelf of the setup with the least headroom that fits, and never under another shelf.
+4. A grill step and a roast in one oven at once is a clash that says so: one clash, whatever their kit, and one turn-off row.
+5. Two grill steps share the shelf when their trays fit side by side, and clash when they don't.
+6. A microwave step never overlaps anything in its oven.
+7. With two microwaves free, Placido picks the one that hasn't just been roasting.
+8. A roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is worth a look.
+9. A step pinned to an oven that can't do it is a clash that says so.
+10. Both kinds tick, go "not confirmed" and settle with "Everything up to now went to plan", as a roast does.
+
+**Why the costs are what they are:** a microwave that has just roasted costs 2, so he uses it all the same when the other is taken, and after 30 minutes it costs nothing; too little time to heat costs 3, so he roasts in the other oven rather than that, unless the other oven costs more; grill closeness is 1 a spare centimetre, so he moves the shelves (5) to bring the food 6 cm closer and not 4, and never in a rush (9) for 6; it stops at 10, so a rushed move is worth it for 10 cm and not 8; and it's measured from the food, so he never takes a deeper tin to look closer.
+
+Also: both kinds hold where they are once started, catch up with Placido's fix and are put back by its undo; "Keep it here" and "Let Placido choose everything"; a step that changes kind; Kitchen's fields; the grill's rows (on 5 minutes before a run, off after it, left on for up to 15 minutes between two); the switching rules (no turn-off row before a grill step within 45 minutes of a roast, the usual one before a microwave step); a grill step's kit in two places at once, and its wash row.
+
+Drawn (`views/grill-microwave.test.js`): each kind's row on Plan and in cook mode, with and without a known power; the grill's own row; bars with no in and out markers, and a microwave bar's width given to the stylesheet; the Key; Plan by oven; Kit used and the wash rows; the Next lines and cook mode's "out" cards; the step sheet; Food's step editor, its ovens and the count of Placido's choices; Kitchen's ticks, power field and notes.
+
+In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and microwaves on Kitchen, and its power is set and blanked; a step of each kind is added on Food with only its fields; in cook mode each has its row and bar (a microwave bar is whole pulses, a grill bar half filled), ticks, and un-ticks with Undo; the grill's turn-on row ticks. `browser/test_cook.py` runs its checks over two more states from `tools/shots.py`: a grill bar and a microwave bar among oven and hob bars, and a 5-minute microwave step as the first Next card.
+
+**Timing.** `compute()` on the four example plans, before and after: no plan may get more than twice as slow.
+
 ## Events (`events.js`)
 
 - First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.

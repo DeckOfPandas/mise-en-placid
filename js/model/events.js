@@ -1,35 +1,43 @@
 // Heat, off, shelf and wash rows; clashes (bad) and things worth a look (warn); the Next strip's moments.
 import { overlap, toMin } from './time.js';
 import { fits } from './geometry.js';
-import { candidates, canStay, earlier, placesIn, placesOf, setupsOf, shelfMoves, tooHot, SHORT_MOVE } from './planner.js';
+import { can, candidates, canStay, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, HEAT, SHORT_MOVE } from './planner.js';
 import { t } from '../strings.js';
 
 export const tempText = (oven, tempC) =>
   oven.kind === 'conventional' ? t('temp.conventional', { c: tempC + 20, t: tempC })
     : t(oven.kind === 'fan' ? 'temp.fan' : 'temp.plain', { t: tempC });
 
-export const whereText = (p) => (p ? t('where.shelf', { oven: p.oven.name, shelf: p.shelf.name }) : t('where.undecided'));
+// A microwave step is in an oven, on no shelf.
+export const whereText = (p) => (!p ? t('where.undecided') : p.shelf ? t('where.shelf', { oven: p.oven.name, shelf: p.shelf.name }) : p.oven.name);
+export const wattsText = (oven) => (+oven.microwaveWatts > 0 ? t('where.watts', { w: (+oven.microwaveWatts).toLocaleString('en-GB') }) : '');
 
-// Placement problems, one per oven step, in block order.
+const CANT = { roast: 'issue.microwave', grill: 'issue.cantGrill', microwave: 'issue.cantMicrowave' };
+
+// Placement problems, one per step that's in an oven, in block order.
 export function placementIssues(P, issue) {
   const { blocks, place, oven, kitById: kit, hob } = P;
   for (const b of blocks) {
-    const s = b.step, u = b.unit;
-    if (s.kind === 'oven') {
+    const s = b.step, u = b.unit, mode = modeOf(s);
+    if (mode) {
       const p = place.get(s.id) || null;
       if (!p) {
         const pinned = s.ovenId !== 'auto' && oven(s.ovenId);
-        if (pinned && pinned.kind === 'microwave') issue('bad', t('issue.microwave', { unit: u.full, oven: pinned.name }), [b.key]);
-        else if (pinned && tooHot(pinned, s.tempC)) issue('bad', t('issue.tooHot', { unit: u.full, oven: pinned.name, max: +pinned.maxDialC, temp: tempText(pinned, +s.tempC || 0) }), [b.key]);
-        else if (candidates(P.kitchen, P.kit, b, { anyTemp: true }).length) issue('bad', t('issue.nowhereTemp', { unit: u.full, t: +s.tempC || 0 }), [b.key]);
-        else issue('bad', t('issue.nowhere', {
+        const nowhere = (key) => issue('bad', t(key, {
           unit: u.full,
           oven: s.ovenId === 'auto' ? t('issue.nowhereOven') : oven(s.ovenId)?.name || t('issue.nowhereOven'),
           kit: s.kitId !== 'auto' ? (kit(s.kitId)?.name || t('issue.nowhereTin')).toLowerCase()
             : t('issue.nowhereKit', { needs: s.needs ? t('needs.' + s.needs) : t('issue.nowhereTin'), size: s.minSize || 'small' }),
           height: u.heightCm ? t('issue.nowhereHeight', { cm: u.heightCm }) : '',
         }), [b.key]);
-      } else if (s.wantsCrisping && !p.shelf.crisps) issue('warn', t('issue.noCrisp', { unit: u.full, shelf: p.shelf.name, oven: p.oven.name }), [b.key]);
+        if (pinned && !can(pinned, mode)) issue('bad', t(CANT[mode], { unit: u.full, oven: pinned.name }), [b.key]);
+        else if (mode !== 'roast' && !P.kitchen.ovens.some((o) => can(o, mode))) issue('bad', t(mode === 'grill' ? 'issue.noGrill' : 'issue.noMicrowave', { unit: u.full }), [b.key]);
+        else if (mode === 'microwave') issue('bad', t('issue.pickMicrowave', { unit: u.full }), [b.key]);
+        else if (mode === 'grill') nowhere('issue.nowhereGrill');
+        else if (pinned && tooHot(pinned, s.tempC)) issue('bad', t('issue.tooHot', { unit: u.full, oven: pinned.name, max: +pinned.maxDialC, temp: tempText(pinned, +s.tempC || 0) }), [b.key]);
+        else if (candidates(P.kitchen, P.kit, b, { anyTemp: true }).length) issue('bad', t('issue.nowhereTemp', { unit: u.full, t: +s.tempC || 0 }), [b.key]);
+        else nowhere('issue.nowhere');
+      } else if (mode === 'roast' && s.wantsCrisping && !p.shelf.crisps) issue('warn', t('issue.noCrisp', { unit: u.full, shelf: p.shelf.name, oven: p.oven.name }), [b.key]);
     }
     if (s.kind === 'hob' && !hob(s.hobZoneId)) issue('bad', t('issue.noHobZone', { unit: u.full }), [b.key]);
   }
@@ -39,12 +47,15 @@ export function heldTooLong(units, issue) {
   for (const u of units) if (u.readyEarlyMins > u.holdMins) issue('warn', t('issue.heldTooLong', { unit: u.full, early: u.readyEarlyMins, hold: u.holdMins }), [u.id]);
 }
 
-// How long before its food goes in an oven's shelves are set, when nothing in the oven decides that: 5 minutes
-// before it's turned on.
-const SET_LEAD = 20;
+// How long before its food goes in the grill is turned on, and how long it's left on with nothing under it. And how
+// long before its food an oven's shelves are set, when nothing in the oven decides that: 5 minutes before the oven
+// or its grill is turned on.
+const GRILL_LEAD = 5, GRILL_IDLE = 15;
+const setLead = (mode) => (mode === 'grill' ? GRILL_LEAD : HEAT) + 5;
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
-// Temperature, shelf and setup clashes per oven, and its heat and shelf events. An event's id names the step it's for
+// Clashes per oven (temperature, shelf, setup, and doing two things at once), and its heat and shelf events. An oven
+// roasts, grills or microwaves, one at a time. An event's id names the step it's for
 // (or, for off, the last one out), never its time, so that a tick on it survives the plan moving. A shelf event's
 // names its setup too: if Placido chooses another, it's another thing to do.
 export function ovenEvents(P, issue) {
@@ -52,16 +63,30 @@ export function ovenEvents(P, issue) {
   const placed = P.blocks.filter((b) => P.place.get(b.step.id));
   for (const o of P.kitchen.ovens) {
     const ob = placed.filter((b) => P.place.get(b.step.id).oven === o).sort((a, b) => a.start - b.start);
+    const mode = (b) => P.place.get(b.step.id).mode;
     for (let i = 0; i < ob.length; i++) for (let j = i + 1; j < ob.length; j++) {
       const a = ob[i], b = ob[j], ov = overlap(a, b);
       if (!ov) continue;
-      const ta = +a.step.tempC || 0, tb = +b.step.tempC || 0, d = Math.abs(ta - tb);
-      const vars = { oven: o.name, a: a.unit.title, ta, b: b.unit.title, tb, from: ov[0], to: ov[1] };
-      if (d > 15) issue('bad', t('issue.tempClash', vars), [a.key, b.key]);
-      else if (d > 0) issue('warn', t('issue.tempCompromise', vars), [a.key, b.key]);
+      const ma = mode(a), mb = mode(b), both = [a.key, b.key];
+      if (ma === 'microwave' || mb === 'microwave') {
+        const [m, x] = ma === 'microwave' ? [a, b] : [b, a];
+        issue('bad', t(/s$/.test(x.unit.title) ? 'issue.microwaveClashPlural' : 'issue.microwaveClash', { oven: o.name, a: m.unit.title, b: x.unit.title }), both);
+        continue;
+      }
+      if (ma !== mb) {
+        const [g, r] = ma === 'grill' ? [a, b] : [b, a];
+        issue('bad', t(/s$/.test(r.unit.title) ? 'issue.grillClashPlural' : 'issue.grillClash', { oven: o.name, a: g.unit.title, b: r.unit.title }), both);
+        continue;
+      }
+      if (ma === 'roast') {
+        const ta = +a.step.tempC || 0, tb = +b.step.tempC || 0, d = Math.abs(ta - tb);
+        const vars = { oven: o.name, a: a.unit.title, ta, b: b.unit.title, tb, from: ov[0], to: ov[1] };
+        if (d > 15) issue('bad', t('issue.tempClash', vars), both);
+        else if (d > 0) issue('warn', t('issue.tempCompromise', vars), both);
+      }
       // Whichever went in first has to be able to stay while the oven is set for the other.
       const pa = P.place.get(a.step.id), pb = P.place.get(b.step.id);
-      if (pa.setup !== pb.setup && !canStay(places, pa, pb.setup)) issue('bad', t('issue.setupClash', { oven: o.name, a: a.unit.title, b: b.unit.title, at: b.start }), [a.key, b.key]);
+      if (pa.setup !== pb.setup && !canStay(places, pa, pb.setup)) issue('bad', t('issue.setupClash', { oven: o.name, a: a.unit.title, b: b.unit.title, at: b.start }), both);
     }
     const seen = new Set();
     for (const [place, sh] of setupsOf(o).flatMap((x) => [...placesIn(o, x)])) {
@@ -69,7 +94,8 @@ export function ovenEvents(P, issue) {
       seen.add(place);
       const sb = ob.filter((b) => P.place.get(b.step.id).place === place);
       for (const b of sb) {
-        const here = sb.filter((a) => a.start <= b.start && b.start < a.end);
+        // A grill step and a roast at once have their own clash, whatever their kit.
+        const here = sb.filter((a) => a.start <= b.start && b.start < a.end && mode(a) === mode(b));
         if (here.length > 1 && !fits(here.map((a) => P.place.get(a.step.id).kit), +o.widthCm, +o.depthCm)) {
           const list = here.map((a) => t('issue.shelfFullItem', { unit: a.unit.title, kit: P.place.get(a.step.id).kit.name })).join(' and ');
           issue('bad', t('issue.shelfFull', { oven: o.name, shelf: sh.name, list, at: b.start }), here.map((a) => a.key));
@@ -77,38 +103,71 @@ export function ovenEvents(P, issue) {
         }
       }
     }
-    let cur = null, until = -1e9, last = null;
+    // Roasting: the temperature it's at, when its last roast is out, and which that is. grill: a run of grilling.
+    // cold: the grill or microwave step since it last roasted, after which it counts as off for roasting.
+    let cur = null, until = -1e9, last = null, grill = null, cold = null, busy = -1e9;
     const offBefore = new Set(), heat = [];
-    const off = (at) => heat.push({ type: 'off', oven: o, at, end: at, id: `off:${o.id}:${last}`, text: t('event.ovenOff', { oven: o.name }) });
+    const off = (at, id) => heat.push({ type: 'off', oven: o, at, end: at, id: `off:${o.id}:${id}`, text: t('event.ovenOff', { oven: o.name }) });
+    const roastOff = () => { off(until, last); cur = null; };
+    const grillOff = () => { off(grill.until, grill.last); grill = null; };
     for (const b of ob) {
-      const temp = +b.step.tempC || 0;
-      if (cur != null && b.start > until + 45) { off(until); cur = null; offBefore.add(b); }
-      if (cur !== temp) {
-        const up = cur == null || temp > cur, lead = cur == null ? 15 : up ? 10 : 5, at = b.start - lead;
-        const key = cur == null ? 'event.ovenOn' : up ? 'event.ovenUp' : 'event.ovenDown';
-        heat.push({ type: cur == null ? 'on' : 'change', up, oven: o, at, end: b.start, tempC: temp, id: `heat:${o.id}:${b.step.id}`, text: t(key, { oven: o.name, temp: tempText(o, temp) }) });
-        cur = temp;
+      if (mode(b) === 'roast') {
+        const temp = +b.step.tempC || 0;
+        if (cur != null && b.start > until + 45) { roastOff(); offBefore.add(b); }
+        // Turning the oven on to roast is what ends a grill, unless the grill would be left on too long first.
+        if (grill) {
+          if (cur != null || b.start - HEAT > grill.until + GRILL_IDLE) { grillOff(); if (cur == null) offBefore.add(b); }
+          else grill = null;
+        }
+        if (cur !== temp) {
+          const up = cur == null || temp > cur, lead = cur == null ? HEAT : up ? 10 : 5;
+          const at = cur == null && cold ? Math.max(b.start - lead, Math.min(cold.end, b.start)) : b.start - lead;
+          const key = cur == null ? 'event.ovenOn' : up ? 'event.ovenUp' : 'event.ovenDown';
+          heat.push({ type: cur == null ? 'on' : 'change', up, oven: o, at, end: b.start, tempC: temp, id: `heat:${o.id}:${b.step.id}`, text: t(key, { oven: o.name, temp: tempText(o, temp) }) });
+          // Where the two overlap, the clash says so.
+          if (cur == null && cold && cold.end <= b.start && b.start - cold.end < HEAT) issue('warn', t('issue.heatShort', { n: b.start - cold.end, oven: o.name, a: cold.unit.title }), [cold.key, b.key]);
+          cur = temp;
+        }
+        cold = null;
+        if (b.end > until) { until = b.end; last = b.step.id; }
+      } else {
+        // The oven stops roasting, once its last roast is out. Turning the grill on soon after is the switch; before
+        // a microwave step, and before a grill long after, the roast gets its turn-off row. A grill still on past the
+        // roast, which is a clash, has the turn-off row instead.
+        if (cur != null && until <= b.start) { if (!(grill && grill.until >= until) && (mode(b) === 'microwave' || b.start > until + 45)) roastOff(); else cur = null; }
+        if (mode(b) === 'grill') {
+          if (grill && b.start > grill.until + GRILL_IDLE) grillOff();
+          if (!grill) {
+            heat.push({ type: 'grill', oven: o, at: Math.max(b.start - GRILL_LEAD, Math.min(busy, b.start)), end: b.start, id: `grill:${o.id}:${b.step.id}`, text: t('event.grillOn', { oven: o.name }) });
+            grill = { until: b.end, last: b.step.id };
+          } else if (b.end > grill.until) grill = { until: b.end, last: b.step.id };
+        } else if (grill) grillOff();
+        if (!cold || b.end > cold.end) cold = b;
       }
-      if (b.end > until) { until = b.end; last = b.step.id; }
+      busy = Math.max(busy, b.end);
     }
-    if (cur != null) off(until);
+    // Left roasting and grilling at once, which is a clash, the oven goes off once: when the later of them ends.
+    if (cur != null && grill) { if (until >= grill.until) roastOff(); else grillOff(); }
+    else if (cur != null) roastOff();
+    else if (grill) grillOff();
     // An oven's shelf events come before its heat events: at one time, the shelves move before the dial is turned.
     const first = extras.length;
     extras.push(...heat);
-    if (setupsOf(o).length < 2 || !ob.length) continue;
+    const on = ob.filter((b) => P.place.get(b.step.id).setup);
+    if (setupsOf(o).length < 2 || !on.length) continue;
     // Its shelves: set before it's first turned on, and moved once the last food that can't stay is out, or before
     // it's turned on again.
     const moved = [], shelves = (b, setup, at, move) => moved.push({
-      type: 'setup', move, oven: o, setup, at, end: b.start, id: `setup:${o.id}:${b.step.id}:${setup.id}`, ...(at === b.start - SET_LEAD && { fromStart: b.step.id }),
+      type: 'setup', move, oven: o, setup, at, end: b.start, id: `setup:${o.id}:${b.step.id}:${setup.id}`, ...(at === b.start - setLead(mode(b)) && { fromStart: b.step.id }),
       text: t(move ? 'event.setupMove' : 'event.setupSet', { oven: o.name, setup: setup.name }),
       detail: [t(/s$/.test(b.unit.title) ? 'event.setupForPlural' : 'event.setupFor', { unit: b.unit.title, at: b.start }), sentence(String(setup.how ?? '').trim())].filter(Boolean).join(' '),
     });
-    const inOven = ob.map((b) => ({ ...P.place.get(b.step.id), b })).sort((p, q) => (earlier(p.b, q.b) ? -1 : 1));
-    shelves(inOven[0].b, inOven[0].setup, inOven[0].b.start - SET_LEAD, false);
-    for (const m of shelfMoves(places, inOven)) {
+    const inside = on.map((b) => ({ ...P.place.get(b.step.id), b })).sort((p, q) => (earlier(p.b, q.b) ? -1 : 1));
+    shelves(inside[0].b, inside[0].setup, inside[0].b.start - setLead(inside[0].mode), false);
+    for (const m of shelfMoves(places, inside)) {
       // While something that can't stay is still in, there's no time to move them: the clash says so.
-      const stuck = inOven.some((r) => earlier(r.b, m.b) && r.b.end > m.b.start && !canStay(places, r, m.setup));
-      shelves(m.b, m.setup, offBefore.has(m.b) ? m.b.start - SET_LEAD : stuck ? m.b.start : Math.max(m.last?.end ?? -1e9, m.prev.start), true);
+      const stuck = inside.some((r) => earlier(r.b, m.b) && r.b.end > m.b.start && !canStay(places, r, m.setup));
+      shelves(m.b, m.setup, offBefore.has(m.b) ? m.b.start - setLead(mode(m.b)) : stuck ? m.b.start : Math.max(m.last?.end ?? -1e9, m.prev.start), true);
       const gap = m.last ? m.b.start - m.last.end : SHORT_MOVE;
       if (gap < SHORT_MOVE) issue('warn', t('issue.setupShort', { gap, oven: o.name, a: m.last.unit.title, b: m.b.unit.title }), [m.last.key, m.b.key]);
     }
@@ -129,7 +188,7 @@ export function hobClashes(P, issue) {
   }
 }
 
-export const kitOfBlock = (P, b) => (b.step.kind === 'oven' ? P.place.get(b.step.id)?.kit?.id : b.step.kind === 'hob' ? b.step.kitId : null);
+export const kitOfBlock = (P, b) => (usesKit(b.step) ? P.place.get(b.step.id)?.kit?.id : b.step.kind === 'hob' ? b.step.kitId : null);
 
 // Kit in two places at once, and a wash row between two items' uses.
 export function kitEvents(P, issue) {
@@ -165,6 +224,14 @@ export function moments(plan, P) {
     if (s.kind === 'handsOn' && !on) ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.step', { unit: u.title, step: stepWord(s) }), detail: mins });
     if (s.kind === 'oven' && p) {
       if (!on) ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.ovenIn', { unit: u.title, where: whereText(p) }), detail: t('moment.ovenInDetail', { temp: tempText(p.oven, +s.tempC || 0), kit: p.kit.name, mins: s.mins }) });
+      ev.push({ ...(on && { id: s.id, finish: true }), at: b.end, text: t('moment.ovenOut', { unit: u.title, oven: p.oven.name }), detail: '' });
+    }
+    if (s.kind === 'grill' && p) {
+      if (!on) ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.grillIn', { unit: u.title, oven: p.oven.name }), detail: t('moment.grillInDetail', { shelf: p.shelf.name, kit: p.kit.name, mins: s.mins }) });
+      ev.push({ ...(on && { id: s.id, finish: true }), at: b.end, text: t('moment.ovenOut', { unit: u.title, oven: p.oven.name }), detail: '' });
+    }
+    if (s.kind === 'microwave' && p) {
+      if (!on) ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.microwaveIn', { unit: u.title, oven: p.oven.name }), detail: [wattsText(p.oven), mins].filter(Boolean).join(' · ') });
       ev.push({ ...(on && { id: s.id, finish: true }), at: b.end, text: t('moment.ovenOut', { unit: u.title, oven: p.oven.name }), detail: '' });
     }
     if (s.kind === 'hob' && !on) {

@@ -1,7 +1,7 @@
 // Changes made on the Kitchen page. Kitchens hold ovens, each with its shelf setups, and hob zones; kit is shared by
 // every kitchen.
 import { uid } from './time.js';
-import { setupsOf, shelvesOf } from './planner.js';
+import { setupsOf, shelvesOf, usesKit } from './planner.js';
 import { t } from '../strings.js';
 
 const NUMBERS = new Set(['widthCm', 'depthCm', 'headroomCm', 'heightCm']);
@@ -31,18 +31,18 @@ function target(doc, kitchenId, kind, id, ovenId) {
 export function setField(doc, kitchenId, kind, id, field, raw, ovenId = null) {
   const obj = target(doc, kitchenId, kind, id, ovenId);
   if (!obj) return;
-  // A maximum of nothing is no maximum.
-  obj[field] = field === 'maxDialC' ? Math.max(0, +raw || 0) || null : NUMBERS.has(field) ? Math.max(0, +raw || 0) : raw;
+  // A maximum of nothing is no maximum, and a power of nothing isn't known.
+  obj[field] = field === 'maxDialC' || field === 'microwaveWatts' ? Math.max(0, +raw || 0) || null : NUMBERS.has(field) ? Math.max(0, +raw || 0) : raw;
 }
 
 const shelf = (name, headroomCm) => ({ id: uid('h'), name, headroomCm, crisps: true });
 const oneSetup = (shelves) => [{ id: uid('u'), name: '', how: '', shelves }];
+const fanOven = (name, shelves) => ({ id: uid('o'), name, kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 45, depthCm: 40, maxDialC: null, setups: oneSetup(shelves) });
 
 export function newKitchen(doc) {
   const kitchen = {
     id: uid('kn'), name: t('kitchen.newName'),
-    ovens: [{ id: uid('o'), name: t('skeleton.oven'), kind: 'fan', widthCm: 45, depthCm: 40, maxDialC: null,
-      setups: oneSetup([shelf(t('skeleton.upper'), 18), shelf(t('skeleton.lower'), 20)]) }],
+    ovens: [fanOven(t('skeleton.oven'), [shelf(t('skeleton.upper'), 18), shelf(t('skeleton.lower'), 20)])],
     hobZones: [1, 2, 3, 4].map((n) => ({ id: uid('z'), name: t('skeleton.zone', { n }), note: '' })),
   };
   doc.kitchens.push(kitchen);
@@ -60,8 +60,7 @@ export function copyKitchen(doc, kitchenId) {
 }
 
 export function addOven(doc, kitchenId) {
-  kitchenOf(doc, kitchenId)?.ovens.push({ id: uid('o'), name: t('oven.newName'), kind: 'fan', widthCm: 45, depthCm: 40, maxDialC: null,
-    setups: oneSetup([shelf(t('shelf.newName'), 18)]) });
+  kitchenOf(doc, kitchenId)?.ovens.push(fanOven(t('oven.newName'), [shelf(t('shelf.newName'), 18)]));
 }
 
 // setupId: which setup gets it; the oven's first, if none is named.
@@ -116,7 +115,7 @@ export function remove(doc, kitchenId, kind, id, ovenId = null) {
     doc.kit = doc.kit.filter((x) => x !== piece);
     for (const step of everyStep(doc)) {
       if (step.kitId !== id) continue;
-      if (step.kind === 'oven') {
+      if (usesKit(step)) {
         step.kitId = 'auto';
         if (piece.kind !== 'pan') { step.needs = piece.kind; step.minSize = piece.size; }
       } else step.kitId = null;

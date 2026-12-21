@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { kitchenHTML, kitchenRemovalText } from '../../js/views/kitchen.js';
 import { christmas } from '../helpers.js';
 
-test('every example kitchen renders, and a microwave shows its note instead of shelves', () => {
+test('every example kitchen renders, and an oven that only microwaves shows its note instead of shelves', () => {
   const doc = christmas();
   for (const k of doc.kitchens) {
     doc.ui.kitchenShown = k.id;
@@ -12,7 +12,7 @@ test('every example kitchen renders, and a microwave shows its note instead of s
   }
   const k = doc.kitchens[0];
   doc.ui.kitchenShown = k.id;
-  k.ovens[0].kind = 'microwave';
+  Object.assign(k.ovens[0], { kind: 'none', grills: false, microwaves: true });
   const html = kitchenHTML(doc, doc.plans[0]);
   assert.match(html, /Placido never roasts in it/);
   assert.equal((html.match(/data-act="addshelf"/g) || []).length, k.ovens.length - 1);

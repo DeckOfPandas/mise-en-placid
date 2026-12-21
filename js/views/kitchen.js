@@ -5,9 +5,10 @@ import { esc, removal } from './plan.js';
 import { BOT } from './sheet.js';
 import { opt, input, number, select } from './food.js';
 import { shownKitchen } from '../model/kitchens.js';
-import { setupsOf } from '../model/planner.js';
+import { can, setupsOf } from '../model/planner.js';
 
-const OVEN_KINDS = ['fan', 'conventional', 'combi', 'microwave'];
+// How an oven roasts. What else it does, it says with its ticks.
+const OVEN_KINDS = ['fan', 'conventional', 'none'];
 const KIT_KINDS = ['roastingTin', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'pan'];
 const SIZES = ['small', 'medium', 'large'];
 
@@ -16,7 +17,8 @@ const at = (kind, id, field, ovenId) => `data-kedit="${kind}" data-id="${esc(id)
 const del = (kind, id, label, ovenId) => removal(`data-act="kdel" data-kind="${kind}" data-id="${esc(id)}"${ovenId ? ` data-oven="${esc(ovenId)}"` : ''}`, label);
 const cm = (label, attrs, value, hint) => number(label, attrs + (hint ? ` placeholder="${esc(t(hint))}"` : ''), value, '', 1);
 
-// An oven's setups, one after another. With only one, its name and how to set it stay out of sight.
+// An oven's setups, one after another. With only one, its name and how to set it stay out of sight. One that only
+// microwaves has no use for shelves.
 function ovenHTML(o) {
   const a = (f) => at('oven', o.id, f), setups = setupsOf(o), many = setups.length > 1;
   const shelf = (s) => {
@@ -33,16 +35,19 @@ function ovenHTML(o) {
       <ol class="shelves">${x.shelves.map(shelf).join('')}</ol>
       <button class="btn add" type="button" data-act="addshelf" data-oven="${esc(o.id)}" data-setup="${esc(x.id)}">${esc(t('shelf.add'))}</button></section>`;
   };
-  const roasts = o.kind !== 'microwave';
+  const roasts = can(o, 'roast'), shelves = roasts || o.grills;
+  const tick = (f, label) => `<label class="f chk"><input type="checkbox" ${a(f)}${o[f] ? ' checked' : ''}>${esc(t(label))}</label>`;
   return `<article class="oven"><div class="row">${input(t('oven.name'), a('name') + ' class="name"', o.name, 'grow')}
     ${select(t('oven.kind'), a('kind'), OVEN_KINDS.map((k) => opt(k, t('ovenKind.' + k), o.kind)).join(''))}
+    ${tick('grills', 'oven.grills')}${tick('microwaves', 'oven.microwaves')}
+    ${o.microwaves ? number(t('oven.watts'), a('microwaveWatts') + ` placeholder="${esc(t('ph.watts'))}"`, o.microwaveWatts ?? '', '', 50) : ''}
     ${cm(t('oven.w'), a('widthCm'), o.widthCm, 'ph.ovenW')}
     ${cm(t('oven.d'), a('depthCm'), o.depthCm, 'ph.ovenD')}
     ${roasts ? number(t('oven.max'), a('maxDialC') + ` placeholder="${esc(t('ph.ovenMax'))}"`, o.maxDialC ?? '') : ''}
     ${del('oven', o.id, t('oven.remove'))}</div>
-    ${roasts ? `${setups.map(setup).join('')}
-    <p class="addsetup"><button class="btn add" type="button" data-act="addsetup" data-oven="${esc(o.id)}">${esc(t('setup.add'))}</button></p>${many ? `<p class="sample">${esc(t('setup.help'))}</p>` : ''}`
-      : `<p class="sample">${esc(t('oven.micro'))}</p>`}</article>`;
+    ${shelves ? `${setups.map(setup).join('')}
+    <p class="addsetup"><button class="btn add" type="button" data-act="addsetup" data-oven="${esc(o.id)}">${esc(t('setup.add'))}</button></p>${o.grills ? `<p class="sample">${esc(t('oven.grillHelp'))}</p>` : ''}${many ? `<p class="sample">${esc(t('setup.help'))}</p>` : ''}`
+      : `<p class="sample">${esc(t(o.microwaves ? 'oven.micro' : 'oven.nothing'))}</p>`}</article>`;
 }
 
 // doc: to name the plans, for a piece that only some of them use.

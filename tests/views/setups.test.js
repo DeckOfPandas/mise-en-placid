@@ -29,7 +29,7 @@ test('Kitchen: an oven with one setup looks as it did, with a way to add a setup
   assert.equal(count(html, 'data-kedit="setup"'), 0, 'expected no setup name or "how" fields');
   assert.equal(count(html, 'data-kind="setup"'), 0, 'expected no way to remove the only setup');
   assert.ok(!html.includes('in the same place in both'));
-  const roasting = ovens.filter((o) => o.kind !== 'microwave').length;
+  const roasting = ovens.filter((o) => o.kind !== 'none' || o.grills).length;
   assert.equal(count(html, 'data-act="addsetup"'), roasting);
   assert.equal(count(html, 'data-field="maxDialC"'), roasting);
   assert.equal(count(html, 'data-act="addshelf"'), roasting);

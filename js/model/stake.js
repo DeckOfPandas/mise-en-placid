@@ -1,6 +1,7 @@
 // What the meal stands to lose if a job nobody has confirmed hasn't in fact been started.
 import { timing } from './compute.js';
 import { toMin } from './time.js';
+import { inOven } from './planner.js';
 
 // How late each course would be: { courseId: mins }, with no place for one that's in time.
 function lateness(plan, now) {
@@ -29,13 +30,13 @@ function spare(P, b, course, late, now) {
 
 // The unconfirmed step the meal most depends on, or null: { step, course, mins } when its course would be `mins` late if
 // it hasn't started, or { step, course, spare, late } when there are `spare` minutes before it would be. late: how late
-// the course already is. Of each part, its latest step in the oven or on the hob always counts, until someone answers:
+// the course already is. Of each part, its latest step in an oven (to roast, grill or microwave) or on the hob always counts, until someone answers:
 // an earlier one would always look worst, and is settled with the later one. Any other step counts only while it's taken
 // as under way and would make a course later than it is.
 export function atStake(plan, P) {
   if (P.now == null || plan.rehearsalTime != null) return null;
   const open = P.blocks.filter((b) => b.unconfirmed && !b.unfinished && b.dur), latest = new Map();
-  for (const b of open) if (b.step.kind === 'oven' || b.step.kind === 'hob') latest.set(b.unit, b);
+  for (const b of open) if (inOven(b.step) || b.step.kind === 'hob') latest.set(b.unit, b);
   if (!open.length) return null;
   const as = lateness(plan, P.now), found = [];
   for (const b of open) {

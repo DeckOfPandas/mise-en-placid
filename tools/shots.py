@@ -99,15 +99,16 @@ PLACED = {}
 NOW = ON_THE_DAY.hour * 60 + ON_THE_DAY.minute
 
 
-def ticked_until(minutes):
-    """The calm day in real time, each step ticked as planned until someone stopped ticking."""
+def ticked_until(minutes, planned=AS_PLANNED, placed=PLACED):
+    """The calm day in real time, each step ticked as planned until someone stopped ticking. planned, placed: the
+    times and places of a day that isn't the example's own."""
     def setup(doc, plan):
         real_time(doc, plan)
         p = next(p for p in doc['plans'] if p['id'] == plan)
         progress = p['progress'] = {}
         for step in (s for i in p['items'] for part in i['parts'] for s in part['steps']):
-            if step['id'] in PLACED: step['lastPlacement'] = PLACED[step['id']]
-        for id, (start, end) in AS_PLANNED.items():
+            if step['id'] in placed: step['lastPlacement'] = placed[step['id']]
+        for id, (start, end) in planned.items():
             if end <= minutes: progress[id] = {'state': 'done', 'startedAt': start, 'doneAt': end}
             elif start <= minutes: progress[id] = {'state': 'started', 'startedAt': start, 'doneAt': None}
     return setup
@@ -162,6 +163,38 @@ def moving_shelves(until=NOW):
     return setup
 
 
+def grill_and_microwave(doc, plan='calm'):
+    """The calm day in a kitchen whose single oven also grills and microwaves at 900 W, beside a 1,200 W combi: the pigs
+    in blankets are grilled once the potatoes are out, and the bread sauce and the pudding are microwaved."""
+    p = next(p for p in doc['plans'] if p['id'] == plan)
+    ovens = {o['name']: o for k in doc['kitchens'] if k['id'] == p['kitchenId'] for o in k['ovens']}
+    ovens['Single oven'].update(grills=True, microwaves=True, microwaveWatts=900)
+    ovens['Microwave combi'].update(microwaveWatts=1200)
+    part = lambda name: next(i for i in p['items'] if i['name'] == name)['parts'][0]
+    next(s for s in part('Pigs in blankets')['steps'] if s['kind'] == 'oven').update(kind='grill', label='Grill', mins=15)
+    part('Bread sauce')['steps'][-1].update(kind='microwave', label='Reheat', mins=5, ovenId='auto')
+    part('Bread sauce')['readyEarlyMins'] = 0
+    part('Christmas pudding')['steps'][-1].update(kind='microwave', label='', mins=5, ovenId='auto')
+
+
+# When everything on that day starts and ends, and where Placido puts it: example_doc fills them in.
+GRILL_PLANNED, GRILL_PLACED = {}, {}
+
+
+def grilling(until=NOW, ticked=True):
+    """The day with a grill and two microwaves, in real time, ticked as planned until then."""
+    def setup(doc, plan):
+        grill_and_microwave(doc, plan)
+        if ticked: ticked_until(until, GRILL_PLANNED, GRILL_PLACED)(doc, plan)
+    return setup
+
+
+def both_setups(*setups):
+    def setup(doc, plan):
+        for s in setups: s(doc, plan)
+    return setup
+
+
 def rehearse_at(minutes):
     def setup(doc, plan):
         next(p for p in doc['plans'] if p['id'] == plan)['rehearsalTime'] = minutes
@@ -199,6 +232,8 @@ COOK = {
     'rehearsal': ('mid-rehearsal at 13:20', dict(plan='mid')),
     'shelves': (f'a double oven with two shelf setups, {WHERE}: the shelves move between the turkey and the chestnuts', dict(setup=moving_shelves(), at=ON_THE_DAY)),
     'shelves-move': ('the same at 13:27, the turkey out: moving the shelves is the first Next card', dict(setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27))),
+    'grill-microwave': ('a grill bar and a microwave bar among oven and hob bars, 25 Dec 14:21', dict(setup=grilling(until=NOW + 61), at=ON_THE_DAY.replace(hour=14, minute=21))),
+    'microwave-next': ('the same at 16:21: a 5 minute microwave step is the first Next card', dict(setup=grilling(until=NOW + 181), at=ON_THE_DAY.replace(hour=16, minute=21))),
 }
 
 
@@ -256,6 +291,13 @@ def shots():
         Shot('kitchen-oven', 'Kitchen: an oven with its shelves.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home'), act=scroll_to('.oven'), full=False),
         Shot('kitchen-setups', 'Kitchen: an oven with two shelf setups.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY, act=scroll_to('.oven:has(.setup + .setup)'), full=False),
         Shot('plan-shelves-by-oven', 'Plan, ordered by oven, with a double oven whose shelves move.', setup=moving_shelves(), at=ON_THE_DAY, act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
+        Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 900 W.', hash='kitchen', setup=grilling(ticked=False), act=scroll_to('.oven'), full=False),
+        Shot('food-step-grill', 'Food: the step editor for a grill step (the pigs in blankets).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Pigs in blankets')),
+             act=both(click('.dish.open .sline:has(.k-grill)'), scroll_to('li.open', 150)), full=False),
+        Shot('food-step-microwave', 'Food: the step editor for a microwave step (reheating the bread sauce).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Bread sauce')),
+             act=both(click('.dish.open .sline:has(.k-microwave)'), scroll_to('li.open', 150)), full=False),
+        Shot('plan-grill-microwave-key', 'Plan: the Key, with the grill and microwave bars.', setup=grilling(ticked=False), act=click('[data-act=key]'), full=False),
+        Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave steps under their ovens.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
         Shot('kitchen-kit', 'Kitchen: the kit list.', hash='kitchen', act=scroll_to('.kit-title'), full=False),
         Shot('save-and-load', 'The Save and load box.', act=click('[data-act=data]'), full=False),
         Shot('save-and-load-added', 'Save and load, after adding the example to a browser that already has a changed copy of it.', act=both(
@@ -318,16 +360,22 @@ def example_doc(browser, base):
         const { load, serialize } = await import('./js/model/store.js');
         return serialize(load(await (await fetch('js/data/christmas-example.json')).text()));
     }""")
-    planned, placed = page.evaluate("""async (text) => {
+    times = """async (text) => {
         const { compute } = await import('./js/model/compute.js');
         const doc = JSON.parse(text), plan = doc.plans.find((p) => p.id === 'calm');
         plan.rehearsalTime = null;
         const P = compute(doc, plan, { today: '', minutes: 0 });
         return [Object.fromEntries([...P.blocks.map((b) => [b.step.id, [b.start, b.end]]), ...P.jobs.filter((j) => !j.any).map((j) => [j.job.id, [j.start, j.end]]),
             ...[...P.extras, ...P.reminders].map((x) => [x.id, [x.at, x.at]])]), P.picks];
-    }""", text)
+    }"""
+    planned, placed = page.evaluate(times, text)
     AS_PLANNED.update(planned)
     PLACED.update(placed)
+    grilled = json.loads(text)
+    grill_and_microwave(grilled)
+    planned, placed = page.evaluate(times, json.dumps(grilled))
+    GRILL_PLANNED.update(planned)
+    GRILL_PLACED.update(placed)
     page.close()
     return json.loads(text)
 
