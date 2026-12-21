@@ -230,11 +230,11 @@ Decided on 18 December. Shelves can move during a cook.
 Decided on 18 December. Grill and microwave are two more kinds of step, both in an oven. They are built after shelf setups.
 
 - **Each oven says what it can do:** roast (fan or conventional), grill and microwave, in any mix, with the microwave’s watts.
-- **A grill step** is like an oven step with no temperature. Placido picks an oven that grills, a tin or tray, and the shelf that puts the food closest to the element. That is always the top shelf of a setup, the one with nothing above it, and of those the one with the least headroom the food fits under.
+- **A grill step** is like an oven step with no temperature. Placido picks an oven that grills, a tin or tray, and the shelf that puts the food closest to the element. That is always the top shelf of a setup, the one with nothing above it, and of those the one with the least headroom the food fits under. He will move the shelves to bring the food about 6cm or more closer, but not in a rush.
 - **While an oven grills,** nothing in it roasts or microwaves. Two grill steps can share a shelf if their trays fit.
 - **A microwave step** takes the whole oven for its length and uses no tin.
 - **Which microwave.** Placido picks whichever is free and prefers one that has not just been roasting. A step can be pinned to one when the power matters. The row shows the power: “Top oven · 900 W”.
-- **Rows.** “Top oven: turn the grill on” comes 5 minutes before. After a grill or microwave step the oven counts as off for roasting, so the next roast gets its usual turn-on row, no earlier than that step ends. Too little time to heat is worth a look.
+- **Rows.** “Top oven: turn the grill on” comes 5 minutes before. After a grill or microwave step the oven counts as off for roasting, so the next roast gets its usual turn-on row, no earlier than that step ends. Too little time to heat is worth a look. An oven that has been roasting is turned off as usual before a microwave step; before a grill step, turning the grill on is the switch.
 - **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
 - **Not included:** microwave and oven heat together on one dish.
 
