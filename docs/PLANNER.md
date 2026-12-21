@@ -59,7 +59,7 @@ Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps an
 | …with under 5 mins since the last food that can't stay came out | +4 more | Barely time to do it: a rushed move (9) costs more than a crisping miss (8) |
 | Reusing kit another step has finished with | +2 | Creates washing up |
 | …with less than 10 mins between the two uses | +5 more | Barely time to wash |
-| A grill step, for each spare centimetre between the food and the grill, up to 10 (section 2b) | +1 | Close to the grill is what browns |
+| A grill step, for each spare centimetre between the food and the grill, up to 8 (section 2b) | +1 | Close to the grill is what browns |
 | A microwave step in an oven that roasted or grilled in the 30 mins before (section 2b) | +2 | The oven is hot and the door has just been open |
 | A roast with under 15 mins to heat after a grill or microwave step in that oven (section 2b) | +3 | No time to reach heat |
 | Kit larger than `minSize` | +0.3 per size step | Smallest adequate kit |
@@ -96,8 +96,8 @@ An oven does one thing at a time: it roasts, or grills, or microwaves. Two steps
 
 What it costs:
 
-- **Closeness:** +1 for each spare centimetre of headroom above the food, up to 10. Past 10 it's a hundredth a centimetre, so the least headroom still comes first but is never worth a move. It's measured from the food's height, not the tin's: measured from the tin, a deeper tin would look closer. A food with no height counts as flat.
-- **Setups:** it may choose a setup, and moving the shelves for it follows section 2a's rules and costs. A setup whose top shelf is 6 cm or more closer is worth a move (6 against 5); one 4 cm closer isn't; and a rushed move (9) isn't worth it short of 10 cm.
+- **Closeness:** +1 for each spare centimetre of headroom above the food, up to 8. Past 8 it's a hundredth a centimetre for the next 50, so the least headroom still comes first but is never worth a move. At most it comes to 8.5, under the cost of a rushed move (9). It's measured from the food's height, not the tin's: measured from the tin, a deeper tin would look closer. A food with no height counts as flat.
+- **Setups:** it may choose a setup, and moving the shelves for it follows section 2a's rules and costs. A setup whose top shelf is 6 cm or more closer is worth a move (6 against 5); one 4 cm closer isn't; and a rushed move (9) is never made for closeness alone.
 - **Sharing:** two grill steps at once share that shelf if their kit fits side by side (+4, as for roasting), and clash if it doesn't. "Wants crisping" doesn't apply.
 - Kit reuse, kit size and `lastPlacement` cost what they do for roasting.
 
