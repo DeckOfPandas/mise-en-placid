@@ -97,6 +97,7 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven, grill and microwave bars, heating and off lines, and oven cards on Kitchen |
 | `--oven-pale` | `#ddd3f7` | `#33295c` | A grill bar's lower half, away from the heat |
 | `--pulses`, `--ck-pulses` | | | A microwave bar's shape: a mask of four pulses, one whole wave, for a 22 px bar and for cook mode's 28 px bar |
+| `--pulses-small`, `--ck-pulses-small` | | | The same for a short bar: pulses half as wide and half as far apart, the same height and wave |
 | `--hob`, `--hob-stripe` | `#c86000`, `#e7a468` | `#ff9a4d`, `#ffd9b3` | Hob bars |
 | `--hands`, `--handsbg` | `#00989d`, `#d4f1ef` | `#4fd1d6`, `#0f3a3b` | Hands-on bars |
 | `--dots` | | | Resting bars: `--ink` dots, 8 px apart |
@@ -195,7 +196,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 - Bars (22 px tall, `--radius-bar`, no text on them):
   - oven: solid `--oven` (Damson purple)
   - grill: a 2.5 px `--oven` outline, the top half solid `--oven` and the rest `--oven-pale`. No in and out markers
-  - microwave: upright pulses of `--oven`, each `--pulse` (8 px) wide and `--pulse-gap` (4 px) apart, riding a wave 3 px up and down that repeats every four pulses. A pulse is 16 px tall in the 22 px bar, and 22 px in cook mode's 28 px bar. Whole pulses only: the bar's length is rounded down to them and is never under one. No outline, no corner radius and no in and out markers. Where the browser has no `round()`, the last pulse may be cut
+  - microwave: upright pulses of `--oven`, each `--pulse` (8 px) wide and `--pulse-gap` (4 px) apart, riding a wave 3 px up and down that repeats every four pulses. A pulse is 16 px tall in the 22 px bar, and 22 px in cook mode's 28 px bar. The bar is as wide as its minutes come to, without the 2 px other bars give up as a gap, and the pulses are drawn inside it. Whole pulses only: they're rounded down to fit and are never under one. A bar too short for three pulses (under 32 px) takes half-size ones, `--pulse-small` (4 px) wide and `--pulse-gap-small` (2 px) apart, with the same height and wave, so cook mode's 5-minute step shows three. The Key's swatch and Food's are pictures of a bar and keep the full-size pulses. No outline, no corner radius and no in and out markers. A reminder dot sits whole on top of the pulses. Where the browser has no `round()`, the last pulse may be cut; where it has no container queries, a short bar keeps full-size pulses
   - hob: horizontal stripes of `--hob` (orange) and `--hob-stripe`
   - hands-on: `--handsbg` fill, 2.5 px `--hands` (teal) border
   - rest or wait: `--ink` dots on `--paper`, 2 px `--ink` outline

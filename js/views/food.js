@@ -1,5 +1,5 @@
 // The Food page: Placido's verdict, the plan bar, courses, the menu's items, and the table jobs.
-import { t } from '../strings.js';
+import { t, within } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { wattsText, whereText } from '../model/events.js';
 import { can, modeOf, usesKit } from '../model/planner.js';
@@ -62,7 +62,7 @@ function ovenFields(P, s) {
   const kit = P.kit.filter((k) => k.kind !== 'pan');
   const pinned = (o) => (mode === 'microwave' && wattsText(o) ? t('step.pinnedWatts', { name: o.name, watts: wattsText(o) }) : t('step.pinned', { name: o.name }));
   const ovens = P.kitchen.ovens.filter((o) => roast || can(o, mode) || o.id === s.ovenId);
-  const placed = !p ? '' : usesKit(s) ? `${esc(whereText(p))}, ${esc(p.kit.name.toLowerCase())}` : esc([p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '));
+  const placed = !p ? '' : usesKit(s) ? `${esc(whereText(p))}, ${esc(within(p.kit.name))}` : esc([p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '));
   return select(t('step.ovenWhich'), a('ovenId'), opt('auto', t('step.placido'), s.ovenId) + ovens.map((o) => opt(o.id, pinned(o), s.ovenId)).join(''))
     + (roast ? number(t('step.temp'), a('tempC'), s.tempC) : '')
     + (!usesKit(s) ? '' : select(t('step.kit'), a('kitId'), opt('auto', t('step.placido'), s.kitId) + kit.map((k) => opt(k.id, t('step.pinned', { name: k.name }), s.kitId)).join(''))
@@ -86,11 +86,11 @@ function stepSummary(P, s, n) {
   let where = '';
   if (s.kind === 'oven') {
     const p = P.place.get(s.id);
-    where = `${s.tempC}°C · ${p ? `${whereText(p)} · ${p.kit.name.toLowerCase()}` : t('step.noFit')}`;
+    where = `${s.tempC}°C · ${p ? `${whereText(p)} · ${within(p.kit.name)}` : t('step.noFit')}`;
   }
-  if (s.kind === 'grill') { const p = P.place.get(s.id); where = p ? `${whereText(p)} · ${p.kit.name.toLowerCase()}` : t('step.noFit'); }
+  if (s.kind === 'grill') { const p = P.place.get(s.id); where = p ? `${whereText(p)} · ${within(p.kit.name)}` : t('step.noFit'); }
   if (s.kind === 'microwave') { const p = P.place.get(s.id); where = p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(' · ') : t('cook.microwaveNowhere').toLowerCase(); }
-  if (s.kind === 'hob') where = [P.hob(s.hobZoneId)?.name, P.kitById(s.kitId)?.name.toLowerCase()].filter(Boolean).join(' · ');
+  if (s.kind === 'hob') where = [P.hob(s.hobZoneId)?.name, within(P.kitById(s.kitId)?.name || '')].filter(Boolean).join(' · ');
   const rem = remindersText(s);
   return `<button type="button" class="sline row-btn" data-act="editstep" data-id="${esc(s.id)}" aria-label="${esc(t('step.edit', { n }))}"><span class="sn">${n}</span><span class="sw k-${s.kind}" aria-hidden="true"><span class="dbar"></span></span>
     <span class="st"><b>${esc(s.label || t('kind.' + s.kind))}</b> <span class="sm">${esc(t('step.minsShort', { n: s.mins }))}</span>${toMin(s.earliestFrom) != null ? ` <span class="sm">${timed('step.fromShort', { at: toMin(s.earliestFrom) })}</span>` : ''}${where ? ` <span class="sd">· ${esc(where)}</span>` : ''}${rem ? `<span class="sr">↳ ${esc(rem)}</span>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;

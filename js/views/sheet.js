@@ -1,6 +1,6 @@
 // The sheets that rise from the bottom: a step's details, and Save and load.
 import { VERSION } from '../version.js';
-import { t } from '../strings.js';
+import { t, within } from '../strings.js';
 import { tempText, wattsText, whereText } from '../model/events.js';
 import { usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
@@ -24,7 +24,7 @@ function stepLine(P, s) {
   }
   if (s.kind === 'hob') {
     const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
-    return t('sheet.lineHob', { step: s.label || t('step.hob'), hob: h ? h.name : t('moment.noHob'), kit: k ? ', ' + k.name.toLowerCase() : '', mins });
+    return t('sheet.lineHob', { step: s.label || t('step.hob'), hob: h ? h.name : t('moment.noHob'), kit: k ? ', ' + within(k.name) : '', mins });
   }
   return t('sheet.lineOther', { step: s.label || t('step.' + s.kind), mins });
 }

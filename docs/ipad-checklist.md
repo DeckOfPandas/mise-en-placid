@@ -117,7 +117,7 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 | 22l | Open **Christmas pudding**, then its **Steam** step. Change **Type of action** to **Microwave** and the time to 5. Is **Which oven?** the only field left about where it goes, and does it list "Single oven (900 W)" and the Microwave combi? | |
 | 22m | On Plan, choose **Whole day**. Is the "Pigs in blankets" grill bar a purple outline with its top half filled, and the pudding's microwave bar a single upright purple pulse? Can you tell both from the solid oven bars at arm's length? | |
 | 22n | Open **Key**. Are "Under the grill" and "In the microwave" there, the second a row of whole pulses rising and falling, none cut off at the end? | |
-| 22o | Start cooking. Is there a row "Single oven: turn the grill on" with a circle to tick, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? | |
+| 22o | Start cooking. Is there a row "Single oven: turn the grill on" with a circle to tick, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? Is its bar three thin upright pulses, the middle one a little lower, none cut off? | |
 | 22p | Tap the words of the "Pigs in blankets: grill" row. Does the sheet say it's under the grill, with its shelf and tin and no temperature? | |
 | 22q | Put it back: on Food, set the two steps to **Oven** (30 mins, 200°C, wants crisping) and **Hob** (120 mins); on Kitchen, untick **Grills** and **Microwaves**. Does Placido say everything fits? | |
 

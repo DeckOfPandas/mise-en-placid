@@ -41,6 +41,21 @@ test('a grill step\'s row: "Top oven, upper · grill · small1"; a microwave ste
   assert.deepEqual([rowOf(none, 'Toast: grill').detail, rowOf(none, 'Peas: microwave').detail], ['No shelf fits yet', 'No microwave yet']);
 });
 
+test('names inside a row: a tin called "MC 42 shallow (1)" keeps its capitals, and "Small roasting tin" loses its first', () => {
+  const named = (name) => {
+    const { doc, plan } = roasts([FOODS[1]], [top()]);
+    for (const k of doc.kit) if (k.id.startsWith('small')) k.name = name;
+    const P = compute(doc, plan, OFF_DAY), toast = rowOf(planRows(plan, P), 'Toast: grill');
+    return [toast.detail, text(stepSheetHTML(P, P.blocks.find((b) => b.step.id === 'Toast').key))];
+  };
+  const [caps, sheet] = named('MC 42 shallow (1)');
+  assert.equal(caps, 'Top oven, upper · grill · MC 42 shallow (1)');
+  assert.match(sheet, /in the MC 42 shallow \(1\)/);
+  const [plain, sheet2] = named('Small roasting tin');
+  assert.equal(plain, 'Top oven, upper · grill · small roasting tin');
+  assert.match(sheet2, /in the small roasting tin/);
+});
+
 test('the grill\'s own row is worded and ticked like the other oven rows: "Top oven: turn the grill on", and "Turn the grill on" under its oven', () => {
   const { rows } = day([FOODS[1]]);
   const on = rows.find((r) => r.kind === 'heat'), off = rows.find((r) => r.kind === 'off');
@@ -56,7 +71,8 @@ test('bars: neither has in and out markers; a microwave bar gives its width to t
   assert.doesNotMatch(bar('Toast: grill'), /mk-in|mk-out/);
   assert.doesNotMatch(bar('Peas: microwave'), /mk-in|mk-out/);
   assert.match(bar('Toast: grill'), /style="left:750%;width:calc\(4\.167% - 2px\);"/);
-  assert.match(bar('Peas: microwave'), /style="left:770%;--w:calc\(2\.083% - 2px\);"/);
+  // The whole width of its minutes, with no 2px taken off: the pulses end in a gap of their own.
+  assert.match(bar('Peas: microwave'), /style="left:770%;--w:2\.083%;"/);
   // Reminders still sit on either.
   const { doc, plan } = roasts([FOODS[1]], [top()]);
   plan.items[0].parts[0].steps[0].reminders.push({ id: 'r', label: 'Turn', afterMins: 5, everyMins: null });
