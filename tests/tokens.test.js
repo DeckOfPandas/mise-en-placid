@@ -80,3 +80,16 @@ test('--line is for dividers: no control or field that works has it as its edge'
   assert.ok(edged.length > 5);
   assert.deepEqual(edged.map(([, sel]) => sel).filter((sel) => !sel.includes(':disabled') && /\.btn|\.quiet|\.toggle|row-btn|input|select|textarea|:where/.test(sel)), []);
 });
+
+// A container query can't read a token, so the width where a microwave bar changes to half-size pulses is written
+// out in css/app.css. It has to stay what the tokens make it.
+test('a microwave bar takes half-size pulses under the width of three full-size ones, and the small ones are half the size', () => {
+  const tokens = read('css/tokens.css'), px = (name) => +tokens.match(new RegExp(`--${name}: (\\d+)px;`))[1];
+  const [pulse, gap, small, smallGap] = ['pulse', 'pulse-gap', 'pulse-small', 'pulse-gap-small'].map(px);
+  assert.deepEqual([small, smallGap], [pulse / 2, gap / 2]);
+  const at = [...read('css/app.css').matchAll(/@container \(width < (\d+)px\) \{\s*\.k-microwave/g)].map((m) => +m[1]);
+  assert.deepEqual(at, [3 * pulse + 2 * gap]);
+  // Each tile is four pulses, a whole wave.
+  const tile = (name) => +tokens.match(new RegExp(`--${name}: url\\("[^"]*?width='(\\d+)'`))[1];
+  assert.deepEqual(['pulses', 'ck-pulses', 'pulses-small', 'ck-pulses-small'].map(tile), [4 * (pulse + gap), 4 * (pulse + gap), 4 * (small + smallGap), 4 * (small + smallGap)]);
+});

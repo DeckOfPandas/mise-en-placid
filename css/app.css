@@ -220,9 +220,16 @@ button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink
 .k-oven .dbar { background: var(--oven); }
 /* Under the grill: the top half solid, where the heat comes from. */
 .k-grill .dbar { background: linear-gradient(var(--oven) 50%, var(--oven-pale) 50%) border-box; border: 2.5px solid var(--oven); }
-/* In the microwave: pulses, and never fewer than one. --w is the width its minutes come to. */
-.k-microwave .dbar { background: var(--oven); border-radius: 0; min-width: var(--pulse); width: var(--w);
+/* In the microwave: pulses, and never fewer than one. The bar is as wide as its minutes come to (--w) and draws
+   nothing itself: its ::before holds the pulses, and sizes them by the bar, its container. */
+.k-microwave .dbar { background: none; border-radius: 0; min-width: var(--pulse-small); width: var(--w); container-type: inline-size; }
+.k-microwave .dbar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 100%; min-width: var(--pulse); background: var(--oven);
   -webkit-mask: var(--pulses) 0 0 / auto 100% repeat-x; mask: var(--pulses) 0 0 / auto 100% repeat-x; }
+/* A bar too short for three pulses (three of --pulse and two of --pulse-gap) takes half-size ones. A swatch is a
+   picture of a bar, not a length of time, so it never does. */
+@container (width < 32px) {
+  .k-microwave:not(.sw) .dbar::before { --pulse: var(--pulse-small); --pulse-gap: var(--pulse-gap-small); -webkit-mask-image: var(--pulses-small); mask-image: var(--pulses-small); }
+}
 .k-hob .dbar { background: repeating-linear-gradient(0deg, var(--hob) 0 4px, var(--hob-stripe) 4px 7px); }
 .k-handsOn .dbar { background: var(--handsbg); border: 2.5px solid var(--hands); }
 .k-rest .dbar { background: var(--dots), var(--paper); border: 2px solid var(--ink); }
@@ -301,9 +308,9 @@ body { padding-bottom: var(--dock); }
 .swatch .sw { position: relative; width: 100%; height: var(--bar-height); }
 .swatch .dbar { left: 0; width: 100%; }
 .swatch .k-microwave .dbar { --w: 100%; width: var(--w); }
-/* Whole pulses only: --w, cut back to the last whole one. After every rule that sets a bar's width. */
+/* Whole pulses only: the bar's width, cut back to the last whole one. */
 @supports (width: round(down, 1px, 1px)) {
-  .k-microwave .dbar, .swatch .k-microwave .dbar { width: calc(round(down, calc(var(--w) + var(--pulse-gap)), calc(var(--pulse) + var(--pulse-gap))) - var(--pulse-gap)); }
+  .k-microwave .dbar::before { width: calc(round(down, calc(100cqi + var(--pulse-gap)), calc(var(--pulse) + var(--pulse-gap))) - var(--pulse-gap)); }
 }
 .swatch :is(.k-off, .k-serve) .dbar { left: 50%; }
 .swatch .sw.line { height: calc(2 * var(--space-4)); }
@@ -317,7 +324,7 @@ body { padding-bottom: var(--dock); }
 body.cook {
   --type-small: var(--type-cook-detail); --type-body: var(--type-cook-detail); --type-heading: var(--type-cook-row); --type-title: var(--type-cook-could);
   --text-small: var(--cook-detail); --text-body: var(--cook-detail); --text-heading: var(--cook-row); --text-title: var(--cook-could);
-  --bar-height: var(--ck-bar); --pulses: var(--ck-pulses); --symbol-tick: var(--cook-could); --dock: 0px;
+  --bar-height: var(--ck-bar); --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); --symbol-tick: var(--cook-could); --dock: 0px;
   font: 400 var(--type-cook-detail) var(--font-text);
 }
 body.cook > :is(header, #clockBar, .site-footer, .undobar) { display: none; }
@@ -559,6 +566,7 @@ body.cook:not(.two) {
 .sline .sw.k-grill .dbar { border-width: 2px; }
 /* Five pulses at this height. */
 .sline .sw.k-microwave .dbar { right: auto; width: 31px; }
+.sline .sw.k-microwave .dbar::before { width: 100%; }
 .sline :is(.sm, .sd) { font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .sline .sr { display: block; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .shead { flex-basis: 100%; font: 700 var(--type-small) var(--font-text); color: var(--soft); }

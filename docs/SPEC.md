@@ -67,7 +67,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Bars are told apart by shape, never colour alone:**
   - oven: solid
   - grill: the oven's purple as an outline, the top half solid and the rest pale
-  - microwave: upright pulses of the oven's purple, 8px wide and 4px apart, riding a wave 3px up and down. Whole pulses only, at least one, and no outline
+  - microwave: upright pulses of the oven's purple, 8px wide and 4px apart, riding a wave 3px up and down. Whole pulses only, at least one, and no outline. A bar too short for three pulses uses pulses 4px wide and 2px apart, with the same height and wave, so a 5-minute step in cook mode shows three. The bar's width stays true to its time
   - hob: horizontal stripes
   - hands-on: outlined
   - rest or wait: ink dots, outlined
@@ -409,7 +409,7 @@ The colour-blind rules are not optional: each status has a shape of its own, wit
 - **All interface text lives in one strings module** (`js/strings.js`), keyed. Helen's wording is now **built into the prototype as its default text**: take every string from `prototype-v0.10.html` (the second argument of each `T(...)` and `Tp(...)` call, and the HTML text), and rename keys to the new words as you go. There's no separate wording file any more.
 - The prototype had a "wording mode" for Helen to rewrite text in place. **It is not part of the product.**
 - Handle singular and plural properly. The prototype says "1 have something pinned by you", which is wrong.
-- Copy style: British English, sentence case, no exclamation marks, numbers as digits. Times are 24-hour `14:30`. Durations are "mins" in labels and "minutes" in sentences. Temperatures are °C fan.
+- Copy style: British English, sentence case, no exclamation marks, numbers as digits. Inside a line, a kit, shelf or setup name loses its first capital when it starts with an ordinary word ("large roasting tin", "tall below") and keeps it when it starts with a word in capitals ("MC 42 deep", "LC 33 deep"). The rest of the name is left as typed: "blue Le Creuset". Times are 24-hour `14:30`. Durations are "mins" in labels and "minutes" in sentences. Temperatures are °C fan.
 
 ## Deliberately not built (decided, don't re-add)
 

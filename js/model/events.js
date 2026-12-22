@@ -2,7 +2,7 @@
 import { overlap, toMin } from './time.js';
 import { fits } from './geometry.js';
 import { can, candidates, canStay, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, HEAT, SHORT_MOVE } from './planner.js';
-import { t } from '../strings.js';
+import { t, within } from '../strings.js';
 
 export const tempText = (oven, tempC) =>
   oven.kind === 'conventional' ? t('temp.conventional', { c: tempC + 20, t: tempC })
@@ -26,7 +26,7 @@ export function placementIssues(P, issue) {
         const nowhere = (key) => issue('bad', t(key, {
           unit: u.full,
           oven: s.ovenId === 'auto' ? t('issue.nowhereOven') : oven(s.ovenId)?.name || t('issue.nowhereOven'),
-          kit: s.kitId !== 'auto' ? (kit(s.kitId)?.name || t('issue.nowhereTin')).toLowerCase()
+          kit: s.kitId !== 'auto' ? within(kit(s.kitId)?.name || t('issue.nowhereTin'))
             : t('issue.nowhereKit', { needs: s.needs ? t('needs.' + s.needs) : t('issue.nowhereTin'), size: s.minSize || 'small' }),
           height: u.heightCm ? t('issue.nowhereHeight', { cm: u.heightCm }) : '',
         }), [b.key]);
@@ -236,7 +236,7 @@ export function moments(plan, P) {
     }
     if (s.kind === 'hob' && !on) {
       const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
-      ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.step', { unit: u.title, step: stepWord(s) }), detail: `${h ? h.name : t('moment.noHob')}${k ? ' · ' + k.name.toLowerCase() : ''} · ${mins}` });
+      ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.step', { unit: u.title, step: stepWord(s) }), detail: `${h ? h.name : t('moment.noHob')}${k ? ' · ' + within(k.name) : ''} · ${mins}` });
     }
     if (s.kind === 'rest' && !on) ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.step', { unit: u.title, step: stepWord(s) }), detail: mins });
   }

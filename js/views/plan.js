@@ -1,6 +1,6 @@
 // The Plan page: Next strip, the day's rows on one time axis, and Kit used.
 // Cook mode (cook.js) is drawn from the same rows, bars, ticks and badges. Everything here returns HTML; app.js puts it in place.
-import { t } from '../strings.js';
+import { t, within } from '../strings.js';
 import { hm, toMin } from '../model/time.js';
 import { moments, wattsText, whereText, kitOfBlock } from '../model/events.js';
 import { inOven } from '../model/planner.js';
@@ -69,7 +69,7 @@ export function planRows(plan, P) {
       lane = p ? 'oven:' + p.oven.id : 'nowhere';
     } else if (s.kind === 'hob') {
       const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
-      sub = t('day.hobSub', { step: stepWord(s), hob: h ? h.name : t('moment.noHob'), kit: k ? ' · ' + k.name.toLowerCase() : '' });
+      sub = t('day.hobSub', { step: stepWord(s), hob: h ? h.name : t('moment.noHob'), kit: k ? ' · ' + within(k.name) : '' });
       lane = 'hob:' + s.hobZoneId;
       where = sub.slice(stepWord(s).length + 3);
     } else { sub = stepWord(s); lane = 'prep'; where = s.kind === 'rest' ? t('cook.restDetail', { at: b.end }) : t('cook.handsDetail'); }
@@ -224,8 +224,10 @@ export function nextHTML(plan, P) {
 
 // A row's bar, with everything drawn on it, on an axis from `lo` for `span` minutes. was: where it was, for a ghost there.
 export function barHTML(r, pct, span, lo, was = null) {
-  // A microwave bar's width is whole pulses: the stylesheet works that out from --w.
-  const width = r.kind === 'serve' || r.kind === 'off' ? '' : `${r.kind === 'microwave' ? '--w' : 'width'}:calc(${((r.end - r.start) / span * 100).toFixed(3)}% - 2px);`;
+  // A microwave bar gives its width to the stylesheet as --w, which draws whole pulses in it. It keeps the 2px other
+  // bars give up as a gap: its pulses end in one of their own.
+  const share = `${((r.end - r.start) / span * 100).toFixed(3)}%`;
+  const width = r.kind === 'serve' || r.kind === 'off' ? '' : r.kind === 'microwave' ? `--w:${share};` : `width:calc(${share} - 2px);`;
   const marks = r.kind === 'oven' || r.kind === 'hob' ? '<i class="mk-in"></i><i class="mk-out"></i>' : '';
   const dots = (r.reminders || []).map((c) => `<i class="mk-ck" style="left:${((c.at - r.start) / Math.max(1, r.end - r.start) * 100).toFixed(2)}%" title="${esc(c.label)} ${hm(c.at)}"></i>`).join('');
   const f = r.from != null ? Math.max(r.from, lo) : null;

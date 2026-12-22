@@ -1,5 +1,5 @@
 // Every piece of interface text, keyed. {name} is filled in; {name|time} shows minutes as HH:MM,
-// {name|lower} lowercases. A { one, other } entry picks by the number in {n}.
+// {name|lower} lowercases. {name|within} is for a kit, shelf or setup name inside a line: see within(). A { one, other } entry picks by the number in {n}.
 import { hm } from './model/time.js';
 
 export const STRINGS = {
@@ -45,9 +45,9 @@ export const STRINGS = {
   'cook.outName': '{name}: out of the oven', // temporary
   'cook.outGrill': '{name}: out from under the grill', // temporary
   'cook.outMicrowave': '{name}: out of the microwave', // temporary
-  'cook.ovenDetail': '{where} · {temp} · {kit|lower}',
+  'cook.ovenDetail': '{where} · {temp} · {kit|within}',
   'cook.ovenNowhere': 'No shelf fits yet', // temporary
-  'cook.grillDetail': '{where} · grill · {kit|lower}', // temporary
+  'cook.grillDetail': '{where} · grill · {kit|within}', // temporary
   'cook.microwaveNowhere': 'No microwave yet', // temporary
   'cook.jobDetail': 'Done by {by|time}',
   'cook.restDetail': 'Until {at|time}',
@@ -92,7 +92,7 @@ export const STRINGS = {
   'day.state.notStarted': 'not started',
   'day.state.started': 'started',
   'day.state.done': 'done',
-  'day.ovenSub': '{step} · {where} · {temp} · {kit|lower}',
+  'day.ovenSub': '{step} · {where} · {temp} · {kit|within}',
   'day.ovenNowhere': '{step} · no shelf fits yet',
   'day.stepSub': '{step} · {where}', // temporary
   'day.hobSub': '{step} · {hob}{kit}',
@@ -101,8 +101,8 @@ export const STRINGS = {
   'day.turnDown': 'Turn down to {temp}',
   'day.turnOff': 'Turn off',
   'day.grillOn': 'Turn the grill on', // temporary
-  'day.setupSet': 'Set the shelves to {setup|lower}', // temporary
-  'day.setupMove': 'Move the shelves to {setup|lower}', // temporary
+  'day.setupSet': 'Set the shelves to {setup|within}', // temporary
+  'day.setupMove': 'Move the shelves to {setup|within}', // temporary
   'day.tempShort': '{t}°C',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
   'status.momentLate': 'Should have been done at {at|time}', // temporary
@@ -219,9 +219,9 @@ export const STRINGS = {
   'undo.notDone': 'Not done: {title}', // temporary
   'tick.todoLabel': '{title}: not started', // temporary
   'tick.startedLabel': '{title}: still going', // temporary
-  'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|lower}',
+  'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|within}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
-  'sheet.lineGrill': '{step}: {where}, under the grill, {mins} mins, in the {kit|lower}', // temporary
+  'sheet.lineGrill': '{step}: {where}, under the grill, {mins} mins, in the {kit|within}', // temporary
   'sheet.lineMicrowave': '{step}: {where}, {mins} mins', // temporary
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',
   'sheet.lineOther': '{step}, {mins} mins',
@@ -299,7 +299,7 @@ export const STRINGS = {
   'temp.fan': '{t}°C fan',
   'temp.plain': '{t}°C',
   'temp.conventional': '{c}°C (conventional; recipe says {t}°C fan)',
-  'where.shelf': '{oven}, {shelf|lower}',
+  'where.shelf': '{oven}, {shelf|within}',
   'where.undecided': 'oven to be decided',
   'where.watts': '{w} W', // temporary
 
@@ -332,35 +332,35 @@ export const STRINGS = {
   'issue.nowhereTin': 'tin',
   'issue.nowhereKit': '{needs|lower} ({size} or bigger)',
   'issue.nowhereHeight': ' and {cm} cm of headroom',
-  'issue.noCrisp': '{unit} won\'t crisp much on the {shelf|lower} of the {oven}',
+  'issue.noCrisp': '{unit} won\'t crisp much on the {shelf|within} of the {oven}',
   'issue.noHobZone': '{unit}: pick a hob zone',
   'issue.heldTooLong': '{unit} is ready {early} mins before it\'s needed but only holds {hold}',
   'issue.tempClash': '{oven}: {a} at {ta}°C and {b} at {tb}°C overlap {from|time}–{to|time}',
   'issue.tempCompromise': '{oven}: {a} ({ta}°C) and {b} ({tb}°C) share {from|time}–{to|time}; a compromise temperature should do',
-  'issue.shelfFull': '{oven}, {shelf|lower}: {list} don\'t fit side by side at {at|time}',
-  'issue.shelfFullItem': '{unit} ({kit|lower})',
+  'issue.shelfFull': '{oven}, {shelf|within}: {list} don\'t fit side by side at {at|time}',
+  'issue.shelfFullItem': '{unit} ({kit|within})',
   'issue.hobClash': 'Hob clash {from|time}–{to|time}: {a} ({hobA}) and {b} ({hobB})',
-  'issue.kitTwice': 'The {kit|lower} is needed in two places {from|time}–{to|time}: {a} and {b}',
-  'issue.washShort': 'Only {gap} mins to wash the {kit|lower} between {a} and {b}',
+  'issue.kitTwice': 'The {kit|within} is needed in two places {from|time}–{to|time}: {a} and {b}',
+  'issue.washShort': 'Only {gap} mins to wash the {kit|within} between {a} and {b}',
 
   'event.ovenOn': 'Turn the {oven} on to {temp}',
   'event.ovenUp': 'Turn the {oven} up to {temp}',
   'event.ovenDown': 'Turn the {oven} down to {temp}',
   'event.ovenOff': 'Turn the {oven} off',
   'event.grillOn': 'Turn the {oven} grill on', // temporary
-  'event.setupSet': 'Set the {oven} shelves to {setup|lower}', // temporary
-  'event.setupMove': 'Move the {oven} shelves to {setup|lower}', // temporary
+  'event.setupSet': 'Set the {oven} shelves to {setup|within}', // temporary
+  'event.setupMove': 'Move the {oven} shelves to {setup|within}', // temporary
   'event.setupFor': 'Before {unit} goes in at {at|time}.', // temporary
   'event.setupForPlural': 'Before {unit} go in at {at|time}.', // temporary
-  'event.wash': 'Wash the {kit|lower}',
+  'event.wash': 'Wash the {kit|within}',
   'event.washDetail': 'Out of {a}, needed for {b} at {at|time}',
 
   'moment.step': '{unit}: {step|lower}',
   'moment.ovenIn': '{unit} into the {where}',
-  'moment.ovenInDetail': '{temp} · {kit|lower} · {mins} mins',
+  'moment.ovenInDetail': '{temp} · {kit|within} · {mins} mins',
   'moment.ovenOut': '{unit} out of the {oven}',
   'moment.grillIn': '{unit} under the {oven} grill', // temporary
-  'moment.grillInDetail': '{shelf} · {kit|lower} · {mins} mins', // temporary
+  'moment.grillInDetail': '{shelf} · {kit|within} · {mins} mins', // temporary
   'moment.microwaveIn': '{unit} into the {oven} to microwave', // temporary
   'moment.mins': '{mins} mins',
   'moment.noHob': 'hob?',
@@ -561,7 +561,7 @@ export const STRINGS = {
   'remove.planNote': 'There’s no undo, so save a copy first if you might want it back.',
   'remove.oven': 'the {oven} from {kitchen}',
   'remove.ovenNote': 'Anything pinned to it will need a new oven.',
-  'remove.shelf': 'the {shelf|lower} of the {oven}',
+  'remove.shelf': 'the {shelf|within} of the {oven}',
   'remove.setup': 'the “{setup}” shelf setup of the {oven}', // temporary
   'remove.setupNote': 'Its shelves go with it.', // temporary
   'remove.kit': '{name} from your kit',
@@ -653,7 +653,15 @@ export const STRINGS = {
   'ph.kitH': 'outside, cm',
 };
 
-const FILTERS = { lower: (v) => String(v).toLowerCase() };
+// A kit, shelf or setup name inside a line loses its first capital, and only that. A name whose first word is in
+// capitals keeps it: "MC 42 deep". One capital alone is an ordinary word ("A big tin"); a capital and a digit isn't.
+export const within = (name) => {
+  const s = String(name), first = s.trim().split(/\s/, 1)[0];
+  const capitals = !/\p{Ll}/u.test(first) && first.replace(/[^\p{Lu}\d]/gu, '').length > 1;
+  return capitals ? s : s.charAt(0).toLowerCase() + s.slice(1);
+};
+
+const FILTERS = { lower: (v) => String(v).toLowerCase(), within };
 
 // time: how a {…|time} is written, for a caller that draws its times (timed(), in views/plan.js).
 export function t(key, vars = {}, time = hm) {

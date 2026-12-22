@@ -32,9 +32,12 @@
   --oven: light-dark(#6d49d2, #a98bff);      /* ovens only */
   --oven-pale: light-dark(#ddd3f7, #33295c); /* under the grill, the half away from the heat */
   /* In the microwave: a mask over --oven. One tile is four pulses, a whole wave: each --pulse wide and --pulse-gap
-     apart, 3px up and down, as tall as the bar less the wave. --pulses is for a 22px bar; --ck-pulses for cook mode's. */
+     apart, 3px up and down, as tall as the bar less the wave. --pulses is for a 22px bar; --ck-pulses for cook mode's.
+     The -small tiles are for a bar too short for three pulses: half as wide and half as far apart, the same height. */
   --pulses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22'%3E%3Crect x='0' y='3' width='8' height='16' rx='3'/%3E%3Crect x='12' y='6' width='8' height='16' rx='3'/%3E%3Crect x='24' y='3' width='8' height='16' rx='3'/%3E%3Crect x='36' y='0' width='8' height='16' rx='3'/%3E%3C/svg%3E");
   --ck-pulses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28'%3E%3Crect x='0' y='3' width='8' height='22' rx='3'/%3E%3Crect x='12' y='6' width='8' height='22' rx='3'/%3E%3Crect x='24' y='3' width='8' height='22' rx='3'/%3E%3Crect x='36' y='0' width='8' height='22' rx='3'/%3E%3C/svg%3E");
+  --pulses-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='22'%3E%3Crect x='0' y='3' width='4' height='16' rx='2'/%3E%3Crect x='6' y='6' width='4' height='16' rx='2'/%3E%3Crect x='12' y='3' width='4' height='16' rx='2'/%3E%3Crect x='18' y='0' width='4' height='16' rx='2'/%3E%3C/svg%3E");
+  --ck-pulses-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28'%3E%3Crect x='0' y='3' width='4' height='22' rx='2'/%3E%3Crect x='6' y='6' width='4' height='22' rx='2'/%3E%3Crect x='12' y='3' width='4' height='22' rx='2'/%3E%3Crect x='18' y='0' width='4' height='22' rx='2'/%3E%3C/svg%3E");
   --hob: light-dark(#c86000, #ff9a4d);
   --hob-stripe: light-dark(#e7a468, #ffd9b3);
   --hands: light-dark(#00989d, #4fd1d6);
@@ -151,6 +154,8 @@
   --bar-height: 22px;
   --pulse: 8px;
   --pulse-gap: 4px;
+  --pulse-small: 4px;
+  --pulse-gap-small: 2px;
   --tail: 12px;            /* Placido's bubble */
   --face: 56px;
   --footer-icon: 35px;

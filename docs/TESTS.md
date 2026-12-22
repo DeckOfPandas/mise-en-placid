@@ -76,7 +76,7 @@ Also: both kinds hold where they are once started, catch up with Placido's fix a
 
 Drawn (`views/grill-microwave.test.js`): each kind's row on Plan and in cook mode, with and without a known power; the grill's own row; bars with no in and out markers, and a microwave bar's width given to the stylesheet; the Key; Plan by oven; Kit used and the wash rows; the Next lines and cook mode's "out" cards; the step sheet; Food's step editor, its ovens and the count of Placido's choices; Kitchen's ticks, power field and notes.
 
-In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and microwaves on Kitchen, and its power is set and blanked; a step of each kind is added on Food with only its fields; in cook mode each has its row and bar (a microwave bar is whole pulses, a grill bar half filled), ticks, and un-ticks with Undo; the grill's turn-on row ticks. `browser/test_cook.py` runs its checks over two more states from `tools/shots.py`: a grill bar and a microwave bar among oven and hob bars, and a 5-minute microwave step as the first Next card.
+In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and microwaves on Kitchen, and its power is set and blanked; a step of each kind is added on Food with only its fields; in cook mode each has its row and bar (a 5-minute microwave bar is three half-size pulses, and at nine other widths it's whole pulses, at least one, half-size under 32 px; Food's swatch keeps the full-size ones; a grill bar is half filled), ticks, and un-ticks with Undo; the grill's turn-on row ticks. `browser/test_cook.py` runs its checks over two more states from `tools/shots.py`: a grill bar and a microwave bar among oven and hob bars, and a 5-minute microwave step as the first Next card.
 
 **Timing.** `compute()` on the four example plans, before and after: no plan may get more than twice as slow.
 
@@ -133,7 +133,8 @@ Use the fixture's *calm day* plan (one cook):
 
 ## Tokens and controls
 
-- No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
+- No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The one width a container query has to write out, where a microwave bar changes to half-size pulses, is held to the pulse tokens there too.
+- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
 - Every button is exactly one of the six control styles; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
 - In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
 

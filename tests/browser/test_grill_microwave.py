@@ -117,6 +117,12 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
     assert (grill['ovenId'], grill['kitId']) == ('auto', 'auto') and 'tempC' not in grill
     lines = page.locator(PUDDING).locator('.sline')
     assert lines.locator('.sw.k-microwave').count() == 1 and lines.locator('.sw.k-grill').count() == 1
+    # A swatch is a picture of a bar, so it keeps the full-size pulses however narrow it is.
+    swatch = lines.locator('.sw.k-microwave .dbar').evaluate('''(e) => {
+        const b = getComputedStyle(e, '::before');
+        return { wide: e.getBoundingClientRect().width, pulses: parseFloat(b.width), mask: b.maskImage || b.webkitMaskImage };
+    }''')
+    assert swatch['wide'] == 31 and swatch['pulses'] == 31 and 'width=%2748%27' in swatch['mask'].replace("'", '%27'), swatch
 
     # Cook mode at 16:14 on the day: everything up to now went to plan, and the two new steps are next.
     a = on_the_day(a.saved(page))
@@ -128,13 +134,28 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
         assert row.get_attribute('data-id') == step['id']
         assert words in row.inner_text()
         bar = row.locator('.dbar').evaluate('''(e) => {
-            const s = getComputedStyle(e), box = e.getBoundingClientRect();
-            return { wide: box.width, tall: box.height, mask: s.maskImage || s.webkitMaskImage, fill: s.backgroundImage, marks: e.querySelectorAll('.mk-in, .mk-out').length };
+            const s = getComputedStyle(e), box = e.getBoundingClientRect(), b = getComputedStyle(e, '::before');
+            return { wide: box.width, tall: box.height, fill: s.backgroundImage, marks: e.querySelectorAll('.mk-in, .mk-out').length,
+              pulses: parseFloat(b.width), mask: b.maskImage || b.webkitMaskImage, small: getComputedStyle(document.body).getPropertyValue('--pulses-small').trim() };
         }''')
         assert bar['marks'] == 0, 'neither has in and out markers'
         if kind == 'microwave':
-            assert bar['mask'].startswith('url('), 'pulses'
-            assert (bar['wide'] + 4) % 12 == 0 and bar['wide'] >= 8, f"whole pulses only, and at least one: {bar['wide']}px"
+            # Five minutes: too short for three 8px pulses, so three half-size ones, in a bar as wide as its minutes.
+            assert 16 < bar['wide'] < 32, f"expected 5 minutes to come to about 17px, got {bar['wide']}px"
+            assert bar['mask'].startswith('url(') and 'width=%2724%27' in bar['mask'].replace("'", '%27'), f"the half-size tile: {bar['mask'][:90]}"
+            assert bar['pulses'] == 16, f"three pulses 4px wide and 2px apart: {bar['pulses']}px"
+            # The same bar at other widths: whole pulses only, never fewer than one, half-size under 32px.
+            widths = [3, 9, 10, 16, 31.5, 32, 43.5, 44, 100]
+            drawn = row.locator('.dbar').evaluate('''(e, widths) => widths.map((w) => {
+                const copy = e.parentNode.appendChild(e.cloneNode(true));
+                copy.style.setProperty('--w', w + 'px');
+                const b = getComputedStyle(copy, '::before'), mask = b.maskImage || b.webkitMaskImage;
+                const got = [copy.getBoundingClientRect().width, parseFloat(b.width), /width=(%27|')24/.test(mask) ? 'small' : 'full'];
+                copy.remove();
+                return got;
+            })''', widths)
+            assert drawn == [[4, 4, 'small'], [9, 4, 'small'], [10, 10, 'small'], [16, 16, 'small'], [31.5, 28, 'small'],
+                             [32, 32, 'full'], [43.5, 32, 'full'], [44, 44, 'full'], [100, 92, 'full']], drawn
             assert 'Single oven · 900 W' in row.inner_text() or 'Microwave combi' in row.inner_text()
         else:
             assert bar['fill'].startswith('linear-gradient'), 'half filled'

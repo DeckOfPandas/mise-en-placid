@@ -200,6 +200,8 @@ html += section('Bars, one row of each kind', 'Real rows from the calm day (whol
   + '<p class="sink-cap">k-setup (an oven with two shelf setups)</p>' + row('.drow.k-setup:has(.t-notStarted)', shelves.rows)
   + '<p class="sink-cap">k-grill (under the grill: no in and out markers)</p>' + row('.drow.k-grill', grilling.rows)
   + '<p class="sink-cap">k-microwave (in the microwave: whole pulses only)</p>' + row('.drow.k-microwave', grilling.rows)
+  + [[17, 'too short for three pulses, so three half-size ones'], [28, 'the longest half-size bar'], [34, 'three full-size pulses'], [70, 'with a reminder dot', '<i class="mk-ck" style="left:50%"></i>']]
+    .map(([w, what, dot = '']) => `<p class="sink-cap">k-microwave, ${w}px wide: ${what}</p>` + row('.drow.k-microwave', grilling.rows).replace(/(<span class="dbar" style=")[^"]*">/, `$1left:40%;--w:${w}px">${dot}`)).join('')
   + '<p class="sink-cap">k-heat, for a grill</p>' + row('.drow.k-heat:has(+ .k-grill)', grilling.rows)
   + '<p class="sink-cap">reminder dots (.mk-ck)</p>' + row('.drow:has(.mk-ck)', calm.rows)))
   + `<p class="sink-cap">the flags, on the axis</p><div class="axisrow"><div></div><div class="ax">${mid.axis}</div></div>`
