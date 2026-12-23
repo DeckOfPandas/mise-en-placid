@@ -28,15 +28,19 @@ def state(browser, base, example_doc):
     """Opens cook mode in one of shots.COOK's states."""
     made = []
 
-    def make(name, size=(1366, 1024), before=WAKE, act=True):
-        more = shots.COOK[name][1]
+    def make(name, size=(1366, 1024), before=WAKE, act=True, tap=False):
+        more = shots.COOK[name][1] if name else {}
         doc = copy.deepcopy(example_doc)
         doc['currentPlanId'] = more.get('plan', 'calm')
         if 'setup' in more: more['setup'](doc, doc['currentPlanId'])
-        a = App(browser, base, json.dumps(doc), at=more.get('at', ANOTHER_DAY), size=size)
+        # No name: a fresh browser, which has the starter plan.
+        a = App(browser, base, json.dumps(doc) if name else None, at=more.get('at', ANOTHER_DAY), size=size)
         made.append(a)
-        page = a.open('#cook', before)
+        page = a.open('#plan' if tap else '#cook', before)
         page.evaluate('document.fonts.ready')
+        if tap:
+            page.locator('.startcook').click()
+            page.wait_for_function("document.body.classList.contains('cook')")
         if act and 'act' in more: more['act'](page)
         a.page = page
         return page
@@ -143,8 +147,9 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     assert (len(trims) > 1) == bool(long)
 
 
-@pytest.mark.parametrize('size, two', [((1366, 900), True), ((1366, 899), False), ((1100, 1000), True), ((1099, 1000), False), ((1194, 834), False)])
+@pytest.mark.parametrize('size, two', [((1366, 800), True), ((1366, 799), False), ((1100, 1000), True), ((1099, 1000), False), ((1194, 834), True), ((1194, 715), False)])
 def test_a_screen_too_short_or_narrow_has_one_column(state, size, two):
+    """1194 by 834 is an 11-inch iPad as an app, and by 715 about what a Chrome tab on it has."""
     page = state('calm', size)
     assert page.evaluate("document.body.classList.contains('two')") is two
     page.mouse.move(size[0] - 100, size[1] / 2)
@@ -152,6 +157,57 @@ def test_a_screen_too_short_or_narrow_has_one_column(state, size, two):
     page.clock.run_for(500)
     page.wait_for_function("(two) => (two ? document.querySelector('#cookRows').scrollTop : scrollY) > 0", arg=two)
     assert (page.evaluate('scrollY') == 0) is two
+
+
+# The column as "Start cooking" leaves it: whether it's one of two, what in it is cut off by its foot or by the
+# screen's, and what is showing.
+OPENED = """() => {
+    const col = document.querySelector('#nowCol'), box = (e) => e.getBoundingClientRect();
+    const foot = Math.min(box(col).bottom - parseFloat(getComputedStyle(col).paddingBottom), innerHeight) + .5;
+    const shown = [...col.children].filter((e) => e.checkVisibility());
+    return { two: document.body.classList.contains('two'), cut: shown.filter((e) => box(e).bottom > foot).map((e) => e.className),
+        serve: !!col.querySelector('.ckserve')?.checkVisibility(), notday: !!col.querySelector('.notday'),
+        slot: [...(col.querySelector('.ckslot')?.children || [])].map((e) => e.classList[0]), cards: [...col.querySelectorAll('.ckcard')].filter((e) => !e.hidden).length,
+        scrolls: col.scrollHeight > col.clientHeight };
+}"""
+
+
+@pytest.mark.parametrize('height', [1024, 887, 800])
+@pytest.mark.parametrize('name', [None, 'not-today'])
+def test_start_cooking_opens_a_column_that_fits_with_the_not_today_banner_in_it(state, name, height):
+    """887 is a Chrome tab on a 13-inch iPad. The column has its height only once there are two, so it's measured then."""
+    page = state(name, (1366, height), tap=True)
+    was = page.evaluate(OPENED)
+    assert was['two'] and was['notday'] and was['serve'] and was['cards'] >= 1
+    assert was['cut'] == [] and not was['scrolls'], 'the serving block is whole, and inside the column'
+    page.evaluate("dispatchEvent(new Event('resize'))")
+    assert page.evaluate(OPENED) == was, 'a redraw has nothing to put right'
+
+
+def test_start_cooking_on_a_screen_under_800_tall_opens_one_column(state):
+    page = state(None, (1366, 799), tap=True)
+    was = page.evaluate(OPENED)
+    assert not was['two'] and was['notday'] and was['serve']
+    assert page.evaluate('document.documentElement.scrollHeight > innerHeight'), 'and the page scrolls'
+
+
+# What the status slot holds when the column is opened by the button. Two columns wherever what must stay can fit, as
+# all of these do at 887 tall. Where it can't, at 800 with something broken, late and not confirmed at once, one column
+# is the right answer, and not a column that's cut off.
+@pytest.mark.parametrize('name, height, slot, two', [
+    ('one-late', 887, ['latecard'], True),
+    ('two-late', 887, ['ckband', 'ckband'], True),
+    ('broken-late-unconfirmed', 887, ['fixbox', 'ckband', 'band'], True),
+    ('at-stake', 887, ['band'], True),
+    ('broken-late-unconfirmed', 800, ['fixbox', 'ckband', 'band'], False),
+])
+def test_start_cooking_with_the_slot_full(state, name, height, slot, two):
+    page = state(name, (1366, height), tap=True)
+    was = page.evaluate(OPENED)
+    assert was['slot'] == slot and was['two'] is two and was['serve'] and was['cards'] >= 1
+    if two: assert was['cut'] == [] and not was['scrolls']
+    page.evaluate("dispatchEvent(new Event('resize'))")
+    assert page.evaluate(OPENED) == was
 
 
 def test_cook_mode_uses_its_six_sizes_and_no_others(state):

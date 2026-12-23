@@ -242,12 +242,14 @@ function renderCook(plan, P, draw, shown) {
   slide();
 }
 
-// Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page scrolls.
-const bigEnough = matchMedia('(width >= 1100px) and (height >= 900px)');
+// Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page
+// scrolls. The column has that height only under .two, so .two goes on before anything is measured.
+const bigEnough = matchMedia('(width >= 1100px) and (height >= 800px)');
 function fit() {
   if (!isCook()) return false;
+  document.body.classList.toggle('two', bigEnough.matches);
   const over = bigEnough.matches && fitColumn($('#nowCol')) > 0;
-  document.body.classList.toggle('two', bigEnough.matches && !over);
+  if (over) document.body.classList.remove('two');
   if (!document.body.classList.contains('two')) fitColumn($('#nowCol'), true);
   return over;
 }
