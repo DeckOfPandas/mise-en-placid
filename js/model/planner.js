@@ -20,6 +20,11 @@ export const inOven = (step) => step.kind in MODES;
 // A step with kit that Placido chooses: every one in an oven but a microwave step.
 export const usesKit = (step) => step.kind === 'oven' || step.kind === 'grill';
 export const can = (oven, mode) => (mode === 'roast' ? !!oven.kind && oven.kind !== 'none' : mode === 'grill' ? !!oven.grills : !!oven.microwaves);
+// Whether a step's food is in a dish that can go in an oven: an oven or grill step's is, and a hob step's unless it's
+// in a pan, or in nothing. kitById: a Map of the plan's kit.
+export const inDish = (step, kitById) => usesKit(step) || (step.kind === 'hob' && !!step.kitId && !!kitById.get(step.kitId) && kitById.get(step.kitId).kind !== 'pan');
+// The nearest step before steps[i] that has a dish, or null: by-hand, resting and microwave steps are passed over.
+export const dishBefore = (steps, i, kitById) => { for (let k = i - 1; k >= 0; k--) if (inDish(steps[k], kitById)) return steps[k]; return null; };
 
 // Tuning. CLOSE: a grill step, for each spare cm above the food, up to FAR. WARM: a microwave step in an oven that
 // roasted or grilled in the JUST minutes before. COLD: a roast with under HEAT minutes to heat after a grill or
@@ -30,6 +35,9 @@ export const JUST = 30, HEAT = 15;
 // shelf. Past FAR, a hundredth a cm keeps the least headroom the first choice without being worth a move. The most
 // it can come to is under a rushed move's cost, so closeness alone never rushes one.
 const closeness = (shelf, tall) => { const spare = Math.max(0, (+shelf.headroomCm || 0) - tall); return CLOSE * Math.min(FAR, spare) + 0.01 * Math.min(50, Math.max(0, spare - FAR)); };
+
+// One dish through a part: what it costs for a step's food to leave the dish the step before it was in.
+const CHANGE = 2;
 
 // The costs of moving an oven's shelves: more than sharing a shelf once, less than sharing one twice or a crisping
 // miss; and with under SHORT_MOVE minutes to do it in, enough more that a rushed move costs more than that miss.
@@ -186,13 +194,19 @@ export function costOf(kitById, b, c, placed, base = new Map()) {
   const T = +b.step.tempC || 0, sameShelf = [];
   for (const p of placed) {
     const a = p.b, ov = overlap(a, b);
+    // Within one part, or one food's finishing steps, the food stays in its dish: that's no wash-up, and no clash.
+    const part = a.unit === b.unit;
     if (c.kit && p.kitId === c.kit.id) {
-      if (ov) hard++;
-      else if (!c.kit.noWash) {
+      if (ov && !part) hard++;
+      else if (!part && !c.kit.noWash) {
         soft += 2;
         const gap = a.end <= b.start ? b.start - a.end : a.start - b.end;
         if (gap < 10) soft += 5;
       }
+    } else if (part && c.kit && p.kitId) {
+      // The two of them one after the other, with no dish between: whichever is second leaves the first one's dish.
+      const steps = b.unit.steps, i = steps.indexOf(a.step), j = steps.indexOf(b.step), [first, then] = i < j ? [a.step, b.step] : [b.step, a.step];
+      if (inDish(first, kitById) && inDish(then, kitById) && dishBefore(steps, Math.max(i, j), kitById) === first) soft += CHANGE;
     }
     if (!p.oven || p.oven !== c.oven) continue;
     if (p.mode !== 'roast') mixed = true;

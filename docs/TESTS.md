@@ -80,6 +80,15 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 
 **Timing.** `compute()` on the four example plans, before and after: no plan may get more than twice as slow.
 
+## One dish through a part (`model/one-dish.test.js`)
+
+- Baked then grilled, both left to Placido, a gratin stays in its dish: no second tin, no wash row, and nothing to pay. The same in a food's finishing steps.
+- Leaving the dish costs 2, so a second tin of the same size never ties with it.
+- It's a tie-break: under a grill 6 cm closer, a food 2 or 4 cm tall still moves from its tin to a tray.
+- Only a dish that can go in an oven counts: a saucepan then a tin is no change; a casserole then the oven stays in the casserole.
+- A change is measured from the nearest step before with a dish, past resting, by-hand and microwave steps and a saucepan.
+- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. A part and its food's finishing steps count as two.
+
 ## Events (`events.js`)
 
 - First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.
@@ -172,7 +181,8 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/sho
 
 - **Nothing covers a tick or a row,** in every state, at 1366 × 1024, 1024 × 1366 and 390 × 844: each tick and each row is scrolled into view and what's at its corners and middle must be itself. No row lies on another, no block of the column on another, no flag hangs below the header, and the page is no wider than the screen. The same with the Undo line showing.
 - **The column never grows past the screen:** every mix of broken box or bubble, 0 to 3 late jobs, the not-confirmed band, the REHEARSAL tag and the "can't keep the screen on" line, at 1024 and 992 px tall, with the example's words and with very long ones. Each must fit with one to three whole cards, with nothing that mustn't be cut cut, and words given up only in the order in SPEC.md.
-- A screen under 1100 px wide or 900 px tall has one column, and the page scrolls.
+- A screen under 1100 px wide or 800 px tall has one column, and the page scrolls.
+- **Opened by tapping Start cooking,** not by its address: at 1366 × 1024, 887 and 800, on the starter plan and on a plan for another day, each with its "Not today" banner, there are two columns, the serving block is whole and inside the column, and a redraw changes nothing. At 1366 × 799 there is one. At 887 tall the late card, two late bands, the broken box with a late band and the not-confirmed band, and that band alone all keep two columns; at 800 the broken box with both has one.
 - Only the six cook sizes are on screen, sheets included.
 - **A ticked row keeps its place for 8 seconds:** every row in turn is ticked, and no row's place in the list changes, at once or 7 seconds on; Undo puts everything back. Then the row slides into the fold, without the slide under reduced motion. A second tick holds the first.
 - **A ticked card keeps its place for 8 seconds,** showing its new tick, in three states, and a tick on a row holds the cards too. Then it leaves and the next card slides to where it was, without the slide under reduced motion.
