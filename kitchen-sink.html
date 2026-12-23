@@ -169,25 +169,24 @@ const surfaces = ['--bg', '--panel', '--paper', '--late-tint', '--okbg', '--pres
 html += `<h3 class="sink-sub">--edge on each surface</h3><p class="sink-note">At least 3:1 wherever something is pressed or typed into. Nothing with this edge sits on --pressed.</p>
   <div class="sink-swatches">${surfaces.map((n) => `<span><i style="background: var(${n}); border: var(--border) solid var(--edge)"></i>${lbl(n)}<b data-edge-on="${n}">${contrast('--edge', n).toFixed(2)}:1</b></span>`).join('')}</div>`;
 
-const step = pick(foodHTML(doc, plan('calm'), P('calm'), { openItems: { [plan('calm').items[0].id]: true } }, null), '.sline');
+const step = pick(foodHTML(doc, plan('calm'), P('calm'), { openItems: { [plan('calm').items[0].id]: true } }, null), '.prow:not(.pabout)');
 html += section('Controls: six styles', 'Every control in the app is one of these. Pressed is :active, forced here.', stateGrid([
   ['primary', (s, d) => `<button class="btn primary ${s}" type="button"${d}>${esc(t('fix.do'))}</button>`],
   ['secondary', (s, d) => `<button class="btn secondary ${s}" type="button"${d}>${esc(t('fix.no'))}</button>`],
   ['add', (s, d) => `<button class="btn add ${s}" type="button"${d}>${esc(t('job.add'))}</button>`],
   ['quiet', (s, d) => removal(d, t('part.remove')).replace('class="quiet"', `class="quiet ${s}"`)],
   ['toggle', (s, d) => `<span class="toggle"><button type="button" aria-pressed="true"${d}>${esc(t('nav.plan'))}</button><button class="${s}" type="button" aria-pressed="false"${d}>${esc(t('nav.food'))}</button></span>`],
-  ['row', (s, d) => step.replace('class="sline row-btn"', `class="sline row-btn ${s}"${d}`)],
+  ['row', (s, d) => step.replace('class="row-btn prow"', `class="row-btn prow ${s}"${d}`)],
   ['tick (not one of the six)', (s, d) => `<span class="sink-ticks"><button class="tick t-notStarted ${s}" type="button" aria-label="tick"${d}></button></span>`],
 ]));
 
 const field = (label, inner) => `<label class="f">${esc(label)}${inner}</label>`;
 html += section('Fields and native controls', 'Empty, with a placeholder, filled, focused. No spinners, and no white or grey boxes from the browser.', `<div class="sink-fields">
-  ${field('Text, empty', '<input>')}${field('Text, placeholder', `<input placeholder="${esc(t('ph.ahead'))}">`)}${field('Text, filled', '<input value="Wide white bowl">')}${field('Text, focused', '<input class="is-focus is-focus-visible" value="Peel and cut">')}
-  ${field('Number, empty', '<input type="number">')}${field('Number, placeholder', `<input type="number" placeholder="${esc(t('ph.low'))}">`)}${field('Number, filled', '<input type="number" value="30">')}${field('A name', '<input class="name" value="Chestnuts">')}
+  ${field('Text, empty', '<input>')}${field('Text, placeholder', `<input placeholder="${esc(t('ph.optional'))}">`)}${field('Text, filled', '<input value="Wide white bowl">')}${field('Text, focused', '<input class="is-focus is-focus-visible" value="Peel and cut">')}
+  ${field('Number, empty', '<input type="number">')}${field('Number, placeholder', `<input type="number" placeholder="${esc(t('ph.once'))}">`)}${field('Number, filled', '<input type="number" value="30">')}${field('A name', '<input class="name" value="Chestnuts">')}
   ${field('Time, empty', '<input type="time" step="60">')}${field('Time, filled', '<input type="time" step="60" value="14:30">')}${field('Date', '<input type="date" value="2026-12-25">')}${field('Select', `<select><option>${esc(t('kind.oven'))}</option></select>`)}
   <label class="f chk"><input type="checkbox">Not ticked</label><label class="f chk"><input type="checkbox" checked>${esc(t('step.crisp'))}</label><label class="f chk"><input type="checkbox" class="is-focus-visible" checked>Focused</label><span><input type="file" aria-label="File"></span>
-  <textarea aria-label="Empty"></textarea><textarea placeholder="A placeholder" aria-label="Placeholder"></textarea><textarea aria-label="Filled">{ "app": "mise-en-placid" }</textarea><input type="range" aria-label="Slider"></div>
-  <p class="holdline">${esc(t('part.ready1'))} <input type="number" value="30"> ${esc(t('part.ready2'))} <input type="number" value="60" class="is-focus is-focus-visible"> ${esc(t('part.ready3'))}</p>`);
+  <textarea aria-label="Empty"></textarea><textarea placeholder="A placeholder" aria-label="Placeholder"></textarea><textarea aria-label="Filled">{ "app": "mise-en-placid" }</textarea><input type="range" aria-label="Slider"></div>`);
 
 // The wordmark and nav, from index.html, with Plan as the current page.
 const header = index.querySelector('header').cloneNode(true);
@@ -225,13 +224,18 @@ html += section('Meal-name input', 'The plan’s name on Plan: at rest, hovered,
 
 const openAll = Object.fromEntries(plan('calm').items.map((i) => [i.id, true]));
 const cabbage = plan('calm').items.find((i) => i.parts.length > 1);
-const food = foodHTML(doc, plan('calm'), P('calm'), { openItems: openAll, openStep: cabbage.parts[0].steps[0].id }, null);
+const food = foodHTML(doc, plan('calm'), P('calm'), { openItems: openAll, opened: { kind: 'step', id: cabbage.parts[0].steps[0].id }, changed: true }, null);
 const foodFolded = foodHTML(doc, plan('calm'), P('calm'), { openItems: {} }, null);
-html += section('Food: items and part cards', 'An item folded; a single-part item open (plain “Steps” tag); the cabbage open with numbered parts, a step editor and the finishing card.',
-  `<div id="v-food">${pick(foodFolded, '.dish')}<div class="comps" style="margin-top: var(--space-3)">${frag(food).querySelectorAll('.dish')[1].outerHTML}${frag(food).querySelector(`.dish:has([data-id="${cabbage.id}"])`).outerHTML}</div></div>`);
+const foodAbout = foodHTML(doc, plan('calm'), P('calm'), { openItems: { [cabbage.id]: true }, opened: { kind: 'about', id: cabbage.parts[0].id } }, null);
+html += section('Food: Placido’s verdict, the plan’s panel and the jobs table', 'His bubble, in the first person; the quiet box of the plan’s own details; table and drinks jobs, each ending in a bare “✕”.',
+  `<div id="v-food">${pick(foodFolded, '.verdict')}${pick(foodFolded, '.planbox')}${pick(foodFolded, '.jobbox')}</div>`);
+html += section('Food: cards, tabs and editors', 'A food folded; a food of one part open (no tabs); the cabbage open with its tabs and a step’s editor beside its rows; and “About the chestnuts”.',
+  `<div id="v-food">${pick(foodFolded, '.dish')}<div style="display: grid; gap: var(--space-3); margin-top: var(--space-3)">${frag(food).querySelectorAll('.dish')[1].outerHTML}${frag(food).querySelector(`.dish:has([data-id="${cabbage.id}"])`).outerHTML}${pick(foodAbout, '.dish.open')}</div></div>`);
 
-html += section('Step summary rows', 'One-line rows: at rest, hovered, focus-visible.',
-  `<div class="part"><ol class="steps">${[...frag(food).querySelectorAll('.dish')[1].querySelectorAll('.sline')].slice(0, 3).map((b, i) => `<li>${b.outerHTML.replace('class="sline row-btn"', `class="sline row-btn ${['', 'is-hover', 'is-focus-visible'][i]}"`)}</li>`).join('')}</ol></div>`);
+const states = ['', 'is-hover', 'is-active', 'is-focus-visible'];
+html += section('Rows and tabs', 'A step’s row and a part’s tab: at rest, hovered, pressed, focus-visible. The chosen tab is joined to its panel.',
+  `<div id="v-food"><div class="panel">${[...frag(food).querySelectorAll('.dish')[1].querySelectorAll('.prow:not(.pabout)')].slice(0, 4).map((b, i) => b.outerHTML.replace('class="row-btn prow"', `class="row-btn prow ${states[i]}"`)).join('')}</div>
+  <div class="parts tabbed" style="margin-top: var(--space-3)"><div class="ptabs">${[...frag(foodAbout).querySelectorAll('.ptabw')].map((b, i) => b.outerHTML.replace('class="ptab"', `class="ptab ${states[i]}"`)).join('')}</div></div></div>`);
 
 const theme = index.querySelector('fieldset.theme');
 html += section('Theme switch', 'Light, Auto, Dark checked in turn; then Auto with focus-visible.', `<div class="sink-row">${['light', 'auto', 'dark', 'auto'].map((v, n) => {
@@ -298,7 +302,7 @@ html += section('Status', 'Each status has one look, told apart by its shape bef
   + '<h3 class="sink-sub">The answer box, for each kind</h3>' + `<div class="sink-answers">${[[under, stepName(under)], [over, stepName(over)], [noLength, noLength.text, true], [{ ...over, unfinished: true }, stepName(over)]]
     .map(([x, name, moment = false]) => `<div class="sheetbox">${answerHTML(x, 'x', name, moment)}</div>`).join('')}</div>`
   + '<h3 class="sink-sub">Undo</h3><div class="sink-undo">' + [t('undo.ticked', { title: 'Wash the small roasting tin' }), t('undo.all', { at: 800 }), t('undo.fixedAt', { course: 'Main', at: '14:50' })].map((said) => `<div class="undobar">${undoHTML(said)}</div>`).join('') + '</div>'
-  + '<h3 class="sink-sub">On Food</h3>' + `<ul class="issuelist">${pWrong.issues.filter((i) => i.lvl === 'bad').slice(0, 1).concat(pWrong.issues.filter((i) => i.lvl !== 'bad').slice(0, 1)).map((i) => `<li>${issueHTML(i)}</li>`).join('')}<li>${badge('fine')}<span>${esc(t('planner.ok'))}</span></li></ul>
+  + '<h3 class="sink-sub">On Food</h3>' + `<ul class="issuelist">${pWrong.issues.filter((i) => i.lvl === 'bad').slice(0, 1).concat(pWrong.issues.filter((i) => i.lvl !== 'bad').slice(0, 1)).map((i) => `<li>${issueHTML(i)}</li>`).join('')}<li>${badge('fine')}<span><b>${esc(t('step.goesIn'))}</b> Double oven, upper shelf, enamel tray</span></li></ul>
     <div id="v-food">${['.dish.is-broken', '.dish:not(.is-broken):has(.b-ask)'].map((sel) => pick(foodHTML(doc, plan('wrong'), pWrong, { openItems: {} }, null), sel)).join('')}</div>`
   + '<h3 class="sink-sub">Trouble with saving</h3>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
 

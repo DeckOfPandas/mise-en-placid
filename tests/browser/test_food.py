@@ -1,0 +1,389 @@
+"""The Food page's card, as taps and keys: one thing open at a time, tabs from the keyboard, names typed where they're
+read, arrows that move a food, a part or a step and keep the focus, and where the editor sits on a narrow screen."""
+import json
+
+import pytest
+
+from .conftest import plan_of
+
+CABBAGE = 'Cabbage with pancetta and chestnuts'
+OPEN = '.dish.open'
+ACTIVE = "() => { const a = document.activeElement; return { act: a.dataset.act, kind: a.dataset.kind, id: a.dataset.id, v: a.dataset.v, field: a.dataset.field, role: a.getAttribute('role'), off: a.getAttribute('aria-disabled') }; }"
+BOX = "(e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }; }"
+SIDEWAYS = 'document.documentElement.scrollWidth - document.documentElement.clientWidth'
+
+
+def item_of(doc, name):
+    return next(i for i in plan_of(doc)['items'] if i['name'] == name)
+
+
+def saved_item(a, page, name):
+    return item_of(json.loads(a.saved(page)), name)
+
+
+@pytest.fixture
+def food(app, calm):
+    """The calm day's Food page with these foods open."""
+    def make(*names, size=(1366, 1024), change=None):
+        calm['ui']['openItems'] = {item_of(calm, n)['id']: True for n in names}
+        if change: change(calm)
+        a = app(calm, size=size)
+        return a, a.open('#food')
+    return make
+
+
+def test_one_thing_is_open_at_a_time_and_done_gives_the_focus_back_to_its_row(food):
+    a, page = food(CABBAGE, 'Roast potatoes')
+    cabbage, spuds = page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])'), page.locator(f'{OPEN}:has(.dn[data-value="Roast potatoes"])')
+    assert page.locator('.editor').count() == 0 and page.locator('.panel.editing').count() == 0
+    row = cabbage.locator('.prow:not(.pabout)').first
+    row.click()
+    assert page.locator('.editor').count() == 1 and cabbage.locator('.panel.editing .editor').count() == 1
+    assert row.get_attribute('aria-expanded') == 'true'
+    # The editor is beside the rows, which are a column; the open row runs into it.
+    rows, editor = row.evaluate(BOX), cabbage.locator('.editor').evaluate(BOX)
+    assert rows['width'] <= 300 and editor['left'] >= rows['right'] - 4 and editor['top'] <= rows['top']
+    cabbage.locator('.prow.pabout').click()
+    assert page.locator('.editor').count() == 1 and cabbage.locator('.editor.about').count() == 1
+    # Opening something in another food closes this one.
+    spuds.locator('.prow:not(.pabout)').nth(1).click()
+    assert page.locator('.editor').count() == 1 and spuds.locator('.editor').count() == 1
+    assert cabbage.locator('.panel.editing').count() == 0
+    opened = spuds.locator('.prow[aria-expanded=true]').get_attribute('data-id')
+    assert page.locator('.btn.primary:visible').count() == 1, 'Done is the one main button on the page'
+    spuds.locator('[data-act=done]').click()
+    assert page.locator('.editor').count() == 0
+    assert page.evaluate(ACTIVE)['id'] == opened and page.evaluate(ACTIVE)['act'] == 'open'
+    # The same row, pressed twice, opens and closes.
+    row.click()
+    row.click()
+    assert page.locator('.editor').count() == 0
+    assert a.errors == []
+
+
+def test_tabs_work_from_the_keyboard(food):
+    a, page = food(CABBAGE)
+    tabs = page.locator(f'{OPEN} [role=tab]')
+    chosen = lambda: tabs.evaluate_all("(els) => els.map((e) => [e.getAttribute('aria-selected') === 'true', e.tabIndex])")
+    assert tabs.count() == 4
+    assert chosen() == [[True, 0], [False, -1], [False, -1], [False, -1]]
+    ids = tabs.evaluate_all('(els) => els.map((e) => e.dataset.id)')
+    panel = page.locator(f'{OPEN} [role=tabpanel]')
+    tabs.first.focus()
+    for key, at in (('ArrowRight', 1), ('End', 3), ('ArrowRight', 0), ('ArrowLeft', 3), ('Home', 0), ('ArrowRight', 1)):
+        page.keyboard.press(key)
+        assert [c[0] for c in chosen()].index(True) == at, key
+        assert chosen()[at][1] == 0 and sum(c[1] == 0 for c in chosen()) == 1, 'only the chosen tab is in the Tab order'
+        now = page.evaluate(ACTIVE)
+        assert (now['role'], now['id']) == ('tab', ids[at]), f'{key}: the focus goes with the choice'
+        assert panel.get_attribute('aria-labelledby') == 'tab-' + ids[at]
+    assert 'Pancetta' in panel.locator('.pabout').inner_text() or 'pancetta' in panel.locator('.pabout').inner_text()
+    # F2 renames the chosen tab where it is; Enter keeps it and gives the focus back to the tab.
+    page.keyboard.press('F2')
+    assert page.evaluate(ACTIVE)['field'] == 'name' and page.locator('.tnamein').count() == 1
+    assert page.evaluate('[document.activeElement.selectionStart, document.activeElement.selectionEnd]') == [0, len('Pancetta')]
+    page.keyboard.type('Bacon')
+    page.keyboard.press('Enter')
+    page.clock.run_for(50)
+    assert page.locator('.tnamein').count() == 0
+    assert saved_item(a, page, CABBAGE)['parts'][1]['name'] == 'Bacon'
+    assert tabs.nth(1).locator('.tname').inner_text() == 'Bacon'
+    now = page.evaluate(ACTIVE)
+    assert (now['role'], now['id']) == ('tab', ids[1])
+    # Escape drops what was typed.
+    page.keyboard.press('F2')
+    page.keyboard.type('Lardons')
+    page.keyboard.press('Escape')
+    page.clock.run_for(50)
+    assert page.locator('.tnamein').count() == 0 and saved_item(a, page, CABBAGE)['parts'][1]['name'] == 'Bacon'
+    assert page.evaluate(ACTIVE)['role'] == 'tab'
+    # "Finish and serve" has no name to change.
+    page.keyboard.press('End')
+    page.keyboard.press('F2')
+    assert page.locator('.tnamein').count() == 0
+    assert a.errors == []
+
+
+def test_the_chosen_tabs_name_is_typed_where_it_is_read(food):
+    a, page = food(CABBAGE)
+    tab = page.locator(f'{OPEN} [role=tab][aria-selected=true]')
+    name = tab.locator('.tname')
+    assert name.evaluate('(e) => [getComputedStyle(e).borderBottomStyle, getComputedStyle(e).borderBottomWidth]') == ['solid', '2px']
+    # Measured from the tab's own corner: giving the field the focus may scroll the page.
+    within = "(e) => { const b = e.getBoundingClientRect(), t = e.closest('.ptabw').getBoundingClientRect(); return { left: b.left - t.left, middle: (b.top + b.bottom) / 2 - t.top }; }"
+    read = name.evaluate(within)
+    look = "(e) => { const s = getComputedStyle(e); return [s.fontSize, s.fontWeight, s.fontFamily]; }"
+    font = name.evaluate(look)
+    tab.click()
+    field = page.locator('.tnamein')
+    assert page.evaluate(ACTIVE)['field'] == 'name'
+    typed = field.evaluate(within)
+    assert field.evaluate(look) == font
+    text_left = typed['left'] + field.evaluate('(e) => parseFloat(getComputedStyle(e).paddingLeft)')
+    assert abs(text_left - read['left']) <= 1, 'the text starts where it was read'
+    assert abs(typed['middle'] - read['middle']) <= 2, 'and on the same line'
+    assert field.evaluate('(e) => getComputedStyle(e).borderBottomStyle') == 'solid'
+    # Leaving it puts the tab back, with what was typed.
+    field.fill('Nuts')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert page.locator('.tnamein').count() == 0
+    assert page.locator(f'{OPEN} [role=tab][aria-selected=true] .tname').inner_text() == 'Nuts'
+    assert saved_item(a, page, CABBAGE)['parts'][0]['name'] == 'Nuts'
+    # With its About open, pressing the tab goes to the name there.
+    page.locator(f'{OPEN} .prow.pabout').click()
+    page.locator(f'{OPEN} [role=tab][aria-selected=true]').click()
+    assert page.locator('.tnamein').count() == 0
+    assert page.evaluate("document.activeElement.matches('.editor [data-edit=part][data-field=name]')")
+    assert a.errors == []
+
+
+@pytest.mark.parametrize('size', [(1366, 1024), (390, 844)])
+def test_a_foods_name_is_a_field_in_the_same_place_at_the_same_size(food, size):
+    a, page = food(size=size)
+    look = "(e) => { const s = getComputedStyle(e); return [s.fontSize, s.fontFamily, s.letterSpacing]; }"
+    card = page.locator(f'.dish:has(.dn:text-is("{CABBAGE}"))')
+    # Where the words start, measured from the card's own corner: opening it may scroll the page.
+    within = "(e) => { const b = e.getBoundingClientRect(), c = e.closest('.dish').getBoundingClientRect(); return [b.left - c.left, b.top - c.top + parseFloat(getComputedStyle(e).paddingTop)]; }"
+    folded, font = card.locator('.dn').evaluate(within), card.locator('.dn').evaluate(look)
+    card.locator('[data-act=toggle]').click()
+    name = page.locator(f'{OPEN} [data-edit=item][data-field=name]')
+    opened, at = name.evaluate(BOX), name.evaluate(within)
+    assert name.evaluate(look) == font
+    assert abs(at[0] - folded[0]) <= 1 and abs(at[1] - folded[1]) <= 3
+    # As big as what's in it, on as many lines: nothing of the name is out of sight.
+    # (Chromium counts the display face's tall line as a few pixels of overflow; a hidden line would be 30.)
+    assert name.evaluate('(e) => [e.scrollWidth <= e.clientWidth + 1, e.scrollHeight <= e.clientHeight + 6]') == [True, True]
+    assert (opened['height'] > 70) == (size[0] == 390), 'two lines on a phone, one on an iPad'
+    # A solid underline, like a field's: dashes mean add.
+    assert name.evaluate('(e) => [getComputedStyle(e).borderBottomStyle, getComputedStyle(e).borderBottomWidth]') == ['solid', '2px']
+    # It grows as it's typed in, and Enter keeps the name without adding a line.
+    name.fill('Cab')
+    short = name.evaluate(BOX)['width']
+    name.press('End')
+    page.keyboard.type('bage and more')
+    # On a phone it has the whole row from the start.
+    assert name.evaluate(BOX)['width'] > short + 40 or size[0] == 390
+    page.keyboard.press('Enter')
+    page.clock.run_for(50)
+    assert [i['name'] for i in plan_of(json.loads(a.saved(page)))['items']].count('Cabbage and more') == 1
+    assert page.locator(f'{OPEN} [data-act=toggle]').get_attribute('aria-label') == 'Close Cabbage and more'
+    assert page.evaluate(SIDEWAYS) <= 0
+    assert a.errors == []
+
+
+def test_an_open_foods_header_stays_at_the_top_while_its_card_scrolls(food):
+    a, page = food(CABBAGE)
+    page.locator(f'{OPEN} .prow:not(.pabout)').first.click()
+    page.locator(f'{OPEN} .itemacts').evaluate("(e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 300)")
+    head = page.locator(f'{OPEN} .dhead').evaluate(BOX)
+    assert page.evaluate('scrollY') > 200 and abs(head['top']) <= 1
+    assert page.evaluate("(() => { const b = document.querySelector('.dish.open .dhead').getBoundingClientRect(); return document.elementFromPoint(b.left + 80, b.top + b.height / 2).closest('.dhead') !== null; })()")
+
+
+def test_arrows_move_a_step_and_keep_the_focus(food):
+    a, page = food('Roast potatoes')
+    was = [s['id'] for s in saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']]
+    page.locator(f'{OPEN} .prow:not(.pabout)').nth(1).click()
+    title = page.locator('#edTitle')
+    assert title.inner_text() == 'Step 2 of the roast potatoes: Parboil'
+    down = page.locator('.editor [data-act=move][data-v="1"]')
+    down.click()
+    assert [s['id'] for s in saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']] == [was[0], was[2], was[1], was[3]]
+    assert title.inner_text() == 'Step 3 of the roast potatoes: Parboil', 'still open, and renumbered'
+    now = page.evaluate(ACTIVE)
+    assert (now['act'], now['kind'], now['id'], now['v'], now['off']) == ('move', 'step', was[1], '1', None)
+    # From the keyboard, to the end: the button turns off, keeps the focus, and does nothing more.
+    page.keyboard.press('Enter')
+    assert title.inner_text() == 'Step 4 of the roast potatoes: Parboil'
+    now = page.evaluate(ACTIVE)
+    assert (now['act'], now['v'], now['off']) == ('move', '1', 'true')
+    page.keyboard.press('Enter')
+    assert [s['id'] for s in saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']] == [was[0], was[2], was[3], was[1]]
+    assert page.locator('.editor [data-act=move][data-v="-1"]').get_attribute('aria-disabled') is None
+    assert down.evaluate('(e) => getComputedStyle(e).borderTopStyle') == 'solid', 'off is not dashed'
+    assert a.errors == []
+
+
+def test_arrows_move_a_food_and_a_part_and_the_button_stays_under_the_finger(food):
+    a, page = food(CABBAGE)
+    names = lambda: [i['name'] for i in plan_of(json.loads(a.saved(page)))['items']]
+    was, at = names(), names().index(CABBAGE)
+    up = page.locator(f'{OPEN} .dhead [data-act=move][data-v="-1"]')
+    # Scrolled down a little, so the page has somewhere to go when the card moves up.
+    page.evaluate('window.scrollTo(0, 300)')
+    top = up.evaluate(BOX)['top']
+    page.evaluate('document.activeElement.blur()')
+    up.dispatch_event('click')
+    assert names().index(CABBAGE) == at - 1 and sorted(names()) == sorted(was)
+    now = page.evaluate(ACTIVE)
+    assert (now['act'], now['kind'], now['v']) == ('move', 'item', '-1')
+    assert abs(page.locator(f'{OPEN} .dhead [data-act=move][data-v="-1"]').evaluate(BOX)['top'] - top) <= 1
+    # A part moves along the tabs, and stays the chosen one.
+    parts = lambda: [p['name'] for p in saved_item(a, page, CABBAGE)['parts']]
+    page.locator(f'{OPEN} .prow.pabout').click()
+    assert page.locator('.editor [data-act=move][data-v="-1"]').get_attribute('aria-disabled') == 'true'
+    page.locator('.editor [data-act=move][data-v="1"]').click()
+    assert parts() == ['Pancetta', 'Chestnuts', 'Cabbage']
+    tabs = page.locator(f'{OPEN} [role=tab]')
+    assert [' '.join(t.split()[:2]) for t in tabs.all_inner_texts()][:3] == ['1 Pancetta', '2 Chestnuts', '3 Cabbage']
+    assert tabs.nth(1).get_attribute('aria-selected') == 'true' and page.locator('#edTitle').inner_text() == 'About the chestnuts'
+    now = page.evaluate(ACTIVE)
+    assert (now['act'], now['kind'], now['v']) == ('move', 'part', '1')
+    assert a.errors == []
+
+
+def test_a_new_oven_step_after_a_dish_starts_in_the_same_dish_until_it_has_none_before_it(food):
+    a, page = food('Roast potatoes')
+    page.locator(f'{OPEN} .pfoot [data-act=addstep]').click()
+    assert page.evaluate(ACTIVE)['field'] == 'label', 'its name is ready to type'
+    editor = page.locator('.editor')
+    editor.locator('[data-field=kind]').select_option('oven')
+    page.clock.run_for(50)
+    cooks = editor.locator('[data-field=kitId]')
+    assert cooks.input_value() == 'previous'
+    assert cooks.locator('option').first.inner_text().startswith('Same dish as step 4: ')
+    assert editor.locator('[data-field=needs], [data-field=minSize]').count() == 0, 'what kind and how big are the first dish\'s to say'
+    steps = saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']
+    assert steps[4]['kitId'] == 'previous' and steps[3]['kitId'] == 'auto'
+    assert 'Goes in:' in editor.inner_text()
+    # Moved before the roast, the only dish before it is a saucepan, which isn't one to stay in.
+    editor.locator('[data-act=move][data-v="-1"]').click()
+    steps = saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']
+    assert [s['kind'] for s in steps][3:] == ['oven', 'oven'] and steps[3]['kitId'] == 'auto'
+    assert cooks.input_value() == 'auto'
+    assert cooks.locator('option').first.inner_text() == 'Placido decides'
+    assert editor.locator('[data-field=needs]').count() == 1 and editor.locator('[data-field=minSize]').count() == 1
+    assert a.errors == []
+
+
+def test_undo_changes_puts_the_step_back_as_it_was_opened(food):
+    a, page = food('Turkey')
+    before = saved_item(a, page, 'Turkey')['parts'][0]['steps'][1]
+    page.locator(f'{OPEN} .prow:has(.k-oven)').click()
+    undo = page.locator('.editor [data-act=undochanges]')
+    assert undo.get_attribute('aria-disabled') == 'true'
+    undo.dispatch_event('click')
+    label = page.locator('.editor [data-edit=step][data-field=label]')
+    label.fill('Roast it hard')
+    label.press('Tab')
+    page.clock.run_for(50)
+    assert undo.get_attribute('aria-disabled') is None
+    page.locator('.editor [data-act=addreminder]').click()
+    page.locator('.editor [data-field=tempC]').fill('230')
+    page.locator('.editor [data-field=tempC]').press('Tab')
+    page.clock.run_for(50)
+    changed = saved_item(a, page, 'Turkey')['parts'][0]['steps'][1]
+    assert (changed['label'], changed['tempC'], len(changed['reminders'])) == ('Roast it hard', 230, len(before['reminders']) + 1)
+    undo.click()
+    after = saved_item(a, page, 'Turkey')['parts'][0]['steps'][1]
+    strip = lambda s: {k: v for k, v in s.items() if k != 'lastPlacement'}
+    assert strip(after) == strip(before)
+    assert label.input_value() == before['label'] and undo.get_attribute('aria-disabled') == 'true'
+    assert page.evaluate(ACTIVE)['act'] == 'undochanges', 'the focus stays on it'
+    assert a.errors == []
+
+
+def test_split_into_parts_opens_the_first_parts_about_with_its_name_ready(food):
+    a, page = food('Roast potatoes')
+    assert page.locator(f'{OPEN} [role=tab]').count() == 0
+    page.locator(f'{OPEN} [data-act=split]').click()
+    assert page.locator(f'{OPEN} [role=tab]').count() == 2 and page.locator('.editor.about').count() == 1
+    assert page.evaluate("document.activeElement.matches('.editor [data-edit=part][data-field=name]')")
+    page.keyboard.type('Spuds')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    parts = saved_item(a, page, 'Roast potatoes')['parts']
+    assert [p['name'] for p in parts] == ['Spuds', ''] and len(parts[0]['steps']) == 4
+    assert page.locator(f'{OPEN} [role=tab]').first.locator('.tname').inner_text() == 'Spuds'
+    assert page.locator(f'{OPEN} [data-act=split]').count() == 0
+    # "+ Add a finishing step" follows the tabs now, and opens the new step in a last tab.
+    page.locator(f'{OPEN} .ptabadd [data-act=addstep]').click()
+    assert page.locator(f'{OPEN} [role=tab]').count() == 3
+    assert page.locator(f'{OPEN} [role=tab]').last.get_attribute('aria-selected') == 'true'
+    assert page.locator('#edTitle').inner_text().startswith('Step 1 of finishing')
+    assert page.locator(f'{OPEN} .ptabadd [data-act=addstep]').count() == 0
+    assert a.errors == []
+
+
+def test_a_pinned_step_is_a_link_in_the_verdict_that_opens_it(food):
+    def pin(doc):
+        next(s for s in item_of(doc, 'Sprouts')['parts'][0]['steps'] if s['kind'] == 'oven')['kitId'] = 'enamel'
+    a, page = food(change=pin)
+    verdict = page.locator('.says.verdict')
+    said = ' '.join(verdict.inner_text().split())
+    assert 'One is pinned: Sprouts, roast is staying in enamel tray.' in said and 'nothing clashes' in said
+    assert page.locator('.says').count() == 1, 'one bubble'
+    verdict.locator('[data-act=open]').click()
+    assert page.locator(f'{OPEN} .dn').get_attribute('data-value') == 'Sprouts'
+    assert page.locator('#edTitle').inner_text() == 'Step 2 of the sprouts: Roast'
+    assert page.evaluate(ACTIVE)['act'] == 'open' and page.evaluate("document.activeElement.matches('.prow[aria-expanded=true]')")
+    box = page.locator('.editor').evaluate(BOX)
+    assert box['top'] >= 0 and box['bottom'] <= 1024 + 1, 'the editor is brought into sight'
+    page.evaluate('window.scrollTo(0, 0)')
+    verdict.locator('[data-act=autoall]').click()
+    assert verdict.locator('.pins').count() == 0
+    assert next(s for s in saved_item(a, page, 'Sprouts')['parts'][0]['steps'] if s['kind'] == 'oven')['kitId'] == 'auto'
+    assert a.errors == []
+
+
+def test_a_jobs_course_is_picked_in_the_table_and_a_bare_cross_removes_it(food):
+    a, page = food()
+    jobs = lambda: plan_of(json.loads(a.saved(page)))['jobs']
+    first = page.locator('.jobs tbody tr').first
+    name = jobs()[0]['name']
+    pick = first.locator('[data-field=courseId]')
+    assert pick.locator('option').all_inner_texts() == ['Whichever is next', 'Main', 'Pudding'] and pick.input_value() == ''
+    pick.select_option('pud')
+    page.clock.run_for(50)
+    assert jobs()[0]['courseId'] == 'pud'
+    pick.select_option('')
+    page.clock.run_for(50)
+    assert 'courseId' not in jobs()[0]
+    cross = first.locator('td.x button')
+    assert cross.inner_text().strip() == '✕' and cross.get_attribute('aria-label') == f'Remove “{name}”'
+    cross.click()
+    page.locator('.modal [data-act=delyes]').click()
+    assert name not in [j['name'] for j in jobs()]
+    assert a.errors == []
+
+
+@pytest.mark.parametrize('width', [820, 390])
+def test_below_900_wide_the_editor_opens_under_its_row_and_tabs_scroll_in_their_strip(food, width):
+    a, page = food(CABBAGE, size=(width, 1100))
+    row = page.locator(f'{OPEN} .prow:not(.pabout)').first
+    row.click()
+    rows, editor = row.evaluate(BOX), page.locator('.editor').evaluate(BOX)
+    assert abs(editor['top'] - rows['bottom']) <= 2 and abs(editor['left'] - rows['left']) <= 1 and abs(editor['right'] - rows['right']) <= 1
+    strip = page.locator(f'{OPEN} .ptabs')
+    assert strip.evaluate('(e) => e.scrollWidth > e.clientWidth'), 'four tabs are wider than the card'
+    assert page.evaluate(SIDEWAYS) <= 0, 'and the page itself never scrolls sideways'
+    # The last tab is reached by scrolling the strip, or from the keyboard, and the page stays where it is.
+    page.locator(f'{OPEN} [role=tab]').first.focus()
+    page.keyboard.press('End')
+    last = page.locator(f'{OPEN} [role=tab]').last
+    assert last.get_attribute('aria-selected') == 'true'
+    box, within = last.evaluate(BOX), strip.evaluate(BOX)
+    assert box['left'] >= within['left'] - 1 and box['right'] <= within['right'] + 1, 'the chosen tab is in sight'
+    assert page.evaluate(SIDEWAYS) <= 0 and page.evaluate('scrollX') == 0
+    assert a.errors == []
+
+
+def test_a_field_in_the_editor_keeps_the_cursor_while_its_change_is_drawn(food):
+    """Changing the kind of step redraws the whole editor: the field that did it is still the one with the focus."""
+    a, page = food('Roast potatoes')
+    page.locator(f'{OPEN} .prow:not(.pabout)').first.click()
+    kind = page.locator('.editor [data-field=kind]')
+    kind.focus()
+    kind.select_option('hob')
+    page.clock.run_for(50)
+    assert page.evaluate(ACTIVE)['field'] == 'kind'
+    assert page.locator('.editor .gname').all_inner_texts() == ['WHAT', 'HOB', 'KIT'] or [x.upper() for x in page.locator('.editor .gname').all_inner_texts()] == ['WHAT', 'HOB', 'KIT']
+    takes = page.locator('.editor [data-field=mins]')
+    takes.click()
+    takes.press('End')
+    page.keyboard.type('5')
+    typed = takes.input_value()
+    page.clock.run_for(31_000)
+    assert takes.input_value() == typed and page.evaluate(ACTIVE)['field'] == 'mins'
+    assert a.errors == []

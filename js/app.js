@@ -3,7 +3,7 @@ import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
 import { addFrom } from './model/adding.js';
-import { compute, applyPicks, pin } from './model/compute.js';
+import { compute, applyPicks, pin, kitOf } from './model/compute.js';
 import { idOf, nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
@@ -101,7 +101,7 @@ function render(settled) {
     console.error(e);
     try { saved.cantShow(); } catch { /* no storage, so nothing to keep */ }
     doc = skeleton();
-    openStep = proposal = null;
+    opened = naming = proposal = null;
     drawPage();
   }
 }
@@ -109,6 +109,7 @@ function render(settled) {
 function drawPage(settled) {
   const draw = (sel, html) => patch($(sel), html, settled);
   const plan = currentPlan(), v = view(), now = clock();
+  edit.settleDishes(plan, kitOf(doc, plan));
   const P = compute(doc, plan, now);
   drawn = { plan, P };
   applyPicks(plan, P.picks);
@@ -151,8 +152,9 @@ function drawPage(settled) {
   if (v === 'plan') renderPlan(plan, P, draw);
   if (v === 'cook') renderCook(plan, P, draw, shown);
   if (v === 'food') {
-    draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), openStep }, proposal));
-    pinParts();
+    if (opened && edit.kept(plan, opened.kind, opened.id) === 'null') opened = null;
+    draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), tabs, opened, naming, changed: !!opened && edit.kept(plan, opened.kind, opened.id) !== opened.was }, proposal));
+    sizeNames();
   }
   if (v !== 'cook') drawUndo();
   if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
@@ -162,16 +164,27 @@ function drawPage(settled) {
   }
 }
 
-// A part's header pins under its item's, however many lines the item's name takes.
-function pinParts() {
-  for (const d of document.querySelectorAll('.dish.open')) d.style.setProperty('--item-head', d.querySelector('.dhead').offsetHeight + 'px');
+// A food's name is typed where it's read: its field is the size of what's in it, which its wrapper holds a copy of.
+function sizeNames() {
+  for (const el of document.querySelectorAll('.autosize')) el.dataset.value = el.firstElementChild.value || ' ';
 }
-addEventListener('resize', pinParts);
 
 // Placido's one proposal, for the plan it was made for, until done or dismissed.
 let proposal = null;
-// The one step open for editing on the Food page.
-let openStep = null;
+// On the Food page. opened: the one step or part ("About the …") open for editing, { kind: 'step' | 'about', id, was },
+// where id is a step's or a unit's and was is what "Undo changes" puts back. naming: the part whose tab is being
+// renamed. tabs: the tab chosen in each food, by the food's id.
+let opened = null, naming = null;
+const tabs = {};
+function openThing(kind, id) {
+  const plan = currentPlan(), unit = kind === 'step' ? edit.unitIdOf(plan, id) : id, item = unit && edit.itemOfUnit(plan, unit);
+  if (!item) return;
+  (ui().openItems ||= {})[item.id] = true;
+  tabs[item.id] = unit;
+  opened = { kind, id, was: edit.kept(plan, kind, id) };
+  naming = null;
+}
+const rowOf = (o) => `.prow[data-kind="${o.kind}"][data-id="${CSS.escape(o.id)}"]`;
 
 function renderPlan(plan, P, draw) {
   const u = ui();
@@ -306,7 +319,7 @@ let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
 const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
-  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'editstep']);
+  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
@@ -422,7 +435,7 @@ function loadText(text, use) {
 function addPlans(from) {
   takeNews();
   const did = addFrom(doc, from, `${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${hm(clock().minutes)}`);
-  undoable = proposal = openStep = null;
+  undoable = proposal = opened = naming = null;
   scrollToNow = true;
   rerender();
   const said = $('#loadStatus');
@@ -452,8 +465,12 @@ async function cookLock() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) { if (e.target.id === 'modal') closeSheet(); return; }
+  if (b.getAttribute('aria-disabled') === 'true') return;
   takeNews();
   const plan = currentPlan(), u = ui();
+  // What takes the focus once the page is drawn, and whether to select what's in it. still: where the pressed
+  // button was on the screen, if it should stay under the finger.
+  let focus = null, select = false, still = null;
   const held = CHANGES_NOTHING.has(b.dataset.act) ? null : planChanged();
   switch (b.dataset.act) {
     case 'bar': {
@@ -539,7 +556,7 @@ document.addEventListener('click', (e) => {
     case 'import': return loadText($('#importBox').value, addPlans);
     case 'switchto':
       if (doc.plans.some((p) => p.id === b.dataset.id)) doc.currentPlanId = b.dataset.id;
-      openStep = proposal = null;
+      opened = naming = proposal = null;
       scrollToNow = true;
       closeSheet();
       break;
@@ -582,13 +599,64 @@ document.addEventListener('click', (e) => {
     case 'addsetup': kitchens.addSetup(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven); break;
     case 'addhob': kitchens.addHob(doc, kitchens.shownKitchen(doc, plan).id); break;
     case 'addkit': kitchens.addKit(doc, b.dataset.kind); break;
-    case 'toggle': (u.openItems ||= {})[b.dataset.id] = !u.openItems[b.dataset.id]; break;
-    case 'openall': u.openItems = Object.fromEntries(plan.items.map((i) => [i.id, !!b.dataset.v])); break;
-    case 'editstep': openStep = openStep === b.dataset.id ? null : b.dataset.id; break;
-    case 'addstep': openStep = edit.addStep(plan, b.dataset.owner).id; break;
+    case 'toggle': {
+      const open = (u.openItems ||= {});
+      open[b.dataset.id] = !open[b.dataset.id];
+      naming = null;
+      if (!open[b.dataset.id] && opened && edit.itemOfUnit(plan, opened.kind === 'step' ? edit.unitIdOf(plan, opened.id) : opened.id)?.id === b.dataset.id) opened = null;
+      focus = `[data-act=toggle][data-id="${CSS.escape(b.dataset.id)}"]`;
+      break;
+    }
+    case 'openall':
+      u.openItems = Object.fromEntries(plan.items.map((i) => [i.id, !!b.dataset.v]));
+      naming = null;
+      if (!b.dataset.v) opened = null;
+      break;
+    case 'tab': {
+      const id = b.dataset.id, item = edit.itemOfUnit(plan, id);
+      if (!item) return;
+      if (b.getAttribute('aria-selected') !== 'true') {
+        tabs[item.id] = id;
+        naming = null;
+        if (opened && edit.itemOfUnit(plan, opened.kind === 'step' ? edit.unitIdOf(plan, opened.id) : opened.id) === item) opened = null;
+      } else if (!id.endsWith('~fin')) {
+        // The chosen tab, pressed again: its name is typed in place, or in its About if that's open.
+        select = true;
+        if (opened?.kind === 'about' && opened.id === id) focus = '.editor [data-field=name]';
+        else { naming = id; focus = '.tnamein'; }
+      }
+      break;
+    }
+    case 'open':
+      if (opened?.kind === b.dataset.kind && opened.id === b.dataset.id) opened = null;
+      else {
+        openThing(b.dataset.kind, b.dataset.id);
+        if (opened && !b.matches('.prow')) focus = rowOf(opened);
+      }
+      break;
+    case 'done': if (opened) focus = rowOf(opened); opened = null; break;
+    case 'undochanges': if (opened) edit.putBack(plan, opened.kind, opened.id, opened.was); break;
+    case 'move':
+      // Safari gives a tapped button no focus, so it's given here: the next press is on the same arrow.
+      still = b.getBoundingClientRect().top;
+      focus = `[data-act=move][data-kind=${b.dataset.kind}][data-id="${CSS.escape(b.dataset.id)}"][data-v="${b.dataset.v}"]`;
+      edit.move(plan, b.dataset.kind, b.dataset.id, +b.dataset.v);
+      break;
+    case 'split': {
+      const first = edit.splitParts(plan, b.dataset.id);
+      if (first) { openThing('about', first.id); focus = '.editor [data-field=name]'; }
+      break;
+    }
+    case 'addstep': openThing('step', edit.addStep(plan, b.dataset.owner).id); focus = '.editor [data-field=label]'; break;
     case 'addreminder': edit.addReminder(plan, b.dataset.id); break;
-    case 'addpart': openStep = edit.addPart(plan, b.dataset.id).steps[0].id; break;
-    case 'additem': openStep = edit.addItem(doc, plan).parts[0].steps[0].id; break;
+    case 'addpart': openThing('about', edit.addPart(plan, b.dataset.id).id); focus = '.editor [data-field=name]'; break;
+    case 'additem': {
+      const item = edit.addItem(doc, plan);
+      opened = naming = null;
+      focus = `[data-edit=item][data-id="${CSS.escape(item.id)}"][data-field=name]`;
+      select = true;
+      break;
+    }
     case 'addcourse': edit.addCourse(plan); break;
     case 'addjob': edit.addJob(plan); break;
     case 'autoall': edit.letPlacidoChoose(doc, plan); break;
@@ -598,12 +666,24 @@ document.addEventListener('click', (e) => {
   }
   settle(doc, held);
   rerender();
+  if (focus) {
+    const el = document.querySelector(focus);
+    el?.focus();
+    if (select) el?.select?.();
+  }
+  if (still != null && document.activeElement?.dataset.act === 'move') window.scrollBy(0, document.activeElement.getBoundingClientRect().top - still);
+  // An editor that opened out of sight, from a link in Placido's verdict or at the foot of a long card.
+  if (b.dataset.act === 'open' && opened) $('.editor')?.scrollIntoView({ block: 'nearest' });
 });
 
 // A serving time picker gives every time it passes on the way to the one that's wanted. Each is worked out from
 // the plan as it was when the field was entered, or the jobs and steps moved by each would never quite go back.
 let retiming = null;
-document.addEventListener('focusout', (e) => { if (e.target.dataset?.field === 'servedAt') retiming = null; });
+document.addEventListener('focusout', (e) => {
+  if (e.target.dataset?.field === 'servedAt') retiming = null;
+  // Leaving a tab's name puts the tab back. After a change to it has been taken in, so that's drawn once.
+  if (e.target.matches?.('.tnamein')) { naming = null; setTimeout(rerender); }
+});
 
 document.addEventListener('change', (e) => {
   const el = e.target;
@@ -611,7 +691,7 @@ document.addEventListener('change', (e) => {
   if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from), true)); }); return; }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
-  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; openStep = undoable = proposal = null; return rerender(el); }
+  if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; opened = naming = undoable = proposal = null; return rerender(el); }
   if (el.dataset.field === 'servedAt') {
     const plan = currentPlan();
     if (retiming?.plan === plan && retiming.id === el.dataset.id) restore(plan, retiming.was);
@@ -623,7 +703,7 @@ document.addEventListener('change', (e) => {
   if (el.dataset.planField === 'name') { currentPlan().name = el.value; return rerender(el); }
   if (el.dataset.edit) {
     const plan = currentPlan(), kitchen = doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
-    edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen);
+    edit.setField(plan, el.dataset.edit, el.dataset.id, el.dataset.field, el.type === 'checkbox' ? el.checked : el.value, el.dataset.step, kitchen, kitOf(doc, plan));
     settle(doc, held);
     save();
     // After the focus has moved on, so Tab lands where it was going.
@@ -642,6 +722,29 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.id === 'clockRange') { takeNews(); currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
   if (el.matches('.mealtitle input')) el.style.width = Math.max(8, el.value.length + 1) + 'ch';
+  if (el.parentElement?.matches('.autosize')) el.parentElement.dataset.value = el.value || ' ';
+});
+
+// A food's parts are tabs: the arrow keys, Home and End move between them and choose as they go. F2 renames the
+// chosen one. In a name typed in place, Enter keeps what's typed and Escape drops it.
+document.addEventListener('keydown', (e) => {
+  const el = e.target;
+  if (el.matches?.('.tnamein, .autosize > textarea') && (e.key === 'Enter' || e.key === 'Escape')) {
+    e.preventDefault();
+    if (e.key === 'Escape') { el.value = el.defaultValue; e.stopImmediatePropagation(); }
+    el.blur();
+    if (el.matches('.tnamein')) document.getElementById('tab-' + el.dataset.id)?.focus();
+    return;
+  }
+  if (el.getAttribute?.('role') !== 'tab') return;
+  const all = [...el.closest('[role=tablist]').querySelectorAll('[role=tab]')], i = all.indexOf(el);
+  const to = e.key === 'F2' ? el : { ArrowRight: all[(i + 1) % all.length], ArrowLeft: all[(i - 1 + all.length) % all.length], Home: all[0], End: all.at(-1) }[e.key];
+  if (!to) return;
+  e.preventDefault();
+  if (to === el && e.key !== 'F2') return;
+  const id = to.id;
+  to.click();
+  if (e.key !== 'F2') document.getElementById(id)?.focus();
 });
 
 document.addEventListener('keydown', (e) => {

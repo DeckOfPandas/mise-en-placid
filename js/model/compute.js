@@ -3,7 +3,7 @@
 import { timeBlocks, reminderMoments } from './schedule.js';
 import { fitHands } from './hands.js';
 import { project, nowOf, projectMoments } from './progress.js';
-import { solve, pickOf, inOven, usesKit, BUDGET } from './planner.js';
+import { solve, pickOf, inOven, usesKit, kitIsLeft, BUDGET } from './planner.js';
 import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents } from './events.js';
 
 export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
@@ -36,7 +36,7 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
   const picks = {};
   for (const b of blocks) {
     const p = place.get(b.step.id);
-    if (inOven(b.step) && p && (b.step.ovenId === 'auto' || (usesKit(b.step) && b.step.kitId === 'auto') || b.state !== 'notStarted')) picks[b.step.id] = pickOf(p);
+    if (inOven(b.step) && p && (b.step.ovenId === 'auto' || (usesKit(b.step) && kitIsLeft(b.step)) || b.state !== 'notStarted')) picks[b.step.id] = pickOf(p);
   }
 
   const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, picks, issues };
@@ -52,12 +52,13 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
 
 export const samePlace = (a, b) => (a && b ? pickOf(a) === pickOf(b) : !a && !b);
 
-// "Keep it here": pin the oven and kit Placido chose for a step. The shelf follows from lastPlacement.
+// "Keep it here": pin the oven and kit Placido chose for a step. The shelf follows from lastPlacement. A step in the
+// same dish as the step before keeps saying so: its dish is already settled.
 export function pin(plan, P, stepId) {
   const b = P.blocks.find((x) => x.step.id === stepId), p = P.place.get(stepId);
   if (!b || !p) return;
   b.step.ovenId = p.oven.id;
-  if (p.kit) b.step.kitId = p.kit.id;
+  if (p.kit && b.step.kitId === 'auto') b.step.kitId = p.kit.id;
 }
 
 export function applyPicks(plan, picks) {

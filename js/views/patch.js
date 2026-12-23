@@ -39,7 +39,7 @@ function patchNode(old, next, settled) {
   else if (old.nodeName === 'INPUT') {
     if (old.checked !== next.checked) old.checked = next.checked;
     if (old.value !== next.value) old.value = next.value;
-  }
+  } else if (old.nodeName === 'TEXTAREA' && old.value !== next.value) old.value = next.value;
 }
 
 function patchChildren(old, next, settled) {

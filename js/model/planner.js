@@ -19,6 +19,10 @@ export const modeOf = (step) => MODES[step.kind] || null;
 export const inOven = (step) => step.kind in MODES;
 // A step with kit that Placido chooses: every one in an oven but a microwave step.
 export const usesKit = (step) => step.kind === 'oven' || step.kind === 'grill';
+// "Same dish as the step before": what such a step's kitId can be, besides a piece of kit and 'auto'.
+export const PREVIOUS = 'previous';
+// A step that isn't kept to one piece of kit: Placido chooses it, or it follows the step before.
+export const kitIsLeft = (step) => step.kitId === 'auto' || step.kitId === PREVIOUS;
 export const can = (oven, mode) => (mode === 'roast' ? !!oven.kind && oven.kind !== 'none' : mode === 'grill' ? !!oven.grills : !!oven.microwaves);
 // Whether a step's food is in a dish that can go in an oven: an oven or grill step's is, and a hob step's unless it's
 // in a pan, or in nothing. kitById: a Map of the plan's kit.
@@ -97,9 +101,10 @@ export function shelfMoves(at, inOven) {
 const movesCost = (at, inOven) => shelfMoves(at, inOven).reduce((sum, m) => sum + MOVE + (m.last && m.b.start - m.last.end < SHORT_MOVE ? RUSHED : 0), 0);
 
 // options.anyTemp: as if no oven had a maximum, to find out whether that's what leaves a step nowhere.
+// options.only: the dishes a "same dish" step may be in. Without them such a step is placed as one left to Placido.
 // In an oven with one setup a candidate names its shelf. With more it names the shelf's place, and which setups could
 // have it there (`ways`, one per setup, null where it can't be): setupsFor() chooses among them for the whole oven.
-export function candidates(kitchen, kit, block, { anyTemp = false } = {}) {
+export function candidates(kitchen, kit, block, { anyTemp = false, only = null } = {}) {
   const s = block.step, min = SIZES.indexOf(s.minSize || 'small'), height = block.unit.heightCm || 0, mode = modeOf(s);
   const ovens = kitchen.ovens.filter((o) => can(o, mode) && (s.ovenId === 'auto' || o.id === s.ovenId));
   if (mode === 'microwave') {
@@ -108,8 +113,8 @@ export function candidates(kitchen, kit, block, { anyTemp = false } = {}) {
     return ovens.filter((o) => !was || !ovens.some((x) => x.id === was) || o.id === was).map((oven) => ({ oven, mode }));
   }
   const grill = mode === 'grill';
-  const kits = s.kitId && s.kitId !== 'auto' ? kit.filter((x) => x.id === s.kitId)
-    : kit.filter((x) => accepts(s.needs || 'any', x.kind) && SIZES.indexOf(x.size) >= min);
+  const kits = only || (s.kitId && !kitIsLeft(s) ? kit.filter((x) => x.id === s.kitId)
+    : kit.filter((x) => accepts(s.needs || 'any', x.kind) && SIZES.indexOf(x.size) >= min));
   // A started or done step stays where it was, unless someone has since pinned it somewhere else.
   const was = block.state && block.state !== 'notStarted' && s.lastPlacement ? s.lastPlacement.split('|') : null;
   const fixed = was && ovens.some((o) => o.id === was[0]) && kits.some((k) => k.id === was[2]) ? was : null;
@@ -235,7 +240,8 @@ export function costOf(kitById, b, c, placed, base = new Map()) {
     soft += betweenModes([...list, { b, mode: c.mode }]) - betweenModes(list);
   }
   if (c.mode === 'microwave') return [hard, soft + (b.step.lastPlacement && b.step.lastPlacement !== pickOf(c) ? 0.5 : 0)];
-  soft += 0.3 * Math.max(0, SIZES.indexOf(c.kit.size) - SIZES.indexOf(b.step.minSize || 'small'));
+  // How big its dish is isn't a "same dish" step's to choose.
+  if (b.step.kitId !== PREVIOUS) soft += 0.3 * Math.max(0, SIZES.indexOf(c.kit.size) - SIZES.indexOf(b.step.minSize || 'small'));
   if (c.shelf) {
     if (c.mode === 'grill') soft += closeness(c.shelf, b.unit.heightCm || 0);
     else if (b.step.wantsCrisping && !c.shelf.crisps) soft += 8;
@@ -285,12 +291,47 @@ function settleSetups(kitchen, place, blocks) {
   }
 }
 
+// "Same dish as the step before", a part at a time. Returns the candidates of every step with kit, Map(block → list),
+// and Map(block → { kit }) for the steps that share a dish Placido has yet to choose: the search gives it to the first
+// of them it places, and holds the rest to it. Each keeps only the dishes that suit every step sharing with it.
+// A "same dish" step with no dish before it is placed as one left to Placido. One that none of the dishes before it
+// suits has no candidates, and nor has one whose step before has nowhere to go.
+function sameDish(kitchen, kit, blocks, kitById) {
+  const cands = new Map(), groups = new Map(), runs = [];
+  const parts = new Map();
+  for (const b of blocks) if (usesKit(b.step) || b.step.kind === 'hob') parts.set(b.unit, [...(parts.get(b.unit) || []), b]);
+  for (const [unit, list] of parts) {
+    // run: the steps so far that share one dish, and the dishes it could be.
+    let run = null;
+    for (const b of list.sort((p, q) => unit.steps.indexOf(p.step) - unit.steps.indexOf(q.step))) {
+      const s = b.step;
+      if (!inDish(s, kitById)) continue;
+      if (s.kind === 'hob') { run = { kits: [kitById.get(s.kitId)], steps: [] }; runs.push(run); continue; }
+      const follows = s.kitId === PREVIOUS && run, c = candidates(kitchen, kit, b, follows ? { only: run.kits } : {});
+      cands.set(b, c);
+      if (follows && !c.length) continue;
+      if (!follows) { run = { kits: [], steps: [] }; runs.push(run); }
+      run.steps.push(b);
+      run.kits = [...new Set(c.map((x) => x.kit))];
+    }
+  }
+  for (const { kits, steps } of runs) {
+    const ids = new Set(kits.map((k) => k.id)), group = { kit: null };
+    for (const b of steps) {
+      cands.set(b, cands.get(b).filter((x) => ids.has(x.kit.id)));
+      if (steps.length > 1 && ids.size > 1) groups.set(b, group);
+    }
+  }
+  return { cands, groups };
+}
+
 // place: Map(stepId → {oven, setup, shelf, kit, place, need, mode} | null); a microwave step's has only its oven and
 // mode. Cost is hard × 1000 + soft, so fewer hard always wins.
 export function solve(kitchen, kit, blocks, budget = BUDGET) {
   const kitById = new Map(kit.map((x) => [x.id, x]));
   const placed = blocks.filter((b) => b.step.kind === 'hob' && b.step.kitId).map((b) => ({ b, oven: null, shelf: null, kitId: b.step.kitId }));
-  const order = blocks.filter((b) => inOven(b.step)).map((b) => ({ b, c: candidates(kitchen, kit, b) }))
+  const { cands, groups } = sameDish(kitchen, kit, blocks, kitById);
+  const order = blocks.filter((b) => inOven(b.step)).map((b) => ({ b, c: cands.get(b) || candidates(kitchen, kit, b), group: groups.get(b) || null }))
     .sort((x, y) => x.c.length - y.c.length || (y.b.end - y.b.start) - (x.b.end - x.b.start));
   const choice = new Map();
   let best = null, nodes = 0;
@@ -298,16 +339,18 @@ export function solve(kitchen, kit, blocks, budget = BUDGET) {
     if (best && h * 1000 + s >= best.cost) return;
     if (++nodes > budget && best) return;
     if (i === order.length) { best = { cost: h * 1000 + s, hard: h, soft: s, place: new Map(choice) }; return; }
-    const { b, c } = order[i];
+    const { b, group } = order[i], c = group?.kit ? order[i].c.filter((x) => x.kit.id === group.kit) : order[i].c;
     if (!c.length) { choice.set(b.step.id, null); dfs(i + 1, h + 5, s); choice.delete(b.step.id); return; }
-    const base = new Map();
+    const base = new Map(), first = group && !group.kit;
     const opts = c.map((x) => { const [dh, ds] = costOf(kitById, b, x, placed, base); return { x, v: dh * 1000 + ds, dh, ds }; }).sort((p, q) => p.v - q.v);
     for (const { x, dh, ds } of opts) {
+      if (first) group.kit = x.kit.id;
       placed.push({ b, oven: x.oven, place: x.place, kitId: x.kit?.id, fit: x.fit, own: x.own, mode: x.mode });
       choice.set(b.step.id, x);
       dfs(i + 1, h + dh, s + ds);
       placed.pop();
       choice.delete(b.step.id);
+      if (first) group.kit = null;
       if (nodes > budget && best) break;
     }
   })(0, 0, 0);

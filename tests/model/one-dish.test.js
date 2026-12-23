@@ -3,40 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
-import { load, SCHEMA } from '../../js/model/store.js';
 import { toMin } from '../../js/model/time.js';
-import { plainOven, OFF_DAY } from '../helpers.js';
-
-const piece = (id, kind, size, heightCm) => ({ id, name: id, kind, size, widthCm: 30, depthCm: 20, heightCm });
-const TINS = [piece('tin1', 'roastingTin', 'small', 6), piece('tin2', 'roastingTin', 'small', 6)];
-const PANS = [{ id: 'saucepan', name: 'saucepan', kind: 'pan', size: 'medium' }, piece('pot', 'casserole', 'small', 12)];
-
-// A step: [label, kind, mins, more]. An oven or grill step is left to Placido, and takes any tin or tray.
-const step = ([label, kind, mins, more = {}]) => ({
-  id: label, kind, label, mins, earliestFrom: null, reminders: [],
-  ...((kind === 'oven' || kind === 'grill') && { ovenId: 'auto', kitId: 'auto', needs: 'tinOrTray', minSize: 'small' }),
-  ...(kind === 'oven' && { tempC: 180, wantsCrisping: false }),
-  ...(kind === 'hob' && { hobZoneId: 'h1', kitId: null }),
-  ...more,
-});
-
-// Foods: [name, servedAt, steps, { cm, finish }], each of one part. finish: its finishing steps.
-export function meal(foods, { ovens = [plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]], { grills: true })], kit = TINS } = {}) {
-  const times = [...new Set(foods.map((f) => f[1]))];
-  const plan = {
-    id: 'p', name: 'Meal', date: '2026-12-25', kitchenId: 'k', cooks: 1, rehearsalTime: null, progress: {}, rehearsalProgress: {}, jobs: [],
-    courses: times.map((at) => ({ id: 'c' + at, name: 'Course at ' + at, servedAt: at })),
-    items: foods.map(([name, at, steps, o = {}]) => ({
-      id: 'i-' + name, name, courseId: 'c' + at, serveIn: '', recipeUrl: '', notes: '',
-      finish: o.finish ? { holdMins: 0, readyEarlyMins: 0, steps: o.finish.map(step) } : null,
-      parts: [{ id: 'part-' + name, name: '', holdMins: 0, readyEarlyMins: 0, heightCm: o.cm ?? null, whereToFind: '', madeAheadAs: '', steps: steps.map(step) }],
-    })),
-  };
-  const doc = load({ app: 'mise-en-placid', schema: SCHEMA, currentPlanId: 'p', kit, plans: [plan],
-    kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: [{ id: 'h1', name: 'Front left', note: '' }] }],
-    ui: { planOrder: 'time', planWindow: 'all', openItems: {}, kitchenShown: 'k' } });
-  return { doc, plan: doc.plans[0] };
-}
+import { meal, piece, plainOven, PANS, TINS, OFF_DAY } from '../helpers.js';
 
 const planned = (foods, kitchen) => { const { doc, plan } = meal(foods, kitchen); return compute(doc, plan, OFF_DAY); };
 const kitOf = (P, id) => P.place.get(id)?.kit.id ?? null;

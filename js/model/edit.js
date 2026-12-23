@@ -1,7 +1,7 @@
 // Changes made on the Food page. Each takes the document or plan and changes it in place.
 import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
-import { can, inOven, modeOf, usesKit } from './planner.js';
+import { can, dishBefore, inOven, modeOf, usesKit, PREVIOUS } from './planner.js';
 import { t } from '../strings.js';
 import { moveCourses } from './schedule.js';
 
@@ -31,6 +31,13 @@ export function findPart(plan, partId) {
   return {};
 }
 
+// The unit a step is in: its part's id, or its food's id + '~fin' for a finishing step. And the food a unit is in.
+export function unitIdOf(plan, stepId) {
+  const { item, list } = findStep(plan, stepId);
+  return !item ? null : item.parts.find((p) => p.steps === list)?.id ?? item.id + '~fin';
+}
+export const itemOfUnit = (plan, unitId) => plan.items.find((i) => i.id + '~fin' === unitId) || findPart(plan, unitId).item || null;
+
 export const newStep = (kind = 'handsOn') => ({ id: uid('s'), kind, label: '', mins: 10, earliestFrom: null, reminders: [] });
 
 function target(plan, kind, id, stepId) {
@@ -47,15 +54,19 @@ function target(plan, kind, id, stepId) {
   return null;
 }
 
+const kitMap = (kit) => new Map(kit.map((x) => [x.id, x]));
+
 // A step that becomes one in an oven or on the hob gets what Placido needs to place it. One pinned to an oven that
-// can't do what it now asks goes back to his choice.
-function rekind(step, kind, kitchen) {
+// can't do what it now asks goes back to his choice. was: the kind it had. One new to an oven or the grill starts in
+// the dish of the step before it, if one has a dish (follows). On the hob it keeps only a pan or a casserole.
+function rekind(step, kind, kitchen, was, kit, follows) {
   if (inOven({ kind })) {
     const pinned = kitchen?.ovens?.find((o) => o.id === step.ovenId);
     if (!step.ovenId || (pinned && !can(pinned, modeOf({ kind })))) step.ovenId = 'auto';
   }
   if (usesKit({ kind })) {
-    if (!step.kitId) step.kitId = 'auto';
+    if (!usesKit({ kind: was })) step.kitId = follows ? PREVIOUS : 'auto';
+    step.kitId ||= 'auto';
     step.needs ||= 'tinOrTray';
     step.minSize ||= 'small';
   }
@@ -65,25 +76,41 @@ function rekind(step, kind, kitchen) {
   }
   if (kind === 'hob') {
     step.hobZoneId ||= kitchen?.hobZones?.[0]?.id ?? null;
-    if (step.kitId === 'auto') step.kitId = null;
+    if (!['pan', 'casserole'].includes(kit.find((x) => x.id === step.kitId)?.kind)) step.kitId = null;
   }
 }
 
-// Sets one field from a form value; `extra` is the step id for a reminder, or the kitchen for a step's kind.
-export function setField(plan, kind, id, field, raw, stepId = null, kitchen = null) {
+// A "same dish" step with no dish before it, once a step has moved, gone or changed, is left to Placido again.
+export function settleDishes(plan, kit) {
+  const byId = kitMap(kit);
+  for (const item of plan.items) for (const steps of [...item.parts.map((p) => p.steps), item.finish?.steps || []]) {
+    steps.forEach((s, i) => { if (usesKit(s) && s.kitId === PREVIOUS && !dishBefore(steps, i, byId)) s.kitId = 'auto'; });
+  }
+}
+
+// Sets one field from a form value. stepId: for a reminder. kitchen, kit: the plan's, for a step's kind.
+export function setField(plan, kind, id, field, raw, stepId = null, kitchen = null, kit = []) {
   const obj = target(plan, kind, id, stepId);
   if (!obj) return;
+  // A job for "whichever course is next" names none: its course is worked out from its time.
+  if (kind === 'job' && field === 'courseId' && !String(raw ?? '').trim()) { delete obj.courseId; return; }
   // A course is always served at some time: with none, everything for it would be planned for midnight.
   if (field === 'servedAt' && !String(raw).trim()) return;
   let value = raw;
   if (typeof raw === 'string' && BLANK_IS_NULL.has(field) && raw.trim() === '') value = null;
   else if (NUMBERS.has(field)) value = Math.max(0, +raw || 0);
   else if (TIMES.has(field)) value = dropSeconds(raw);
+  // A name is one line, however it was typed or pasted.
+  if (field === 'name' && typeof value === 'string') value = value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
   if (field === 'everyMins' && !value) value = null;
   if (field === 'cooks') value = Math.max(1, value);
   if (field === 'servedAt') { moveCourses(plan, { [id]: value }); return; }
+  const was = obj[field];
   obj[field] = value;
-  if (kind === 'step' && field === 'kind') rekind(obj, value, kitchen);
+  if (kind === 'step' && field === 'kind') {
+    const { list, index } = findStep(plan, id);
+    rekind(obj, value, kitchen, was, kit, !!dishBefore(list, index, kitMap(kit)));
+  }
 }
 
 // ownerId is a part's id, or an item's id + '~fin' for its finishing steps.
@@ -114,6 +141,42 @@ export function addItem(doc, plan) {
   addPart(plan, item.id).holdMins = 15;
   (doc.ui.openItems ||= {})[item.id] = true;
   return item;
+}
+
+// Gives a food of one part a second, and returns the first: the one that now needs a name.
+export function splitParts(plan, itemId) {
+  const item = plan.items.find((i) => i.id === itemId);
+  if (!item) return null;
+  addPart(plan, itemId);
+  return item.parts[0];
+}
+
+// The list a food, part or step is in, and where: a step stays in its part, and finishing steps in theirs.
+function placeOf(plan, kind, id) {
+  const list = kind === 'item' ? plan.items : kind === 'part' ? findPart(plan, id).item?.parts : findStep(plan, id).list;
+  return { list, index: list ? list.findIndex((x) => x.id === id) : -1 };
+}
+export const canMove = (plan, kind, id, by) => { const { list, index } = placeOf(plan, kind, id); return index >= 0 && index + by >= 0 && index + by < list.length; };
+
+// Moves a food in the menu, a part in its food or a step in its part one place: by -1 or 1. Its id goes with it, so
+// its ticks and where Placido last put it do too.
+export function move(plan, kind, id, by) {
+  if (!canMove(plan, kind, id, by)) return false;
+  const { list, index } = placeOf(plan, kind, id);
+  list.splice(index + by, 0, ...list.splice(index, 1));
+  return true;
+}
+
+// What "Undo changes" puts back: a step with its reminders, or a part's own details (or the finishing steps'), not
+// its steps. id: a step's or a part's, or a food's + '~fin'. Where Placido last put a step isn't a change to undo.
+const unitOf = (plan, id) => (id.endsWith('~fin') ? plan.items.find((i) => i.id + '~fin' === id)?.finish : findPart(plan, id).part);
+const own = (kind, x) => { if (!x) return null; const { steps, lastPlacement, ...rest } = x; return kind === 'step' ? { steps, ...rest } : rest; };
+export const kept = (plan, kind, id) => JSON.stringify(own(kind, kind === 'step' ? findStep(plan, id).step : unitOf(plan, id)));
+export function putBack(plan, kind, id, was) {
+  const x = kind === 'step' ? findStep(plan, id).step : unitOf(plan, id);
+  if (!x || !was) return;
+  for (const k of Object.keys(own(kind, x))) delete x[k];
+  Object.assign(x, JSON.parse(was));
 }
 
 export function addCourse(plan) {
@@ -188,7 +251,7 @@ export function letPlacidoChoose(doc, plan) {
       if (!inOven(step)) continue;
       step.ovenId = 'auto';
       if (!usesKit(step)) continue;
-      if (step.kitId && step.kitId !== 'auto') {
+      if (step.kitId && step.kitId !== 'auto' && step.kitId !== PREVIOUS) {
         const piece = doc.kit.find((k) => k.id === step.kitId);
         if (piece) { step.needs = piece.kind; step.minSize = piece.size; }
         step.kitId = 'auto';

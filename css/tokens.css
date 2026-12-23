@@ -144,8 +144,15 @@
   --key: 720px;
   --swatch: 112px;         /* in the Key: room for the widest flag */
   --field: 220px;          /* as narrow as a wide field goes */
-  --item-head: 72px;       /* where a part's header pins: app.js measures the food's header above it */
-  --part-num: 32px;
+  --part-num: 32px;        /* Food: a part's number in its tab */
+  --tab: 248px;            /* a part's tab, and as narrow as one goes before the strip scrolls */
+  --tab-min: 216px;
+  --rows-column: 300px;    /* the rows of a part, beside its open editor */
+  --mark: 40px;            /* a step's mark in a row, and in a tab */
+  --mark-height: 16px;
+  --mark-pulses: 32px;     /* four microwave pulses at the mark's height; at the small one's they fill it */
+  --mark-small: 24px;
+  --mark-small-height: 12px;
   --tick-size: 32px;
   --tick-inset: calc((var(--control-big) - var(--tick-size)) / 2);
   --checkbox: 24px;

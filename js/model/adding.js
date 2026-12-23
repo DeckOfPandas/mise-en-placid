@@ -8,9 +8,12 @@ import { uid } from './time.js';
 import { t } from '../strings.js';
 import { compute, applyPicks, kitOf, kitchenOf } from './compute.js';
 import { skeleton, skeletonPlan } from './store.js';
+import { PREVIOUS } from './planner.js';
 
 const stepsOf = (plan) => plan.items.flatMap((i) => [...i.parts.flatMap((p) => p.steps), ...(i.finish?.steps || [])]);
 const NO_DAY = { today: '', minutes: 0 };
+// What a step's kitId says when it names no piece of kit.
+const RELATIVE = new Set(['auto', PREVIOUS]);
 
 // Compares what matters: in any order, without the fields named, and with blanks the same as missing.
 const text = (x, without) => JSON.stringify(x, (k, v) => (without.has(k) ? undefined
@@ -104,7 +107,7 @@ export function addFrom(doc, from, when = '') {
     plan.kitchenId = kitchen(plan.kitchenId);
     const ids = new Map(theirs.map((x) => [x.id, kit(x.id)]));
     for (const s of stepsOf(plan)) {
-      if (s.kitId && s.kitId !== 'auto') s.kitId = ids.get(s.kitId) ?? s.kitId;
+      if (s.kitId && !RELATIVE.has(s.kitId)) s.kitId = ids.get(s.kitId) ?? s.kitId;
       if (s.lastPlacement) { const [oven, shelf, tin] = s.lastPlacement.split('|'); s.lastPlacement = [oven, shelf, ids.get(tin) ?? tin].join('|'); }
     }
     plan.name = freeName(plan.name, doc.plans, `${t('add.loaded')}${when && ' ' + when}`);
@@ -127,7 +130,7 @@ function sameMeal(here, a, file, b) {
   const named = (doc, plan) => {
     const copy = structuredClone(plan);
     const tin = (id) => { const x = doc.kit.find((y) => y.id === id); return x ? plain(x.name) + text(x, PIECE) : id; };
-    for (const s of stepsOf(copy)) if (s.kitId && s.kitId !== 'auto') s.kitId = tin(s.kitId);
+    for (const s of stepsOf(copy)) if (s.kitId && !RELATIVE.has(s.kitId)) s.kitId = tin(s.kitId);
     return { ...copy, id: '', name: '', kitchenId: text(kitchenOf(doc, plan), new Set(['id', 'name'])) };
   };
   const kit = kitOf(here, a), chosen = new Set(stepsOf(b).map((s) => s.lastPlacement?.split('|')[2]));

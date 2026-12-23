@@ -3,9 +3,10 @@
 import { t } from '../strings.js';
 import { uid, dropSeconds } from './time.js';
 import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
+import { accepts, SIZES, PREVIOUS } from './planner.js';
 
 export const APP = 'mise-en-placid';
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 export const STORAGE_KEY = 'mise-en-placid';
 
 // What an oven of each old kind could do: how it roasted, and whether it microwaved.
@@ -14,6 +15,31 @@ const WAS = { combi: ['fan', true], microwave: ['none', true] };
 const ovens = (doc, change) => (!Array.isArray(doc.kitchens) ? doc.kitchens : doc.kitchens.map((k) => (!Array.isArray(k?.ovens) ? k : {
   ...k, ovens: k.ovens.map((o) => (!o || typeof o !== 'object' ? o : change(o))),
 })));
+
+// For migration 3. In one part, or one food's finishing steps: an oven or grill step left to Placido follows the dish
+// before it where that dish can suit it too, by kind and size. The dish before is the nearest earlier step's: a hob
+// step's unless it's a pan, an oven or grill step's own piece of kit, or whatever Placido may choose for one left to
+// him. Changes the plan it's given. What isn't a list is left for isWhole() to refuse.
+function followDishes(doc, plan) {
+  const list = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : []);
+  const without = Array.isArray(plan.withoutKit) ? plan.withoutKit : [];
+  const kit = list(doc.kit).filter((x) => (!Array.isArray(x.onlyFor) || x.onlyFor.includes(plan.id)) && !without.includes(x.id));
+  const suits = (step, x) => accepts(step.needs || 'any', x.kind) && SIZES.indexOf(x.size) >= SIZES.indexOf(step.minSize || 'small');
+  for (const item of list(plan.items)) for (const part of list([...list(item.parts), item.finish])) {
+    // The dishes the nearest step before with a dish could be in.
+    let before = null;
+    for (const s of list(part.steps)) {
+      const own = kit.find((x) => x.id === s.kitId);
+      if (s.kind === 'hob') { if (own && own.kind !== 'pan') before = [own]; continue; }
+      if (s.kind !== 'oven' && s.kind !== 'grill') continue;
+      if (s.kitId !== 'auto') { before = own ? [own] : []; continue; }
+      const both = (before || []).filter((x) => suits(s, x));
+      if (both.length) s.kitId = PREVIOUS;
+      before = both.length ? both : kit.filter((x) => suits(s, x));
+    }
+  }
+  return plan;
+}
 
 // MIGRATIONS[n] turns a schema n document into schema n + 1. Each one is pure and tested.
 export const MIGRATIONS = {
@@ -37,6 +63,13 @@ export const MIGRATIONS = {
       const [kind, microwaves] = WAS[o.kind] || [o.kind, false];
       return { ...o, kind, grills: false, microwaves, microwaveWatts: null };
     }),
+  }),
+  // "Same dish as the step before" is something a step can say. Food stays in its dish through a part, so a step that
+  // could already have shared the dish before it now says so.
+  3: (doc) => ({
+    ...doc,
+    schema: 4,
+    plans: !Array.isArray(doc.plans) ? doc.plans : doc.plans.map((p) => (!p || typeof p !== 'object' ? p : followDishes(doc, structuredClone(p)))),
   }),
 };
 
