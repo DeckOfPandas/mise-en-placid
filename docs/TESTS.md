@@ -80,6 +80,15 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 
 **Timing.** `compute()` on the four example plans, before and after: no plan may get more than twice as slow.
 
+## One dish through a part (`model/one-dish.test.js`)
+
+- Baked then grilled, both left to Placido, a gratin stays in its dish: no second tin, no wash row, and nothing to pay. The same in a food's finishing steps.
+- Leaving the dish costs 2, so a second tin of the same size never ties with it.
+- It's a tie-break: under a grill 6 cm closer, a food 2 or 4 cm tall still moves from its tin to a tray.
+- Only a dish that can go in an oven counts: a saucepan then a tin is no change; a casserole then the oven stays in the casserole.
+- A change is measured from the nearest step before with a dish, past resting, by-hand and microwave steps and a saucepan.
+- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. A part and its food's finishing steps count as two.
+
 ## Events (`events.js`)
 
 - First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.

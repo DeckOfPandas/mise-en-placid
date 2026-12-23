@@ -41,7 +41,7 @@ Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps an
 |---|---|
 | Two overlapping steps in one oven more than 15°C apart | 1 per pair |
 | Kit that doesn't fit together on one shelf at the moment the later item goes in | 1 |
-| One piece of kit in use by two steps at once (including hob uses of a casserole) | 1 per pair |
+| One piece of kit in use by steps of two parts or foods at once (including hob uses of a casserole) | 1 per pair |
 | Food still in an oven when another goes in under a shelf setup it can't stay in (section 2a) | 1 per food |
 | An oven grilling while it roasts, or microwaving while anything else is in it (section 2b) | 1 per pair |
 | A step with no candidates at all | 5 |
@@ -57,8 +57,10 @@ Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps an
 | Wants crisping, but on a shelf that doesn't crisp | +8 | The double oven's lower shelf doesn't crisp much |
 | Moving an oven's shelves to another setup (the first setup of the day is free) | +5 | It's a job with a hot oven: worth it to crisp something or to save two lots of shelf-sharing, not one |
 | …with under 5 mins since the last food that can't stay came out | +4 more | Barely time to do it: a rushed move (9) costs more than a crisping miss (8) |
-| Reusing kit another step has finished with | +2 | Creates washing up |
+| Reusing kit a step of another part or food has finished with | +2 | Creates washing up |
 | …with less than 10 mins between the two uses | +5 more | Barely time to wash |
+| Using the same kit again within one part, or within one food's finishing steps | 0 | The food stays in its dish: there's nothing to wash |
+| Leaving the dish the step before was in, within one part or one food's finishing steps | +2 | One dish through a part. A tie-break: without it a second tin of the same size would tie |
 | A grill step, for each spare centimetre between the food and the grill, up to 8 (section 2b) | +1 | Close to the grill is what browns |
 | A microwave step in an oven that roasted or grilled in the 30 mins before (section 2b) | +2 | The oven is hot and the door has just been open |
 | A roast with under 15 mins to heat after a grill or microwave step in that oven (section 2b) | +3 | No time to reach heat |
@@ -100,6 +102,8 @@ What it costs:
 - **Setups:** it may choose a setup, and moving the shelves for it follows section 2a's rules and costs. A setup whose top shelf is 6 cm or more closer is worth a move (6 against 5); one 4 cm closer isn't; and a rushed move (9) is never made for closeness alone.
 - **Sharing:** two grill steps at once share that shelf if their kit fits side by side (+4, as for roasting), and clash if it doesn't. "Wants crisping" doesn't apply.
 - Kit reuse, kit size and `lastPlacement` cost what they do for roasting.
+
+**One dish through a part.** The step before, for this, is the nearest earlier step of the same part (or the same finishing steps) whose food is in a dish that can go in an oven: an oven or grill step, or a hob step in anything but a pan. By-hand, resting and microwave steps are passed over, and so is a hob step in a saucepan: a saucepan then a tin is no change. The +2 only breaks ties. Closeness to the grill can outweigh it: a food 2 cm tall, baked in a tin 6 cm deep, still moves to a tray for a grill shelf 6 cm closer. `tests/model/one-dish.test.js` has a test for each of these.
 
 **A microwave step** has minutes and an oven: no shelf, no kit, no temperature. Its candidates are the ovens that microwave (`microwaves`), or the pinned one if it does. It takes the whole oven for its length.
 
@@ -154,7 +158,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - Under 5 mins between that last food coming out and the next going in raises a worth-a-look: "Only 3 mins to move the Bottom oven shelves between Turkey and Roast potatoes".
 - An oven with one setup has none of these.
 
-**Washing:** when two different steps use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
+**Washing:** when steps of two different parts or foods use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
 
 **Reminders:** each reminder gives a 5-min moment at `step.start + afterMins`, then repeats every `everyMins` while it's still before the step ends.
 
