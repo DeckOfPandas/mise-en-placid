@@ -674,6 +674,8 @@ document.addEventListener('click', (e) => {
   if (still != null && document.activeElement?.dataset.act === 'move') window.scrollBy(0, document.activeElement.getBoundingClientRect().top - still);
   // An editor that opened out of sight, from a link in Placido's verdict or at the foot of a long card.
   if (b.dataset.act === 'open' && opened) $('.editor')?.scrollIntoView({ block: 'nearest' });
+  // A chosen tab that is partly out of its strip: giving it the focus doesn't bring it in.
+  if (b.dataset.act === 'tab') document.getElementById(b.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
 
 // A serving time picker gives every time it passes on the way to the one that's wanted. Each is worked out from

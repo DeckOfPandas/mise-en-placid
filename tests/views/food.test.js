@@ -119,7 +119,7 @@ test('a folded card is one row to press; open, its name is a field in the same p
 
 test('parts are tabs: one each, numbered, with its times and a mark for each step; finishing steps are the last, marked LAST', () => {
   const day = calm(), html = card(day, CABBAGE), cabbage = itemOf(day.plan, CABBAGE);
-  assert.match(html, /<div class="ptablist" role="tablist" aria-label="Parts of Cabbage with pancetta and chestnuts">/);
+  assert.match(html, /<div class="ptablist" style="--tabs:4" role="tablist" aria-label="Parts of Cabbage with pancetta and chestnuts">/);
   assert.deepEqual(tabs(html), [['1 Chestnuts 13:35 → 13:55', true, 0], ['2 Pancetta 14:05 → 14:15', false, -1], ['3 Cabbage 14:05 → 14:25', false, -1], ['Last Finish and serve 14:25 → 14:30', false, -1]]);
   assert.deepEqual([...html.matchAll(/<span class="tmarks">(.*?)<\/span><\/span><\/button>/g)].map((m) => [...m[1].matchAll(/smark k-(\w+)/g)].map((k) => k[1])), [['oven'], ['hob'], ['handsOn', 'hob'], ['handsOn']]);
   // The number is outlined, and LAST is in capitals; the panel belongs to the chosen tab.
@@ -169,6 +169,11 @@ test('a card opens on its steps: "About the …" first, then a row each with its
   const rows = [...html.matchAll(/<button type="button" class="row-btn prow[^"]*"[^>]*aria-expanded="false">(.*?)<\/button>/gs)].map((m) => text(m[1]));
   assert.deepEqual(rows, ['About the cabbage Straight to the finish · Veg drawer ›', '14:05 Step 1: Shred 5 mins can start from 12:00 By hand ›', '14:15 Step 2: Steam 10 mins Zone 4 · steamer basket ›']);
   assert.match(html, /<span class="rt"><time class="time">14:05<\/time><\/span><span class="pbox"><span class="sw smark k-handsOn" aria-hidden="true">/);
+  // A dot keeps to the words before it: the space before it never breaks, and no space lies between two details.
+  const details = [...html.matchAll(/<span class="rds">.*?<\/span><\/span>/gs)].map((m) => m[0]);
+  assert.ok(details.some((d) => d.includes('Zone 4\u00a0· steamer basket')) && details.some((d) => d.includes('Straight to the finish\u00a0· Veg drawer')), details.join('\n'));
+  for (const d of details) assert.doesNotMatch(d, / ·|<\/span>\s+<span class="rd/, d);
+  assert.match(html, /mins<\/span><span class="rds"><span class="rd">can start from/);
   assert.match(text(html.slice(html.indexOf('<div class="pfoot">'), html.indexOf('<div class="itemacts">'))), /^\+ Add a step ready 14:25$/);
   assert.doesNotMatch(html, /class="panel editing/);
   // The first part is ready early and holds; a food of one part says how tall it is and where it is.

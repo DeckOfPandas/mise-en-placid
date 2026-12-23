@@ -574,7 +574,7 @@ button.dhead .dn { padding-block: var(--space-2); }
    over the panel's top edge, which only the chosen tab reaches down to cover. It scrolls sideways; the page doesn't. */
 .parts { margin-top: var(--space-3); }
 .ptabs { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: var(--space-2); margin-bottom: calc(-1 * var(--border-strong)); overflow-x: auto; overscroll-behavior-x: contain; }
-.ptablist { flex: none; display: flex; align-items: flex-end; gap: var(--space-2); }
+.ptablist { --tabs: 1; flex: 0 1 auto; display: flex; align-items: flex-end; gap: var(--space-2); min-width: calc(var(--tabs) * var(--tab-min) + (var(--tabs) - 1) * var(--space-2)); }
 .ptabw { position: relative; flex: 0 1 auto; display: flex; width: var(--tab); min-width: var(--tab-min); }
 .ptab { flex: 1; display: grid; gap: var(--space-1); margin: var(--space-1) 0 var(--border-strong); padding: var(--space-2) var(--space-3); border: var(--border) solid var(--edge); border-bottom: 0; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--panel); color: inherit; font: inherit; text-align: left; }
 .ptab:hover { background: var(--bg); }
@@ -612,8 +612,9 @@ button.dhead .dn { padding-block: var(--space-2); }
 .rtext { flex: 1; }
 .rn { margin-right: var(--space-1); }
 .rmins, .rds { color: var(--soft); }
-.rds::before, .rd + .rd::before { content: "· "; }
-.pabout .rds::before { content: none; }
+/* A dot between two details stays with the words before it: no space that breaks comes before it, only after. */
+.rds::before, .rd + .rd::before { content: "\a0 · "; }
+.pabout .rds::before, .rkind:first-child + .rd::before { content: none; }
 .rkind, .rds:has(> .rkind:only-child) { display: none; }
 .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .pready { color: var(--soft); font: 400 var(--type-small) var(--font-text); }
@@ -660,7 +661,8 @@ button.dhead .dn { padding-block: var(--space-2); }
   .editing .prow:active .pbox { background: var(--pressed); }
   .editing .rn { margin-right: 0; }
   .editing .rmins { color: var(--ink); font-weight: 700; }
-  .editing .rmins::before { content: "· "; }
+  .editing .prow:not(.pabout) .rn::after { content: "\a0 ·"; }
+  .editing .rkind:first-child + .rd::before { content: "\a0 · "; }
   .editing .rds, .editing .rds:has(> .rkind:only-child) { display: block; font: 400 var(--type-small) var(--font-text); }
   .editing .rkind { display: inline; }
   .editing .rds::before { content: none; }

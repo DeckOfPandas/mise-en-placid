@@ -82,13 +82,15 @@ function planHTML(doc, plan) {
 
 /* ---------- a food's card ---------- */
 
+// Between two details in a row. The space before the dot never breaks, so a line that wraps never starts with one.
+const DOT = '\u00a0· ';
 // What a row says of where its step happens.
 function stepWhere(P, s) {
   const p = P.place.get(s.id);
-  if (s.kind === 'oven') return p ? `${whereText(p)} · ${s.tempC}°C · ${within(p.kit.name)}` : t('step.noFit');
-  if (s.kind === 'grill') return p ? `${whereText(p)} · ${within(p.kit.name)}` : t('step.noFit');
-  if (s.kind === 'microwave') return p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(' · ') : t('cook.microwaveNowhere').toLowerCase();
-  if (s.kind === 'hob') return [P.hob(s.hobZoneId)?.name, within(P.kitById(s.kitId)?.name || '')].filter(Boolean).join(' · ');
+  if (s.kind === 'oven') return p ? [whereText(p), `${s.tempC}°C`, within(p.kit.name)].join(DOT) : t('step.noFit');
+  if (s.kind === 'grill') return p ? [whereText(p), within(p.kit.name)].join(DOT) : t('step.noFit');
+  if (s.kind === 'microwave') return p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(DOT) : t('cook.microwaveNowhere').toLowerCase();
+  if (s.kind === 'hob') return [P.hob(s.hobZoneId)?.name, within(P.kitById(s.kitId)?.name || '')].filter(Boolean).join(DOT);
   return '';
 }
 const remindersText = (s) => s.reminders.map((r) => t(r.everyMins ? 'reminder.every' : 'reminder.at', { label: r.label, n: r.everyMins || r.afterMins })).join('; ');
@@ -103,7 +105,7 @@ const unitWord = (item, x) => (x.fin ? t('fin.unit') : t('part.the', { name: x.p
 function aboutLine(item, x) {
   const { readyEarlyMins: early, holdMins: hold, heightCm, whereToFind } = x.own;
   return [early ? t('part.early', { n: early }) : item.finish && !x.fin ? t('part.straight') : '', hold ? t('part.holds', { n: hold }) : '',
-    heightCm ? t('part.tall', { n: heightCm }) : '', whereToFind || ''].filter(Boolean).join(' · ');
+    heightCm ? t('part.tall', { n: heightCm }) : '', whereToFind || ''].filter(Boolean).join(DOT);
 }
 
 const row = (kind, id, open, inside) => `<button type="button" class="row-btn prow${kind === 'about' ? ' pabout' : ''}${open ? ' is-open' : ''}" data-act="open" data-kind="${kind}" data-id="${esc(id)}" aria-expanded="${open}">${inside}</button>`;
@@ -111,8 +113,7 @@ const row = (kind, id, open, inside) => `<button type="button" class="row-btn pr
 function stepRow(c, s, n, open) {
   const b = c.blockOf.get(s), where = stepWhere(c.P, s), rem = remindersText(s);
   return row('step', s.id, open, `<span class="rt">${b ? timeHTML(b.start) : ''}</span><span class="pbox">${mark(s.kind)}<span class="rtext"><span class="vh">${esc(t('step.row', { n }))} </span><b class="rn">${esc(stepWord(s))}</b>
-    <span class="rmins">${esc(t('step.minsShort', { n: s.mins }))}</span>
-    <span class="rds">${toMin(s.earliestFrom) != null ? `<span class="rd">${timed('step.fromShort', { at: toMin(s.earliestFrom) })}</span> ` : ''}<span class="rd${where ? '' : ' rkind'}">${esc(where || t('kind.' + s.kind))}</span>${rem ? ` <span class="rd">↳ ${esc(rem)}</span>` : ''}</span></span><span class="chev" aria-hidden="true">›</span></span>`);
+    <span class="rmins">${esc(t('step.minsShort', { n: s.mins }))}</span><span class="rds">${toMin(s.earliestFrom) != null ? `<span class="rd">${timed('step.fromShort', { at: toMin(s.earliestFrom) })}</span>` : ''}<span class="rd${where ? '' : ' rkind'}">${esc(where || t('kind.' + s.kind))}</span>${rem ? `<span class="rd">↳ ${esc(rem)}</span>` : ''}</span></span><span class="chev" aria-hidden="true">›</span></span>`);
 }
 
 const aboutTitle = (item, x) => (x.fin ? t('fin.about') : t('part.about', { name: x.part.name || item.name }));
@@ -230,7 +231,7 @@ function itemHTML(c, item) {
   const a = (f) => at('item', item.id, f), sides = sidesOf(item), tabbed = sides.length > 1;
   const chosen = sides.find((x) => x.id === c.openUnit) || sides.find((x) => x.id === ui.tabs?.[item.id]) || sides[0];
   const addFinish = item.finish ? '' : `<button class="btn add" type="button" data-act="addstep" data-owner="${esc(item.id)}~fin">${esc(t('item.addFinish'))}</button>`;
-  const tabs = !tabbed ? '' : `<div class="ptabs"><div class="ptablist" role="tablist" aria-label="${esc(t('item.tabs', { item: item.name }))}">${sides.map((x) => tabHTML(c, item, x, chosen)).join('')}</div>
+  const tabs = !tabbed ? '' : `<div class="ptabs"><div class="ptablist" style="--tabs:${sides.length}" role="tablist" aria-label="${esc(t('item.tabs', { item: item.name }))}">${sides.map((x) => tabHTML(c, item, x, chosen)).join('')}</div>
       <span class="ptabadd"><button class="btn add" type="button" data-act="addpart" data-id="${esc(item.id)}">${esc(t('item.addPart'))}</button>${addFinish}</span></div>`;
   return `<article class="dish open${broken ? ' is-broken' : ''}">
     <div class="dhead"><button type="button" class="row-btn fold" data-act="toggle" data-id="${esc(item.id)}" aria-expanded="true" aria-label="${esc(t('item.close', { item: item.name }))}"><span class="tri" aria-hidden="true">▾</span></button>

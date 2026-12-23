@@ -348,6 +348,71 @@ def test_a_jobs_course_is_picked_in_the_table_and_a_bare_cross_removes_it(food):
     assert a.errors == []
 
 
+# 1366 is the iPad, where the card is as wide as it gets. At 1180 the card is narrower and the tabs have to give way.
+@pytest.mark.parametrize('width', [1366, 1180])
+def test_at_1366_wide_four_tabs_and_the_add_button_fit_and_the_strip_does_not_scroll(food, width):
+    a, page = food(CABBAGE, size=(width, 1024))
+    strip, tabs = page.locator(f'{OPEN} .ptabs'), page.locator(f'{OPEN} [role=tab]')
+    assert tabs.count() == 4, 'three parts and the finishing steps'
+    assert strip.evaluate('(e) => e.scrollWidth - e.clientWidth') <= 0, 'the tabs give way before the strip scrolls'
+    within, add = strip.evaluate(BOX), page.locator(f'{OPEN} [data-act=addpart]').evaluate(BOX)
+    assert add['right'] <= within['right'] and add['left'] >= within['left'], '"+ Add a part" ends inside the strip'
+    widths = [tabs.nth(i).evaluate(BOX)['width'] for i in range(4)]
+    assert all(216 <= w <= 248 for w in widths) and max(widths) - min(widths) < 1, widths
+    assert width > 1300 or max(widths) < 248, 'narrower than they like to be, before the strip scrolls'
+    last = tabs.last.evaluate(BOX)
+    assert last['right'] <= add['left'], 'and no tab lies under it'
+    assert a.errors == []
+
+
+# Where each dot in a row sits, beside the words before it: a dot in the text itself, and one drawn between two details.
+DOTS = """(row) => {
+  const top = (r) => Math.round(r.top), out = { lines: 0, apart: [] };
+  const words = row.querySelector('.rtext');
+  out.lines = new Set([...words.querySelectorAll('.rn, .rmins, .rd')].flatMap((e) => [...e.getClientRects()].map(top))).size;
+  const walk = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    for (let i = n.data.indexOf('·'); i > -1; i = n.data.indexOf('·', i + 1)) {
+      let j = i - 1;
+      while (j >= 0 && /\\s/.test(n.data[j])) j--;
+      if (j < 0) { out.apart.push('a dot starts its text: ' + n.data); continue; }
+      const at = (k) => { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + 1); return top(r.getClientRects()[0]); };
+      if (at(i) !== at(j)) out.apart.push(n.data);
+    }
+  }
+  const drawn = (e) => getComputedStyle(e, '::before').content.includes('·') && getComputedStyle(e).display !== 'none';
+  for (const e of words.querySelectorAll('.rds, .rd')) {
+    if (!drawn(e) || getComputedStyle(e).display === 'block') continue;
+    let before = e.previousElementSibling;
+    while (before && !before.getClientRects().length) before = before.previousElementSibling;
+    if (!before) { out.apart.push('a dot with nothing before it: ' + e.textContent); continue; }
+    if (top(e.getClientRects()[0]) !== top([...before.getClientRects()].at(-1))) out.apart.push(before.textContent + ' | ' + e.textContent);
+  }
+  return out;
+}"""
+
+
+@pytest.mark.parametrize('size, opened', [((1366, 1024), True), ((1366, 1024), False), ((390, 844), False), ((320, 700), False)])
+def test_a_dot_in_a_steps_row_stays_with_the_words_before_it_when_the_row_wraps(food, size, opened):
+    def long_names(doc):
+        for x in doc['kit']:
+            x['name'] = 'MC 42 shallow (1) ' + x['name']
+        for item in plan_of(doc)['items']:
+            for part in item['parts']:
+                for i, s in enumerate(part['steps']):
+                    s['reminders'] = s.get('reminders') or [{'id': f"r-{s['id']}", 'label': 'Shake the tray and turn each one over', 'afterMins': 5}]
+                    # A first step can't start early here, so a by-hand one has its reminder as its only detail.
+                    if i: s['earliestFrom'] = '09:00'
+                    else: s.pop('earliestFrom', None)
+    a, page = food('Roast potatoes', 'Turkey', 'Sprouts', CABBAGE, size=size, change=long_names)
+    if opened: page.locator(f'{OPEN} .prow:not(.pabout)').first.click()
+    rows = page.locator(f'{OPEN} .prow:not(.pabout)')
+    found = [rows.nth(i).evaluate(DOTS) for i in range(rows.count())]
+    assert len(found) >= 8 and sum(1 for f in found if f['lines'] > 1) >= 3, 'some rows wrap, or this proves nothing'
+    assert [f['apart'] for f in found if f['apart']] == []
+    assert a.errors == []
+
+
 @pytest.mark.parametrize('width', [820, 390])
 def test_below_900_wide_the_editor_opens_under_its_row_and_tabs_scroll_in_their_strip(food, width):
     a, page = food(CABBAGE, size=(width, 1100))
