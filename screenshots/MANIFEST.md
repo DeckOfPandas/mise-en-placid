@@ -43,13 +43,13 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - Remove … ? with Keep it / Remove (Keep it pink, first and focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 
 **Food** (`js/views/food.js`)
-- Placido’s verdict: how many steps it placed, how many are pinned, Let Placido choose everything (only with a pin); the fix box; the issue list, with the three badges.
-- The plan bar: Which meal? (only with two or more), name, date, cooks, kitchen; + New plan, Copy, Add plans from a file, Remove (only with two or more).
-- Courses with serving times; + Add a course.
-- Items, folded or open (the hazard edge and "!" when something’s broken, "?" when it’s worth a look); Open all / Close all; the open item’s header pins at the top.
-- Parts: a single part shows "Steps"; several are numbered "For the …"; the finishing card’s edge is pink, the others’ ink; each part’s header pins under the item’s; the hold sentence.
-- Step rows (one line, ›); one step editor open at a time, by kind: hands-on; oven (Placido’s fields, Goes in or Nowhere fits yet); hob (zone, pan); rest (reminders).
-- Table and drinks jobs; + Add to the menu.
+- Placido’s verdict, in his bubble: how many steps he chose for and whether anything clashes; each pinned step by name, as a link that opens it (three, then "and n more"); "Unpin it and let me choose". The broken box and the issue list under it, with the three badges. While he proposes a fix, that is the bubble.
+- The plan’s panel: Showing (only with two or more), name, date, cooks to count on, kitchen; then the courses with serving times and a bare "✕" each, + Add a course; + New plan, Copy, Add plans from a file, Remove (only with two or more).
+- "On the menu", + Add a food, Open all / Close all. Foods, folded or open (the hazard edge and "!" when something’s broken, "?" when it’s worth a look); the open food’s header pins at the top, with its name edited in place and ↑ ↓ to move it.
+- Parts as tabs joined to their panel: a number, the name, start and ready times, a mark for each step; finishing steps are the last tab, "LAST"; + Add a part. A food of one part has no tabs: + Split into parts and + Add a finishing step under its rows.
+- Rows: "About the …" first, then each step with its time, mark, name and details; + Add a step and when it’s ready. One thing open at a time: the rows become a column with the editor beside them, or under its row below 900px.
+- Editors, by kind, in groups: WHAT; OVEN or HOB; KIT ("Cooks in": the same dish as the step before, Placido decides, or a piece of kit); reminders; "Goes in" or why nowhere fits; Done, + Add a reminder, Undo changes, Remove; ↑ ↓ to move the step. About the part: its details, ← → to move it.
+- Table and drinks jobs, as a table: job, for (a course, or "Whichever is next"), done by, takes, note, a bare "✕"; + Add a job.
 
 **Kitchen** (`js/views/kitchen.js`): the kitchen picker with plan counts, + New kitchen; name, Used by, Copy, Remove; ovens (type, inside sizes; a microwave-only oven’s note replaces its shelves); shelves (headroom, Crisps well); hob zones; kit: tins, dishes and trays, then pans.
 
@@ -105,12 +105,14 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-real-time-on-the-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Calm day in real time, 25 Dec 13:20: three real ticks, the rest not confirmed. |
 | `plan-real-time-another-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Calm day in real time on 14 Dec 19:00: not this plan's day, ticks off. |
 | `food-folded-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Food: every item folded. |
-| `food-single-part-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: Roast potatoes open (one part, plain "Steps" tag). |
-| `food-cabbage-sticky-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the cabbage open, scrolled so the item and part headers are pinned. |
+| `food-single-part-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: Roast potatoes open (one part: no tabs, only its rows). |
+| `food-cabbage-sticky-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the cabbage open, scrolled so its header is pinned over its rows. |
 | `food-cabbage-open-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Food: the cabbage open, whole page. |
 | `food-step-editor-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: a step editor open (the chestnuts' roast). |
-| `food-finishing-card-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the cabbage's finishing card. |
-| `food-pinned-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food after Keep it here on the turkey: the verdict counts a pin and offers Let Placido choose everything. |
+| `food-part-about-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: "About the chestnuts" open, with the arrows that move the part. |
+| `food-finishing-tab-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the cabbage's last tab, "Finish and serve". |
+| `food-jobs-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the table of table and drinks jobs. |
+| `food-pinned-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food after Keep it here on the turkey: the verdict names the pinned step and offers to unpin it. |
 | `food-fix-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food on It's all gone wrong: Placido's verdict and the broken box. |
 | `food-confirm-removal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the Remove / Keep it box for a step. |
 | `kitchen-home-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Kitchen: Home kitchen selected. |
