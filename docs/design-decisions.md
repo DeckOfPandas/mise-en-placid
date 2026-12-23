@@ -98,7 +98,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 - Finished rows fold into one line ("9 done", tap to show), with a pink tick badge.
 - Rows are 72px: a 52px tick, the time in 21px mono, a 21px bold title that may wrap to two lines, and one line of 16px detail.
 - Every row has a tick, including oven on, oven off and wash-up.
-- Titles read food first, then action: "Roast potatoes: roast in hot fat".
+- Titles read food first, then action: "Roast potatoes: roast in hot fat". Inside a line, the names of kit, shelves and setups lose their first capital, unless the name starts with a word in capitals: “large roasting tin”, but “MC 42 deep”.
 - Finished rows and rows taken as done fold into the top line, so the list starts with what is under way. A last line says how many jobs are still to go: “14 to go before the main goes out”.
 - The window is fixed at "now": about 20 minutes back and two hours ahead in the mock-up.
 
@@ -126,7 +126,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 * **A row’s place is the time it can now happen.** Ticking a row never moves that row, but a late start can move later steps of the same food down the list. Those moves wait until the Undo has gone, then slide.
 * **Placido’s bubble gives the number that moves:** “17 steps move 20 minutes later.” It is always true, where “everything not yet started” sometimes is not.
-* **When the column is tight, words are trimmed before anything is dropped,** in this order: card reasons, then Next titles, then late band titles. The broken sentence, the line about what is at stake and every time of day are never trimmed. Screens under about 900px tall use the one-column layout.
+* **When the column is tight, words are trimmed before anything is dropped,** in this order: card reasons, then Next titles, then late band titles. The broken sentence, the line about what is at stake and every time of day are never trimmed. Screens under 800px tall use the one-column layout, so a Chrome tab on a 13-inch iPad, about 887px tall, gets two columns.
 
 - **Anything ticked holds for 8 seconds:** rows, Next cards, the late card and late bands. Nothing moves under a finger while an Undo is showing.
 - **The step sheet in cook mode cannot change the plan.** It shows the step’s details and, for a dotted tick, its question and answers. A step with a plain tick is ticked on its row or card.
@@ -180,7 +180,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 | Add | Dashed ink outline, "+" | Every "add", with no exceptions |
 | Quiet | Bold ink text with a pink underline | Links and low-stakes actions |
 
-- One removal style everywhere: a quiet "✕ Remove …", never the filled button. In a confirm box, "Keep it" is the filled default.
+- One removal style: a quiet "✕ Remove …", never the filled button. At the end of a table row it is a bare "✕" with a spoken label. In a confirm box, "Keep it" is the filled default.
 - One verb: "Remove".
 - Every control has a visible pressed state.
 - Heights: 52px on Plan and 48px elsewhere. In cook mode, “Exit cook mode” and “Key” are 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. Ticks in cook mode are 52px in rows, 56px on cards, 64px on the late card and 44px on bands.
@@ -204,7 +204,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 
 ## Behaviour decisions
 
-- **"Order by oven" becomes lanes on Plan:** one lane per oven shelf and hob, with the food named inside each bar. Reference: the right-hand side of [C · Jobs and lanes](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-Lanes).
+- **"Order by oven" becomes lanes on Plan:** each oven is drawn from the inside, to scale. See Plan page below. It replaces the right-hand side of [C · Jobs and lanes](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-Lanes).
 - **Oven on, oven off and wash-up rows are tickable,** and a late one raises "? late" like any other job.
 - **Placido's fix is previewed before it is applied** and can be undone after. It moves only steps that have not started: never one that is ticked, and never one assumed to have happened.
 - **No accounts.** A plan moves from laptop to iPad as a downloaded file, loaded inside the Home Screen app. The app shows when the plan was last backed up and prompts for Add to Home Screen.
@@ -235,8 +235,65 @@ Decided on 18 December. Grill and microwave are two more kinds of step, both in 
 - **A microwave step** takes the whole oven for its length and uses no tin.
 - **Which microwave.** Placido picks whichever is free and prefers one that has not just been roasting. A step can be pinned to one when the power matters. The row shows the power: “Top oven · 900 W”.
 - **Rows.** “Top oven: turn the grill on” comes 5 minutes before. After a grill or microwave step the oven counts as off for roasting, so the next roast gets its usual turn-on row, no earlier than that step ends. Too little time to heat is worth a look. An oven that has been roasting is turned off as usual before a microwave step; before a grill step, turning the grill on is the switch.
-- **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
+- **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. A bar too short for three of those uses pulses half as wide and half as far apart, so a 5-minute step still shows a wave. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
 - **Not included:** microwave and oven heat together on one dish.
+
+### Food page
+
+Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodPage), [card just opened](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardOpen), [a step open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardStep), [the part itself open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardAbout).
+
+- **Parts are tabs joined to their panel.** The chosen tab and the panel share the tinted fill and one 3px ink outline. A tab has an outlined number, the part’s name, its times and a small mark for each step. Finishing steps are the last tab, marked LAST. “+ Add a part” follows the tabs.
+- **A food with one part has no tabs,** only the panel, unless it has finishing steps. “+ Split into parts” gives it a second part, and “+ Add a finishing step” its first finishing step.
+- **A card opens on its steps,** one full-width row each, with “About the …” first. Opening a step or About narrows the rows to a column on the left and puts the editor on the right, joined to its row. “Done” goes back to the full-width rows. Below 900px wide the editor opens under its row instead, and the tabs scroll sideways.
+- **The step editor** is headed with the step and the part: “Step 1 of the chestnuts: Roast”. Its fields are in groups: What, Oven or Hob, and Kit. A group with nothing in it is left out. “Goes in” is a result line under the fields.
+- **Names are edited in place.** An editable name has a solid 2px underline in the edge colour, like a field. It is never dashed, because dashed means add.
+- **Everything can be reordered** with arrow buttons on the open food, part or step. A step stays within its part, and finishing steps stay last. An arrow with nowhere to go is disabled.
+- **Undo changes** puts an open step or part back to how it was when it was opened.
+- **One dish through a part.** Food stays in its dish from one step to the next. A step that follows one cooked in a tin, tray, dish or casserole can say “Same dish as step 3”, and new steps start that way. Using a dish again within one part is not a wash-up.
+- **Placido’s verdict** is his bubble at the top, in the first person. It names each pinned step as a link and offers “Unpin it and let me choose”.
+- **The food’s own details** (course, serve in, recipe link, notes) are one row under its name.
+- **Table and drinks jobs** are a table, with a picker for the course each job is for.
+
+### Kitchen page
+
+Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-KitchenPage) and [Adding a shelf setup](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-KitchenAddSetup).
+
+- **Kitchens are tabs** joined to one panel, like parts on Food. A tab says which plans cook there: “Christmas dinner cooks here”.
+- **An oven is a card** that folds. Folded, it shows a small picture of each of its shelf setups.
+- **A shelf setup is a picture of the inside of the oven, to scale.** A shelf is a line and its headroom is the space above it, measured down from the top. A shelf with the same name in every setup is a thick ink line at the foot of its space, drawn at one height in all of them, and is labelled “stays put”. The others are purple lines, labelled “moves”.
+- **The pictures are the tabs** for a table of that setup’s shelves: order, name, headroom, crisps well, stays put or moves, and what fits.
+- **What fits** gives whichever list is shorter: “Only MC 42 medium”, or “Everything but LC 37 cast iron, which is too wide”.
+- **Adding a setup** asks which shelves stay exactly where they are, and starts with only those.
+- **Shelves can be reordered.** The top one comes first, because that is the one under the grill.
+- **Tables** have one header row and rows of about 52px. In a table, a remove is a bare “✕” at the end of the row, and the confirm box names what is going.
+- **Kit is one list shared by every kitchen,** and the page says so. Each piece says which of this kitchen’s ovens it fits.
+- **Two entries for the same tin** are asked about in a pale yellow band: “Make them one” or “They’re two”.
+- **A place on the hob is a “zone”** everywhere in the app.
+
+### Plan page
+
+Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanLanesInside) and [Plan by time](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanByTime).
+
+- **Next lines stay across the top.** Only cook mode has the now column. Any-time jobs join “Could do now”.
+- **Order by oven draws the inside of each oven, to scale,** with time running across. Shelves are lines at their real heights and food sits on them, as tall as the food or its tin, whichever is taller. The space is pale purple while the oven is on. When the shelves move, the lines stop, a gap says “Move the shelves”, and they start again at their new heights under the new setup’s name.
+- **An oven with one setup of one shelf** is not to scale: its lane is as tall as what goes in it.
+- **Below the ovens** come one lane for each hob zone, with bridged zones side by side and one bar across both, and then “By hand”, with as many lines as there are jobs at once.
+- **Food is named inside its bar,** or beside it when the bar is too short. A bar opens the step’s sheet, and the sheet has the tick. Lanes have no ticks of their own.
+- **The Key docks** as a column on the right and the timeline narrows to make room.
+- **The rehearsal bar** has a 34px thumb, the start and end times at its ends, and buttons to go 5 minutes back or on.
+- **“Start cooking” is secondary until the plan has a date,** with “Give it a date” beside the plan’s name.
+- **Axis labels and flags** never overlap or run off the edge.
+
+### First visit, and Back up and restore
+
+Decided on 23 December. References: [First visit](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FirstRun) and [Back up and restore](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BackUp).
+
+- **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first.
+- **“Save and load” becomes “Back up and restore”,** a page of its own, called “Back up” in the menu. It has three blocks: Keep a copy, Bring a copy back, Start over.
+
+### Header
+
+Decided on 23 December. One line, 60px tall: his face, then MISE EN and placid side by side, with no tagline. The tagline belongs to the first visit. Reference: [the middle one here](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-HeaderOptions).
 
 ### Unchanged from the brief
 
@@ -272,13 +329,13 @@ Raised by the code, and decided on 16 December:
 
 For later phases:
 
-- [ ] Whether the in-app header uses the full logo (about 104px of header) or a one-line version without the tagline.
-- [ ] Food: the open card as "D" on the canvas (parts as tabs joined to their panel, steps running down the left, a landscape editor on the right, names edited in place). Drawn, awaiting a yes.
-- [ ] Kitchen: tables in place of one-line cards, and a read-back of what fits each shelf.
+- [x] Header: one line, without the tagline.
+- [x] Food: the open card as "D" on the canvas (parts as tabs joined to their panel, steps running down the left, a landscape editor on the right, names edited in place). Agreed on 23 December.
+- [x] Kitchen: tables in place of one-line cards, pictures of the shelf setups, and a read-back of what fits each shelf. Agreed on 23 December.
 - [x] Dark-theme values for every role above.
 
 * [x] Cook mode, where the list starts: settled on 16 December. Finished rows and rows taken as done fold into the top line wherever they sit, and the list starts with what is under way.
 
 ### Boards on the canvas that are superseded
 
-Kept for reference only: A · Now column, B · Top band, the left half of C, Broken: three treatments (treatment 2 was chosen), Pink 1 to 3 (Pink 1 was chosen, then reworked as Jobs first), and Jobs first: pink cards.
+Kept for reference only: A · Now column, B · Top band, the left half of C, Broken: three treatments (treatment 2 was chosen), Pink 1 to 3 (Pink 1 was chosen, then reworked as Jobs first), Jobs first: pink cards, all of C, Food cards A to C and the first drawings of D, Plan by oven B and C, and Kitchen B.
