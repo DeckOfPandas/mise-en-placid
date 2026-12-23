@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
 SINGLE = '.oven:has(input.name[value="Single oven"])'
-PUDDING = '.dish:has(.dn:text("Christmas pudding"))'
+PUDDING = '.dish:has(.dn[data-value="Christmas pudding"])'
 
 
 def single_oven(a, page):
@@ -81,14 +81,13 @@ def kitchen(browser, base):
 
 def add_step(page, kind, mins):
     dish = page.locator(PUDDING)
-    dish.locator('.partfoot [data-act=addstep]').first.click()
-    editor = dish.locator('li.open')
+    dish.locator('.pfoot [data-act=addstep]').click()
+    editor = dish.locator('.editor')
     editor.locator('[data-field=kind]').select_option(kind)
-    editor = dish.locator('li.open')
     took = editor.locator('[data-field=mins]')
     took.fill(str(mins))
     took.blur()
-    return dish.locator('li.open')
+    return editor
 
 
 def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitchen):
@@ -99,30 +98,30 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
     fields = editor.locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)')
     assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId'], 'a microwave step has no temperature and no kit'
     ovens = editor.locator('[data-field=ovenId] option').all_inner_texts()
-    assert ovens == ['Placido decides', 'Pinned: Single oven (900 W)', 'Pinned: Microwave combi'], 'only the ovens that microwave, with their power'
+    assert ovens == ['Placido decides', 'Single oven (900 W)', 'Microwave combi'], 'only the ovens that microwave, with their power'
     assert 'Goes in:' in editor.inner_text()
-    editor.locator('.stepacts [data-act=editstep]').click()
+    editor.locator('[data-act=done]').click()
 
     editor = add_step(page, 'grill', 10)
     fields = editor.locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)')
     assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'kitId', 'needs', 'minSize'], 'a grill step has kit, and no temperature or crisping'
-    assert editor.locator('[data-field=ovenId] option').all_inner_texts() == ['Placido decides', 'Pinned: Single oven'], 'only the oven that grills'
+    assert editor.locator('[data-field=ovenId] option').all_inner_texts() == ['Placido decides', 'Single oven'], 'only the oven that grills'
     assert 'Goes in: Single oven, upper shelf' in ' '.join(editor.inner_text().split())
-    editor.locator('.stepacts [data-act=editstep]').click()
+    editor.locator('[data-act=done]').click()
 
     steps = pudding_steps(a, page)
     assert [s['kind'] for s in steps] == ['hob', 'microwave', 'grill']
     microwave, grill = steps[1], steps[2]
     assert 'kitId' not in microwave and 'tempC' not in microwave
     assert (grill['ovenId'], grill['kitId']) == ('auto', 'auto') and 'tempC' not in grill
-    lines = page.locator(PUDDING).locator('.sline')
+    lines = page.locator(PUDDING).locator('.prow')
     assert lines.locator('.sw.k-microwave').count() == 1 and lines.locator('.sw.k-grill').count() == 1
-    # A swatch is a picture of a bar, so it keeps the full-size pulses however narrow it is.
+    # A mark is a picture of a bar, so it keeps the full-size pulses: four whole ones, drawn to the mark's height.
     swatch = lines.locator('.sw.k-microwave .dbar').evaluate('''(e) => {
         const b = getComputedStyle(e, '::before');
         return { wide: e.getBoundingClientRect().width, pulses: parseFloat(b.width), mask: b.maskImage || b.webkitMaskImage };
     }''')
-    assert swatch['wide'] == 31 and swatch['pulses'] == 31 and 'width=%2748%27' in swatch['mask'].replace("'", '%27'), swatch
+    assert swatch['wide'] == 40 and swatch['pulses'] == 32 and 'width=%2748%27' in swatch['mask'].replace("'", '%27'), swatch
 
     # Cook mode at 16:14 on the day: everything up to now went to plan, and the two new steps are next.
     a = on_the_day(a.saved(page))

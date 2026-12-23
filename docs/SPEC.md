@@ -26,9 +26,9 @@ The prototype went through several rounds of naming. Use these words in the inte
 |---|---|---|
 | A plan for one meal | Plan | `plan` |
 | A course and when it's served | Course, **Serving time** | `course` |
-| One thing on the menu (turkey; cabbage with pancetta and chestnuts) | **Food** ("Add the foods for each course"). The page is **Food**; its list is headed "On the menu"; buttons say "+ Add to the menu", "Remove … from the menu" | `item` |
-| A strand of an item that comes together at the end | Part, headed **"For the chestnuts"** | `part` |
-| The final steps that bring the parts together | Finish and serve | `finish` |
+| One thing on the menu (turkey; cabbage with pancetta and chestnuts) | **Food**. The page is **Food**; its list is headed "On the menu"; buttons say "+ Add a food", "Remove … from the menu" | `item` |
+| A strand of an item that comes together at the end | Part: a tab with its name, and **"About the chestnuts"** | `part` |
+| The final steps that bring the parts together | **Finish and serve**, the tab marked LAST; "finishing" in a sentence | `finish` |
 | One timed action | Step | `step` |
 | Something to do partway through a step (baste, turn, shake) | **Remember to…** | `reminder` |
 | Tins, trays, dishes, casseroles, pans, plates | **Kit** | `kit` |
@@ -37,8 +37,9 @@ The prototype went through several rounds of naming. Use these words in the inte
 | Non-cooking jobs: lay the table, open the red | Table and drinks jobs | `job` |
 | The oven planner | **Placido**, a character with a robot face (DESIGN.md) | `planner` |
 | Running through the day at a time other than now | **Rehearsal** ("REHEARSAL", "Rehearse") | `rehearsal` |
-| The earliest a step may start | **Can be done early, from** 12:00 | `earliestFrom` |
-| How many people will definitely be cooking | **How many cooks can you count on?** | `cooks` |
+| The earliest a step may start | **Can start early from** 12:00 | `earliestFrom` |
+| An oven or grill step that stays in the dish the step before it is in | **Same dish as step 3** | `kitId: "previous"` |
+| How many people will definitely be cooking | **Cooks to count on** | `cooks` |
 | A step's or job's progress | not started, **started**, **done** | `progress` |
 | A job whose time has passed with nobody ticking it, so it's taken to have gone to plan | **not confirmed** | `unconfirmed` |
 | A job someone has marked as not started after its time | **late** ("should have started 13:10") | `late` |
@@ -182,58 +183,62 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 
 ### Food (the editor): `#dishes` in the prototype, `#food` here (redirect `#menu` and `#dishes`)
 
-At the top:
+Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and drinks jobs.
 
-- The **broken box**, like Plan's, when something is broken.
-- **Placido's verdict:** "I chose oven, shelf and kit for 8 steps." (oven and grill steps; a microwave step has no shelf or kit to choose) plus "{n} have something pinned by you." and **Let Placido choose everything** when anything is pinned.
-- If nothing fits, it offers a **suggestion** with a **Do it** button: "Nothing fits at these times. Smallest fix: have Turkey ready 15 mins earlier (it holds 30)."
-- Then the list of clashes ("!") and things worth a look ("?"), or a single "✓" "No cooking space or equipment clashes." line.
+**Placido's verdict** is his bubble, with his face, in the first person. Only one bubble shows at a time: while he is proposing a fix, that is the bubble.
 
-Plan bar:
+- "I chose an oven, shelf and kit for 6 steps, and nothing clashes." or "… but 2 things clash." He counts oven and grill steps where he chose the oven, the kit, or both; a microwave step has no shelf or kit to choose.
+- Then the pinned steps by name, each a quiet link that opens that step: "One is pinned: Cauliflower cheese, bake is staying in LC 33 deep." Up to three are named, then "and 2 more". A step is pinned when its oven or its kit is kept to one; a step in the same dish as the one before isn't.
+- **Unpin it and let me choose**, or "Unpin all 3 and let me choose".
+- Under the bubble: the **broken box**, like Plan's, when something is broken, then the list of clashes ("!") and things worth a look ("?"). Nothing is listed when there's nothing to say.
+- If nothing fits, the fix box offers a **suggestion** with a **Do it** button, as on Plan.
 
-- **Which meal?** (only with two or more plans), **Meal name**, date, **How many cooks can you count on?** (default 1), **Which kitchen?**
-- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (opens Save and load), **✕ Remove this plan**
+**The plan's panel:**
 
-Courses: name, **Serving time**, add and remove. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
+- One row: **Showing** (the plan picker, only with two or more plans), **Plan** (its name), **Date**, **Cooks to count on** (default 1), **Kitchen**.
+- The next row: the courses, each a name and **Served at**, with a bare "✕" to remove it, then **+ Add a course**. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
+- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (opens Save and load), **✕ Remove this plan** (only with two or more).
 
-**On the menu:** "Add the foods for each course. Each food is a few steps, or a few parts with their own steps." Foods fold to one line each.
+**On the menu**, with **+ Add a food** beside it and **Open all / Close all** at the right. A new food opens with its name ready to type.
 
-- **Folded line:** item name, course, start → served, number of parts, and a "!" or "?" if it has issues.
-- **Open item:**
-  - name, course, serve in, recipe link, notes, and the item's issues
-  - **Parts**, each its own numbered card (DESIGN.md):
-    - a single-part item shows just "Steps", with no part name
-    - a multi-part item shows a numbered circle, "For the pancetta" and its times, e.g. "14:05 → ready 14:15, needed 14:25" ("Part 2 of 3" for screen readers)
-  - Each part has:
-    - the hold sentence: "Ready [30] mins earlier than it's needed, and holds for [60] mins."
-    - always shown: **Height of the food (cm)**, **Where is it?**, **Made ahead as**
-    - **steps**: one-line summaries; tap one to open its editor, one at a time, closed with **Done**
-    - at the foot: "+ Add a step to the chestnuts" and "✕ Remove this part"
-  - **Reminders** hang under their step on a thin rail, each starting "↳".
-  - **Finish and serve** (pink card): optional, "Ready [0] mins earlier than serving, and holds for [10] mins."
-  - **Every add button names its target,** and they all look the same (DESIGN.md, "Controls"):
-    - "+ Add a step to the chestnuts"
-    - "+ Add a reminder to step 2"
-    - "+ Add another part to Cabbage with pancetta and chestnuts"
-    - "+ Add a finishing step"
-  - Every removal is a quiet "✕ Remove …": a step, a part, a food "from the menu".
-- **Sticky headers:** while editing, the item's header, and under it the current part's header, stay pinned at the top. Helen repeatedly lost her place before this.
-- **Open all / Close all.**
+- **Folded:** the food's name, course, start → served, number of parts, and a "!" or "?" if it has issues. The whole row opens it.
+- **Open:** a header that stays at the top while its card scrolls: the triangle that folds it, the name, edited in place, the course and times, and ↑ ↓ to move the food up and down the menu. Under it one row of details: course, serve in, recipe link, notes. Then the food's issues, and its parts.
 
-Step fields:
+**Parts are tabs,** joined to the panel under them. One thing is open at a time across the whole page: a step, or a part's "About".
 
-- **Type of action** (hands-on, oven, grill, microwave, hob, rest or wait), **What needs doing**, **Time it takes (mins)**, **Can be done early, from** (a time of day, optional)
-- **oven:** **Which oven?** (Placido decides, or pinned), °C fan, **Kit** (Placido decides, or pinned)
-  - if the kit is left to Placido: **Kit needed** (roasting tin, tin or tray, baking tray, ovenproof dish, casserole, plates, anything ovenproof) and **Minimum size** (small, medium, large)
-  - **wants crisping**
-  - then "Goes in: Double oven, lower shelf, large roasting tin"
-- **grill:** **Which oven?** (Placido decides, or one that grills), **Kit**, **Kit needed** and **Minimum size** as for an oven step. No temperature, and no "wants crisping". Then "Goes in: Single oven, upper shelf, small roasting tin"
-- **microwave:** **Which oven?** (Placido decides, or one that microwaves, shown with its power: "Pinned: Single oven (900 W)"). No kit and no temperature. Then "Goes in: Microwave combi, 1,200 W"
-- **Which oven?** lists the ovens that can do that kind of step, and the one the step is pinned to if it can't, so that the pin can be seen and changed.
-- **hob:** **Which hob?**, pan
-- reminders: **Remember to…** [Baste] every / at … mins
+- Each tab has the part's number, its name, its start and ready times, and a small mark for each step. A "!" or "?" comes before the name when the part is broken or worth a look. The chosen tab's name is edited in place: press the tab again, or F2.
+- Finishing steps are the last tab: **LAST**, then "Finish and serve". It has no name to change and never moves.
+- **+ Add a part** follows the tabs. With no finishing steps, **+ Add a finishing step** follows it.
+- A food with one part and no finishing steps has no tabs, only the panel, with **+ Split into parts** and **+ Add a finishing step** under it. Splitting adds a second part and opens the first part's About with its name ready to type.
+- **Keys:** the tabs are one stop in the Tab order. Left and Right, Home and End move between them and choose as they go. In a name typed in place, Enter keeps it and Escape drops it.
+- **Just opened,** the panel is full-width rows: "About the chestnuts" first (ready early, how long it sits, how tall, where it is), then each step with its start time, its mark, its name and how long it takes, and where it goes; then **+ Add a step** and "ready 14:25". The details have a dot between them, and a row that wraps keeps each dot with the words before it: no line starts with one.
+- **With a step or About open,** the rows become a 300 px column and the editor is beside them, joined to its row. **Done** goes back to full-width rows and gives the focus back to the row. Below 900 px wide the editor opens under its own row, and the tabs scroll sideways inside their strip, never the page.
 
-**Table and drinks jobs:** job, **Done by (optional)** (a time; blank means any time), **Time it takes (mins)**, note.
+**A step's editor** is headed "Step 1 of the chestnuts: Roast", or "Step 1 of finishing: Carve", with the step's mark, and ↑ ↓ to move the step within its part. Its fields are in groups, and a group with nothing in it is left out:
+
+- **WHAT**, for every kind: **Kind of step** (by hand, in the oven, under the grill, in the microwave, on the hob, resting or waiting), **Name**, **Takes (mins)**, **Can start early from** (a time of day, optional). By hand and resting steps have only this group.
+- **OVEN**, in the oven: **Which oven** (Placido decides, or one of them), **°C, fan**, **Wants crisping**. Under the grill: which oven, from those that grill. In the microwave: which oven, from those that microwave, each with its power ("Single oven (900 W)").
+  - **Which oven** lists the ovens that can do that kind of step, and the one the step is pinned to if it can't, so that the pin can be seen and changed.
+- **HOB**, on the hob: **Which zone**.
+- **KIT**, for oven, grill and hob steps: **Cooks in**, one choice.
+  - Oven and grill: "Same dish as step 3: LC 33 deep" when there's a dish before it in its part to stay in, then "Placido decides", then each piece of kit. **What kind** (roasting tin, tin or tray, baking tray, ovenproof dish, casserole, plates, anything ovenproof) and **At least** (small, medium, large) show only under "Placido decides".
+  - Hob: nothing, or a pan or casserole.
+  - A microwave step has no kit.
+- **Reminders,** under the groups: [Baste] after / every … mins, each with a bare "✕". A by-hand step has none.
+- **Goes in:** a line with the "✓" badge and where Placido put it ("Double oven, lower shelf, large roasting tin"), or the "!" badge and why nowhere fits.
+- **Done** (the editor's one primary button), **+ Add a reminder**, **Undo changes**, **✕ Remove this step**.
+
+**About the part:** **Name**, **Where is it?**, **Ready this many mins before it's needed**, **Can sit for (mins)**, **Made ahead as**, **How tall is it? (cm)**, with ← → to move the part along the tabs, and **✕ Remove this part**. A food of one part has no name for it, no arrows and no removal. Finishing steps have only when they're ready and how long they sit.
+
+**Undo changes** puts the open step, reminders included, or the open part's details, back as they were when it was opened. It's off until something has changed, and it doesn't undo a move.
+
+**Moving things:** the arrows are off when there's nowhere to go, and the focus stays on the one pressed. A step stays in its part, and finishing steps stay last. Ids, ticks and where Placido last put a step go with what moved. A ticked step moved after an unticked one keeps its tick: the plan then takes the step now before it as done, not confirmed, as it does any step before a ticked one.
+
+**"Same dish as step 3":** an oven or grill step can stay in the dish the step before it in its part is in (the nearest earlier step with a dish that can go in an oven; steps by hand, resting or in the microwave between them don't break the run). Placido then makes one choice for the run. A new oven or grill step with a dish before it starts this way, and so does a step whose kind changes to one of those. If a move or a removal leaves it with no dish before it, it goes back to "Placido decides". It doesn't count as pinned.
+
+**Every add button says what it adds,** and they all look the same (DESIGN.md, "Controls"): "+ Add a food", "+ Add a part", "+ Add a step", "+ Add a finishing step", "+ Add a reminder", "+ Split into parts". Every removal is a quiet "✕ Remove …", or a bare "✕" in a row whose words say what it is.
+
+**Table and drinks jobs** are a table, with **+ Add a job** beside the heading: **Job**, **For**, **Done by** (a time; blank means any time), **Takes (mins)**, **Note**, and a bare "✕". **For** is the course the job is for and moves with; its first choice, "Whichever is next", leaves that to the job's time. On a phone each job is a small form of its own.
 
 ### Kitchen: `#kitchen`
 
@@ -330,7 +335,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - **The grill's own row:** "Top oven: turn the grill on", 5 minutes before the first grill step of a run, worded and ticked like the other oven rows; on Plan, under the oven's name, "Turn the grill on"; in Plan's Next lines, "Turn the Top oven grill on". Then "turn off", or the next roast's turn-on row (PLANNER.md, section 4, has the rules). A microwave step has no rows of its own.
 - **Too little time to heat:** a roast less than 15 minutes after a grill or microwave step in its oven is worth a look: "Only 5 mins to heat the Top oven after Toast".
 - **Next lines:** "Toast under the Top oven grill" and "Peas into the Top oven to microwave", then for each "… out of the Top oven". In cook mode a step under way has a card to take it out: "Toast: out from under the grill", "Peas: out of the microwave".
-- Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Let Placido choose everything".
+- Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Unpin it and let me choose".
 - The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 900 W, 5 mins") and offers **Keep it here**.
 
 ### Shelf setups

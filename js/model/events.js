@@ -1,7 +1,7 @@
 // Heat, off, shelf and wash rows; clashes (bad) and things worth a look (warn); the Next strip's moments.
 import { overlap, toMin } from './time.js';
 import { fits } from './geometry.js';
-import { can, candidates, canStay, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, HEAT, SHORT_MOVE } from './planner.js';
+import { can, candidates, canStay, dishBefore, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, HEAT, PREVIOUS, SHORT_MOVE } from './planner.js';
 import { t, within } from '../strings.js';
 
 export const tempText = (oven, tempC) =>
@@ -16,23 +16,29 @@ const CANT = { roast: 'issue.microwave', grill: 'issue.cantGrill', microwave: 'i
 
 // Placement problems, one per step that's in an oven, in block order.
 export function placementIssues(P, issue) {
-  const { blocks, place, oven, kitById: kit, hob } = P;
+  const { blocks, place, oven, kitById: kit, hob } = P, dishes = new Map(P.kit.map((x) => [x.id, x]));
+  const word = (step) => (step.label || t('step.' + step.kind)).toLowerCase();
   for (const b of blocks) {
     const s = b.step, u = b.unit, mode = modeOf(s);
     if (mode) {
       const p = place.get(s.id) || null;
       if (!p) {
         const pinned = s.ovenId !== 'auto' && oven(s.ovenId);
+        // The step before a "same dish" step, if it's the dish that leaves this one nowhere: left to Placido, it'd fit.
+        const before = s.kitId === PREVIOUS ? dishBefore(u.steps, u.steps.indexOf(s), dishes) : null;
+        const lead = before && candidates(P.kitchen, P.kit, b, { only: P.kit.filter((x) => x.kind !== 'pan') }).length ? before : null;
+        const leadKit = lead && (lead.kind === 'hob' || !['auto', PREVIOUS].includes(lead.kitId)) ? kit(lead.kitId) : null;
         const nowhere = (key) => issue('bad', t(key, {
           unit: u.full,
           oven: s.ovenId === 'auto' ? t('issue.nowhereOven') : oven(s.ovenId)?.name || t('issue.nowhereOven'),
-          kit: s.kitId !== 'auto' ? within(kit(s.kitId)?.name || t('issue.nowhereTin'))
+          kit: s.kitId === PREVIOUS && before ? t('issue.nowhereDish') : s.kitId !== 'auto' && s.kitId !== PREVIOUS ? within(kit(s.kitId)?.name || t('issue.nowhereTin'))
             : t('issue.nowhereKit', { needs: s.needs ? t('needs.' + s.needs) : t('issue.nowhereTin'), size: s.minSize || 'small' }),
           height: u.heightCm ? t('issue.nowhereHeight', { cm: u.heightCm }) : '',
         }), [b.key]);
         if (pinned && !can(pinned, mode)) issue('bad', t(CANT[mode], { unit: u.full, oven: pinned.name }), [b.key]);
         else if (mode !== 'roast' && !P.kitchen.ovens.some((o) => can(o, mode))) issue('bad', t(mode === 'grill' ? 'issue.noGrill' : 'issue.noMicrowave', { unit: u.full }), [b.key]);
         else if (mode === 'microwave') issue('bad', t('issue.pickMicrowave', { unit: u.full }), [b.key]);
+        else if (lead) issue('bad', leadKit ? t('issue.sameDishOne', { unit: u.full, kit: leadKit.name, a: word(lead), b: word(s) }) : t('issue.sameDishNone', { unit: u.full, a: word(lead), b: word(s) }), [`${u.id}/${lead.id}`, b.key]);
         else if (mode === 'grill') nowhere('issue.nowhereGrill');
         else if (pinned && tooHot(pinned, s.tempC)) issue('bad', t('issue.tooHot', { unit: u.full, oven: pinned.name, max: +pinned.maxDialC, temp: tempText(pinned, +s.tempC || 0) }), [b.key]);
         else if (candidates(P.kitchen, P.kit, b, { anyTemp: true }).length) issue('bad', t('issue.nowhereTemp', { unit: u.full, t: +s.tempC || 0 }), [b.key]);

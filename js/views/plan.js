@@ -18,6 +18,8 @@ export const timed = (key, vars) => esc(t(key, vars, (m) => `\u0001${hm(m)}\u000
 
 // The one look for removing anything, on every page. attrs: what it removes.
 export const removal = (attrs, label) => `<button type="button" class="quiet" ${attrs}><span aria-hidden="true">✕</span> ${esc(label)}</button>`;
+// At the end of a row of a table, where the row says what it is: the "✕" alone, with its words spoken.
+export const bareRemoval = (attrs, label) => `<button type="button" class="quiet bare" ${attrs} aria-label="${esc(label)}"><span aria-hidden="true">✕</span></button>`;
 
 // The three badges, and the only place their symbols are written. big: in a box or a band. label: what it says to
 // someone who can't see it, where no words beside it do.

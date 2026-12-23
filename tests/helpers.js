@@ -113,6 +113,38 @@ export function roasts(foods, ovens = [fourSetups()]) {
   return { doc, plan: doc.plans[0] };
 }
 
+// A piece of kit 30 by 20 cm. Two small tins 6 cm deep; a saucepan and a casserole.
+export const piece = (id, kind, size, heightCm) => ({ id, name: id, kind, size, widthCm: 30, depthCm: 20, heightCm });
+export const TINS = [piece('tin1', 'roastingTin', 'small', 6), piece('tin2', 'roastingTin', 'small', 6)];
+export const PANS = [{ id: 'saucepan', name: 'saucepan', kind: 'pan', size: 'medium' }, piece('pot', 'casserole', 'small', 12)];
+
+// A step of meal(): [label, kind, mins, more]. An oven or grill step is left to Placido, and takes any tin or tray.
+const step = ([label, kind, mins, more = {}]) => ({
+  id: label, kind, label, mins, earliestFrom: null, reminders: [],
+  ...((kind === 'oven' || kind === 'grill') && { ovenId: 'auto', kitId: 'auto', needs: 'tinOrTray', minSize: 'small' }),
+  ...(kind === 'oven' && { tempC: 180, wantsCrisping: false }),
+  ...(kind === 'hob' && { hobZoneId: 'h1', kitId: null }),
+  ...more,
+});
+
+// Foods: [name, servedAt, steps, { cm, finish }], each of one part. finish: its finishing steps.
+export function meal(foods, { ovens = [plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]], { grills: true })], kit = TINS } = {}) {
+  const times = [...new Set(foods.map((f) => f[1]))];
+  const plan = {
+    id: 'p', name: 'Meal', date: '2026-12-25', kitchenId: 'k', cooks: 1, rehearsalTime: null, progress: {}, rehearsalProgress: {}, jobs: [],
+    courses: times.map((at) => ({ id: 'c' + at, name: 'Course at ' + at, servedAt: at })),
+    items: foods.map(([name, at, steps, o = {}]) => ({
+      id: 'i-' + name, name, courseId: 'c' + at, serveIn: '', recipeUrl: '', notes: '',
+      finish: o.finish ? { holdMins: 0, readyEarlyMins: 0, steps: o.finish.map(step) } : null,
+      parts: [{ id: 'part-' + name, name: '', holdMins: 0, readyEarlyMins: 0, heightCm: o.cm ?? null, whereToFind: '', madeAheadAs: '', steps: steps.map(step) }],
+    })),
+  };
+  const doc = load({ app: 'mise-en-placid', schema: SCHEMA, currentPlanId: 'p', kit, plans: [plan],
+    kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: [{ id: 'h1', name: 'Front left', note: '' }] }],
+    ui: { planOrder: 'time', planWindow: 'all', openItems: {}, kitchenShown: 'k' } });
+  return { doc, plan: doc.plans[0] };
+}
+
 // Where a food went, and the oven's shelf rows, in words: for a test to read.
 export const shelfOf = (P, name) => { const p = P.place.get(name); return p ? `${p.setup.name}, ${p.shelf.name.toLowerCase()}, ${p.kit.id}` : null; };
 export const shelfRows = (P) => P.extras.filter((x) => x.type === 'setup').sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.text}`);

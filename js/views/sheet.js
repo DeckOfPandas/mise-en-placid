@@ -2,7 +2,7 @@
 import { VERSION } from '../version.js';
 import { t, within } from '../strings.js';
 import { tempText, wattsText, whereText } from '../model/events.js';
-import { usesKit } from '../model/planner.js';
+import { kitIsLeft, usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
 import { badge, esc, issueHTML, keyHTML, removal, stepName, timeHTML, timed } from './plan.js';
 
@@ -44,11 +44,11 @@ export function stepSheetHTML(P, key, { cook = false } = {}) {
   if (s.kind === 'oven') {
     facts.push([t('sheet.oven'), p ? choice(whereText(p), s.ovenId === 'auto') : esc(t('where.undecided'))]);
     facts.push([t('sheet.temp'), esc(p ? tempText(p.oven, +s.tempC || 0) : t('day.tempShort', { t: +s.tempC || 0 }))]);
-    facts.push([t('sheet.kit'), p ? choice(p.kit.name, s.kitId === 'auto') : '']);
+    facts.push([t('sheet.kit'), p ? choice(p.kit.name, kitIsLeft(s)) : '']);
   }
   if (s.kind === 'grill') {
     facts.push([t('sheet.grill'), p ? choice(whereText(p), s.ovenId === 'auto') : esc(t('where.undecided'))]);
-    facts.push([t('sheet.kit'), p ? choice(p.kit.name, s.kitId === 'auto') : '']);
+    facts.push([t('sheet.kit'), p ? choice(p.kit.name, kitIsLeft(s)) : '']);
   }
   if (s.kind === 'microwave') {
     facts.push([t('sheet.microwave'), p ? choice(p.oven.name, s.ovenId === 'auto') : esc(t('where.undecided'))]);

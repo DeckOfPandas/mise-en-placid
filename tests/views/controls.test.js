@@ -33,7 +33,8 @@ function pages() {
     out[`${plan.id}: kit used`] = kitUsedHTML(P);
     out[`${plan.id}: fix`] = fixHTML(P, null) ?? '';
     out[`${plan.id}: sheets`] = P.blocks.map((b) => stepSheetHTML(P, b.key)).join('');
-    out[`${plan.id}: food`] = P.blocks.map((b) => foodHTML(doc, plan, P, { openItems, openStep: b.step.id }, null)).join('');
+    out[`${plan.id}: food`] = P.blocks.map((b) => foodHTML(doc, plan, P, { openItems, opened: { kind: 'step', id: b.step.id } }, null)).join('')
+      + P.units.map((u) => foodHTML(doc, plan, P, { openItems, opened: { kind: 'about', id: u.id }, naming: u.id }, null)).join('');
   }
   for (const k of doc.kitchens) { doc.ui.kitchenShown = k.id; out[`kitchen ${k.name}`] = kitchenHTML(doc, doc.plans[0]); }
   return { ...out, ...boxes(doc) };
@@ -43,8 +44,8 @@ const classes = (attrs) => (attrs.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s
 const tags = (html) => [...html.matchAll(/<(button|a)\b([^>]*)>/g)].map(([tag, name, attrs]) => ({ tag, name, cls: classes(attrs) }));
 // Every button inside a toggle.
 const segments = (html) => new Set([...html.matchAll(/<(span|div|fieldset)\b[^>]*class="[^"]*\btoggle\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)].flatMap((m) => tags(m[2]).map((x) => x.tag)));
-// The ticks and the nav have looks of their own.
-const OWN = ['tick', 'lnk'];
+// The ticks, the nav and a food's tabs have looks of their own.
+const OWN = ['tick', 'lnk', 'ptab'];
 
 test('every button is exactly one of the six control styles', () => {
   let seen = 0;

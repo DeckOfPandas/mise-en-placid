@@ -32,7 +32,7 @@ def open_step(calm):
 def test_every_control_is_big_enough_to_tap(app, open_step, hash, least, size):
     page = app(open_step, at=ON_THE_DAY, size=size).open(hash)
     if hash == '#food':
-        page.locator('[data-act=editstep]').first.click()
+        page.locator('.prow:not(.pabout)').first.click()
     assert page.evaluate("document.querySelectorAll('button').length") > 20
     assert page.evaluate(SMALL, least) == []
 
@@ -126,7 +126,7 @@ def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
 
 @pytest.mark.parametrize('hash, selector, turns', [
     ('#plan', '.btn.primary', 'ink'), ('#food', '.btn.secondary', 'ink'), ('#food', '.btn.add', 'ink'),
-    ('#plan', '.toggle [aria-pressed=false]', 'ink'), ('#food', '.dhead', 'pressed'), ('#plan', '#dayRows button.tick', 'pressed'),
+    ('#plan', '.toggle [aria-pressed=false]', 'ink'), ('#food', 'button.dhead', 'pressed'), ('#food', '.prow', 'pressed'), ('#food', '[role=tab][aria-selected=false]', 'pressed'), ('#plan', '#dayRows button.tick', 'pressed'),
 ])
 def test_a_press_shows(app, calm, hash, selector, turns):
     page = app(calm, at=ON_THE_DAY).open(hash)

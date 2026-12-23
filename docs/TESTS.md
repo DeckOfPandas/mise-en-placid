@@ -72,11 +72,11 @@ The ovens: `top()` is `fourSetups()` grilling and microwaving at 900 W; `main()`
 
 **Why the costs are what they are:** a microwave that has just roasted costs 2, so he uses it all the same when the other is taken, and after 30 minutes it costs nothing; too little time to heat costs 3, so he roasts in the other oven rather than that, unless the other oven costs more; grill closeness is 1 a spare centimetre, so he moves the shelves (5) to bring the food 6 cm closer and not 4, and never in a rush (9) for 6; it stops at 8, under the cost of a rushed move, so he never rushes a move for closeness alone, however far the food would be; and it's measured from the food, so he never takes a deeper tin to look closer.
 
-Also: both kinds hold where they are once started, catch up with Placido's fix and are put back by its undo; "Keep it here" and "Let Placido choose everything"; a step that changes kind; Kitchen's fields; the grill's rows (on 5 minutes before a run, off after it, left on for up to 15 minutes between two); the switching rules (no turn-off row before a grill step within 45 minutes of a roast, the usual one before a microwave step); a grill step's kit in two places at once, and its wash row.
+Also: both kinds hold where they are once started, catch up with Placido's fix and are put back by its undo; "Keep it here" and unpinning everything; a step that changes kind; Kitchen's fields; the grill's rows (on 5 minutes before a run, off after it, left on for up to 15 minutes between two); the switching rules (no turn-off row before a grill step within 45 minutes of a roast, the usual one before a microwave step); a grill step's kit in two places at once, and its wash row.
 
 Drawn (`views/grill-microwave.test.js`): each kind's row on Plan and in cook mode, with and without a known power; the grill's own row; bars with no in and out markers, and a microwave bar's width given to the stylesheet; the Key; Plan by oven; Kit used and the wash rows; the Next lines and cook mode's "out" cards; the step sheet; Food's step editor, its ovens and the count of Placido's choices; Kitchen's ticks, power field and notes.
 
-In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and microwaves on Kitchen, and its power is set and blanked; a step of each kind is added on Food with only its fields; in cook mode each has its row and bar (a 5-minute microwave bar is three half-size pulses, and at nine other widths it's whole pulses, at least one, half-size under 32 px; Food's swatch keeps the full-size ones; a grill bar is half filled), ticks, and un-ticks with Undo; the grill's turn-on row ticks. `browser/test_cook.py` runs its checks over two more states from `tools/shots.py`: a grill bar and a microwave bar among oven and hob bars, and a 5-minute microwave step as the first Next card.
+In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and microwaves on Kitchen, and its power is set and blanked; a step of each kind is added on Food with only its fields; in cook mode each has its row and bar (a 5-minute microwave bar is three half-size pulses, and at nine other widths it's whole pulses, at least one, half-size under 32 px; a step's mark on Food keeps the full-size ones, four of them whole; a grill bar is half filled), ticks, and un-ticks with Undo; the grill's turn-on row ticks. `browser/test_cook.py` runs its checks over two more states from `tools/shots.py`: a grill bar and a microwave bar among oven and hob bars, and a 5-minute microwave step as the first Next card.
 
 **Timing.** `compute()` on the four example plans, before and after: no plan may get more than twice as slow.
 
@@ -88,6 +88,18 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 - Only a dish that can go in an oven counts: a saucepan then a tin is no change; a casserole then the oven stays in the casserole.
 - A change is measured from the nearest step before with a dish, past resting, by-hand and microwave steps and a saucepan.
 - Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. A part and its food's finishing steps count as two.
+
+## The same dish as the step before (`model/same-dish.test.js`)
+
+- A food 2 or 4 cm tall, baked in a tin and then grilled "in the same dish", stays in the tin, where left to Placido it moves to a tray on a closer shelf. The kitchen: a grilling oven whose setups have top shelves with 11.5 and 5.5 cm of headroom, small tins 6 cm tall and trays up to 4.
+- A run of steps gets one dish, chosen to suit them all, past resting and microwave steps; the follower's own kind and size aren't used.
+- When no dish suits, the clash names both steps; when the dish is pinned, it names the dish.
+- With no dish before it, the step is planned as "auto", and `settleDishes` sets it back.
+- A new oven or grill step with a dish before it starts as "previous", and so does one whose kind changes; a move or a removal that leaves it with none sets it back.
+- It isn't pinned: "Keep it here" leaves it, unpinning everything leaves it, and its dish is among Placido's picks.
+- A started step keeps its dish, and the rest of its run follows.
+- **Schema 4:** the migration marks an "auto" oven or grill step after a dish that can suit it, by the plan's own kit; it leaves pinned steps, hob steps and malformed documents alone. The Christmas example saved by schema 3 loads, changes no step and plans as `plans-on-schema-1.json` says. An older plan whose dish changed mid-part (bake in a tin, grill in a tray) now keeps the tin: that is the one difference.
+- Adding a file's plans and copying a plan keep a "previous" step as it is.
 
 ## Events (`events.js`)
 
@@ -139,6 +151,14 @@ Use the fixture's *calm day* plan (one cook):
 - Over a day under way at several times, rehearsing or not, with nothing, some things or everything ticked: no kind of fix moves anything ticked or assumed, leaves the problem it was asked about, or starts anything in the past.
 - Undo after a fix gives back exactly the plan there was.
 - The proposal's plan is what "Do it" gives. One left on screen goes once it would no longer work.
+
+## The Food page
+
+**What it does to a plan** (`model/food-edit.test.js`): a food, a part and a step each move one place and stop at the ends; a step stays in its part and a finishing step among the finishing steps; ids, ticks and `lastPlacement` go with what moved; a ticked step moved after an unticked one keeps its tick, and the step now before it is taken as done, not confirmed; "+ Split into parts"; "Undo changes" for a step (reminders and a change of kind included, a move not) and for a part's details; a job's course, "Whichever is next", and a course that goes.
+
+**Drawn** (`views/food.test.js`): every example plan with each step and each About opened in turn; the verdict's two sentences, its pinned steps (three named, then "and 2 more"), what counts as pinned, and one bubble at a time; the plan's panel and every action in it; a folded and an open card; tabs (roles, the chosen one, the roving tab stop, times, marks, LAST, badges, the name being typed); a food of one part; the rows; an editor's title, its groups by kind and what's left out; "Cooks in" and when "What kind" and "At least" show; "Goes in"; reminders; "Undo changes" on and off; the arrows and their ends; About for a part, for one part and for finishing; the jobs table and "For"; no "you" or "your", and times of day as the only mono.
+
+**In a browser** (`browser/test_food.py`): one thing open at a time, and Done giving the focus back to its row; tabs from the keyboard (arrows, Home, End, F2, Enter, Escape); a tab's name and a food's name typed where they're read, in the same place at the same size, with a solid underline, the food's wrapping on a phone; the open header pinned while its card scrolls; arrows that move a step, a part and a food, keep the focus and stay under the finger; a new oven step starting in the same dish, and going back to "Placido decides" when moved before it; "Undo changes"; "+ Split into parts" and "+ Add a finishing step"; a pinned step's link in the verdict; a job's course and its bare "✕"; at 1366 wide, four tabs and "+ Add a part" inside a strip that doesn't scroll, and at 1180 the tabs narrower to make that so; under 900 px, the editor under its row and the tabs scrolling in their strip while the page doesn't, with the chosen tab brought into sight; a dot in a row that wraps staying with the words before it, at four sizes; a field keeping the cursor while its change is drawn. `browser/test_typing.py` types in a food's name, a step's, a reminder's, a part's, a tab's and a job's through a redraw, and checks a run of taps on Food ends as the page drawn afresh.
 
 ## Tokens and controls
 

@@ -157,34 +157,35 @@ test('the step sheet says where each is, with the microwave\'s power, and offers
 
 test('Food: the step editor offers both kinds with only their fields, and only the ovens that can do it', () => {
   const { doc, plan, P } = day(FOODS, [main(), top(), { ...combi(), microwaveWatts: 1200 }]);
-  const editor = (name) => { const html = foodHTML(doc, plan, P, { openItems: { ['i-' + name]: true }, openStep: name }); return html.slice(html.indexOf('<li class="open">'), html.indexOf('class="stepacts"')); };
+  const opened = (name) => ({ openItems: { ['i-' + name]: true }, opened: { kind: 'step', id: name } });
+  const editor = (name) => { const html = foodHTML(doc, plan, P, opened(name)); return html.slice(html.indexOf('<section class="editor"'), html.indexOf('class="edacts"')); };
   const fields = (html) => [...html.matchAll(/data-field="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(fields(editor('Ham')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'tempC', 'kitId', 'needs', 'minSize', 'wantsCrisping']);
+  assert.deepEqual(fields(editor('Ham')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'tempC', 'wantsCrisping', 'kitId', 'needs', 'minSize']);
   assert.deepEqual(fields(editor('Toast')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'kitId', 'needs', 'minSize']);
   assert.deepEqual(fields(editor('Peas')), ['kind', 'label', 'mins', 'earliestFrom', 'ovenId']);
   const options = (html, field) => [...html.match(new RegExp(`data-field="${field}">(.*?)</select>`, 's'))[1].matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]);
-  assert.deepEqual(options(editor('Ham'), 'kind'), ['Hands-on', 'Oven', 'Grill', 'Microwave', 'Hob', 'Rest or wait']);
-  assert.deepEqual(options(editor('Ham'), 'ovenId'), ['Placido decides', 'Pinned: Main oven', 'Pinned: Top oven', 'Pinned: Combi']);
-  assert.deepEqual(options(editor('Toast'), 'ovenId'), ['Placido decides', 'Pinned: Top oven']);
-  assert.deepEqual(options(editor('Peas'), 'ovenId'), ['Placido decides', 'Pinned: Top oven (900 W)', 'Pinned: Combi (1,200 W)']);
+  assert.deepEqual(options(editor('Ham'), 'kind'), ['By hand', 'In the oven', 'Under the grill', 'In the microwave', 'On the hob', 'Resting or waiting']);
+  assert.deepEqual(options(editor('Ham'), 'ovenId'), ['Placido decides', 'Main oven', 'Top oven', 'Combi']);
+  assert.deepEqual(options(editor('Toast'), 'ovenId'), ['Placido decides', 'Top oven']);
+  assert.deepEqual(options(editor('Peas'), 'ovenId'), ['Placido decides', 'Top oven (900 W)', 'Combi (1,200 W)']);
   assert.match(text(editor('Toast')), /Goes in: Top oven, upper, small1/);
   // The top oven has just grilled the toast, so the peas go in the other one.
   assert.match(text(editor('Peas')), /Goes in: Combi, 1,200 W/);
   // A pin to an oven that can't do it stays on show, so that it can be seen and changed.
   plan.items[2].parts[0].steps[0].ovenId = 'main';
-  const pinned = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), { openItems: { 'i-Peas': true }, openStep: 'Peas' });
-  assert.match(pinned, /<option value="main" selected>Pinned: Main oven<\/option>/);
+  const pinned = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), opened('Peas'));
+  assert.match(pinned, /<option value="main" selected>Main oven<\/option>/);
   assert.match(text(pinned), /Peas is pinned to the Main oven, which can’t microwave/);
 });
 
-test('Food: the folded step line names where each goes, and Placido\'s count of choices includes the grill step and not the microwave step', () => {
+test('Food: a step\'s row names where each goes, and Placido\'s count of choices includes the grill step and not the microwave step', () => {
   const { doc, plan, P } = day();
-  const html = foodHTML(doc, plan, P, { openItems: { 'i-Toast': true, 'i-Peas': true }, openStep: null });
-  assert.match(text(html), /I chose oven, shelf and kit for 2 steps\./);
-  assert.match(text(html), /Grill 10 mins · Top oven, upper · small1/);
-  assert.match(text(html), /Microwave 5 mins · Top oven · 900 W/);
-  assert.equal(count(html, 'class="sw k-grill"'), 1);
-  assert.equal(count(html, 'class="sw k-microwave"'), 1);
+  const html = foodHTML(doc, plan, P, { openItems: { 'i-Toast': true, 'i-Peas': true } });
+  assert.match(text(html), /I chose an oven, shelf and kit for 2 steps, and nothing clashes\./);
+  assert.match(text(html), /Grill 10 mins Top oven, upper · small1/);
+  assert.match(text(html), /Microwave 5 mins Top oven · 900 W/);
+  assert.equal(count(html, 'class="sw smark k-grill"'), 1);
+  assert.equal(count(html, 'class="sw smark k-microwave"'), 1);
 });
 
 test('Kitchen: each oven has "Grills" and "Microwaves" ticks; the power field shows for one that microwaves, and the grill\'s line for one that grills', () => {
