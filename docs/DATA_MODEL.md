@@ -4,14 +4,14 @@ One JSON document holds everything. It lives in localStorage under `mise-en-plac
 
 **The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
 
-## Schema 3
+## Schema 4
 
 All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
 
 ```js
 {
   app: "mise-en-placid",
-  schema: 3,
+  schema: 4,
   lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
@@ -61,7 +61,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       finish: null | { holdMins, readyEarlyMins, steps: [Step] }
     }],
     jobs: [{ id, name, doneBy: "HH:MM" | null, mins, note,     // null = any time
-             courseId: id | undefined }],                     // none: the first course served at or after doneBy
+             courseId: id | undefined }],                     // "For" on Food; none: the first course served at or after doneBy
     withoutKit: [kitId, …] | undefined,                       // kit that was here when it was loaded, and isn't its own
     undo: undefined | {                                       // what Placido's last fix changed, until the next change but a tick
       servedAt: { [courseId]: "HH:MM" }, doneBy: { [jobId]: "HH:MM" | null }, readyEarlyMins: { [partId | itemId + "~fin"]: mins },
@@ -85,7 +85,7 @@ Step = {
                                                        // a microwave step's is "ovenId||"
 
   // oven and grill steps
-  kitId:  id | "auto",
+  kitId:  id | "auto" | "previous",       // "previous": the dish the step before it in its part is in
   needs: "roastingTin" | "tinOrTray" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "any",
   minSize: "small" | "medium" | "large",
 
@@ -129,6 +129,12 @@ The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in loc
 
 "auto" means the planner chooses. Any other id means Helen has pinned it.
 
+`kitId: "previous"` is for an oven or grill step that stays in the dish it's already in ("Same dish as step 3"):
+
+- The dish is the one the nearest earlier step in the same part, or the same food's finishing steps, cooks in, if that dish can go in an oven. Steps with no dish (by hand, resting, in the microwave) and a hob step in a saucepan are passed over.
+- It's the planner's choice, not a pin: steps joined this way get one dish between them, which must suit them all. The step's own `needs` and `minSize` are kept and not used.
+- With no such step before it, the planner treats it as "auto", and the app sets it back to "auto" the next time it draws a page.
+
 ## Shelf setups and the maximum temperature
 
 - An oven is in one setup at a time. A shelf id is unique within its oven, across setups, so `lastPlacement` (`oven|shelf|kit`) names the setup as well.
@@ -150,9 +156,11 @@ The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in loc
 | 1 | 2 | Each oven's `shelves` becomes `setups: [{ id: "s1", name: "", how: "", shelves }]`. Nothing else changes: shelf ids are kept, so every `lastPlacement` and tick still points where it did. `maxDialC` is absent, which means no limit. |
 | 2 | 3 | Each oven gets `grills`, `microwaves` and `microwaveWatts`, and `kind` is narrowed to how it roasts. `fan` and `conventional`: unchanged, with `grills: false`, `microwaves: false`, `microwaveWatts: null`. `combi` becomes `kind: "fan"`, `microwaves: true`. `microwave` becomes `kind: "none"`, `microwaves: true`. Neither had a grill or a known power, so `grills: false`, `microwaveWatts: null`. Ids are kept; steps don't change. An oven that already has `grills` or `microwaves` is left as it is. |
 
+| 3 | 4 | An oven or grill step left to Placido (`kitId: "auto"`) becomes `"previous"` when the nearest dish before it in its part, or its finishing steps, can suit it too: by kind and size where that dish is pinned, or where some piece of the plan's own kit suits both steps if that one is left to him as well. Nothing else changes. A plan made before this stays in one dish through a part where it can, as the planner now prefers, and plans the same except where a dish used to change mid-part. |
+
 A `combi` roasts as a fan oven does, so after the migration its temperatures read "180°C fan", as any fan oven's do.
 
-`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Both must keep loading and matching.
+`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. All three must keep loading and matching.
 
 ## Importing prototype exports (`v: 4`)
 

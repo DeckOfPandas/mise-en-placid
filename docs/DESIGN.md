@@ -115,12 +115,14 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 | Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add. "Add its plans" is secondary: it carries out the paste box and the file above it |
 | Quiet | `.quiet` | Bold ink text, 2 px pink underline | Links and low-stakes actions; every removal, as "✕ Remove …" |
 | Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles, the theme switch, the kitchen picker |
-| Row | `.row-btn` | A whole row you can press. A › sits straight after its text on Food | Plan rows, step rows, food cards |
+| Row | `.row-btn` | A whole row you can press. A › sits at its end on Food | Plan rows, step rows, food cards |
 
 - **Pressed:** the first three and toggles turn ink with `--bg` text; quiet text turns `--pink-text`; rows and ticks take `--pressed`. Hover is never the only sign that something can be pressed.
 - **Disabled:** solid 2 px `--line` outline, `--soft` text, no fill. Dashed always means add, so a disabled add keeps its dashes, in `--line`.
 - **Focus:** a 3 px `--ok` ring.
-- **Not one of the six:** ticks, nav links, fields, checkboxes, the rehearsal slider and the GitHub mark.
+- **Not one of the six:** ticks, nav links, a food's tabs, fields, checkboxes, the rehearsal slider and the GitHub mark.
+- **A bare "✕"** is a quiet removal with no words beside it, in a row whose own words say what goes: a course, a reminder, a table job. Its words are spoken.
+- **A button that is off but keeps the focus** (an arrow with nowhere to go, "Undo changes" with nothing to undo) is `aria-disabled`, and looks as a disabled one does.
 - **Fields:** `--paper` fill, 2 px `--edge` underline, a small muted label above. Placeholders are muted italic. Selects, checkboxes, number fields (no spinners) and the file button are drawn to match, in both themes. A checkbox is 24 px in a 48 px target.
 
 ## Status
@@ -259,16 +261,17 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 
 This page was the hardest. The pattern that works:
 
-- **Items** are cards (2 px `--edge` border, `--radius-card`, `--panel`). One with something broken has the hazard edge down its left and the "!" badge before its name; one worth a look has the "?" badge and nothing else. The open item's border is 3 px ink.
-- **Item names are loud:** `--text-title` in Anton, folded and open, with a › straight after that turns down when it's open. The open item's header stays pinned at the top while you scroll its parts.
-- **Parts are cards inside the item:**
-  - 2 px `--line` border, 8 px ink left edge, `--radius-control`, `--bg` background (a step darker than the item), 24 px apart
-  - header: a **numbered circle** (32 px, 2 px ink outline) then "For the chestnuts" in `--text-heading`, times on the right. Pinned under the item's header while you scroll that part.
-  - a single-part item shows a plain "Steps" tag instead of a number and name
-  - the finishing card has a Rhubarb edge and "Last of all" where the number would be
-- **Steps are one-line rows** inside a part: number, a mini swatch of the step's bar, what (bold), mins, where, any reminders, then a **›**; the whole row opens the step. One step open at a time, in a 2 px ink box, with a **Done** button (primary).
-- **Hold sentence:** "Ready [30] mins earlier than it's needed, and holds for [60] mins." with the numbers as inline inputs.
-- **The issue list** under Placido's verdict uses the three badges, each beside its sentence.
+- **Placido's verdict** is his bubble (see "Placido"): the sentence in bold, then the pinned steps as quiet links and the unpin button. The broken box and the issue list, with the three badges, sit under it. It's the only pink outline on the page.
+- **The plan's panel** and **the jobs table** are quiet boxes: 2 px `--line` border, `--radius-card`, `--panel`. Headings beside an add button ("On the menu", "Table and drinks jobs") are `--text-heading`.
+- **Foods** are cards (2 px `--edge` border, `--radius-card`, `--panel`). One with something broken has the hazard edge down its left and the "!" badge before its name; one worth a look has the "?" badge and nothing else. The open food's border is 3 px ink.
+- **Food names are loud:** `--text-title` in Anton, folded and open, after a small triangle that turns down when it's open. The open food's header stays pinned at the top while its card scrolls, with ↑ ↓ at its right.
+- **A name typed where it's read** (a food's, and the chosen tab's) has a solid 2 px `--edge` underline, never a dashed one: dashes mean add. Its field is in the same place at the same size, as wide as what's in it, and a food's wraps as its name does.
+- **Tabs,** one per part, joined to the panel: the chosen tab and the panel share `--paper` and one continuous 3 px ink outline; the others are `--panel` with a 2 px `--edge` outline. Each has an outlined number (32 px, 2 px ink), the part's name in `--text-heading`, its times in mono, and a small mark for each step. The finishing tab has **LAST** in Anton where the number would be. Tabs are `--tab` wide and no narrower than `--tab-min`; past that the strip scrolls.
+- **A step's mark** is its bar on Plan, as a swatch: 40 by 16 px in a row and an editor's heading, 24 by 12 px in a tab.
+- **Rows** inside the panel: `--panel`, 2 px `--edge` outline, `--radius-control`. A step's row has its start time in mono (above the row, once the rows are a column), the mark, the name in bold with how long it takes, the details in `--soft`, and a **›**. The open row has a 3 px ink outline that runs into the editor's, with no line between.
+- **The editor:** `--panel`, 3 px ink outline. Its groups are headed in Anton capitals (WHAT; OVEN or HOB; KIT; REMINDERS). **Done** is its one primary button; "Undo changes" and the removal are quiet, at the right.
+- **Arrows** (↑ ↓ ← →) are secondary buttons, 48 px square. One with nowhere to go is drawn disabled and keeps the focus.
+- **Durations and step numbers are in the body face.** Mono is for times of day only.
 
 ## Removing things
 

@@ -69,6 +69,15 @@ Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps an
 
 After solving, store each auto step's choice as `lastPlacement`.
 
+**The same dish as the step before** (`kitId: "previous"`, DATA_MODEL.md). Steps joined this way, with the step they follow, are one run, and a run has one dish:
+
+- Before the search, each run's dishes are narrowed to those every step in it has a candidate with: the first step's own (its pinned one, or whatever suits its `needs` and `minSize`), less any that a later step can't use on any shelf. A later step's own `needs` and `minSize` are ignored, and so is the cost of a larger size.
+- In the search, the first step of a run to be placed fixes the dish, and the rest take only candidates in it.
+- A hob step in a casserole starts a run too: the oven step after it stays in the casserole.
+- A step that has begun keeps the dish it's in, and the rest of its run follows.
+- When no dish is left, the clash names both steps: "Nowhere fits Gratin: the tin suits bake but not brown the top", or "… no dish suits both bake and brown the top".
+- The charge of 2 for leaving a dish can't do this on its own. A grill step pays 1 for each spare centimetre, so a shallow food baked in a 6 cm tin still moved to a tray on a closer shelf to be grilled.
+
 Spreading out was Helen's explicit choice: cooking is more predictable when dishes aren't crammed together. Don't bring back a "fewest ovens on" preference.
 
 ## 2a. Shelf setups
