@@ -13,7 +13,7 @@ SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, in
     const target = e.matches('[type=checkbox]') ? e.closest('label') : e;
     let { width, height } = target.getBoundingClientRect();
     if (e.matches('.tick')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
-    const need = e.matches('.tick') ? 52 : e.matches('.ckfold') ? 44 : e.closest('header, footer, .modal:not(.cook *), .kitused') ? 48 : least;
+    const need = e.matches('.tick') ? 52 : e.matches('.ckfold') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
     return height >= need - .5 && width >= 47.5 ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
 })"""
 LEFT = "(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e); return e.getBoundingClientRect().left + parseFloat(s.paddingLeft); }"

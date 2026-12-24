@@ -75,14 +75,14 @@ def test_confirming_everything_can_be_undone_until_the_next_tick_and_after_a_rel
     page.clock.run_for(60_000)
     reload(page)
     assert 'Everything up to 13:20 went to plan' in page.locator('#undoBar').inner_text()
-    page.locator('#anytime [data-act=tick]').click()
+    page.locator('#nextUp .anyjob [data-act=tick]').click()
     assert 'Ticked: ' in page.locator('#undoBar').inner_text()
     page.locator(UNDO).click()
     assert 'Everything up to 13:20 went to plan' in page.locator('#undoBar').inner_text(), 'a tick taken back ends nothing'
     page.locator(UNDO).click()
     assert progress(a, page) == before
     page.locator('[data-act=confirmall]').click()
-    page.locator('#anytime [data-act=tick]').click()
+    page.locator('#nextUp .anyjob [data-act=tick]').click()
     page.clock.run_for(9_000)
     assert page.locator(UNDO).count() == 0
 
@@ -157,27 +157,28 @@ def test_the_next_line_takes_not_started_in_one_tap(day):
 
 
 def test_nothing_covers_a_tick_while_undo_shows(app, calm):
-    """Undo takes the foot of the page: the list ends above it, and Key is never over a tick."""
+    """Undo takes the foot of the page: the list ends above it, and nothing is over a tick."""
     for size in ((1366, 1024), (1024, 1366), (390, 844)):
         a = app(calm, at=ON_THE_DAY, size=size)
         page = a.open('#plan')
-        page.locator('#anytime [data-act=tick]').click()
+        page.locator('#nextUp .anyjob [data-act=tick]').click()
         assert page.locator(UNDO).count() == 1
         bar = page.locator('#undoBar').bounding_box()
         assert round(bar['x']) == 0 and round(bar['width']) == size[0] and round(bar['y'] + bar['height']) == size[1], bar
-        page.evaluate("scrollBy(0, [...document.querySelectorAll('#dayRows .drow')].at(-1).getBoundingClientRect().bottom - document.querySelector('.keybtn').getBoundingClientRect().top + 1)")
+        page.evaluate("scrollBy(0, [...document.querySelectorAll('#dayRows .drow')].at(-1).getBoundingClientRect().bottom - document.querySelector('#undoBar').getBoundingClientRect().top + 1)")
         page.wait_for_timeout(100)
         seen, covered = page.evaluate("""() => {
             const top = document.querySelector('.daytop'), from = getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().bottom : 0;
             const ticks = [...document.querySelectorAll('#dayRows .tick')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.top > from && b.top < innerHeight);
             const over = ticks.filter(([e, b]) => [[b.left + 1, b.top + 1], [b.right - 1, b.top + 1], [b.left + 1, b.bottom - 1], [b.right - 1, b.bottom - 1], [b.left + b.width / 2, b.top + b.height / 2]]
-                .some(([x, y]) => { const at = document.elementFromPoint(x, y); return !at || at.closest('.undobar, .keybtn') || (x === b.left + b.width / 2 && !e.contains(at)); }));
+                .some(([x, y]) => { const at = document.elementFromPoint(x, y); return !at || at.closest('.undobar, .keybox') || (x === b.left + b.width / 2 && !e.contains(at)); }));
             return [ticks.length, over.map(([e]) => e.ariaLabel)];
         }""")
         assert seen >= 3 and covered == [], size
-        key, last = page.locator('.keybtn').bounding_box(), page.locator('#dayRows .drow').last.bounding_box()
-        assert last['y'] + last['height'] <= key['y'], 'the whole list can be scrolled clear of both'
-        assert key['y'] + key['height'] <= bar['y'], 'Key sits above the Undo line'
+        page.evaluate('scrollTo(0, document.documentElement.scrollHeight)')
+        page.wait_for_timeout(100)
+        last = page.locator('#dayRows .drow').last.bounding_box()
+        assert last['y'] + last['height'] <= bar['y'], 'the whole list can be scrolled clear of it'
 
 
 def test_the_next_lines_can_be_ticked_in_one_tap(day):
@@ -193,7 +194,7 @@ def test_the_next_lines_can_be_ticked_in_one_tap(day):
 
 def test_an_any_time_job_can_be_ticked(day):
     a, page = day
-    job = page.locator('#anytime [data-act=tick]')
+    job = page.locator('#nextUp .anyjob [data-act=tick]')
     job.click()
     job.click()
     assert '✓' in job.inner_text()
@@ -318,9 +319,9 @@ def test_a_tick_is_made_at_the_time_it_is_not_when_the_page_was_drawn(app, calm)
     a = app(calm, at=ON_THE_DAY)
     page = a.open('#plan')
     page.clock.pause_at(ON_THE_DAY.replace(second=50))
-    page.locator('#anytime [data-act=tick]').click()
+    page.locator('#nextUp .anyjob [data-act=tick]').click()
     page.clock.pause_at(ON_THE_DAY.replace(minute=21, second=5))
-    page.locator('#anytime [data-act=tick]').click()
+    page.locator('#nextUp .anyjob [data-act=tick]').click()
     job = next(j['id'] for j in plan_of(calm)['jobs'] if not j['doneBy'])
     assert progress(a, page)[job] == {'state': 'done', 'startedAt': 800, 'doneAt': 801}
 
