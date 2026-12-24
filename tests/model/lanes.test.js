@@ -46,9 +46,11 @@ test('an oven lane: tinted from "turn on" to "turn off", heating until the food 
   assert.equal(L.ovens.length, 1);
   assert.deepEqual(o.tint.map(span), ['09:45-14:00']);
   assert.deepEqual(o.heat.map(span), ['09:45-10:00']);
-  // Lines run from the row that sets them, once the oven is on, until it goes off.
+  // Lines run from the start of the row that sets them, once the oven is on, until it goes off: here from "turn
+  // on", a quarter of an hour before the turkey goes in.
   assert.deepEqual([...new Set(o.lines.map((l) => l.y))].sort((a, b) => a - b), [105, 210]);
-  assert.equal(Math.min(...o.lines.map((l) => l.from)), toMin('10:00'));
+  assert.equal(Math.min(...o.lines.map((l) => l.from)), toMin('09:45'));
+  assert.equal(o.tint[0].from, toMin('09:45'));
   assert.equal(Math.max(...o.lines.map((l) => l.to)), toMin('14:00'));
   assert.deepEqual(o.rows.map((r) => r.sub), ['Set the shelves to tall above', 'Turn on to 180°C', 'Move the shelves to two shelves', 'Turn off']);
 });
@@ -79,6 +81,9 @@ test('when the shelves move, the moving ones stop and start again and a shelf th
   // No moving shelf has a line inside the gap, and its depth differs each side of it.
   assert.ok(upper.every((l) => l.to <= toMin('13:00') || l.from >= toMin('13:10')), JSON.stringify(upper));
   assert.notEqual(upper.find((l) => l.to <= toMin('13:00')).y, upper.find((l) => l.from >= toMin('13:10')).y);
+  // The first setup's lines start when the oven comes on. After the move: the gap, then the lines.
+  assert.equal(Math.min(...upper.map((l) => l.from)), o.tint[0].from);
+  assert.ok(upper.filter((l) => l.from >= toMin('13:00')).every((l) => l.from === toMin('13:10')));
   // A gap this narrow has "↕" alone.
   assert.deepEqual([o.gaps[0].arrow, o.gaps[0].words], [true, false]);
   const wide = lanes(doc, plan, '09:00', { px: 4000 }).L.ovens[0].gaps[0];
@@ -135,6 +140,63 @@ test('captions: what is already so at the left edge, changes too close joined, a
     const at = L.ovens[0].captions.map((c) => [(c.at - lo) / (hi - lo) * px, roughly(c.text)]);
     at.forEach(([x, w], i) => { assert.ok(x >= 0 && x + w <= px + 0.01); if (i) assert.ok(at[i - 1][0] + at[i - 1][1] <= x); });
   }
+});
+
+test('captions: "off" joins nothing and is left out with no room; a setup and a heat with no room leave the heat', () => {
+  const { doc, plan } = roasts(TURKEY_THEN_TINS, [movingOven()]);
+  const texts = (got) => got.L.ovens[0].captions.map((c) => c.text);
+  // With room, "off" stands alone at its time.
+  assert.deepEqual(texts(lanes(doc, plan, '09:00')), ['Tall below · 180°C', 'Two shelves', 'off']);
+  // At 250px "Two shelves" has backed up from the end of the track, and "off" has no room after it.
+  assert.deepEqual(texts(lanes(doc, plan, '09:00', { px: 250 })), ['Tall below · 180°C', 'Two shelves']);
+  const day = realDay();
+  for (const [d, p] of [[doc, plan], [day.doc, day.plan]]) for (const px of [150, 250, 330, 700, 1150]) for (const window of ['near', 'all']) for (const time of ['09:50', '13:20', '14:10']) {
+    for (const o of lanes(d, p, time, { px, window }).L.ovens) for (const c of o.captions) assert.ok(c.text === 'off' || !c.text.split(' · ').includes('off'), `${px} ${window} ${time}: "${c.text}"`);
+  }
+  // At 09:55 the now line is through "Tall below · 180°C", and after the line it would run into "Two shelves":
+  // "180°C" alone has room. With 50px more, so has all of it.
+  assert.deepEqual(texts(lanes(doc, plan, '09:55', { px: 250 })), ['180°C', 'Two shelves']);
+  assert.deepEqual(texts(lanes(doc, plan, '09:55', { px: 300 })), ['Tall below · 180°C', 'Two shelves']);
+});
+
+test('captions: what was so before a change is not said after it, and a setup name given up leaves room for the next', () => {
+  const { doc, plan } = roasts([...TURKEY_THEN_TINS.map((f) => (f[0] === 'Turkey' ? ['Turkey', '08:00', '13:00', { cm: 20 }] : f)), ['Crumble', '15:30', '16:30', { cm: 6 }]], [movingOven()]);
+  // The next four hours at 13:00, as the shelves start to move: 12:00 to 16:00, with the oven already on.
+  const got = lanes(doc, plan, '13:00', { px: 400, window: 'near' }), captions = got.L.ovens[0].captions, X = (m) => (m - got.lo) / (got.hi - got.lo) * got.px;
+  assert.deepEqual([hm(got.lo), hm(got.hi)], ['12:00', '16:00']);
+  // "Tall below · 180°C" would cross the now line, and past it the shelves are no longer tall below. "180°C" has
+  // room before the line, and "Two shelves" then has room after it.
+  assert.deepEqual(captions.map((c) => c.text), ['180°C', 'Two shelves', 'off', '180°C']);
+  assert.ok(X(captions[0].at) + roughly('180°C') < X(got.P.now) && X(captions[1].at) > X(got.P.now));
+  // With room for all of it before the line, all of it.
+  assert.deepEqual(lanes(doc, plan, '13:00', { px: 1000, window: 'near' }).L.ovens[0].captions.map((c) => c.text), ['Tall below · 180°C', 'Two shelves', 'off', '180°C']);
+});
+
+test('a bar whose badge must show always has it: before its name where that has room, alone where it has not', () => {
+  const day = realDay(), every = (L) => [...L.ovens.flatMap((o) => o.bars), ...L.hob.bars, ...L.hand.bars, ...L.rest.bars];
+  let alone = 0;
+  for (const px of [120, 330, 1150]) for (const window of ['near', 'all']) {
+    const got = lanes(day.doc, day.plan, '13:20', { px, window, badged: () => true, flagged: () => true });
+    const plain = every(lanes(day.doc, day.plan, '13:20', { px, window, badged: () => true }).L), bars = every(got.L);
+    assert.ok(bars.every((b) => b.name), `${px} ${window}: a bar has no badge`);
+    bars.forEach((b, i) => {
+      // Alone only where the name had no room; and a temperature only under a name.
+      assert.equal(!!b.only, !plain[i].name, `${px} ${window}: ${b.row.name}`);
+      if (!b.only) return;
+      alone++;
+      assert.ok(!b.temp);
+      const x0 = (b.at - got.lo) / (got.hi - got.lo) * px;
+      assert.ok(x0 >= -0.01 && x0 + LANE.mark + 2 * LANE.chipPad <= px + 0.01, `${px} ${window}: the badge of ${b.row.name} is off the track`);
+    });
+    // A badge beside its bar, or over or under it, touches no bar.
+    for (const o of got.L.ovens) for (const b of o.bars.filter((x) => x.only && x.name !== 'in')) {
+      const x0 = (b.at - got.lo) / (got.hi - got.lo) * px, chip = { x0, x1: x0 + LANE.mark + 2 * LANE.chipPad, y0: b.chipY - LANE.chip / 2, y1: b.chipY + LANE.chip / 2 };
+      for (const other of o.bars) assert.ok(apart(chip, box(other, got)), `${px} ${window}: the badge of ${b.row.name} is on ${other.row.name}`);
+    }
+  }
+  assert.ok(alone > 10);
+  // Unflagged, a bar with no room for its name has nothing.
+  assert.ok(every(lanes(day.doc, day.plan, '13:20', { px: 120, badged: () => true }).L).some((b) => !b.name));
 });
 
 test('the hob has a lane for each zone used, in the kitchen\'s order, and a bridged zone\'s bar spans the lanes it covers', () => {

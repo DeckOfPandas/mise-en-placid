@@ -191,6 +191,95 @@ def test_a_bar_opens_its_sheet_and_its_tick_asks_before_it_confirms(app, example
     assert a.errors == []
 
 
+# Each bar: how big its tap area is (its ::before), whether that grows evenly around the bar, how big the bar is
+# drawn, and whether a finger on the middle of the bar meets that bar. The top strip follows the screen, so it is
+# taken out of the way.
+TAPS = """() => {
+  document.querySelector('.daytop').style.position = 'static';
+  return [...document.querySelectorAll('.lanes .lbar')].map((b) => {
+    const s = getComputedStyle(b, '::before'), fill = b.querySelector('.dbar');
+    fill.scrollIntoView({ block: 'center' });
+    const r = fill.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { name: b.getAttribute('aria-label'), wide: parseFloat(s.width), tall: parseFloat(s.height), drawn: [b.offsetWidth, b.offsetHeight],
+      even: Math.abs(parseFloat(s.top) - parseFloat(s.bottom)) < 0.5 && Math.abs(parseFloat(s.left) - parseFloat(s.right)) < 0.5,
+      mine: !!at && at.closest('.lbar') === b };
+  });
+}"""
+
+
+@pytest.mark.parametrize('width', [1366, 390])
+def test_a_bars_tap_area_is_44px_at_least_and_never_takes_a_tap_from_another_bar(app, example, width):
+    doc = copy.deepcopy(example)
+    doc['currentPlanId'] = 'calm'
+    for window in ('near', 'all'):
+        a, page = lanes_at(app, doc, width, 13 * 60 + 20, window)
+        taps = page.evaluate(TAPS)
+        assert len(taps) > 8
+        assert [t for t in taps if t['wide'] < 43.5 or t['tall'] < 43.5] == [], f'{width} wide, {window}'
+        assert [t['name'] for t in taps if not t['even']] == [], 'the area grows evenly around its bar'
+        # The bars are drawn as small as ever: most are under 44px tall, and some under 44px wide.
+        assert sum(t['drawn'][1] < 44 for t in taps) > len(taps) / 2 and any(t['drawn'][0] < 44 for t in taps)
+        assert [t['name'] for t in taps if not t['mine']] == [], 'a finger on a bar meets that bar'
+        got = page.evaluate(BOXES)
+        assert got['wide'] <= got['page'], 'a tap area has made the page wider than the screen'
+        assert a.errors == []
+        a.context.close()
+
+
+# Each bar whose badge must show: whether it has one, and whether the badge is what is seen at its own middle.
+FLAGGED = """() => {
+  document.querySelector('.daytop').style.position = 'static';
+  return [...document.querySelectorAll('.lanes .lbar:is(.s-broken, .s-late, .s-worth)')].map((b) => {
+    const badge = b.querySelector('.badge'), fill = getComputedStyle(b.querySelector('.dbar'));
+    const out = { name: b.getAttribute('aria-label'), broken: b.matches('.s-broken'), badge: !!badge, alone: !!b.querySelector('.only'), outline: fill.outlineStyle + ' ' + fill.outlineWidth };
+    if (!badge) return out;
+    badge.scrollIntoView({ block: 'center' });
+    const r = badge.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { ...out, seen: at === badge, x0: r.left, x1: r.right, page: document.documentElement.clientWidth };
+  });
+}"""
+
+
+def flagged_bars_show(a, page):
+    bars = page.evaluate(FLAGGED)
+    assert any(b['broken'] for b in bars), 'expected a broken bar'
+    assert [b['name'] for b in bars if not b['badge']] == []
+    assert [b['name'] for b in bars if not b['seen']] == [], 'a badge is under something'
+    assert [b['name'] for b in bars if b['x0'] < -0.5 or b['x1'] > b['page'] + 0.5] == []
+    assert {b['outline'] for b in bars if b['broken']} == {'solid 2px'}
+    assert a.errors == []
+    return bars
+
+
+@pytest.mark.parametrize('width', [1366, 390])
+@pytest.mark.parametrize('window', ['near', 'all'])
+def test_a_broken_bar_always_shows_its_badge_and_has_an_outline(app, example, width, window):
+    """The example's plan where it has all gone wrong, in the rehearsal it comes with."""
+    doc = copy.deepcopy(example)
+    doc['currentPlanId'] = 'wrong'
+    doc['ui'].update(planOrder='oven', planWindow=window)
+    a = app(doc, at=ANOTHER_DAY, size=(width, SIZES[width]))
+    page = a.open('#plan')
+    fonts_in(page)
+    page.wait_for_selector('.lanes .lbar')
+    flagged_bars_show(a, page)
+
+
+@pytest.mark.parametrize('width', [1366, 390])
+def test_a_bar_that_lies_over_another_still_shows_its_badge(app, home, width):
+    """The real kitchen at 11:45: the potatoes, ticked from their sheet, go in over the turkey. No name has room there."""
+    a, page = lanes_at(app, home, width, 11 * 60 + 45, 'near')
+    assert page.locator('.lanes .lbar.s-broken').count() == 0
+    page.locator('.lanes .lbar[aria-label^="Roast potatoes: roast"]').click()
+    page.locator('#modalBox .srow .tick').click()
+    page.clock.run_for(50)
+    page.locator('#modalBox [data-act=close]').click()
+    page.clock.run_for(50)
+    bars = flagged_bars_show(a, page)
+    potatoes = next(b for b in bars if b['name'].startswith('Roast potatoes: roast'))
+    assert potatoes['broken'] and potatoes['alone']
+
+
 def test_an_ovens_lane_opens_its_sheet_and_a_tick_there_keeps_the_sheet(app, example):
     doc = copy.deepcopy(example)
     doc['currentPlanId'] = 'calm'
