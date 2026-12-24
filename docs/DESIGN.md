@@ -12,7 +12,7 @@ The palette and type are borrowed from Helen's site **Is It Rhubarb Yet** (`Deck
 - **Bars are told apart by shape** (solid, striped, outlined, dotted, dashed, thin), never by colour alone. See SPEC.md, "Plan".
 - **One tokens file.** Every colour, type size, space, corner, border and control height lives in `css/tokens.css`. Nothing else writes one down, and `tests/tokens.test.js` fails if it does. `kitchen-sink.html` shows them all: tune them in the one file and look there.
 - **Light and dark** come from the same tokens, using `light-dark()`. A footer switch chooses Light, Auto (follow the device) or Dark, remembered per browser.
-- **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and for every tick, even where what's drawn is smaller. The rehearsal bar is 48 on every page. A bar in "Order by oven" is a button the size of its bar: its sheet has the 52 px tick. Beyond that, a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
+- **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and for every tick, even where what's drawn is smaller. The rehearsal bar is 48 on every page. A bar in "Order by oven" is drawn at its own size, with a tap area of at least `--lane-tap` (44 px) each way: its sheet has the 52 px tick. Beyond that, a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
 - **Text only, no images**, apart from small line icons (Placido, the footer's sun, screen, moon and GitHub marks, and the hearts).
 
 ## Tokens
@@ -78,7 +78,7 @@ Cook mode draws its own lines and is not in this: its sentences follow with cook
 
 **One left edge per page.** Plan is full width with the gutter, and its header, clock bar, Kit used and footer line up with it. Food and Kitchen keep a 1200 px column, and their header lines up with the column.
 
-Plan's own layout tokens: `--key-dock` (270, the Key as a column), `--flag-step` (22, a row of flags on the axis), `--thumb` and `--track` (34 and 8, the rehearsal slider), `--lane-label` (176), `--lane-label-above` (20), `--lane-caption` (24), `--lane-hob` (34), `--lane-hand` (32), `--lane-heat` (6) and `--lane-pad` (14), all for "Order by oven". `--key` and `--shadow` are gone with the floating Key.
+Plan's own layout tokens: `--key-dock` (270, the Key as a column), `--flag-step` (22, a row of flags on the axis), `--thumb` and `--track` (34 and 8, the rehearsal slider), `--lane-label` (176), `--lane-label-above` (20), `--lane-caption` (24), `--lane-hob` (34), `--lane-hand` (32), `--lane-heat` (6), `--lane-pad` (14) and `--lane-tap` (44, the least a bar's tap area is each way), all for "Order by oven". `--key` and `--shadow` are gone with the floating Key.
 
 ### Colour
 
@@ -244,7 +244,8 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 - **An oven's lane:** its name, bold, at the left: a button. A strip of captions `--lane-caption` (24 px) tall, then the oven's space: 2 px `--oven` lines along its top and foot, `--paper` while off and `--oven-inside` while on.
 - **Shelves:** `--shelf` (3 px) `--oven` lines. **Heating:** the top edge `--lane-heat` (6 px) thick.
 - **A move gap:** `--bg`, with a 2 px `--oven` edge each side, behind the bars. "↕ Move the shelves" in bold `--text-small`, in the tallest band of the gap no bar crosses, and on the wider side of the now line.
-- **A bar** is a button the size of its bar, with the fill, marks and dots its kind has by time. Its name is bold `--text-small`: inside an oven or grill bar in `--onoven`, `--lane-pad` (14 px) in, clear of the bar's marks, with the temperature under it in regular weight; inside any other bar, and beside any bar, on a `--bg` chip. A badge comes before the name, on its line.
+- **A bar** is a button the size of its bar, with the fill, marks and dots its kind has by time. Its tap area is a `::before` that grows evenly around a bar smaller than `--lane-tap`, and lies under every bar's fill. Its name is bold `--text-small`: inside an oven or grill bar in `--onoven`, `--lane-pad` (14 px) in, clear of the bar's marks, with the temperature under it in regular weight; inside any other bar, and beside any bar, on a `--bg` chip. A badge comes before the name, on its line; a badge alone, where the name has no room, has `--space-1` each side and no chip behind it. A broken bar's fill has a `--border` (2 px) outline in `--bg`.
+- **Layers,** from the back: the lanes' tints, lines and gaps; bars' tap areas and the serving lines; bars' fills; names and chips; the now line; rows with nowhere to go and a phone's lane labels; the sticky top strip.
 - **A microwave bar** in a lane is as tall as cook mode's, and takes its pulses (`--ck-pulses`) at their own size, from the foot: where it shares its space and is shorter, they aren't scaled, so they stay whole ones.
 - **A row with nowhere to go** is on `--bg` and in front of the axis's lines: its words run the width of the page.
 - **Captions:** bold `--text-small` on `--bg`, starting 4 px after their time.
