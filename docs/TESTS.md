@@ -187,11 +187,13 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 
 **The inside of an oven** (`model/ovens.test.js`):
 
-- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` the inside is 27cm tall and the lower shelf is at 27 in all four setups.
+- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` with each upper shelf given a name of its own, the inside is 27cm tall and the lower shelf is at 27 in all four setups.
+- `fourSetups()` as it is calls its upper shelf "Upper" in three setups, which the planner takes as one place: it is drawn 21cm down in all three, the lower shelf 42cm down in all four, and the inside 42cm tall.
 - The base shelf of the home kitchen's bottom oven sits at 26.5cm in all four setups, and the inside is 26.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
 - An oven with one setup has nothing that stays put; one with no shelves has no inside.
 - A moving shelf listed under one that stays put keeps its own headroom below it.
-- Two shelves that stay put, listed in opposite orders in two setups, can't both have one depth: they are drawn as listed, and `outOfOrder` names them.
+- A place in two setups of three, with different headrooms above it, is drawn at one depth in both, the deepest it comes to. It doesn't stay put: only a place in every setup does.
+- Two such places, listed in opposite orders in two setups, can't both have one depth: they are drawn as listed, and `outOfOrder` names them. A place listed below them keeps its one depth.
 - What becomes of a shelf when the setup changes: it stays put, is in the same place in some setups (named), or moves.
 
 **What fits** (`model/ovens.test.js`): for a shelf, every piece of kit but pans fits, is too tall for it, or is too big for the oven, and a piece exactly as tall as the headroom fits. For a piece of kit, the ovens where it fits on at least one shelf of one setup, the reason when there are none, and an oven that only microwaves isn't counted.
@@ -228,6 +230,8 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 - A table has one small bold header row over a 2 px rule, rows at least 52 px tall, a bare "✕" 48 px square, and no field with a label of its own.
 - Below 900 px wide (899, 820 and 390, and not at 900 or 1366) a row is a block of fields, each labelled with its column's name, and nothing is wider than its table or the page.
 - Every control in an open oven and in a setup's question is at least 48 px, at 1366, 820 and 390 wide.
+- **"+ Add a shelf setup" is never scrolled out of sight:** at 1366 it follows the last tab; at 820 and 390, where four tabs and the button don't fit on one line, it is under the setup's panel at its left, inside the oven's card, with nothing over it. The chosen tab still covers its panel's top edge. The strip scrolls by itself only when the tabs alone don't fit (390), and the button doesn't go with it. The new setup's tab is in view when the question opens, and "Not now" puts the button back with the focus.
+- The button follows the page's width as it changes, and stays put through a redraw and a change of tab.
 
 Typing in a kitchen's name, an oven's name, a shelf's name, a zone's note and a piece of kit's name is in `browser/test_typing.py`.
 
