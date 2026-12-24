@@ -17,44 +17,57 @@ function inEvery(oven) {
   const all = listed(oven);
   return all.length < 2 ? [] : all[0].map(([key]) => key).filter((key) => all.every((places) => places.some(([k]) => k === key)));
 }
+// The places that are in two or more setups, which the planner takes as one place: food there stays in while the
+// shelves move between those setups, so each is drawn at one depth in all of them.
+function inSeveral(oven) {
+  const all = listed(oven), keys = new Set(all.flat().map(([key]) => key));
+  return [...keys].filter((key) => all.filter((places) => places.some(([k]) => k === key)).length > 1);
+}
+// Of those places (`keys`), the ones that can't each keep one depth and their listed order: each is above another
+// of them in one setup and, at any remove, below it in another.
+function crossed(all, keys) {
+  const below = new Map([...keys].map((key) => [key, new Set()]));
+  for (const places of all) {
+    const here = places.map(([key]) => key).filter((key) => keys.has(key));
+    here.forEach((key, i) => { for (const k of here.slice(i + 1)) below.get(key).add(k); });
+  }
+  for (const mid of keys) for (const set of below.values()) if (set.has(mid)) for (const k of below.get(mid)) set.add(k);
+  return [...keys].filter((key) => below.get(key).has(key));
+}
 
 // Where to draw each shelf, in cm down from the top of the inside.
 // - A shelf's depth is the headrooms from the top down to it, its own included.
-// - A place that is in every setup is drawn at one depth in all of them: the deepest it comes to in any.
+// - A place that is in two or more setups is drawn at one depth in all that have it: the deepest it comes to in any.
 // - A shelf listed after one that was drawn deeper than it comes keeps its own headroom below it.
-// - Two places that stay put but are listed one way round here and the other way there can't both be at one depth
+// - Two such places that are listed one way round here and the other way there can't both be at one depth
 //   and in order: those are drawn as they come, in the order listed, and `outOfOrder` names them.
 // Gives { heightCm, setups: [{ id, name, shelves: [{ id, name, key, depthCm, spaceCm, headroomCm, crisps, stays }] }],
-// outOfOrder: [shelf names] }. spaceCm: how tall its space is drawn. stays: it is drawn at one depth in every setup.
+// outOfOrder: [shelf names] }. spaceCm: how tall its space is drawn. stays: it is in every setup, at one depth.
 export function insideOf(oven) {
   const setups = setupsOf(oven), all = listed(oven);
-  const fixed = new Map(inEvery(oven).map((key) => [key, 0])), outOfOrder = [];
+  const several = inSeveral(oven), out = new Set(crossed(all, new Set(several))), every = new Set(inEvery(oven));
+  const fixed = new Map(several.filter((key) => !out.has(key)).map((key) => [key, 0]));
+  const outOfOrder = [...out].map((key) => all.flat().find(([k]) => k === key)[1].name);
   // One pass down every setup: each fixed place is pushed to the deepest it reaches. true if any moved.
   const pass = () => {
-    const moved = new Set();
+    let moved = false;
     for (const places of all) {
       let above = 0;
       for (const [key, shelf] of places) {
         const reach = tidy(above + cm(shelf.headroomCm));
-        if (fixed.has(key) && reach > fixed.get(key)) { fixed.set(key, reach); moved.add(key); }
+        if (fixed.has(key) && reach > fixed.get(key)) { fixed.set(key, reach); moved = true; }
         above = fixed.has(key) ? fixed.get(key) : reach;
       }
     }
     return moved;
   };
-  // Depths settle within a pass for each fixed place. Any still moving after that are chasing each other.
-  for (;;) {
-    let moved = new Set();
-    for (let n = 0; n <= fixed.size; n++) { moved = pass(); if (!moved.size) break; }
-    if (!moved.size) break;
-    for (const key of moved) { fixed.delete(key); outOfOrder.push(all[0].find(([k]) => k === key)[1].name); }
-    for (const key of fixed.keys()) fixed.set(key, 0);
-  }
+  // A fixed place's depth hangs only on the fixed places above it, and none is above itself: a pass for each settles.
+  for (let n = 0; n <= fixed.size && pass(); n++);
   const drawn = setups.map((x, i) => {
     let above = 0;
     const shelves = all[i].map(([key, shelf]) => {
       const depthCm = fixed.has(key) ? fixed.get(key) : tidy(above + cm(shelf.headroomCm));
-      const out = { id: shelf.id, name: shelf.name, key, depthCm, spaceCm: tidy(depthCm - above), headroomCm: cm(shelf.headroomCm), crisps: !!shelf.crisps, stays: fixed.has(key) };
+      const out = { id: shelf.id, name: shelf.name, key, depthCm, spaceCm: tidy(depthCm - above), headroomCm: cm(shelf.headroomCm), crisps: !!shelf.crisps, stays: every.has(key) && fixed.has(key) };
       above = depthCm;
       return out;
     });

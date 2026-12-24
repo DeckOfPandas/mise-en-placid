@@ -9,12 +9,24 @@ const names = (xs) => xs.map((x) => x.name);
 const bottom = () => homeOvens()[1];
 
 test('a shelf is drawn as deep as the headrooms down to it, and one in every setup at its deepest in all of them', () => {
-  const inside = insideOf(fourSetups());
+  // With each upper shelf named for itself, as racks on different runners are, only the lower one is shared.
+  const apart = fourSetups();
+  ['Middle', 'High', 'Low'].forEach((name, i) => { apart.setups[i].shelves[0].name = name; });
+  const inside = insideOf(apart);
   assert.equal(inside.heightCm, 27);
-  assert.deepEqual(drawn(fourSetups()), ['Upper 15, Lower 27*', 'Upper 5, Lower 27*', 'Upper 21, Lower 27*', 'Lower 27*']);
+  assert.deepEqual(drawn(apart), ['Middle 15, Lower 27*', 'High 5, Lower 27*', 'Low 21, Lower 27*', 'Lower 27*']);
   assert.deepEqual(inside.outOfOrder, []);
   // The space over each shelf is what's drawn; its headroom is what was typed.
   assert.deepEqual(inside.setups[0].shelves.map((s) => [s.spaceCm, s.headroomCm]), [[15, 15], [12, 10]]);
+});
+
+test('fourSetups() calls its upper shelf "Upper" in three setups, so that is one place, at its deepest in all three', () => {
+  // The planner keeps food on "Upper" in while the shelves move between those three, so it is drawn 21 down in each,
+  // and the lower shelf under the tallest space below it: 21 more.
+  const inside = insideOf(fourSetups());
+  assert.deepEqual(drawn(fourSetups()), ['Upper 21, Lower 42*', 'Upper 21, Lower 42*', 'Upper 21, Lower 42*', 'Lower 42*']);
+  assert.deepEqual([inside.heightCm, inside.outOfOrder], [42, []]);
+  assert.deepEqual(whenMoving(fourSetups(), 'two', 'two-up'), { kind: 'same', setups: ['Tall below', 'Tall above'] });
 });
 
 test('the base shelf of the home kitchen\'s bottom oven sits at 26.5cm in all four setups', () => {
@@ -46,6 +58,37 @@ test('a moving shelf listed under one that stays put keeps its own headroom belo
   // Top is in both, at 14 at its deepest: in A the floor is drawn 6 below that.
   assert.deepEqual(drawn(oven), ['Top 14*, Floor 20', 'Top 14*']);
   assert.equal(insideOf(oven).heightCm, 20);
+});
+
+test('a place in two setups of three is drawn at one depth in both, the deepest it comes to, and does not stay put', () => {
+  const oven = plainOven('o', 'Oven', []);
+  const shelf = (id, name, headroomCm) => ({ id, name, headroomCm, crisps: true });
+  oven.setups = [
+    { id: 'a', name: 'A', how: '', shelves: [shelf('a1', 'High', 6), shelf('a2', 'Rack', 8), shelf('a3', 'Floor', 16)] },
+    { id: 'b', name: 'B', how: '', shelves: [shelf('b1', 'Rack', 19), shelf('b2', 'Floor', 11)] },
+    { id: 'c', name: 'C', how: '', shelves: [shelf('c1', 'Floor', 30)] },
+  ];
+  // Rack has 6 + 8 above it in A and 19 in B: it is 19 down in both. Floor, in all three, is the only one that stays.
+  assert.deepEqual(drawn(oven), ['High 6, Rack 19, Floor 35*', 'Rack 19, Floor 35*', 'Floor 35*']);
+  const inside = insideOf(oven);
+  assert.deepEqual([inside.heightCm, inside.outOfOrder], [35, []]);
+  // The space over it is drawn taller in A than its headroom there, which is still what was typed.
+  assert.deepEqual(inside.setups[0].shelves.map((s) => [s.name, s.spaceCm, s.headroomCm]), [['High', 6, 6], ['Rack', 13, 8], ['Floor', 16, 16]]);
+  assert.deepEqual(whenMoving(oven, 'a', 'a2'), { kind: 'same', setups: ['B'] });
+  assert.deepEqual(placesOfOven(oven).map((p) => [p.name, p.depthCm, p.every]), [['High', 6, false], ['Rack', 19, false], ['Floor', 35, true]]);
+});
+
+test('two places in two setups of three, listed in opposite orders there, are drawn as listed and named', () => {
+  const oven = plainOven('o', 'Oven', []);
+  const shelf = (id, name) => ({ id, name, headroomCm: 10, crisps: true });
+  oven.setups = [
+    { id: 'a', name: 'A', how: '', shelves: [shelf('a1', 'Rack'), shelf('a2', 'Tray'), shelf('a3', 'Floor')] },
+    { id: 'b', name: 'B', how: '', shelves: [shelf('b1', 'Tray'), shelf('b2', 'Rack'), shelf('b3', 'Floor')] },
+    { id: 'c', name: 'C', how: '', shelves: [shelf('c1', 'Floor')] },
+  ];
+  const inside = insideOf(oven);
+  assert.deepEqual(drawn(oven), ['Rack 10, Tray 20, Floor 30*', 'Tray 10, Rack 20, Floor 30*', 'Floor 30*']);
+  assert.deepEqual([...inside.outOfOrder].sort(), ['Rack', 'Tray']);
 });
 
 test('two shelves that stay put, listed in opposite orders, are drawn as they are listed and named', () => {
