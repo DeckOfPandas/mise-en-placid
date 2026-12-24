@@ -189,6 +189,12 @@ def grilling(until=NOW, ticked=True):
     return setup
 
 
+def same_tin_twice(doc, plan):
+    """The medium roasting tin a second time, a centimetre shallower, as a load can leave it."""
+    at = next(i for i, x in enumerate(doc['kit']) if x['id'] == 'medium')
+    doc['kit'].insert(at + 1, {**doc['kit'][at], 'id': 'medium2', 'heightCm': 5})
+
+
 def both_setups(*setups):
     def setup(doc, plan):
         for s in setups: s(doc, plan)
@@ -283,26 +289,32 @@ def shots():
              act=both(click('.dish.open .prow.pabout'), scroll_to('.dish.open')), full=False),
         Shot('food-finishing-tab', 'Food: the cabbage\'s last tab, "Finish and serve".', hash='food', setup=open_items(CABBAGE),
              act=both(click('.dish.open .ptabw:last-child [role=tab]'), scroll_to('.dish.open')), full=False),
-        Shot('food-jobs', 'Food: the table of table and drinks jobs.', hash='food', setup=open_items(), act=scroll_to('.jobbox', 80), full=False),
+        Shot('food-jobs', 'Food: the table of table and drinks jobs.', hash='food', setup=open_items(), act=scroll_to('.jobs', 80), full=False),
         Shot('food-pinned', 'Food after Keep it here on the turkey: the verdict names the pinned step and offers to unpin it.',
              act=click('#dayRows .drow.k-oven .dmain', both(click('[data-act=pin]'), lambda p: p.evaluate("location.hash = '#food'"), lambda p: p.wait_for_timeout(200))),
              full=False),
         Shot('food-fix-box','Food on It\'s all gone wrong: Placido\'s verdict and the broken box.', hash='food', plan='wrong', setup=open_items(), full=False),
         Shot('food-confirm-removal', 'Food: the Remove / Keep it box for a step.', hash='food', setup=open_items(CABBAGE),
              act=click('.dish.open .prow:not(.pabout)', click('.editor [data-act=del][data-kind=step]')), full=False),
-        Shot('kitchen-home', 'Kitchen: Home kitchen selected.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home')),
+        Shot('kitchen-home', 'Kitchen: Home kitchen selected, its ovens folded.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home')),
         Shot('kitchen-away', 'Kitchen: Other kitchen selected.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='away')),
-        Shot('kitchen-oven', 'Kitchen: an oven with its shelves.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home'), act=scroll_to('.oven'), full=False),
-        Shot('kitchen-setups', 'Kitchen: an oven with two shelf setups.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY, act=scroll_to('.oven:has(.setup + .setup)'), full=False),
+        Shot('kitchen-oven', 'Kitchen: an oven open, with its one setup\'s picture and its shelves.', hash='kitchen', setup=lambda d, p: d['ui'].update(kitchenShown='home'),
+             act=both(click('[data-act=oventoggle][data-id=single]'), scroll_to('.oven.open')), full=False),
+        Shot('kitchen-setups', 'Kitchen: an oven with two shelf setups, their pictures as tabs.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY,
+             act=both(click('[data-act=oventoggle][data-id=double]'), scroll_to('.oven.open')), full=False),
+        Shot('kitchen-add-setup', 'Kitchen: the question a new shelf setup starts with.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY,
+             act=both(click('[data-act=oventoggle][data-id=double]'), click('.oven.open [data-act=asksetup]'), scroll_to('.oven.open')), full=False),
         Shot('plan-shelves-by-oven', 'Plan, ordered by oven, with a double oven whose shelves move.', setup=moving_shelves(), at=ON_THE_DAY, act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
-        Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 900 W.', hash='kitchen', setup=grilling(ticked=False), act=scroll_to('.oven'), full=False),
+        Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 900 W.', hash='kitchen', setup=grilling(ticked=False),
+             act=both(click('[data-act=oventoggle][data-id=single]'), scroll_to('.oven.open')), full=False),
         Shot('food-step-grill', 'Food: the step editor for a grill step (the pigs in blankets).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Pigs in blankets')),
              act=both(click('.dish.open .prow:has(.k-grill)'), scroll_to('.dish.open')), full=False),
         Shot('food-step-microwave', 'Food: the step editor for a microwave step (reheating the bread sauce).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Bread sauce')),
              act=both(click('.dish.open .prow:has(.k-microwave)'), scroll_to('.dish.open')), full=False),
         Shot('plan-grill-microwave-key', 'Plan: the Key, with the grill and microwave bars.', setup=grilling(ticked=False), act=click('[data-act=key]'), full=False),
         Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave steps under their ovens.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
-        Shot('kitchen-kit', 'Kitchen: the kit list.', hash='kitchen', act=scroll_to('.kit-title'), full=False),
+        Shot('kitchen-kit', 'Kitchen: the kit, one table grouped by type.', hash='kitchen', act=scroll_to('.kithead'), full=False),
+        Shot('kitchen-kit-twice', 'Kitchen: the same tin twice, asked about above the kit.', hash='kitchen', setup=same_tin_twice, act=scroll_to('.kithead'), full=False),
         Shot('save-and-load', 'The Save and load box.', act=click('[data-act=data]'), full=False),
         Shot('save-and-load-added', 'Save and load, after adding the example to a browser that already has a changed copy of it.', act=both(
             click('[data-act=data]'), click('[data-act=example]')), setup=lambda d, p: d['plans'][0]['courses'][0].update(servedAt='15:00'), full=False),

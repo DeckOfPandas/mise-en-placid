@@ -14,6 +14,7 @@ import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowS
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
+import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { patch } from './views/patch.js';
 import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn } from './views/cook.js';
@@ -54,6 +55,14 @@ const clock = () => {
   return { today: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, minutes: d.getHours() * 60 + d.getMinutes() };
 };
 const ui = () => (doc.ui ||= { planOrder: 'time', planWindow: 'near', openItems: {}, kitchenShown: null });
+// Kitchen: what's open there, kept only while the page is. For each kitchen, which ovens are open and which setup
+// each shows. asking: { kitchen, oven, stays, name, how } while a new setup is being asked about. which: the pair
+// of kit the same-tin band is asking its second question about, as twins() names it.
+let kitchenPage = {}, asking = null, which = null;
+const twins = (a, b) => `${a.id} ${b.id}`;
+const pageOf = (kitchenId) => (kitchenPage[kitchenId] ||= { open: {}, shown: {} });
+// The name field of something on Kitchen, to give it the focus.
+const named = (kind, id) => `[data-kedit=${kind}][data-id="${CSS.escape(id)}"][data-field=name]`;
 
 /* ---------- routing ---------- */
 
@@ -157,7 +166,14 @@ function drawPage(settled) {
     sizeNames();
   }
   if (v !== 'cook') drawUndo();
-  if (v === 'kitchen') draw('#kitchenBody', kitchenHTML(doc, plan));
+  if (v === 'kitchen') {
+    const k = kitchens.shownKitchen(doc, plan);
+    if (asking && !(asking.kitchen === k.id && k.ovens.some((o) => o.id === asking.oven))) asking = null;
+    const pair = kitchens.twiceInKit(doc);
+    if (which && !(pair && which === twins(...pair) && !kitchens.sameMeasures(...pair))) which = null;
+    draw('#kitchenBody', kitchenHTML(doc, plan, { ...pageOf(k.id), asking, which: !!which }));
+    sizeNames();
+  }
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey, { cook: isCook() });
     if (html) draw('#modalBox', html); else closeSheet();
@@ -319,7 +335,7 @@ let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
 const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
-  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done']);
+  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
@@ -591,14 +607,67 @@ document.addEventListener('click', (e) => {
       removing = { kitchen: k, kind: b.dataset.kind, id: b.dataset.id, oven: b.dataset.oven };
       return;
     }
-    case 'pickkitchen': u.kitchenShown = b.dataset.id; break;
-    case 'newkitchen': kitchens.newKitchen(doc); break;
-    case 'copykitchen': kitchens.copyKitchen(doc, kitchens.shownKitchen(doc, plan).id); break;
-    case 'addoven': kitchens.addOven(doc, kitchens.shownKitchen(doc, plan).id); break;
-    case 'addshelf': kitchens.addShelf(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven, b.dataset.setup); break;
-    case 'addsetup': kitchens.addSetup(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven); break;
-    case 'addhob': kitchens.addHob(doc, kitchens.shownKitchen(doc, plan).id); break;
-    case 'addkit': kitchens.addKit(doc, b.dataset.kind); break;
+    case 'pickkitchen': u.kitchenShown = b.dataset.id; asking = null; break;
+    case 'newkitchen': kitchens.newKitchen(doc); asking = null; break;
+    case 'copykitchen': kitchens.copyKitchen(doc, kitchens.shownKitchen(doc, plan).id); asking = null; break;
+    case 'oventoggle': {
+      const k = kitchens.shownKitchen(doc, plan), open = pageOf(k.id).open;
+      open[b.dataset.id] = !(open[b.dataset.id] ?? k.ovens.length === 1);
+      if (asking?.oven === b.dataset.id) asking = null;
+      focus = `[data-act=oventoggle][data-id="${CSS.escape(b.dataset.id)}"]`;
+      break;
+    }
+    case 'addoven': {
+      const k = kitchens.shownKitchen(doc, plan), oven = kitchens.addOven(doc, k.id);
+      pageOf(k.id).open[oven.id] = true;
+      focus = named('oven', oven.id);
+      select = true;
+      break;
+    }
+    case 'picksetup': {
+      pageOf(kitchens.shownKitchen(doc, plan).id).shown[b.dataset.oven] = b.dataset.id;
+      if (asking?.oven === b.dataset.oven) asking = null;
+      break;
+    }
+    case 'asksetup': {
+      const k = kitchens.shownKitchen(doc, plan), oven = k.ovens.find((o) => o.id === b.dataset.oven);
+      if (!oven) return;
+      asking = { kitchen: k.id, oven: oven.id, stays: placesOfOven(oven).filter((p) => p.every).map((p) => p.key), name: '', how: '' };
+      focus = '.asking input';
+      break;
+    }
+    case 'asknot': asking = null; focus = `[data-act=asksetup][data-oven="${CSS.escape(b.dataset.oven)}"]`; break;
+    case 'makesetup': {
+      if (!asking) return;
+      // What's in the fields now, in case a change to one hasn't been heard.
+      const box = b.closest('.asking'), said = (f) => box?.querySelector(`[data-ask=${f}]`)?.value ?? asking[f];
+      const made = kitchens.addSetup(doc, asking.kitchen, asking.oven, { stays: asking.stays, name: said('name'), how: said('how') });
+      if (made) { pageOf(asking.kitchen).shown[asking.oven] = made.id; focus = `#${CSS.escape(`stab-${asking.oven}-${made.id}`)}`; }
+      asking = null;
+      break;
+    }
+    case 'addshelf': {
+      const shelf = kitchens.addShelf(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven, b.dataset.setup);
+      if (shelf) { focus = named('shelf', shelf.id); select = true; }
+      break;
+    }
+    case 'kmove':
+      still = b.getBoundingClientRect().top;
+      focus = `[data-act=kmove][data-id="${CSS.escape(b.dataset.id)}"][data-v="${b.dataset.v}"]`;
+      kitchens.moveShelf(doc, kitchens.shownKitchen(doc, plan).id, b.dataset.oven, b.dataset.id, +b.dataset.v);
+      break;
+    case 'addhob': focus = named('hob', kitchens.addHob(doc, kitchens.shownKitchen(doc, plan).id)?.id ?? ''); select = true; break;
+    case 'addkit': focus = named('kit', kitchens.addKit(doc, b.dataset.kind).id); select = true; break;
+    case 'twiceone': {
+      const [a, other] = [b.dataset.a, b.dataset.b].map((id) => doc.kit.find((x) => x.id === id));
+      if (!a || !other) return;
+      if (kitchens.sameMeasures(a, other)) kitchens.makeOne(doc, a.id, other.id); else which = twins(a, other);
+      focus = which ? '.twice button' : named('kit', a.id);
+      break;
+    }
+    case 'twiceright': kitchens.makeOne(doc, b.dataset.a, b.dataset.b, b.dataset.right); which = null; focus = named('kit', b.dataset.a); break;
+    case 'twicetwo': kitchens.theyAreTwo(doc, b.dataset.a, b.dataset.b); which = null; focus = named('kit', b.dataset.b); break;
+    case 'twicenot': which = null; focus = '[data-act=twiceone]'; break;
     case 'toggle': {
       const open = (u.openItems ||= {});
       open[b.dataset.id] = !open[b.dataset.id];
@@ -671,11 +740,12 @@ document.addEventListener('click', (e) => {
     el?.focus();
     if (select) el?.select?.();
   }
-  if (still != null && document.activeElement?.dataset.act === 'move') window.scrollBy(0, document.activeElement.getBoundingClientRect().top - still);
+  if (still != null && ['move', 'kmove'].includes(document.activeElement?.dataset.act)) window.scrollBy(0, document.activeElement.getBoundingClientRect().top - still);
   // An editor that opened out of sight, from a link in Placido's verdict or at the foot of a long card.
   if (b.dataset.act === 'open' && opened) $('.editor')?.scrollIntoView({ block: 'nearest' });
   // A chosen tab that is partly out of its strip: giving it the focus doesn't bring it in.
-  if (b.dataset.act === 'tab') document.getElementById(b.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const tab = b.getAttribute('role') === 'tab' ? document.getElementById(b.id) : document.activeElement?.getAttribute('role') === 'tab' ? document.activeElement : null;
+  tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
 
 // A serving time picker gives every time it passes on the way to the one that's wanted. Each is worked out from
@@ -709,6 +779,11 @@ document.addEventListener('change', (e) => {
     settle(doc, held);
     save();
     // After the focus has moved on, so Tab lands where it was going.
+    setTimeout(() => rerender(el));
+  }
+  if (el.dataset.ask && asking) {
+    if (el.dataset.ask === 'stay') asking.stays = el.checked ? [...asking.stays, el.dataset.key] : asking.stays.filter((key) => key !== el.dataset.key);
+    else asking[el.dataset.ask] = el.value;
     setTimeout(() => rerender(el));
   }
   if (el.dataset.kedit) {

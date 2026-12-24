@@ -36,7 +36,14 @@ function pages() {
     out[`${plan.id}: food`] = P.blocks.map((b) => foodHTML(doc, plan, P, { openItems, opened: { kind: 'step', id: b.step.id } }, null)).join('')
       + P.units.map((u) => foodHTML(doc, plan, P, { openItems, opened: { kind: 'about', id: u.id }, naming: u.id }, null)).join('');
   }
-  for (const k of doc.kitchens) { doc.ui.kitchenShown = k.id; out[`kitchen ${k.name}`] = kitchenHTML(doc, doc.plans[0]); }
+  // Kitchen: folded, then every oven open; a new setup being asked about; and the same tin twice, both questions.
+  for (const k of doc.kitchens) {
+    doc.ui.kitchenShown = k.id;
+    const open = Object.fromEntries(k.ovens.map((o) => [o.id, true])), ask = { oven: k.ovens[0].id, stays: [], name: '', how: '' };
+    out[`kitchen ${k.name}`] = kitchenHTML(doc, doc.plans[0]) + kitchenHTML(doc, doc.plans[0], { open }) + kitchenHTML(doc, doc.plans[0], { open, asking: ask });
+  }
+  doc.kit.push({ ...doc.kit[0], id: 'twin', heightCm: doc.kit[0].heightCm + 1 });
+  out['kitchen: the same tin twice'] = kitchenHTML(doc, doc.plans[0]) + kitchenHTML(doc, doc.plans[0], { which: true });
   return { ...out, ...boxes(doc) };
 }
 

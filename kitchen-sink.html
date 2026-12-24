@@ -323,7 +323,19 @@ html += section('Save and load', 'The box, and the two questions that can replac
 
 const kitchenDoc = structuredClone(doc);
 kitchenDoc.kit[0].onlyFor = [kitchenDoc.plans[1].id];
-html += section('Kitchen page', 'The whole page, Home kitchen showing. The first tin came with one plan, so it says which.', `<div id="v-kitchen">${kitchenHTML(kitchenDoc, kitchenDoc.plans[0])}</div>`);
+// The double oven with two setups, and the medium tin a second time, a centimetre shallower.
+const kitchenOven = kitchenDoc.kitchens[0].ovens[1], [upperShelf, lowerShelf] = kitchenOven.setups[0].shelves;
+kitchenOven.setups = [{ id: 'two', name: 'Two shelves', how: 'Upper rack on the middle runner', shelves: [upperShelf, lowerShelf] },
+  { id: 'tall', name: 'One shelf', how: 'Upper rack out', shelves: [{ ...lowerShelf, id: 'tall-low', headroomCm: upperShelf.headroomCm + lowerShelf.headroomCm }] }];
+const kitchenTwice = structuredClone(kitchenDoc);
+kitchenTwice.kit.splice(2, 0, { ...kitchenTwice.kit[1], id: 'twin', heightCm: kitchenTwice.kit[1].heightCm - 1 });
+const kitchenPage = (d, page) => `<div>${kitchenHTML(d, d.plans[0], page)}</div>`;
+const kitchenBand = (page) => { const all = kitchenHTML(kitchenTwice, kitchenTwice.plans[0], page); return `<div>${all.slice(all.indexOf('<div class="twice"'), all.indexOf('<div class="tblbox"><table class="tbl kittbl">'))}</div>`; };
+html += section('Kitchen page', 'The whole page, Home kitchen showing: one oven folded, one open on its first setup, one open with a single setup. The first tin came with one plan, so it says which.',
+  kitchenPage(kitchenDoc, { open: { [kitchenOven.id]: true, [kitchenDoc.kitchens[0].ovens[2].id]: true } }));
+html += section('Kitchen: adding a shelf setup', 'The question a new setup starts with, in the panel of a tab of its own. "Make this setup" is the page\'s one primary button.',
+  kitchenPage(kitchenDoc, { open: { [kitchenOven.id]: true }, asking: { oven: kitchenOven.id, stays: [], name: '', how: '' } }));
+html += section('Kitchen: the same tin twice', 'The band above the kit, and the question "Make them one" asks when the two measure differently.', kitchenBand({}) + kitchenBand({ which: true }));
 
 // Cook mode needs a body of its own, so each scene is a page in a frame: index.html's cook section, filled in as
 // renderCook() in js/app.js does, with no app behind it and no saved plans touched.

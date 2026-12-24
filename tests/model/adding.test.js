@@ -259,8 +259,8 @@ test('the Kitchen page says which plans use a piece only some of them do', () =>
   from.plans = [planOf(from, 'calm')];
   addFrom(doc, file(from));
   const html = kitchenHTML(doc, doc.plans[0]), [, kit] = html.split('class="kit-title"');
-  assert.equal((kit.match(/Used by: Example: a calm day/g) || []).length, doc.kit.filter((x) => x.onlyFor).length);
-  assert.ok((kit.match(/Used by:/g) || []).length < doc.kit.length);
+  assert.equal((kit.match(/Only Example: a calm day uses this\./g) || []).length, doc.kit.filter((x) => x.onlyFor).length);
+  assert.ok((kit.match(/uses this\./g) || []).length < doc.kit.length);
 });
 
 test('damaged lists of plans or kit are dropped', () => {

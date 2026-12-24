@@ -299,8 +299,8 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
 test('table and drinks jobs are a table: job, for, done by, takes and note, and a bare "✕" to remove each', () => {
   const { doc, plan } = calm(), [lay] = plan.jobs;
   plan.jobs[1].courseId = 'pud';
-  const html = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null), table = html.slice(html.indexOf('<table class="jobs">'));
-  assert.match(text(html.slice(html.lastIndexOf('<div class="menuhead">'), html.indexOf('<table class="jobs">'))), /^Table and drinks jobs \+ Add a job$/);
+  const html = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null), table = html.slice(html.indexOf('<table class="tbl jobs">'));
+  assert.match(text(html.slice(html.lastIndexOf('<div class="menuhead">'), html.indexOf('<table class="tbl jobs">'))), /^Table and drinks jobs \+ Add a job$/);
   assert.deepEqual([...table.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((m) => text(m[1])), ['Job', 'For', 'Done by', 'Takes (mins)', 'Note', 'Remove']);
   assert.equal(count(table, '<tr>'), plan.jobs.length + 1);
   const first = table.slice(table.indexOf('<tbody>'), table.indexOf('</tr>', table.indexOf('<tbody>')));

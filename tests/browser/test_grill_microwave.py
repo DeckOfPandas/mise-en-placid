@@ -11,7 +11,7 @@ from .conftest import ON_THE_DAY, ROOT, App, plan_of
 sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
-SINGLE = '.oven:has(input.name[value="Single oven"])'
+SINGLE = '.oven.open:has(.ohead textarea)'
 PUDDING = '.dish:has(.dn[data-value="Christmas pudding"])'
 
 
@@ -29,15 +29,17 @@ def pudding_steps(a, page):
 def test_an_oven_is_told_it_grills_and_microwaves_on_kitchen(app, calm):
     a = app(calm)
     page = a.open('#kitchen')
+    page.locator('[data-act=oventoggle][data-id=single]').click()
     oven = page.locator(SINGLE)
+    assert oven.locator('.ohead textarea').input_value() == 'Single oven'
     before = single_oven(a, page)
     assert (before['kind'], before['grills'], before['microwaves'], before['microwaveWatts']) == ('fan', False, False, None)
     assert oven.locator('[data-field=microwaveWatts]').count() == 0, 'no power to give until it microwaves'
-    assert 'the grill uses the first' not in oven.inner_text()
+    assert 'under the grill' not in oven.inner_text()
 
     oven.locator('[data-field=grills]').check()
     # The page redraws a moment after the change, so wait for the line.
-    oven.get_by_text('List the shelves from the top down: the grill uses the first.').wait_for()
+    oven.get_by_text('The top shelf is the one under the grill.').wait_for()
     oven.locator('[data-field=microwaves]').check()
     watts = oven.locator('[data-field=microwaveWatts]')
     assert watts.input_value() == '', 'blank until someone knows it'

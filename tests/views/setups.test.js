@@ -7,6 +7,7 @@ import { confirmAll, tick } from '../../js/model/progress.js';
 import { toMin } from '../../js/model/time.js';
 import { kitchenHTML, kitchenRemovalText } from '../../js/views/kitchen.js';
 import { moments } from '../../js/model/events.js';
+import { placesOfOven } from '../../js/model/ovens.js';
 import { dayHTML, keyHTML, nextHTML, planRows } from '../../js/views/plan.js';
 import { cookCards, cookDayHTML, cookRows } from '../../js/views/cook.js';
 import { rowSheetHTML } from '../../js/views/sheet.js';
@@ -24,28 +25,32 @@ function turkeyOut() {
   return { doc, plan, P: compute(doc, plan, clock('12:58')) };
 }
 
-test('Kitchen: an oven with one setup looks as it did, with a way to add a setup and a maximum temperature', () => {
-  const doc = christmas(), html = kitchenHTML(doc, doc.plans[0]), ovens = doc.kitchens[0].ovens;
+const allOpen = (doc) => ({ open: Object.fromEntries(doc.kitchens[0].ovens.map((o) => [o.id, true])) });
+
+test('Kitchen: an oven with one setup has no fields for the setup, a way to add one, and a maximum temperature', () => {
+  const doc = christmas(), html = kitchenHTML(doc, doc.plans[0], allOpen(doc)), ovens = doc.kitchens[0].ovens;
   assert.equal(count(html, 'data-kedit="setup"'), 0, 'expected no setup name or "how" fields');
   assert.equal(count(html, 'data-kind="setup"'), 0, 'expected no way to remove the only setup');
-  assert.ok(!html.includes('in the same place in both'));
+  assert.ok(!html.includes('is in every setup'));
   const roasting = ovens.filter((o) => o.kind !== 'none' || o.grills).length;
-  assert.equal(count(html, 'data-act="addsetup"'), roasting);
+  assert.equal(count(html, 'data-act="asksetup"'), roasting);
   assert.equal(count(html, 'data-field="maxDialC"'), roasting);
   assert.equal(count(html, 'data-act="addshelf"'), roasting);
 });
 
-test('Kitchen: a second setup copies the first, and then each has its name, how to set it, its shelves and a removal', () => {
+test('Kitchen: with a second setup, the one shown has its name, how to set it, its shelves and a removal', () => {
   const doc = christmas(), k = doc.kitchens[0], oven = k.ovens[0], was = structuredClone(oven.setups[0].shelves);
-  kitchens.addSetup(doc, k.id, oven.id);
+  const stays = placesOfOven(oven).map((p) => p.key);
+  kitchens.addSetup(doc, k.id, oven.id, { stays });
   assert.deepEqual(oven.setups.map((x) => x.name), ['Setup 1', 'Setup 2']);
-  assert.deepEqual(oven.setups[1].shelves.map(({ id, ...rest }) => rest), was.map(({ id, ...rest }) => rest), 'expected the same shelves, by name and size');
+  assert.deepEqual(oven.setups[1].shelves.map(({ id, ...rest }) => rest), was.map(({ id, ...rest }) => rest), 'expected the same shelves, by name and size, when all of them stay');
   assert.equal(new Set(oven.setups.flatMap((x) => x.shelves).map((s) => s.id)).size, was.length * 2, 'expected each shelf to have its own id');
-  const html = kitchenHTML(doc, doc.plans[0]);
-  assert.equal(count(html, 'data-kedit="setup"'), 4);
-  assert.equal(count(html, 'data-kind="setup"'), 2);
-  assert.equal(count(html, 'A shelf with the same name in two setups is in the same place in both, so food on it can stay in while the others move.'), 1);
-  assert.equal(count(html, `data-act="addshelf" data-oven="${oven.id}"`), 2);
+  const html = kitchenHTML(doc, doc.plans[0], { open: { [oven.id]: true }, shown: { [oven.id]: oven.setups[1].id } });
+  assert.equal(count(html, 'data-kedit="setup"'), 2);
+  assert.equal(count(html, 'data-kind="setup"'), 1);
+  assert.equal(count(html, `data-kedit="setup" data-id="${oven.setups[1].id}"`), 2);
+  assert.equal(count(html, 'in every setup, so food on'), 1);
+  assert.equal(count(html, `data-act="addshelf" data-oven="${oven.id}" data-setup="${oven.setups[1].id}"`), 1);
 
   kitchens.setField(doc, k.id, 'setup', oven.setups[1].id, 'how', 'Upper rack on the top runner', oven.id);
   kitchens.addShelf(doc, k.id, oven.id, oven.setups[1].id);
@@ -63,7 +68,7 @@ test('Kitchen: a maximum temperature is a number, and blank or nothing is none',
   const doc = christmas(), k = doc.kitchens[0], oven = k.ovens[0];
   kitchens.setField(doc, k.id, 'oven', oven.id, 'maxDialC', '230');
   assert.equal(oven.maxDialC, 230);
-  assert.match(kitchenHTML(doc, doc.plans[0]), /data-field="maxDialC" placeholder="none" value="230"/);
+  assert.match(kitchenHTML(doc, doc.plans[0], allOpen(doc)), /data-field="maxDialC" placeholder="none" value="230"/);
   for (const blank of ['', '0']) { kitchens.setField(doc, k.id, 'oven', oven.id, 'maxDialC', blank); assert.equal(oven.maxDialC, null); }
 });
 

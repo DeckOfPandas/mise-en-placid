@@ -51,7 +51,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - Editors, by kind, in groups: WHAT; OVEN or HOB; KIT ("Cooks in": the same dish as the step before, Placido decides, or a piece of kit); reminders; "Goes in" or why nowhere fits; Done, + Add a reminder, Undo changes, Remove; ↑ ↓ to move the step. About the part: its details, ← → to move it.
 - Table and drinks jobs, as a table: job, for (a course, or "Whichever is next"), done by, takes, note, a bare "✕"; + Add a job.
 
-**Kitchen** (`js/views/kitchen.js`): the kitchen picker with plan counts, + New kitchen; name, Used by, Copy, Remove; ovens (type, inside sizes; a microwave-only oven’s note replaces its shelves); shelves (headroom, Crisps well); hob zones; kit: tins, dishes and trays, then pans.
+**Kitchen** (`js/views/kitchen.js`): kitchens as tabs with the plans that cook there, + Add a kitchen; the name typed in place, Copy, Remove; ovens as cards that fold (folded: one line and a small picture of each shelf setup; open: its fields, its setups' pictures as tabs, the chosen setup's shelves as a table, and the question a new setup starts with; a microwave-only oven's note replaces its shelves); the hob's zones as a table; the kit as one table grouped by type, and the band that asks about the same tin twice.
 
 **Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a box saying so, and a browser that can’t save says that too: both boxes are in the kitchen sink, in its Status section.
 
@@ -115,17 +115,19 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `food-pinned-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food after Keep it here on the turkey: the verdict names the pinned step and offers to unpin it. |
 | `food-fix-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food on It's all gone wrong: Placido's verdict and the broken box. |
 | `food-confirm-removal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the Remove / Keep it box for a step. |
-| `kitchen-home-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Kitchen: Home kitchen selected. |
+| `kitchen-home-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Kitchen: Home kitchen selected, its ovens folded. |
 | `kitchen-away-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Kitchen: Other kitchen selected. |
-| `kitchen-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with its shelves. |
-| `kitchen-setups-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with two shelf setups. |
+| `kitchen-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven open, with its one setup's picture and its shelves. |
+| `kitchen-setups-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with two shelf setups, their pictures as tabs. |
+| `kitchen-add-setup-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the question a new shelf setup starts with. |
 | `plan-shelves-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven, with a double oven whose shelves move. |
 | `kitchen-grill-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven that roasts, grills and microwaves at 900 W. |
 | `food-step-grill-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a grill step (the pigs in blankets). |
 | `food-step-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a microwave step (reheating the bread sauce). |
 | `plan-grill-microwave-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key, with the grill and microwave bars. |
 | `plan-grill-microwave-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven: grill and microwave steps under their ovens. |
-| `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit list. |
+| `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit, one table grouped by type. |
+| `kitchen-kit-twice-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the same tin twice, asked about above the kit. |
 | `save-and-load-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | The Save and load box. |
 | `save-and-load-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Save and load, after adding the example to a browser that already has a changed copy of it. |
 | `fresh-plan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Plan. |

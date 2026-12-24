@@ -1,4 +1,5 @@
-"""Shelf setups, as taps: one added on Kitchen, and the row that moves the shelves seen and ticked in cook mode."""
+"""Shelf setups, as taps: the row that moves the shelves, seen and ticked in cook mode. Adding one on Kitchen is in
+test_kitchen.py."""
 import copy
 import json
 import sys
@@ -10,7 +11,6 @@ from .conftest import ON_THE_DAY, ROOT, App, plan_of
 sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
-DOUBLE = '.oven:has(input.name[value="Double oven"])'
 MOVE = 'Double oven: move the shelves to two shelves'
 
 
@@ -18,44 +18,6 @@ def double_oven(a, page):
     doc = json.loads(a.saved(page))
     home = next(k for k in doc['kitchens'] if k['id'] == plan_of(doc)['kitchenId'])
     return next(o for o in home['ovens'] if o['name'] == 'Double oven')
-
-
-def test_a_shelf_setup_is_added_named_and_removed_on_kitchen(app, calm):
-    a = app(calm)
-    page = a.open('#kitchen')
-    oven = page.locator(DOUBLE)
-    assert oven.locator('.setup').count() == 1
-    assert oven.locator('[data-kedit=setup]').count() == 0, 'one setup has no name to give'
-    assert oven.locator('[data-kind=setup]').count() == 0, 'and can\'t be removed'
-    before = double_oven(a, page)
-
-    oven.locator('[data-act=addsetup]').click()
-    assert oven.locator('.setup').count() == 2
-    assert oven.locator('[data-kedit=setup][data-field=name]').count() == 2
-    assert 'same name in two setups' in oven.inner_text()
-    now = double_oven(a, page)
-    first, second = now['setups']
-    assert first['shelves'] == before['setups'][0]['shelves'], 'the shelves it had are untouched'
-    assert [s['name'] for s in second['shelves']] == [s['name'] for s in first['shelves']], 'the new one copies the one above it'
-    ids = [s['id'] for x in now['setups'] for s in x['shelves']]
-    assert len(set(ids)) == len(ids), 'a shelf id names one shelf of one setup'
-
-    name = oven.locator('.setup').nth(1).locator('[data-kedit=setup][data-field=name]')
-    name.fill('Tall')
-    name.blur()
-    how = oven.locator('.setup').nth(1).locator('[data-kedit=setup][data-field=how]')
-    how.fill('Upper rack out')
-    how.blur()
-    second = double_oven(a, page)['setups'][1]
-    assert (second['name'], second['how']) == ('Tall', 'Upper rack out')
-
-    oven.locator('.setup').nth(1).locator('[data-kind=setup]').click()
-    assert 'Tall' in page.locator('.modal').inner_text()
-    page.locator('.modal [data-act=delyes]').click()
-    assert oven.locator('.setup').count() == 1
-    left = double_oven(a, page)['setups']
-    assert [x['shelves'] for x in left] == [x['shelves'] for x in before['setups']], 'what is left is the setup it started with'
-    assert a.errors == []
 
 
 @pytest.fixture

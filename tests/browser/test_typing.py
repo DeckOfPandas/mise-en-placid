@@ -15,7 +15,11 @@ FIELDS = [
     ('#food', '.tnamein', '.dish.open [role=tab][aria-selected=true]'),
     ('#food', '.jobs [data-edit=job][data-field=note]', None),
     ('#food', '[data-edit=plan][data-field=name]', None),
-    ('#kitchen', '.kbar input.name', None),
+    ('#kitchen', '.khead .autosize textarea', None),
+    ('#kitchen', '.oven.open .ohead textarea', '[data-act=oventoggle]'),
+    ('#kitchen', '.oven.open .shelftbl [data-kedit=shelf][data-field=name]', '[data-act=oventoggle]'),
+    ('#kitchen', '.hobtbl [data-kedit=hob][data-field=note]', None),
+    ('#kitchen', '.kittbl [data-kedit=kit][data-field=name]', None),
     ('#plan', '.mealtitle input', None),
 ]
 

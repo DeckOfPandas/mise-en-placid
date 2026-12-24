@@ -249,7 +249,7 @@ Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjo
 - **Names are edited in place.** An editable name has a solid 2px underline in the edge colour, like a field. It is never dashed, because dashed means add.
 - **Everything can be reordered** with arrow buttons on the open food, part or step. A step stays within its part, and finishing steps stay last. An arrow with nowhere to go is disabled.
 - **Undo changes** puts an open step or part back to how it was when it was opened.
-- **One dish through a part.** Food stays in its dish from one step to the next. A step that follows one cooked in a tin, tray, dish or casserole can say “Same dish as step 3”, and new steps start that way. Using a dish again within one part is not a wash-up.
+- **One dish through a part.** Food stays in its dish from one step to the next. A step that follows one cooked in a tin, tray, dish or casserole can say “Same dish as step 3”, and new steps start that way. Steps already in a saved plan change to it when the plan is loaded, wherever one dish suits both steps. Using a dish again within one part is not a wash-up.
 - **Placido’s verdict** is his bubble at the top, in the first person. It names each pinned step as a link and offers “Unpin it and let me choose”.
 - **The food’s own details** (course, serve in, recipe link, notes) are one row under its name.
 - **Table and drinks jobs** are a table, with a picker for the course each job is for.
@@ -260,14 +260,14 @@ Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotY
 
 - **Kitchens are tabs** joined to one panel, like parts on Food. A tab says which plans cook there: “Christmas dinner cooks here”.
 - **An oven is a card** that folds. Folded, it shows a small picture of each of its shelf setups.
-- **A shelf setup is a picture of the inside of the oven, to scale.** A shelf is a line and its headroom is the space above it, measured down from the top. A shelf with the same name in every setup is a thick ink line at the foot of its space, drawn at one height in all of them, and is labelled “stays put”. The others are purple lines, labelled “moves”.
+- **A shelf setup is a picture of the inside of the oven, to scale.** A shelf is a line and its headroom is the space above it, measured down from the top. A shelf with the same name in every setup is a thick ink line at the foot of its space, drawn at one height in all of them, and is labelled “Stays put”. The others are purple lines, labelled “Moves”. The labels are plain words, not buttons.
 - **The pictures are the tabs** for a table of that setup’s shelves: order, name, headroom, crisps well, stays put or moves, and what fits.
 - **What fits** gives whichever list is shorter: “Only MC 42 medium”, or “Everything but LC 37 cast iron, which is too wide”.
 - **Adding a setup** asks which shelves stay exactly where they are, and starts with only those.
-- **Shelves can be reordered.** The top one comes first, because that is the one under the grill.
+- **Shelves can be reordered.** The top one comes first, because that is the one under the grill. A new shelf goes in at the top and takes half the headroom of the shelf that was first, so the picture still adds up.
 - **Tables** have one header row and rows of about 52px. In a table, a remove is a bare “✕” at the end of the row, and the confirm box names what is going.
-- **Kit is one list shared by every kitchen,** and the page says so. Each piece says which of this kitchen’s ovens it fits.
-- **Two entries for the same tin** are asked about in a pale yellow band: “Make them one” or “They’re two”.
+- **Kit is one list shared by every kitchen,** and the page says so. Each piece says which of this kitchen’s ovens it fits. A piece that fits no oven, or a shelf that nothing fits on, has the “?” badge.
+- **Two entries for the same tin** are asked about in a pale yellow band: “Make them one” or “They’re two”. Making them one asks which measurements are right when they differ. Saying they’re two gives the second a name of its own.
 - **A place on the hob is a “zone”** everywhere in the app.
 
 ### Plan page
