@@ -109,7 +109,8 @@ nav.tabs :is(a, .lnk):active { color: var(--pink-text); }
 nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: var(--line); }
 
 /* ---------- rehearsal bar ---------- */
-.clock { background: var(--paper); }
+/* Its buttons are 48px: the taller controls are for the plan under it. */
+.clock { --control-height: var(--control); background: var(--paper); }
 .clock .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); max-width: none; padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .clock .now { font: 400 var(--type-heading) var(--font-text); }
 .clock .slide { flex: 1 1 var(--field); display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
@@ -298,15 +299,24 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .ldraw > .lheat { bottom: auto; height: calc(var(--lane-heat) - var(--border)); background: var(--oven); }
 .lgap { border: solid var(--oven); border-width: 0 var(--border); background: var(--bg); }
 .ldraw > .lsay { bottom: auto; display: grid; place-items: center; overflow: hidden; font: 700 var(--text-small)/1.2 var(--font-text); font-style: normal; text-align: center; }
+/* What app.js measures a name or a caption with: their face, drawn nowhere. */
+.ruler { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: pre; font: 700 var(--text-small)/1.2 var(--font-text); }
 /* A bar is a button the size of its bar. Its fill is a .dbar inside it, so each kind looks as it does by time. */
 .lbar { position: absolute; z-index: 3; min-width: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--text-small)/1.2 var(--font-text); text-align: left; cursor: pointer; pointer-events: auto; }
 .lbar.row-btn:hover { background: none; }
 .lbar:hover .dbar, .lbar:active .dbar { outline: var(--border) solid var(--ink); }
 .lbar .dbar { inset: 0; width: auto; height: auto; margin: 0; }
 .lbar.k-microwave .dbar { width: 100%; min-width: 0; }
+/* A lane's microwave bar is as tall as cook mode's and takes its pulses, at their own size and from the foot:
+   scaled to a bar that shares its space, they would no longer be whole ones. */
+.lbar.k-microwave .dbar::before { --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); -webkit-mask-size: auto; mask-size: auto; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .lbar.s-done .dbar { opacity: .42; }
 .lname { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--lane-pad); white-space: nowrap; }
+/* 700, as measured: a <b> in bold type would be bolder still, and wider. */
+.lbar b { font-weight: inherit; }
 .lname small { font-weight: 400; }
+/* A badge stands before its name, on the name's line. */
+.lword { display: flex; align-items: center; }
 .lbar:is(.k-oven, .k-grill) .lname { color: var(--onoven); }
 .lbar:not(.k-oven, .k-grill) .lname b, .lchip { padding: 0 var(--space-1); border-radius: var(--radius-bar); background: var(--bg); }
 .lbar:not(.k-oven, .k-grill) .lname { padding: 0 calc(var(--lane-pad) - var(--space-1)); }
@@ -320,15 +330,19 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .ltrack.zones { grid-row: 1; height: calc(var(--lanes) * var(--hob-pitch)); }
 .hline { position: absolute; left: 0; right: 0; top: calc((var(--i) + 1) * var(--hob-pitch)); border-top: var(--border-hair) solid var(--line); }
 .ltrack.lines { height: calc(var(--lines) * var(--lane-hand)); }
-/* A step with nowhere to go is a row above the lanes, with no bar: it has no lane to be in. */
+/* A step with nowhere to go is a row above the lanes, with no bar: it has no lane to be in. It isn't on the
+   axis, so the lines of the axis stop for it: its words run under where the now line would be. */
+.rows:has(> .lanes) > .drow { z-index: 5; background: var(--bg); }
 .rows:has(> .lanes) > .drow .dmain { grid-template-columns: 1fr; }
 .rows:has(> .lanes) > .drow .dtrack { display: none; }
 @media (width < 700px) {
+  #v-plan.byoven { --label-column: 0px; }
   .lanes .lsec { --hob-lead: var(--lane-label-above); --hob-pitch: calc(var(--lane-hob) + var(--lane-label-above)); }
   .lane.ovenlane { display: block; }
-  button.llabel { min-height: var(--control); }
+  /* A label above its lane is as wide as its words and in front of the axis's lines, which would cross them. */
+  button.llabel { display: inline-flex; position: relative; z-index: 5; width: auto; min-height: var(--control); background: var(--bg); }
   .hlabels { grid-column: 2; pointer-events: none; }
-  .hlabels .llabel { z-index: 1; height: var(--hob-lead); font: 400 var(--type-small) var(--font-text); color: var(--soft); }
+  .hlabels .llabel { right: auto; z-index: 5; height: var(--hob-lead); background: var(--bg); font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 }
 /* A sheet that starts with its row, and an oven's sheet of rows. */
 .shead { display: flex; align-items: flex-start; gap: var(--space-2); }
@@ -381,7 +395,8 @@ body { padding-bottom: var(--dock); }
 /* The Key is page state: open, it's a column beside the timeline, which narrows for it. Below 1100px it's a block
    above the axis, and the top of the page stops following the screen so the block can't fill it. */
 .keybox { background: var(--paper); padding: var(--space-3); }
-.keybox .keygroups { columns: 1; }
+/* A grid, not columns: columns of a block in the page's sticky top run off its side in Chromium. */
+.keybox .keygroups { columns: auto; display: grid; grid-template-columns: 1fr; gap: 0 var(--space-4); }
 @media (width >= 1100px) {
   #v-plan { overflow: clip; }
   #v-plan.keyopen { min-height: 100dvh; }
@@ -392,7 +407,7 @@ body { padding-bottom: var(--dock); }
 @media (width < 1100px) {
   #v-plan.keyopen .daytop { position: static; }
   .keybox { margin: 0 calc(-1 * var(--gutter)) var(--space-2); padding: var(--space-3) var(--gutter); }
-  .keybox .keygroups { columns: 2 var(--field); }
+  .keybox .keygroups { grid-template-columns: repeat(auto-fit, minmax(var(--field), 1fr)); }
 }
 .keyhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .keygroups { columns: 2 var(--field); column-gap: var(--space-4); }

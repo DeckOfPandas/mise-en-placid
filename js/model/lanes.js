@@ -172,7 +172,7 @@ export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () =>
       const g0 = X(Math.max(g.from, lo)), g1 = X(Math.min(g.to, hi)), tall = best[1] - best[0];
       const [s0, s1] = line == null || line <= g0 || line >= g1 ? [g0, g1] : line - g0 >= g1 - line ? [g0, line - LANE.chipPad] : [line + LANE.chipPad, g1];
       Object.assign(g, { y0: best[0], y1: best[1], sayFrom: M(s0), sayTo: M(s1), arrow: tall >= LANE.chip && s1 - s0 >= LANE.chip, words: tall >= 2 * LANE.chip && s1 - s0 >= LANE.words });
-      if (g.arrow) taken.push({ x0: s0, x1: s1, y0: (best[0] + best[1]) / 2 - LANE.chip, y1: (best[0] + best[1]) / 2 + LANE.chip });
+      if (g.arrow) taken.push({ x0: s0, x1: s1, y0: best[0], y1: best[1] });
     }
     for (const b of bars) { nameIt(b, b.row.food ?? b.row.title, taken, [0, height], true); b.temp = b.name === 'in' && b.row.kind === 'oven' && b.y1 - b.y0 >= LANE.tempAt; }
 

@@ -35,8 +35,8 @@ export function lanesHTML(plan, P, rows, { lo, hi, px, measure, above = 0 }) {
     const marks = (r.kind === 'oven' || r.kind === 'hob') ? `${r.start >= lo ? '<i class="mk-in"></i>' : ''}${r.end <= hi ? '<i class="mk-out"></i>' : ''}` : '';
     const dots = (r.reminders || []).filter((c) => c.at > b.from && c.at < b.to).map((c) => `<i class="mk-ck" style="left:${along(c.at)}"></i>`).join('');
     const past = r.serve != null && r.end > r.serve && r.serve < b.to ? `<i class="over" style="left:${along(Math.max(b.from, r.serve))}"></i>` : '';
-    const words = `${rowBadge(status)}<b>${esc(named)}</b>${b.temp ? `<small>${esc(t('day.tempShort', { t: r.dial }))}</small>` : ''}`;
-    const name = b.name === 'in' ? `<span class="lname" style="left:${along(b.at)}">${words}</span>`
+    const words = `${rowBadge(status)}<b>${esc(named)}</b>`;
+    const name = b.name === 'in' ? `<span class="lname" style="left:${along(b.at)}"><span class="lword">${words}</span>${b.temp ? `<small>${esc(t('day.tempShort', { t: r.dial }))}</small>` : ''}</span>`
       : b.name ? `<span class="lchip ${b.name}" style="${b.name === 'right' ? `left:calc(100% + ${b.off}px)` : b.name === 'left' ? `right:calc(100% + ${b.off}px)` : `left:${b.off}px`}">${words}</span>` : '';
     const act = r.key ? `data-act="bar" data-k="${esc(r.key)}"` : `data-act="rowsheet" data-id="${esc(r.tick)}"`;
     return `<button type="button" class="lbar row-btn k-${r.kind}${status ? ' s-' + status : ''}${b.to - b.from <= 0 ? ' dot' : ''}" style="left:${left(b.from)};width:${wide(b.from, b.to)};top:${b.y0}px;height:${(b.y1 - b.y0).toFixed(2)}px" ${act} aria-label="${esc(barLabel(P, r, now))}"><span class="dbar">${past}${marks}${dots}</span>${name}</button>`;

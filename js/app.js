@@ -218,15 +218,17 @@ function placeAdds() {
   }
 }
 
-// How wide words are on a lane, in px: names and captions there are one size and weight.
-let pen = null;
+// How wide words are on a lane, in px: names and captions there are one size and weight. Measured as the page draws
+// them, in an element of that style: a canvas spaces some faces differently. Kept until the faces change.
+const widths = new Map();
+let ruler = null;
 function wordWidth(text) {
-  if (!pen) {
-    const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'lcap' })), css = getComputedStyle(probe);
-    pen = Object.assign(document.createElement('canvas').getContext('2d'), { font: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}` });
-    probe.remove();
+  if (!widths.has(text)) {
+    ruler ??= document.body.appendChild(Object.assign(document.createElement('span'), { className: 'ruler', ariaHidden: 'true' }));
+    ruler.textContent = text;
+    widths.set(text, Math.ceil(ruler.getBoundingClientRect().width) + 1);
   }
-  return Math.ceil(pen.measureText(text).width) + 1;
+  return widths.get(text);
 }
 
 // Placido's one proposal, for the plan it was made for, until done or dismissed.
@@ -337,7 +339,10 @@ function fit() {
   return over;
 }
 addEventListener('resize', () => { if (isCook() || view() === 'plan') render(); else placeAdds(); });
-document.fonts?.ready.then(() => { placeAdds(); if (view() === 'plan') render(); });
+// Words are measured in the page's own faces, which arrive after the first draw: each arrival lays Plan out again.
+const fontsIn = () => { widths.clear(); placeAdds(); if (view() === 'plan') render(); };
+document.fonts?.ready.then(fontsIn);
+document.fonts?.addEventListener?.('loadingdone', fontsIn);
 
 // Each row as it is now, with its height: a title or a detail that changes mustn't move the rows below it.
 function heldRows(plan) {

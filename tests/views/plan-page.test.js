@@ -39,7 +39,7 @@ test('by oven: a bar says its status in words, with its badge before its name', 
   assert.ok(broken.length > 0);
   for (const [, label, inner] of broken) {
     assert.match(label, /, Broken, /);
-    if (/class="l(name|chip)/.test(inner)) assert.match(inner, /class="l(?:name|chip)[^"]*"[^>]*><span class="badge[^"]*b-broken/);
+    if (/class="l(name|chip)/.test(inner)) assert.match(inner, /class="l(?:word|chip)[^"]*"[^>]*><span class="badge[^"]*b-broken/);
   }
 });
 
@@ -191,5 +191,5 @@ test('lanesHTML draws what the model gives and nothing more: one line, gap and c
   assert.equal(count(html, 'class="ltint"'), 1);
   assert.equal(count(html, 'class="lheat"'), 1);
   assert.deepEqual([...html.matchAll(/class="lcap"[^>]*>([^<]*)/g)].map((m) => m[1]), ['Tall above · 180°C', 'Two shelves', 'off']);
-  assert.match(html, /<span class="lname"[^>]*><b>Turkey<\/b><small>180°C<\/small><\/span>/);
+  assert.match(html, /<span class="lname"[^>]*><span class="lword"><b>Turkey<\/b><\/span><small>180°C<\/small><\/span>/);
 });
