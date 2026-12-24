@@ -31,6 +31,7 @@
   /* Bars. Those for resting, washing up and table jobs are patterns in --ink. */
   --oven: light-dark(#6d49d2, #a98bff);      /* ovens only */
   --oven-pale: light-dark(#ddd3f7, #33295c); /* under the grill, the half away from the heat */
+  --oven-inside: light-dark(#eee8f6, #2a2440); /* the inside of an oven, in a picture of its shelves */
   /* In the microwave: a mask over --oven. One tile is four pulses, a whole wave: each --pulse wide and --pulse-gap
      apart, 3px up and down, as tall as the bar less the wave. --pulses is for a 22px bar; --ck-pulses for cook mode's.
      The -small tiles are for a bar too short for three pulses: half as wide and half as far apart, the same height. */
@@ -108,6 +109,8 @@
   --hazard-band: 20px;     /* across the top of the broken box */
   --border-broken: 4px;
   --part-edge: 8px;        /* a part on Food, and an oven on Kitchen */
+  --shelf: 3px;            /* a shelf, drawn inside its oven */
+  --shelf-stays: 4px;      /* one that stays put when the others move */
 
   /* Heights: how tall, and how wide at least, the tappable part of a control is. --control-height is the one in force. */
   --control: 48px;
@@ -148,6 +151,9 @@
   --tab: 248px;            /* a part's tab, and as narrow as one goes before the strip scrolls */
   --tab-min: 216px;
   --rows-column: 300px;    /* the rows of a part, beside its open editor */
+  --setup-small: 86px;     /* a shelf setup's picture on a folded oven */
+  --setup-tab: 160px;      /* as narrow as a setup's tab goes before the strip scrolls: its picture's words still fit */
+  --number: 96px;          /* a field for a few digits, in a table */
   --mark: 40px;            /* a step's mark in a row, and in a tab */
   --mark-height: 16px;
   --mark-pulses: 32px;     /* four microwave pulses at the mark's height; at the small one's they fill it */

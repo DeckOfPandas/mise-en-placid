@@ -190,11 +190,11 @@ test('Food: a step\'s row names where each goes, and Placido\'s count of choices
 
 test('Kitchen: each oven has "Grills" and "Microwaves" ticks; the power field shows for one that microwaves, and the grill\'s line for one that grills', () => {
   const { doc, plan } = roasts(FOODS, [main(), top(), plainOven('mw', 'Microwave', [['Turntable', 20]], { kind: 'none', microwaves: true })]);
-  const html = kitchenHTML(doc, plan), ovens = html.split('<article class="oven">').slice(1);
+  const html = kitchenHTML(doc, plan, { open: { main: true, top: true, mw: true } }), ovens = html.split('<article class="oven open">').slice(1);
   assert.equal(ovens.length, 3);
   const has = (o, what) => o.includes(what);
   const ticked = (o, field) => new RegExp(`data-field="${field}" checked`).test(o);
-  assert.deepEqual(ovens.map((o) => [ticked(o, 'grills'), ticked(o, 'microwaves'), has(o, 'data-field="microwaveWatts"'), has(o, 'List the shelves from the top down: the grill uses the first.'), has(o, 'data-act="addshelf"')]), [
+  assert.deepEqual(ovens.map((o) => [ticked(o, 'grills'), ticked(o, 'microwaves'), has(o, 'data-field="microwaveWatts"'), has(o, 'The top shelf is the one under the grill.'), has(o, 'data-act="addshelf"')]), [
     [false, false, false, false, true],
     [true, true, true, true, true],
     [false, true, true, false, false],

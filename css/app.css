@@ -114,7 +114,7 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 .badge.big { width: var(--badge-big); height: var(--badge-big); font-size: var(--symbol-big); }
 .b-broken { border-radius: var(--radius-bar); background: var(--ink); color: var(--bg); }
 .b-ask { border: var(--border) solid var(--ink); border-radius: var(--radius-pill); background: var(--late); color: var(--ink-fixed); }
-:is(.s-late, .lateband, .band, .stake) .b-ask { background: var(--panel); color: var(--ink); }
+:is(.s-late, .lateband, .band, .stake, .twice) .b-ask { background: var(--panel); color: var(--ink); }
 .b-fine { width: calc(1.5 * var(--badge)); border-radius: var(--radius-pill); background: var(--ok); color: var(--panel); }
 .b-fine.big { width: calc(1.5 * var(--badge-big)); }
 /* Short labels in capitals. */
@@ -550,7 +550,7 @@ body.cook:not(.two) {
 .tri { flex: none; width: var(--space-3); font: 700 var(--type-small) var(--font-text); text-align: center; }
 /* The open header's triangle is a button, centred where the folded one is, so the name after it doesn't move. */
 .fold { flex: none; display: grid; place-items: center; width: var(--control); height: var(--control); margin: 0 calc((var(--space-3) - var(--control)) / 2); border-radius: var(--radius-control); }
-.dhead .dn { font: 400 var(--type-title) var(--font-display); letter-spacing: .015em; }
+:is(.dhead, .khead) .dn { font: 400 var(--type-title) var(--font-display); letter-spacing: .015em; }
 /* A folded name has the room its field has when open, so a name on two lines doesn't move either. */
 button.dhead .dn { padding-block: var(--space-2); }
 .dhead .badge { margin-right: var(--space-2); }
@@ -568,7 +568,7 @@ button.dhead .dn { padding-block: var(--space-2); }
 .arrow { flex: none; width: var(--control); padding: 0; font: 400 var(--type-heading) var(--font-text); }
 .dbody { padding: var(--space-3); }
 .details { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr 2fr 2.2fr; gap: var(--space-2); }
-:is(.task, .rem, .oven, .shelves) .grow { flex: 1 1 var(--field); }
+.rem .grow { flex: 1 1 var(--field); }
 
 /* Parts are tabs joined to their panel: the chosen tab and the panel share one fill and one outline. The strip lies
    over the panel's top edge, which only the chosen tab reaches down to cover. It scrolls sideways; the page doesn't. */
@@ -597,7 +597,7 @@ button.dhead .dn { padding-block: var(--space-2); }
 .tnamein:focus { outline: 0; border-bottom-color: var(--ink); box-shadow: 0 2px 0 var(--ok); }
 
 .panel { --n: 1; display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-control); background: var(--paper); }
-.parts.first .panel { border-top-left-radius: 0; }
+.parts.first > .panel { border-top-left-radius: 0; }
 /* A step's mark: its bar on Plan, as a swatch. */
 .smark { position: relative; flex: none; width: var(--mark); height: var(--mark-height); }
 .smark .dbar { inset: 0; width: auto; height: auto; margin: 0; }
@@ -672,20 +672,33 @@ button.dhead .dn { padding-block: var(--space-2); }
   .editing .pready { order: -1; padding: var(--space-1) var(--space-3); }
 }
 
-/* Table and drinks jobs: a table, whose rows end in a bare "✕". On a phone each job is a block of labelled fields. */
-.jobbox { padding: var(--space-2); border: var(--border) solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
-.jobs { width: 100%; border-collapse: collapse; }
-.jobs th { padding: var(--space-2); border-bottom: var(--border) solid var(--ink); font: 700 var(--type-small) var(--font-text); text-align: left; }
-.jobs td { padding: var(--space-1); border-bottom: var(--border-hair) solid var(--line); }
-.jobs tr:last-child td { border-bottom: 0; }
-.jobs :is(input, select) { width: 100%; }
+/* Tables: one small bold header row over a rule, rows with a hairline between, fields with no label of their own, and
+   a bare "✕" at the end of each row. */
+.tblbox { padding: var(--space-2); border: var(--border) solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { padding: var(--space-2); border-bottom: var(--border) solid var(--ink); font: 700 var(--type-small) var(--font-text); text-align: left; vertical-align: bottom; }
+.tbl td { height: var(--control-big); padding: var(--space-1); border-bottom: var(--border-hair) solid var(--line); }
+.tbl tbody:last-child tr:last-child td { border-bottom: 0; }
+.tbl :is(input:not([type=checkbox]), select) { width: 100%; }
+.tbl :is(td.x, thead th:last-child) { width: var(--control); text-align: center; }
+.tbl :is(input:not([type=checkbox]), select):focus { outline: 0; border-bottom-color: var(--ink); box-shadow: 0 2px 0 var(--ok); }
+.tbl input[type=checkbox]:focus-visible { outline: 3px solid var(--ok); }
+/* What a row says in words, where another has a field. */
+.tbl td.said { padding-inline: var(--space-2); }
+.tbl td.yes { text-align: center; }
+.tbl td.yes input { position: relative; margin: 0 auto; }
+/* A tick in a table has no label to tap: its own target is as big as any control's. */
+.tbl td.yes input::after { content: ""; position: absolute; inset: calc((var(--checkbox) - var(--control)) / 2 - var(--border)); }
+.tbl td.n input { min-width: var(--number); }
+/* A group of rows, under its name. */
+.tbl .rowgroup th { padding-top: var(--space-3); border-bottom: var(--border-hair) solid var(--line); font: 700 var(--type-body) var(--font-text); }
+.nofit { display: flex; align-items: center; gap: var(--space-2); }
+/* Table and drinks jobs. On a phone each job is a block of labelled fields. */
 .jobs th:nth-child(1) { width: 26%; }
 .jobs th:nth-child(2) { width: 17%; }
 .jobs th:nth-child(3), .jobs th:nth-child(4) { width: 11%; }
-.jobs :is(td.x, th:last-child) { width: var(--control); text-align: center; }
 /* "Whichever is next" is read whole. */
 @media (width >= 700px) { .jobs select { min-width: var(--field); } }
-.jobs :is(input, select):focus { outline: 0; border-bottom-color: var(--ink); box-shadow: 0 2px 0 var(--ok); }
 @media (width < 700px) {
   .details { grid-template-columns: 1fr 1fr; }
   .dbody, .panel, .editor { padding: var(--space-2); }
@@ -699,7 +712,7 @@ button.dhead .dn { padding-block: var(--space-2); }
   .jobs, .jobs tbody { display: block; }
   .jobs tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control); gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--line); }
   .jobs tr:last-child { border-bottom: 0; }
-  .jobs td { display: block; grid-column: 1 / -1; padding: 0; border: 0; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
+  .jobs td { display: block; grid-column: 1 / -1; height: auto; padding: 0; border: 0; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
   .jobs td::before { content: attr(data-th); display: block; }
   .jobs td:nth-child(1) { grid-area: 1 / 1 / 2 / 3; }
   .jobs td.x { grid-area: 1 / 3; align-self: end; }
@@ -707,29 +720,99 @@ button.dhead .dn { padding-block: var(--space-2); }
   .jobs td:nth-child(4) { grid-column: 2 / -1; }
 }
 
-/* Kitchen's bar and its one-line cards. */
-.mealbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field)), 1fr)); gap: var(--space-2); background: var(--paper); border-radius: var(--radius-card); padding: var(--space-3); margin: var(--space-3) 0; }
-.mealbar .planacts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
-.tasks { display: grid; gap: var(--space-2); margin: var(--space-2) 0; }
-.task { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; background: var(--paper); border-radius: var(--radius-card); padding: var(--space-2) var(--space-3); }
-.task > .kitfor { flex-basis: 100%; }
-
 /* ---------- kitchen ---------- */
-#v-kitchen .kit-title { margin-top: calc(2 * var(--space-4)); }
-.kpick { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; margin: var(--space-2) 0 var(--space-3); }
-.kpick .toggle { flex-wrap: wrap; }
-.kpick .toggle > button { flex-direction: column; align-items: flex-start; gap: 0; }
-.kpick small { font: 400 var(--type-small) var(--font-text); }
-.kbar > label, .kbar > .sample { grid-column: 1 / -1; }
-#v-kitchen input[type=number] { width: 6em; }
 .sample { font: 400 var(--type-small) var(--font-text); color: var(--soft); margin: var(--space-1) 0 0; }
-.oven { border: var(--border-strong) solid var(--line); border-left: var(--part-edge) solid var(--oven); border-radius: var(--radius-card); background: var(--panel); padding: var(--space-2) var(--space-3) var(--space-3); }
-.oven .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
-.shelves { list-style: none; padding: 0; margin: var(--space-2) 0; display: grid; gap: var(--space-2); }
-.setup + .setup { border-top: var(--border-hair) solid var(--line); margin-top: var(--space-3); padding-top: var(--space-2); }
-.addsetup { margin: var(--space-3) 0 0; }
 .setupshelves { margin: var(--space-2) 0 0; padding-left: var(--space-4); }
-.shelves li { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; background: var(--bg); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); }
+/* Kitchens are tabs joined to one panel, as a food's parts are. */
+.kitchens { margin-top: var(--space-3); }
+.kpanel { display: block; }
+.ktab .tsub { justify-content: flex-start; color: var(--soft); white-space: normal; }
+.khead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.kacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-left: auto; }
+.addrow { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; }
+.kithead { align-items: baseline; margin-top: calc(2 * var(--space-4)); }
+.kithead .sample { margin: 0; font: 400 var(--type-body) var(--font-text); }
+
+/* An oven is a card that folds. Folded, the whole of it is one button, with a small picture of each shelf setup. */
+.oven { --inside: calc(var(--radius-card) - var(--border)); border: var(--border) solid var(--edge); border-left: var(--part-edge) solid var(--oven); border-radius: var(--radius-card); background: var(--panel); }
+.oven.open { --inside: calc(var(--radius-card) - var(--border-strong)); border: var(--border-strong) solid var(--ink); border-left: var(--part-edge) solid var(--oven); }
+.ohead { width: 100%; border-radius: 0 var(--inside) var(--inside) 0; text-align: left; }
+.otext { flex: 1 1 var(--field); display: grid; gap: var(--space-1); }
+.osum { color: var(--soft); font: 400 var(--type-small) var(--font-text); }
+.osmalls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); margin-left: auto; }
+.osmall { display: grid; justify-items: center; gap: var(--space-1); width: var(--setup-small); }
+.osmall small { color: var(--soft); font: 400 var(--type-small) var(--font-text); text-align: center; }
+.obody { padding: 0 var(--space-3) var(--space-3); }
+.ofields { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
+.osizes { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); margin-left: auto; }
+:is(.ofields, .askfields) input[type=number] { width: var(--number); }
+.setupshead { align-items: baseline; margin: var(--space-3) 0 0; }
+.setupshead h4 { font: 700 var(--type-heading) var(--font-text); }
+.setupshead .sample { margin: 0; }
+
+/* The inside of an oven, to scale: a box open at its foot, a line for each shelf at its depth, and in each space the
+   shelf's name and its headroom. A shelf that stays put when the others move is a thicker line, in ink. */
+.inside { position: relative; box-sizing: content-box; display: block; border: var(--border) solid var(--oven); border-bottom: 0; border-radius: var(--radius-bar) var(--radius-bar) 0 0; background: var(--oven-inside); }
+.inside.small { width: calc(var(--setup-small) - 2 * var(--border)); }
+.ishelf { position: absolute; left: 0; right: 0; height: var(--shelf); background: var(--oven); translate: 0 -100%; }
+.ishelf.stays { height: var(--shelf-stays); background: var(--ink); }
+.ispace { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 0 var(--space-2) var(--shelf); color: var(--ink); font: 400 var(--text-small)/1 var(--font-text); white-space: nowrap; }
+.ispace > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The pictures are the tabs of a table of that setup's shelves. Inside an oven's card the chosen tab and its panel
+   are the card's own fill, so the fields in them show. */
+.stabs .ptablist { min-width: calc(var(--tabs) * var(--setup-tab) + (var(--tabs) - 1) * var(--space-2)); }
+.stabw { min-width: var(--setup-tab); }
+.stab { align-content: start; }
+.stab .tname { font: 700 var(--type-body) var(--font-text); }
+.setups .is-chosen .ptab, .setups > .panel { background: var(--panel); }
+.spanel { gap: var(--space-3); }
+.setuphead, .askfields { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
+:is(.setuphead, .askfields) .grow { flex: 1 1 var(--field); }
+.spanel .pfoot .sample { margin: 0; }
+.arrows { display: flex; gap: var(--space-1); }
+.moves { color: var(--soft); white-space: nowrap; }
+.shelftbl th:nth-child(1), .shelftbl th:nth-child(3), .shelftbl th:nth-child(4) { width: 1%; }
+.shelftbl th:nth-child(2) { width: 24%; }
+.shelftbl.many th:nth-child(5) { width: 17%; }
+.hobtbl th:nth-child(1) { width: 28%; }
+.hobtbl th:nth-child(2) { width: 38%; }
+.kittbl th:nth-child(1) { width: 25%; }
+.kittbl th:nth-child(2) { width: 15%; }
+.kittbl th:nth-child(3) { width: 11%; }
+.kittbl th:nth-child(4), .kittbl th:nth-child(5), .kittbl th:nth-child(6) { width: 7%; }
+.kittbl td.n input { min-width: 0; }
+.kitfor { display: block; padding: var(--space-1) var(--space-2) 0; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
+/* A new setup starts with a question. */
+.askq { margin: 0; font: 700 var(--type-heading) var(--font-text); }
+.setups.asks > .ptabs { padding-right: var(--radius-control); }
+.asking p { margin: 0; }
+.askstays, .askacts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+
+/* The same tin, twice: a pale yellow band above the kit. */
+.twice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-card); background: var(--late-tint); }
+.twice p { flex: 1 1 var(--field); margin: 0; }
+.twiceacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Below 900px a row of one of Kitchen's tables is a block of labelled fields. */
+@media (width < 900px) {
+  :is(.shelftbl, .hobtbl, .kittbl) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  :is(.shelftbl, .hobtbl, .kittbl), :is(.shelftbl, .hobtbl, .kittbl) tbody { display: block; }
+  :is(.shelftbl, .hobtbl, .kittbl) tr { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--line); }
+  :is(.shelftbl, .hobtbl, .kittbl) tbody:last-child tr:last-child { border-bottom: 0; }
+  :is(.shelftbl, .hobtbl, .kittbl) td { flex: 1 1 var(--field); display: block; height: auto; padding: 0; border: 0; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
+  :is(.shelftbl, .hobtbl, .kittbl) td::before { content: attr(data-th); display: block; }
+  :is(.shelftbl, .hobtbl, .kittbl) td:is(.n, .yes, .order, .x) { flex: none; }
+  :is(.shelftbl, .hobtbl, .kittbl) td.n input { width: var(--number); }
+  :is(.shelftbl, .hobtbl, .kittbl) td.x { width: var(--control); margin-left: auto; }
+  :is(.shelftbl, .hobtbl, .kittbl) td.said { flex: 1 1 100%; padding: 0; color: var(--ink); }
+  :is(.shelftbl, .hobtbl, .kittbl) td.said::before { color: var(--soft); }
+  :is(.shelftbl, .hobtbl, .kittbl) td.said:has(+ td.x) { flex-basis: min(var(--field), calc(100% - var(--control) - var(--space-2))); }
+  :is(.shelftbl, .hobtbl, .kittbl) td:is(.gap, .none) { display: none; }
+  .tbl .rowgroup { padding: 0; }
+  .tbl .rowgroup th { flex: 1; display: block; }
+  .osizes { margin-left: 0; }
+}
 
 /* ---------- footer, from Is It Rhubarb Yet ---------- */
 .site-footer { --control-height: var(--control); width: min(100% - 2 * var(--gutter), var(--page) - 2 * var(--gutter)); margin: 0 auto; padding: calc(2 * var(--space-4)) 0 calc(3 * var(--space-4)); border-top: var(--border-hair) solid var(--line); display: grid; justify-items: center; gap: var(--space-3); text-align: center; color: var(--soft); font: 700 var(--type-small) var(--font-text); letter-spacing: .07em; text-transform: uppercase; }

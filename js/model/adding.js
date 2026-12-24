@@ -29,13 +29,16 @@ export const isStarter = (doc) => same(doc, skeleton(), ANY_STARTER);
 const key = (name) => name.trim().toLowerCase();
 // A name without the "(loaded …)" an earlier load gave it.
 const LOADED = new RegExp(` \\(${t('add.loaded')}( [^()]*)?\\)$`, 'i');
-const plain = (name) => key(name).replace(LOADED, '');
+export const plainName = (name) => key(name).replace(LOADED, '');
+const plain = plainName;
+// The name as it's written, without that ending.
+export const unloaded = (name) => name.trim().replace(LOADED, '');
 // `said`: what goes in the brackets if the name is taken.
 function freeName(name, list, said = t('add.loaded')) {
   const taken = new Set(list.map((x) => key(x.name)));
   if (!taken.has(key(name))) return name;
   for (let n = 1; ; n++) {
-    const tried = `${name.trim().replace(LOADED, '')} (${said}${n > 1 ? ' ' + n : ''})`;
+    const tried = `${unloaded(name)} (${said}${n > 1 ? ' ' + n : ''})`;
     if (!taken.has(key(tried))) return tried;
   }
 }

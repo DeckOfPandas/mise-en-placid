@@ -263,7 +263,7 @@ function jobsHTML(plan) {
   }).join('');
   const head = ['job.name', 'job.for', 'job.by', 'job.mins', 'job.note'].map((k) => `<th scope="col">${esc(t(k))}</th>`).join('');
   return `<div class="menuhead"><h3>${esc(t('jobs.title'))}</h3><button class="btn add" type="button" data-act="addjob">${esc(t('job.add'))}</button></div>
-    ${plan.jobs.length ? `<div class="jobbox"><table class="jobs"><thead><tr>${head}<th scope="col"><span class="vh">${esc(t('job.removeHead'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}`;
+    ${plan.jobs.length ? `<div class="tblbox"><table class="tbl jobs"><thead><tr>${head}<th scope="col"><span class="vh">${esc(t('job.removeHead'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}`;
 }
 
 // ui: { openItems, tabs: the chosen tab of each food, opened: the one step or About open for editing ({ kind, id }),
