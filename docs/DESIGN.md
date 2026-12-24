@@ -69,6 +69,8 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--radius-pill`, `--radius-bar` | round, 4 | Pills and circles; timeline bars and checkboxes |
 | `--border-hair`, `--border`, `--border-strong` | 1, 2, 3 | Dividers; controls, fields and folded food cards; sheets, oven cards and the open food card |
 | `--nav-underline`, `--row-edge`, `--part-edge` | 4, 5, 8 | The current page; a row under way or late; a part on Food and an oven on Kitchen |
+| `--shelf`, `--shelf-stays` | 3, 4 | A shelf drawn inside its oven; one that stays put when the others move |
+| `--setup-small`, `--setup-tab`, `--number` | 86, 160, 96 | A setup's picture on a folded oven; as narrow as a setup's tab goes before its strip scrolls; a field for a few digits in a table |
 | `--control`, `--control-big` | 48, 52 | How tall a control's tappable part is: 52 on Plan and in cook mode, and for every tick |
 | `--gutter` | 20 | The page's left and right edges |
 
@@ -94,8 +96,9 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--done-text` | `#6f675a` | `#948b78` | Titles of finished rows |
 | `--ok`, `--okbg` | `#1f5fbf`, `#dde8fb` | `#5ab8f0`, `#10324d` | Fine, under way, the now line, the Undo line, "placid" |
 | `--hazard` | | | Diagonal stripes, 8 px of `--ink` and 8 px of `--pink`: broken, and nothing else |
-| `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven, grill and microwave bars, heating and off lines, and oven cards on Kitchen |
+| `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven, grill and microwave bars, heating and off lines, and on Kitchen an oven card's edge, the outline of its inside and a shelf that moves |
 | `--oven-pale` | `#ddd3f7` | `#33295c` | A grill bar's lower half, away from the heat |
+| `--oven-inside` | `#eee8f6` | `#2a2440` | The inside of an oven, in a picture of its shelves |
 | `--pulses`, `--ck-pulses` | | | A microwave bar's shape: a mask of four pulses, one whole wave, for a 22 px bar and for cook mode's 28 px bar |
 | `--pulses-small`, `--ck-pulses-small` | | | The same for a short bar: pulses half as wide and half as far apart, the same height and wave |
 | `--hob`, `--hob-stripe` | `#c86000`, `#e7a468` | `#ff9a4d`, `#ffd9b3` | Hob bars |
@@ -114,7 +117,7 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 | Secondary | `.btn.secondary` | 2 px ink outline, ink text | Every other button |
 | Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add. "Add its plans" is secondary: it carries out the paste box and the file above it |
 | Quiet | `.quiet` | Bold ink text, 2 px pink underline | Links and low-stakes actions; every removal, as "✕ Remove …" |
-| Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles, the theme switch, the kitchen picker |
+| Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles and the theme switch |
 | Row | `.row-btn` | A whole row you can press. A › sits at its end on Food | Plan rows, step rows, food cards |
 
 - **Pressed:** the first three and toggles turn ink with `--bg` text; quiet text turns `--pink-text`; rows and ticks take `--pressed`. Hover is never the only sign that something can be pressed.
@@ -214,9 +217,7 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 - **Now line:** blue, full height, with a 2 px `--bg` casing so that it shows over bars. No now line when there's no now (real time, another day).
 - **Tick circle** at the left of each row: 32 px, 3 px border, in a 52 px tappable square. See "Status".
 - **Undo line:** docked along the foot of the page at its full width, `--okbg`: the "✓" badge, the words in ink and a secondary **Undo**. `--dock` is its height: the page is that much longer, and Key sits that much higher, so it never covers the end of the list. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
-- **Grill and microwave** (Kitchen and Food), kept plain until those pages are redesigned: on an oven's row, **Grills** and **Microwaves** are ticks like "Crisps well", and **Microwave power (W)** a number field beside them; the line about listing shelves from the top is small and muted under the shelves, like the setups' help line. Food's step editor shows the fields each kind has, in the order an oven step has them.
-- **Shelf setups** (Kitchen), kept plain until the Kitchen page is redesigned: an oven's setups one under another inside its card, a hairline between them; the setup's name and "how" fields on one row with **✕ Remove setup** in the quiet removal style; **+ Add a shelf setup** dashed, like every add button; the help line small and muted. No new component.
-- **Kit that only some plans use** (Kitchen): "Used by: …" on a line of its own under the fields, small and muted, like a kitchen's. A label, not a control.
+- **Grill and microwave** on Food: the step editor shows the fields each kind has, in the order an oven step has them. On Kitchen they are two ticks in an oven's row of fields (see "Kitchen page").
 - **Early window:** a 2 px `--soft` line from the window's start to the bar, through its centre, with a 2×14 px upright cap at the start. Under the row's time, "from 12:00", small, `--soft`.
 - **In Next**, from the top:
   - **late band:** `--late`, 3 px ink border, `--radius-card`: the big "?" badge, LATE in Anton, the job in bold, its detail small, and its tick at the right. It's the same bright yellow in both themes, so what's on it keeps its light-theme colours
@@ -272,6 +273,22 @@ This page was the hardest. The pattern that works:
 - **The editor:** `--panel`, 3 px ink outline. Its groups are headed in Anton capitals (WHAT; OVEN or HOB; KIT; REMINDERS). **Done** is its one primary button; "Undo changes" and the removal are quiet, at the right.
 - **Arrows** (↑ ↓ ← →) are secondary buttons, 48 px square. One with nowhere to go is drawn disabled and keeps the focus.
 - **Durations and step numbers are in the body face.** Mono is for times of day only.
+
+## Kitchen page
+
+What it does is in SPEC.md. The pictures it was built from are in the design decisions, "Kitchen page".
+
+- **Kitchens are tabs joined to one panel,** built as a food's parts are: the chosen tab and the panel share `--paper` and one 3 px ink outline. A tab has the kitchen's name in `--text-heading` and one small muted line. "+ Add a kitchen" follows the tabs, in their strip.
+- **The panel's head:** the kitchen's name typed where it's read, in Anton at `--text-title`, with "Copy this kitchen" (secondary) and the quiet removal at the right. Then **Ovens** and **Hob**, each a `--text-heading` heading over its cards or table and its add button.
+- **An oven is a card that folds:** `--panel`, `--radius-card`, an 8 px `--oven` left edge. Folded it has a 2 px `--edge` outline and the whole card is one button: "▸", the name in Anton at `--text-title`, one small muted line, and on the right a small picture of each setup with its name under it. Open it has a 3 px ink outline, "▾", the name typed in place and "✕ Remove Bottom oven" at the right; then one row of fields, the sizes pushed to the right.
+- **The inside of an oven,** drawn to scale by `pictureHTML()` from `insideOf()`: a box with a 2 px `--oven` outline on its top and sides, open at the foot, filled `--oven-inside`. 4 px to a centimetre, or less if that would be over 130 px tall, and one scale for all of an oven's setups. A shelf that moves is a 3 px `--oven` line; one that stays put is a 4 px `--ink` line. It is a line, never a shape: solid ink shapes mean broken. Each space at least 18 px tall has the shelf's name on the left ("Base", for "Base shelf") and its headroom in bold on the right, at `--text-small`. The small pictures on a folded oven are 86 px wide at 2.4 px to a centimetre, with no words. Every picture is hidden from screen readers: the table says all of it.
+- **The pictures are the tabs** of the oven's setups: a setup's name in bold over its picture, the chosen one joined to the panel of its shelves, "+ Add a shelf setup" after them. Inside an oven's card the chosen tab and its panel are `--panel`, so the fields in them show. A setup's tab goes no narrower than 160 px before the strip scrolls. An oven with one setup shows its one picture with no name.
+- **Tables** (a setup's shelves, the hob, the kit, and Food's jobs) are one style, `.tbl`: one header row, small and bold, with a 2 px ink rule under it; rows at least 52 px tall with a hairline between; fields with no label of their own, each taking its column's name as its spoken label; and a bare "✕" in a 48 px target at the end of the row, spoken "Remove Top right". The hob and the kit sit in a quiet box (`.tblbox`: 2 px `--line` border, `--radius-card`, `--panel`). A tick in a table has a 48 px target of its own. Below 900 px wide a row of one of Kitchen's tables is a block of labelled fields, each named by its column, with the "✕" at the end of the block's last line.
+- **Words in a row, where another row has a field,** are plain body text: "Stays put" in bold, "↕ Moves" muted, the sentence under "What fits", the ovens a piece fits. One that says nothing fits has the "?" badge and is bold.
+- **The kit** is one table with a bold row over each type's pieces. A line under a piece's name ("Only Boxing Day uses this.") is small and muted: a label, not a control.
+- **A new setup's question** is in the panel of a tab of its own, "New setup", whose picture shows what the answer makes: the question in bold at `--text-heading`, one line under it, a tick for each shelf, two fields, then **Make this setup** (the page's one primary button) and "Not now".
+- **The same tin twice:** a band above the kit, `--late-tint`, `--radius-card`, with the big "?" badge on `--panel`, one sentence and two secondary buttons.
+- **Dashed means add** and nothing else; purple is for ovens only.
 
 ## Removing things
 

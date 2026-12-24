@@ -242,20 +242,34 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 
 ### Kitchen: `#kitchen`
 
-- Title **Kitchens**, then "[Placido] Placido uses this equipment list to work out where what should go and when."
-- **Your kitchens:** a toggle, each showing the kitchen's name and "2 plans", plus **+ New kitchen**.
-- The selected kitchen underneath:
-  - **Kitchen name**, "Used by: …", **Copy this kitchen**, **✕ Remove this kitchen**
-  - **Ovens:** **Oven name**, **Oven type** (how it roasts: fan, conventional, doesn't roast), **Grills** and **Microwaves** (ticks, in any mix), **Microwave power (W)** for one that microwaves (blank, hinted "not known", when it isn't), inside width and depth in cm (faint hints "wall to wall", "door to back wall")
-    - **Maximum on its dial (°C)**, blank for none: the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
-    - **shelves:** **Shelf name**, headroom in cm (hint "to the shelf above"), crisps well (yes or no)
-    - **shelf setups:** an oven's shelves are in one or more setups, one after another: **Shelf setup** (its name), **How to set it** ("Upper rack on the middle runner"), then its shelves. **+ Add a shelf setup** copies the one above it; **✕ Remove setup** asks first, and the last one can't be removed. With one setup, its name and "how" fields are hidden and the oven looks as it always did. With two or more, one line of help: "A shelf with the same name in two setups is in the same place in both, so food on it can stay in while the others move."
-    - an oven that grills says, under its shelves: "List the shelves from the top down: the grill uses the first."
-    - an oven that only microwaves has no shelves to list and says "Microwave only: Placido never roasts in it." One that does nothing yet says "Say what this oven does: roast, grill or microwave."
-  - **Hobs:** name, note. A bridge zone occupies two others (data only; no editor needed yet).
-- **Kit**, entered once and shared by every kitchen, since Helen brings her own when she cooks elsewhere. A piece that only some plans use, because it was loaded with them, says "Used by: …" under it:
-  - tins, dishes and trays: name, **Type**, size, outside width, depth and height in cm, handles included (hints "outside, handles in")
-  - pans: name, kind, size
+- Title **Kitchen**.
+- **Kitchens are tabs** joined to one panel. Each tab has the kitchen's name and one line: "Christmas dinner cooks here", "Christmas dinner and Boxing Day cook here", "3 plans cook here" or "No plans cook here yet". **+ Add a kitchen** follows the tabs.
+- **The panel's head:** the kitchen's name, typed in place; **Copy this kitchen**; **✕ Remove this kitchen** when there is more than one.
+- **Ovens**, each a card that folds, then **+ Add an oven**. More than one can be open. A new oven starts open, and so does a kitchen's only oven. What is open, and which setup an oven shows, belong to the page: they aren't saved.
+  - **Folded:** the whole card is one button: the oven's name, one line ("Fan, grill, microwave 900 W · 44 × 37cm inside · 240°C at most"), and a small picture of each shelf setup with its name.
+  - **Open:** the name, typed in place, and **✕ Remove Bottom oven**. Then one row: **Roasts** (Fan, Conventional, Doesn't roast), **Grills**, **Microwaves**, **Microwave power (W)** for one that microwaves (blank, hinted "not known", when it isn't), **Inside width (cm)**, **Inside depth (cm)** (faint hints "wall to wall", "door to back wall"), and **Hottest it goes (°C)** for one that roasts.
+  - **Hottest it goes**, blank for none, is the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
+  - An oven that neither roasts nor grills has no shelves: "Microwave only: Placido never roasts in it.", or, for one that does nothing yet, "Say what this oven does: roast, grill or microwave."
+- **Shelf setups**, in an open oven: "the ways its racks can go. Placido picks one, and may change it mid-cook."
+  - **The picture.** Each setup is drawn as the inside of the oven, to scale (`insideOf()` in `js/model/ovens.js`). A shelf's depth is the headrooms from the top down to it, its own included. A place that is in every setup (matched as the planner matches them: by name, whatever the capitals) is drawn at one depth in all of them, the deepest it comes to in any: it stays put, and is drawn as a heavier line. The inside is as tall as its deepest shelf. A place in only some setups is drawn where each lists it.
+  - **The pictures are the tabs:** a setup's name over its picture, the chosen one joined to the panel below, then **+ Add a shelf setup**. An oven with one setup shows its one picture with no name.
+  - **The panel**, with more than one setup: **Name of this setup**, **How to set it** ("Upper rack on the middle runner") and **✕ Remove this setup**, which asks first. Then a table of its shelves, top first: **Order** (↑ ↓), **Shelf**, **Headroom (cm)**, **Crisps well**, **When moving**, **What fits**, and a bare "✕".
+  - **When moving**, only with more than one setup: **Stays put** (the place is in every setup), "Same place in Two shelves" (in some), or "↕ Moves".
+  - **What fits** is one sentence about every piece of kit but pans, the shorter list winning: "Everything fits.", "Only MC 42 medium, MC 42 shallow (1) and (2).", "Everything but LC 37 cast iron, which is too big for this oven.", "Everything but LC 36 oval casserole and 2 more, which are too tall.", or "Nothing fits here." with the "?" badge. Up to three pieces are named for each reason. A piece fits when it goes in the oven alone on its width and depth and is no taller than the shelf's headroom (`fitsOn()`).
+  - **↑ ↓** move a shelf one place within its setup; each keeps its own headroom. One with nowhere to go is disabled, and the focus stays on the button.
+  - **+ Add a shelf** puts the new shelf first, at the top, with half the headroom of the shelf that was first, which keeps the other half, so the shelves below stay where they were. In an empty setup it gets the whole inside.
+  - Under the table, when a shelf stays put: "Base shelf is in every setup, so food on it stays in while the others move." In an oven that grills: "The top shelf is the one under the grill."
+  - **Adding a setup** opens a new tab, "New setup", with a question in its panel: "Which shelves stay exactly where they are?", then "Food on a shelf that stays can keep cooking while the others move." One tick for each shelf name in the oven, those in every setup first and ticked; **Name of the setup** and **How to set it**; **Make this setup** and **Not now**. The new setup starts with the ticked shelves only, each with the headroom that keeps it at its depth; with none ticked, one shelf as tall as the inside. With no name it is "Setup 3"; the first time, the setup already there becomes "Setup 1". Nothing is made until **Make this setup**.
+- **Hob:** a table of **Zone**, **Note**, **Also takes up** and a bare "✕", then **+ Add a zone**. "Also takes up" names the zones a bridged zone covers, and is read only. "Zone" is the only word for a place on the hob.
+- **Kit:** "One list, shared by every kitchen. Outside sizes in cm, handles in." One table, grouped by type in the order of `KIT_KINDS`, each group under its name; a type with no kit has no group. A piece moves group when its type changes, and the focus goes with it.
+  - Columns: **Name**, **Type**, **Size**, **Width**, **Depth**, **Height**, **Fits, in this kitchen**, and a bare "✕". A pan has a name, type and size only.
+  - A piece that only some plans use, because it was loaded with them, says so under its name: "Only Boxing Day uses this."
+  - **Fits, in this kitchen:** "Every oven", or the ovens by name ("Top oven and Bottom oven"), or "No oven here: too big" or "No oven here: too tall" with the "?" badge. An oven counts when the piece fits on at least one shelf of one of its setups (`ovensFor()`); one that only microwaves has no shelves and isn't counted.
+  - **+ Add a tin or dish** and **+ Add a pan**.
+- **The same tin twice.** Two pieces look like one when they are the same kind and their names match but for capitals, outer spaces and a "(loaded …)" ending. One band above the table asks about the first such pair: "LC 33 deep is here twice, 33 × 26 × 6cm and 33 × 26 × 5cm. Is that one tin?", with **Make them one** and **They're two**.
+  - **Make them one:** if they measure differently the band asks "Which measurements are right?", with a button for each, and "Not now". Then one entry stays, with those measurements, for every plan; every step that used either uses it, pins and where Placido last put things included. Plans that used the other may now place things differently.
+  - **They're two:** the second gets a name of its own, "LC 33 deep (2)".
+- No words on the page say "you" or "your".
 - Sizes start as placeholders. Helen will measure.
 
 ### Save and load
@@ -293,7 +307,7 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 - "Remove step 2 ("Roast") from Turkey?"
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
 - "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
-- "Remove Medium roasting tin from your kit? Steps that used it go back to letting the planner choose."
+- "Remove Medium roasting tin from the kit? Steps that used it go back to letting Placido choose."
 - "Remove the plan "Christmas 2026"? There's no undo, so save a copy first if you might want it back."
 
 ### A fresh browser
@@ -429,7 +443,8 @@ The colour-blind rules are not optional: each status has a shape of its own, wit
 ## Later, not now
 
 - Pinning a step to a specific shelf, not just an oven and kit.
-- Editing hob bridges in the Kitchen page.
+- Editing which zones a bridged zone covers, in the Kitchen page.
+- Counting racks across ovens: a rack is in one oven's setups only.
 - Fixes beyond "push serving back" and "ready earlier" (move to the hob, use a different kit).
 - Timers or sounds when something's due out.
 - kitchen-sync: linking items to Helen Triages Food recipes properly.

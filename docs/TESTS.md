@@ -51,9 +51,9 @@ The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups:
 
 Also: an oven turned off before a move has its shelves moved before it's turned on again; shelf names match whatever their capitals and outer spaces, and twins pair up in order.
 
-Drawn (`views/setups.test.js`): Kitchen with one setup (no name, no "how", no remove), with two, and the maximum field; the shelf rows on Plan in both orders, in Next and in cook mode, each with a tick; at one time, the food out, then the shelves, then the turn up; the row's sheet with its shelves; the Key's line.
+Drawn (`views/setups.test.js`): Kitchen with one setup (no name, no "how", no remove), with a second one shown, and the maximum field; the shelf rows on Plan in both orders, in Next and in cook mode, each with a tick; at one time, the food out, then the shelves, then the turn up; the row's sheet with its shelves; the Key's line.
 
-In a browser (`browser/test_setups.py`): a setup is added on Kitchen, named and removed; the row that moves the shelves is cook mode's first Next card, and ticks and un-ticks; on its one-line row the how line is what's cut, with the food and the time whole; its sheet lists the setup's shelves.
+In a browser (`browser/test_setups.py`; adding a setup on Kitchen is in `browser/test_kitchen.py`): the row that moves the shelves is cook mode's first Next card, and ticks and un-ticks; on its one-line row the how line is what's cut, with the food and the time whole; its sheet lists the setup's shelves.
 
 ## Grill and microwave steps (`model/grill-microwave.test.js`, `views/grill-microwave.test.js`)
 
@@ -180,6 +180,56 @@ Use the fixture's *calm day* plan (one cook):
 
 - What publishing writes is the short commit and its date, and the app can read it. A copy that wasn't published says so.
 - In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file.
+
+## Kitchen (`model/ovens.test.js`, `model/kitchens.test.js`, `views/kitchen.test.js`, `browser/test_kitchen.py`)
+
+Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `homeKit()`, a kitchen of three ovens. Its bottom oven has four setups whose base shelf is the only one in all of them; its top oven has one rack on one of three runners; its combi has one unnamed setup.
+
+**The inside of an oven** (`model/ovens.test.js`):
+
+- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` the inside is 27cm tall and the lower shelf is at 27 in all four setups.
+- The base shelf of the home kitchen's bottom oven sits at 26.5cm in all four setups, and the inside is 26.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
+- An oven with one setup has nothing that stays put; one with no shelves has no inside.
+- A moving shelf listed under one that stays put keeps its own headroom below it.
+- Two shelves that stay put, listed in opposite orders in two setups, can't both have one depth: they are drawn as listed, and `outOfOrder` names them.
+- What becomes of a shelf when the setup changes: it stays put, is in the same place in some setups (named), or moves.
+
+**What fits** (`model/ovens.test.js`): for a shelf, every piece of kit but pans fits, is too tall for it, or is too big for the oven, and a piece exactly as tall as the headroom fits. For a piece of kit, the ovens where it fits on at least one shelf of one setup, the reason when there are none, and an oven that only microwaves isn't counted.
+
+**Shelves and setups** (`model/kitchens.test.js`):
+
+- A new shelf goes first with half the first shelf's headroom, and the shelves below stay where they were; an odd headroom splits without losing any; in an empty setup it gets the whole inside.
+- A shelf moves one place within its setup, keeping its id and headroom, and not past either end; the other setups are untouched.
+- A new setup starts with the shelves that stay, each with the headroom that keeps it where it is, and crisping as it does elsewhere; every id there before is unchanged; with none, one shelf as tall as the inside; with no name, "Setup 6".
+- The first time an oven gets a second setup, the one already there becomes "Setup 1".
+
+**The same tin twice** (`model/kitchens.test.js`):
+
+- Two pieces look like one when they are the same kind with the same name, whatever its capitals, outer spaces or "(loaded …)"; another kind, or a number, makes it another thing.
+- "Make them one" keeps one entry for every plan, with the measurements chosen: the step that used the other uses it, its pin and where Placido last put it included, and `onlyFor` and `withoutKit` are tidied. The other way round keeps the first entry's measurements and loses a "(loaded …)" from its name.
+- **No example plan breaks:** each piece of the Christmas example's kit in turn is given a twin that half its steps use, and made one; no plan has a new problem.
+- "They're two" gives the second the first free number.
+
+**Drawn** (`views/kitchen.test.js`): the kitchens' tabs and their lines for one, two and three plans; the panel's head; a folded oven (one button, its line, its small pictures and what a screen reader hears); an open one (its fields in one row, more than one open); a setup's picture (the box's height, each shelf's place, the stay-put mark, words only where a space is 18 px tall, the scale dropping for a tall inside, the small pictures); the pictures as tabs, and one setup with no name; the shelves' table, its arrows and its two lines under it; "Same place in …"; every form of "What fits"; the question a new setup starts with and its one primary button; an oven with no shelves; the hob's table; the kit's groups, a pan's three fields and each form of "Fits"; a piece only some plans use; the band and its second question; and that no words on the page, or in its removals, say "you" or "your".
+
+**In a browser** (`browser/test_kitchen.py`, WebKit and Chromium):
+
+- Kitchens are tabs joined to their panel, and the arrow keys, Home and End move between them.
+- An oven opens and folds, more than one can be open, the focus stays on the button, and none of it is saved: a fresh page starts folded.
+- A new oven starts open with its name ready to type over, and so does a kitchen's only oven.
+- A setup's picture: its box, outline, fill and scale; a moving shelf 3 px in `--oven` and a stay-put one 4 px in `--ink`, each with its foot at its depth; every word inside its picture. The pictures are tabs, from the keyboard too.
+- The arrows move a shelf and the focus stays on the button pressed, which then does nothing when it has nowhere to go.
+- A new shelf goes first with half the headroom; a headroom typed in the table is kept, and the picture follows.
+- Adding a setup: the question has the focus, the stay-put shelf is first and ticked, the new tab's picture follows the ticks, a name typed survives the page's own redraw, nothing is made until asked for, the setups there before are untouched, and "Not now" gives the focus back.
+- An oven's first new setup names the one already there; with nothing ticked it has one shelf as tall as the inside; the setup shown is removed through the confirm box.
+- A piece of kit moves group when its type changes and the focus goes with it; an empty group goes; a new piece has its name ready to type over.
+- "Fits, in this kitchen" follows the sizes as they are typed, to "too big" and "too tall".
+- The same tin twice: the band above the table, its second question, "Not now", and the kit and the step afterwards; "They're two" names the second. The second question belongs to the pair it was asked about: once they are named apart nothing asks, and named alike again the band starts from its first question.
+- A table has one small bold header row over a 2 px rule, rows at least 52 px tall, a bare "✕" 48 px square, and no field with a label of its own.
+- Below 900 px wide (899, 820 and 390, and not at 900 or 1366) a row is a block of fields, each labelled with its column's name, and nothing is wider than its table or the page.
+- Every control in an open oven and in a setup's question is at least 48 px, at 1366, 820 and 390 wide.
+
+Typing in a kitchen's name, an oven's name, a shelf's name, a zone's note and a piece of kit's name is in `browser/test_typing.py`.
 
 ## Cook mode
 
