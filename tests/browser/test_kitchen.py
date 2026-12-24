@@ -452,3 +452,88 @@ def test_every_control_in_an_open_oven_and_a_setups_question_is_big_enough_to_ta
     assert page.evaluate(small) == []
     assert page.evaluate(SIDEWAYS) <= 0
     assert a.errors == []
+
+
+PLACE = """(oven) => {
+  const box = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, height: b.height }; };
+  const strip = oven.querySelector('.stabs'), add = oven.querySelector('[data-act=asksetup]'), chosen = oven.querySelector('.stabs .is-chosen .ptab');
+  chosen.scrollIntoView({ block: 'center' });
+  const seen = box(chosen), joined = !!document.elementFromPoint(seen.left + 12, seen.bottom - 1)?.closest('.ptab');
+  add.scrollIntoView({ block: 'center' });
+  const b = box(add), c = box(chosen);
+  return { card: box(oven), strip: box(strip), panel: box(oven.querySelector('.spanel')), add: b, chosen: c, last: box(oven.querySelector('.stabw:last-child')),
+    onTop: document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2) === add,
+    joined,
+    scrolls: strip.scrollWidth > strip.clientWidth, under: add.closest('.setups').classList.contains('addunder') };
+}"""
+
+
+def placed(page):
+    return page.locator('.oven.open').evaluate(PLACE)
+
+
+def beside(at):
+    """On the tabs' line, straight after the last tab."""
+    return at['strip']['top'] <= at['add']['top'] and at['add']['bottom'] <= at['strip']['bottom'] and 0 <= at['add']['left'] - at['last']['right'] <= 16
+
+
+def under(at):
+    """Under the setup's panel, outside it, at its left edge, and inside the oven's card."""
+    return at['add']['top'] >= at['panel']['bottom'] and abs(at['add']['left'] - at['panel']['left']) < 1 and at['add']['bottom'] <= at['card']['bottom']
+
+
+@pytest.mark.parametrize('size, below, scrolls', [((1366, 1024), False, False), ((820, 1180), True, False), ((390, 844), True, True)])
+def test_add_a_shelf_setup_is_never_scrolled_out_of_sight(kitchen, size, below, scrolls):
+    a, page = kitchen(size=size)
+    toggle(page, 'double')
+    oven = page.locator('.oven.open')
+    at = placed(page)
+    assert at['under'] == below and (under(at) if below else beside(at)), at
+    # All of it is on the page and in its oven's card, with nothing over it, and big enough to tap.
+    assert at['card']['left'] <= at['add']['left'] and at['add']['right'] <= min(at['card']['right'], size[0]) and at['onTop'] and at['add']['height'] >= 48, at
+    # The chosen tab still covers the top edge of its panel.
+    assert at['joined'] and at['chosen']['bottom'] > at['panel']['top'], at
+    # The strip scrolls by itself only when the tabs alone don't fit, and the button doesn't go with it.
+    assert at['scrolls'] == scrolls, at
+    if scrolls:
+        assert oven.locator('.stabs').evaluate('(e) => { e.scrollLeft = 9999; return e.scrollLeft; }') > 0
+        assert placed(page)['add']['left'] == at['add']['left']
+    assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'the page never scrolls sideways'
+
+    # The question: its tab is in the strip, and in view.
+    oven.locator('[data-act=asksetup]').click()
+    new, strip = oven.locator('.stabs .is-chosen').evaluate(BOX), oven.locator('.stabs').evaluate(BOX)
+    assert oven.locator('.stabs .tname').last.inner_text() == 'New setup' and oven.locator('[data-act=asksetup]').count() == 0
+    assert strip['left'] - 1 <= new['left'] and new['right'] <= strip['right'] + 1, (new, strip)
+    # "Not now" gives the button back where it was, with the focus.
+    oven.locator('[data-act=asknot]').click()
+    assert page.evaluate(ACTIVE)['act'] == 'asksetup'
+    back = placed(page)
+    assert back['under'] == below and (under(back) if below else beside(back)), back
+    assert a.errors == []
+
+
+def test_add_a_shelf_setup_follows_the_width_of_the_page_and_a_redraw(kitchen):
+    a, page = kitchen()
+    toggle(page, 'double')
+    assert beside(placed(page))
+    page.set_viewport_size({'width': 820, 'height': 1180})
+    page.wait_for_function("document.querySelector('.oven.open .setups').classList.contains('addunder')")
+    assert under(placed(page))
+    # A redraw, from a headroom typed in the table, leaves it there.
+    field = page.locator('.oven.open .shelftbl [data-field=headroomCm]').first
+    field.fill('14')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert under(placed(page))
+    # Another setup's tab, with the button under its panel too.
+    page.locator('.oven.open [role=tab]').nth(3).click()
+    assert under(placed(page))
+    page.set_viewport_size({'width': 1366, 'height': 1024})
+    page.wait_for_function("!document.querySelector('.oven.open .setups').classList.contains('addunder')")
+    assert beside(placed(page))
+    # An oven with one setup: its one picture and the button fit on a line.
+    toggle(page, 'single')
+    one = page.locator('.oven.open').last
+    assert one.locator('.setups.addunder').count() == 0
+    assert a.errors == []

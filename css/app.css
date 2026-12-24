@@ -786,6 +786,12 @@ button.dhead .dn { padding-block: var(--space-2); }
 /* A new setup starts with a question. */
 .askq { margin: 0; font: 700 var(--type-heading) var(--font-text); }
 .setups.asks > .ptabs { padding-right: var(--radius-control); }
+/* "+ Add a shelf setup" where it and the tabs don't fit on one line (placeAdds() in js/app.js says so): under the
+   setup's panel, at the left. The strip isn't positioned there, so its own scrolling can't clip the button, and as a
+   flex item it still lies over the panel's top edge. */
+.setups.addunder { position: relative; display: flex; flex-direction: column; padding-bottom: calc(var(--control) + var(--space-2)); }
+.setups.addunder > .ptabs { position: static; flex: none; }
+.setups.addunder .ptabadd { position: absolute; left: 0; bottom: 0; padding: 0; }
 .asking p { margin: 0; }
 .askstays, .askacts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 

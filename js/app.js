@@ -173,6 +173,7 @@ function drawPage(settled) {
     if (which && !(pair && which === twins(...pair) && !kitchens.sameMeasures(...pair))) which = null;
     draw('#kitchenBody', kitchenHTML(doc, plan, { ...pageOf(k.id), asking, which: !!which }));
     sizeNames();
+    placeAdds();
   }
   if (!$('#modal').hidden && sheetKey) {
     const html = stepSheetHTML(P, sheetKey, { cook: isCook() });
@@ -183,6 +184,17 @@ function drawPage(settled) {
 // A food's name is typed where it's read: its field is the size of what's in it, which its wrapper holds a copy of.
 function sizeNames() {
   for (const el of document.querySelectorAll('.autosize')) el.dataset.value = el.firstElementChild.value || ' ';
+}
+
+// Kitchen: "+ Add a shelf setup" follows its setups' tabs where they fit on one line together, and goes under the
+// setup's panel where they don't. The tabs give way to their narrowest first, so a strip that overflows with the
+// button in it is the sign. A redraw takes the class off, so this follows every one, and every change of width.
+function placeAdds() {
+  for (const box of document.querySelectorAll('#kitchenBody .setups')) {
+    const strip = box.querySelector(':scope > .ptabs');
+    box.classList.remove('addunder');
+    if (strip?.querySelector('.ptabadd') && strip.scrollWidth - strip.clientWidth > 1) box.classList.add('addunder');
+  }
 }
 
 // Placido's one proposal, for the plan it was made for, until done or dismissed.
@@ -282,7 +294,8 @@ function fit() {
   if (!document.body.classList.contains('two')) fitColumn($('#nowCol'), true);
   return over;
 }
-addEventListener('resize', () => { if (isCook()) render(); });
+addEventListener('resize', () => { if (isCook()) render(); else placeAdds(); });
+document.fonts?.ready.then(placeAdds);
 
 // Each row as it is now, with its height: a title or a detail that changes mustn't move the rows below it.
 function heldRows(plan) {
@@ -746,6 +759,8 @@ document.addEventListener('click', (e) => {
   // A chosen tab that is partly out of its strip: giving it the focus doesn't bring it in.
   const tab = b.getAttribute('role') === 'tab' ? document.getElementById(b.id) : document.activeElement?.getAttribute('role') === 'tab' ? document.activeElement : null;
   tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // A new setup's tab is the last in its strip, which may be scrolled away from it.
+  if (b.dataset.act === 'asksetup') { const strip = $('.setups.asks > .ptabs'); if (strip) strip.scrollLeft = strip.scrollWidth; }
 });
 
 // A serving time picker gives every time it passes on the way to the one that's wanted. Each is worked out from
