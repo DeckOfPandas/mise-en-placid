@@ -4,7 +4,7 @@ import { t, within } from '../strings.js';
 import { tempText, wattsText, whereText } from '../model/events.js';
 import { kitIsLeft, usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
-import { badge, esc, issueHTML, keyHTML, removal, stepName, timeHTML, timed } from './plan.js';
+import { badge, esc, issueHTML, keyHTML, mono, removal, sheetRowHTML, stepName, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -35,7 +35,8 @@ const NUDGES = [[-15, 'sheet.e15'], [-5, 'sheet.e5'], [5, 'sheet.l5'], [15, 'she
 
 // cook: in cook mode, where nothing leaves the page or changes the plan. There it's the step's details, and the
 // question its tick asks while it's not confirmed.
-export function stepSheetHTML(P, key, { cook = false } = {}) {
+// row: its row from planRows(), which Plan's sheet starts with, tick and all. Cook mode's has a heading instead.
+export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
   const b = P.blocks.find((x) => x.key === key);
   if (!b) return null;
   const u = b.unit, s = b.step, p = P.place.get(s.id);
@@ -66,9 +67,11 @@ export function stepSheetHTML(P, key, { cook = false } = {}) {
   if (item.notes) facts.push([t('sheet.note'), esc(item.notes)]);
   if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), !cook ? `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>` : esc(item.recipeUrl)]);
   const reminders = P.reminders.filter((r) => r.block === b);
-  return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
-    <h3 id="modalTitle">${esc(cook ? stepName(b) : u.full)}</h3>
-    <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>
+  const close = `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>`;
+  const head = row ? `<div class="shead">${sheetRowHTML({ ...row, sub: t('sheet.rowDetail', { what: row.sub, from: b.start, to: b.end }) }, P.now, true)}${close}</div>`
+    : `${close}<h3 id="modalTitle">${esc(cook ? stepName(b) : u.full)}</h3>
+    <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>`;
+  return `${head}
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
     ${!cook && p && (s.ovenId === 'auto' || (usesKit(s) && s.kitId === 'auto')) ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
     <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
@@ -106,7 +109,7 @@ export function saveLoadHTML(lastDownloaded) {
   return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
     <h3 id="modalTitle">${esc(t('data.title'))}</h3>
     <p>${esc(t('data.lead'))}</p>
-    <div class="row mid"><button class="btn primary" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${esc(downloadedText(lastDownloaded))}</span></div>
+    <div class="row mid"><button class="btn primary" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${mono(downloadedText(lastDownloaded))}</span></div>
     <h3>${esc(t('data.addTitle'))}</h3>
     <p>${esc(t('data.addLead'))}</p>
     <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
@@ -170,9 +173,9 @@ export function fixHTML(P, proposal) {
     const acts = proposal.kind === 'none'
       ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
       : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
-    return `<div class="says" role="status">${BOT}<div class="bubble"><p><b>${esc(head)}</b> ${esc(rest.join(' '))}</p><div class="fixacts">${acts}</div></div></div>`;
+    return `<div class="says" role="status">${BOT}<div class="bubble"><p><b>${mono(head)}</b> ${mono(rest.join(' '))}</p><div class="fixacts">${acts}</div></div></div>`;
   }
-  return `<div class="fixbox">${badge('broken', { big: true })}<p><b>${esc(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
+  return `<div class="fixbox">${badge('broken', { big: true })}<p><b>${mono(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>
     <button class="btn primary fixbtn" type="button" data-act="fixme">${esc(t('fix.button'))}</button></div>`;
 }
 

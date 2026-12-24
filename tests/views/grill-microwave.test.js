@@ -10,6 +10,7 @@ import { barHTML, dayHTML, keyHTML, kitUsedHTML, nextHTML, planRows } from '../.
 import { cookCards, cookDayHTML } from '../../js/views/cook.js';
 import { stepSheetHTML } from '../../js/views/sheet.js';
 import { foodHTML } from '../../js/views/food.js';
+import { ovenSheetHTML } from '../../js/views/lanes.js';
 import { kitchenHTML } from '../../js/views/kitchen.js';
 import { roasts, fourSetups, plainOven, OFF_DAY } from '../helpers.js';
 
@@ -88,13 +89,15 @@ test('the Key shows both, after "In the oven"', () => {
   assert.doesNotMatch(key.match(/<span class="sw k-grill">.*?<\/span><\/span>/)[0], /mk-in/);
 });
 
-test('Plan ordered by oven lists both under their oven, and neither under "Everything else"', () => {
+test('Plan ordered by oven has both as bars in their oven\'s lane, and the oven\'s sheet has its rows', () => {
   const { plan, P } = day();
   const html = dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows;
-  const groups = html.split('<div class="grph">').slice(1).map((g) => [text(g.slice(0, g.indexOf('</div>'))), [...g.matchAll(/class="drow k-(\w+)/g)].map((m) => m[1])]);
-  assert.deepEqual(groups.map(([name]) => name), ['Main oven', 'Top oven', 'Everything else']);
-  assert.deepEqual(groups[1][1], ['setup', 'heat', 'grill', 'off', 'microwave']);
-  assert.deepEqual(groups[2][1], ['serve', 'serve', 'serve']);
+  const lanes = html.split('<div class="lane ovenlane').slice(1).map((l) => [text(l.slice(l.indexOf('>', l.indexOf('<button')) + 1, l.indexOf('</button>'))), [...l.matchAll(/class="lbar row-btn k-(\w+)/g)].map((m) => m[1])]);
+  assert.deepEqual(lanes, [['Main oven', ['oven']], ['Top oven', ['grill', 'microwave']]]);
+  assert.match(html, /aria-label="Toast: grill, 12:30 to 12:40, Top oven, [^"]*"/);
+  assert.match(html, /aria-label="Peas: microwave, 12:50 to 12:55, Top oven"/);
+  const sheet = ovenSheetHTML(plan, P, planRows(plan, P), 'top');
+  assert.deepEqual([...sheet.matchAll(/class="srow k-(\w+)/g)].map((m) => m[1]), ['setup', 'heat', 'off']);
 });
 
 test('Kit used and the wash-up rows include a grill step\'s tin; a microwave step has none', () => {

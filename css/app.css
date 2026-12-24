@@ -61,6 +61,15 @@ input[type=number] { appearance: textfield; -moz-appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
 select { appearance: none; -webkit-appearance: none; padding-right: var(--space-4); background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: right 12px center, right 6px center; background-size: 6px 6px; background-repeat: no-repeat; }
 input[type=range] { accent-color: var(--ink); min-height: var(--control-height); }
+/* The rehearsal slider: a track filled up to its thumb. --fill, from app.js, is how far along it is, 0 to 1. */
+.clock input[type=range] { --fill: 0; --upto: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill)); -webkit-appearance: none; appearance: none; margin: 0; background: none; cursor: pointer; }
+.clock input[type=range]::-webkit-slider-runnable-track { height: var(--track); border: var(--border-hair) solid var(--ink); border-radius: var(--radius-pill); background: linear-gradient(to right, var(--ink) var(--upto), var(--panel) var(--upto)); }
+.clock input[type=range]::-moz-range-track { height: var(--track); border: var(--border-hair) solid var(--ink); border-radius: var(--radius-pill); background: linear-gradient(to right, var(--ink) var(--upto), var(--panel) var(--upto)); box-sizing: border-box; }
+.clock input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: calc((var(--track) - var(--thumb)) / 2 - var(--border-hair)); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-pill); background: var(--pink); }
+.clock input[type=range]::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-pill); background: var(--pink); }
+.clock input[type=range]:disabled { cursor: default; }
+.clock input[type=range]:disabled::-webkit-slider-thumb { border-color: var(--soft); background: var(--paper); }
+.clock input[type=range]:disabled::-moz-range-thumb { border-color: var(--soft); background: var(--paper); }
 input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-content: center; width: var(--checkbox); height: var(--checkbox); margin: 0; border: var(--border) solid var(--edge); border-radius: var(--radius-bar); background: var(--bg); cursor: pointer; }
 input[type=checkbox]:checked::before { content: ""; width: 16px; height: 16px; background: var(--ink); clip-path: polygon(12% 46%, 0 60%, 38% 96%, 100% 18%, 86% 6%, 36% 70%); }
 input[type=file] { font: 400 var(--type-body) var(--font-text); color: var(--ink); max-width: 100%; }
@@ -103,7 +112,9 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 .clock { background: var(--paper); }
 .clock .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); max-width: none; padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .clock .now { font: 400 var(--type-heading) var(--font-text); }
-.clock input[type=range] { flex: 1 1 var(--field); }
+.clock .slide { flex: 1 1 var(--field); display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.clock .slide input { flex: 1 1 auto; min-width: 0; }
+.clock .end { font-family: var(--font-mono); }
 .clock .lbl { color: var(--soft); font: 400 var(--type-small) var(--font-text); }
 
 /* ---------- shared bits ---------- */
@@ -150,29 +161,40 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 .nextline.stake .d { flex-basis: 100%; padding-bottom: var(--space-2); color: var(--ink); }
 .nextgrid .d { font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .nextgrid .cdl { font: 700 var(--type-small) var(--font-text); color: var(--soft); }
-.nextgrid .cd { font: 400 var(--type-body) var(--font-text); padding-top: var(--space-2); }
+.nextgrid .cd { display: flex; flex-wrap: wrap; align-items: center; font: 400 var(--type-body) var(--font-text); padding-top: var(--space-2); }
+.nextgrid .cdsep { white-space: pre; }
+.nextgrid:has(.anyjob) .cdl { align-self: center; padding-top: var(--space-2); }
 .cdby { color: var(--soft); }
-.daybar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0; }
+/* One layout: what the plan is on the left, how it's looked at on the right. */
+.daybar { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: space-between; margin: var(--space-2) 0; }
+.dayleft, .dayright { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; min-width: 0; }
+#mealPick { display: contents; }
+/* The plan's date: words until it's tapped, then its field. */
+button.daydate { width: auto; min-height: var(--control-height); }
+button.daydate.row-btn { padding: 0 var(--space-1); color: var(--soft); font: 400 var(--type-body) var(--font-text); }
 #mealPick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .mealtitle { display: inline-flex; align-items: center; gap: var(--space-1); cursor: text; }
 .mealtitle input { max-width: 60vw; min-width: 8ch; }
 .mealtitle input:focus { outline: none; border-bottom: var(--border-strong) solid var(--pink); background: var(--panel); }
 @supports (field-sizing: content) { .mealtitle input { field-sizing: content; width: auto !important; } }
-.mealtitle .pen { font: 400 var(--type-heading) var(--font-text); color: var(--soft); }
 select.mealpick { width: 9em; }
-.daybar .anytime { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); flex: 1 1 auto; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
-.anyjob { position: relative; display: inline-flex; align-items: center; min-height: var(--control-big); padding-left: var(--control-big); }
-.axisrow { display: grid; grid-template-columns: var(--label-column) 1fr; height: calc(2 * var(--space-4)); }
+.anyjob { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-big); padding-left: var(--control-big); }
+/* --tiers, from app.js: how many rows of flags stand over the first. */
+.daytop { --tiers: 0; --axis-height: calc(2 * var(--space-4) + var(--tiers) * var(--flag-step)); }
+.axisrow { display: grid; grid-template-columns: var(--label-column) 1fr; height: var(--axis-height); }
 .axisrow .ax { position: relative; }
 .axisrow .ax > .time { position: absolute; bottom: 0; transform: translateX(-50%); font-size: var(--text-small); color: var(--soft); }
+.axisrow .ax > .time.end { transform: translateX(-100%); }
+.axisrow .ax > .time.start { transform: none; }
 /* A flag and its pole, which the line in the rows below carries on. */
-.flag { position: absolute; top: 0; padding: 0 var(--space-2); border-radius: 0 var(--radius-bar) var(--radius-bar) 0; font: 700 var(--type-small) var(--font-mono); white-space: nowrap; }
+/* --tier: which row of flags it's in, the first being nearest the hours. Its line runs down from it to the rows. */
+.flag { --tier: 0; position: absolute; top: calc((var(--tiers, 0) - var(--tier)) * var(--flag-step)); z-index: calc(6 - 2 * var(--tier)); padding: 0 var(--space-2); border-radius: 0 var(--radius-bar) var(--radius-bar) 0; font: 700 var(--type-small) var(--font-mono); white-space: nowrap; }
 .flag.left { transform: translateX(-100%); border-radius: var(--radius-bar) 0 0 var(--radius-bar); }
 .flag .time { font-weight: 700; }
-.flag::before { content: ""; position: absolute; left: 0; top: 0; height: calc(2 * var(--space-4)); border-left: var(--border) dashed var(--pink); }
+.flag::before { content: ""; position: absolute; left: 0; top: 0; z-index: -1; height: calc(2 * var(--space-4) + var(--tier) * var(--flag-step)); border-left: var(--border) dashed var(--pink); }
 .flag.left::before { left: auto; right: 0; }
 .f-serve { background: var(--pink); color: var(--ink-fixed); }
-.f-now { z-index: 1; background: var(--ok); color: var(--panel); }
+.f-now { z-index: calc(7 - 2 * var(--tier)); background: var(--ok); color: var(--panel); }
 .f-now::before { border-left: var(--border-strong) solid var(--ok); }
 
 /* ---------- plan: rows and bars ---------- */
@@ -251,7 +273,69 @@ button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink
 /* Its casing lets it show over a bar of any colour. */
 .vl.now { border-left: 3px solid var(--ok); box-shadow: 0 0 0 2px var(--bg); }
 .vl.serve { border-left: 2px dashed var(--pink); }
-.grph { padding: var(--space-3) 0 var(--space-1); font: 700 var(--type-heading) var(--font-text); border-bottom: var(--border-hair) solid var(--line); }
+.vl.now { z-index: 4; }
+
+/* ---------- lanes: "Order by oven" ----------
+   lanesOf() says where everything goes: minutes across, as shares of the track, and px down. A lane is its label and
+   its track. Bars lie over the serving line and under the now line. */
+#v-plan.byoven { --label-column: var(--lane-label); }
+.lanes .lsec { --hob-lead: 0px; --hob-pitch: var(--lane-hob); --i: 0; --lanes: 1; --lines: 1; padding-bottom: var(--space-2); border-bottom: var(--border-hair) solid var(--line); }
+.lhead { margin: 0; padding: var(--space-3) 0 var(--space-1); font: 700 var(--type-heading) var(--font-text); }
+.lane { position: relative; display: grid; grid-template-columns: var(--label-column) 1fr; }
+.llabel { display: flex; align-items: center; min-width: 0; padding: 0 var(--space-2) 0 0; border: 0; background: none; color: var(--ink); font: 700 var(--type-body) var(--font-text); text-align: left; }
+button.llabel { align-self: stretch; cursor: pointer; }
+.ltrack { position: relative; grid-column: 2; min-width: 0; background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--tick)); }
+.lrest { position: absolute; inset: 0; cursor: pointer; }
+.lane.ovenlane:has(.llabel:hover) .lspace, .lrest:hover ~ .lspace { box-shadow: 0 0 0 var(--border) var(--oven); }
+.lcaps { position: relative; height: var(--lane-caption); pointer-events: none; }
+.lcap { position: absolute; bottom: var(--space-1); z-index: 3; background: var(--bg); font: 700 var(--text-small)/1 var(--font-text); white-space: nowrap; }
+/* An oven's space: paper while it's off, pale purple while it's on, with a line along its top and its foot. */
+.lspace { position: relative; margin-bottom: var(--space-2); border: solid var(--oven); border-width: var(--border) 0; background: var(--paper); pointer-events: none; }
+.ldraw { position: absolute; inset: 0; overflow: hidden; }
+.ldraw > i { position: absolute; top: 0; bottom: 0; }
+.ltint { background: var(--oven-inside); }
+.ldraw > .lline { bottom: auto; height: var(--shelf); margin-top: calc(-1 * var(--shelf)); background: var(--oven); }
+.ldraw > .lheat { bottom: auto; height: calc(var(--lane-heat) - var(--border)); background: var(--oven); }
+.lgap { border: solid var(--oven); border-width: 0 var(--border); background: var(--bg); }
+.ldraw > .lsay { bottom: auto; display: grid; place-items: center; overflow: hidden; font: 700 var(--text-small)/1.2 var(--font-text); font-style: normal; text-align: center; }
+/* A bar is a button the size of its bar. Its fill is a .dbar inside it, so each kind looks as it does by time. */
+.lbar { position: absolute; z-index: 3; min-width: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--text-small)/1.2 var(--font-text); text-align: left; cursor: pointer; pointer-events: auto; }
+.lbar.row-btn:hover { background: none; }
+.lbar:hover .dbar, .lbar:active .dbar { outline: var(--border) solid var(--ink); }
+.lbar .dbar { inset: 0; width: auto; height: auto; margin: 0; }
+.lbar.k-microwave .dbar { width: 100%; min-width: 0; }
+.lbar.s-done .dbar { opacity: .42; }
+.lname { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--lane-pad); white-space: nowrap; }
+.lname small { font-weight: 400; }
+.lbar:is(.k-oven, .k-grill) .lname { color: var(--onoven); }
+.lbar:not(.k-oven, .k-grill) .lname b, .lchip { padding: 0 var(--space-1); border-radius: var(--radius-bar); background: var(--bg); }
+.lbar:not(.k-oven, .k-grill) .lname { padding: 0 calc(var(--lane-pad) - var(--space-1)); }
+.lchip { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; }
+.lchip.above { top: auto; bottom: calc(100% + var(--border)); transform: none; }
+.lchip.below { top: calc(100% + var(--border)); transform: none; }
+:is(.lname, .lchip) .badge { margin-right: var(--space-1); vertical-align: middle; }
+/* Hob: a lane for each zone. By hand and Resting: as many lines as hold their bars. */
+.hlabels { position: relative; grid-column: 1; grid-row: 1; }
+.hlabels .llabel { position: absolute; left: 0; right: 0; top: calc(var(--i) * var(--hob-pitch)); height: calc(var(--hob-lead) + var(--lane-hob)); font-weight: 400; }
+.ltrack.zones { grid-row: 1; height: calc(var(--lanes) * var(--hob-pitch)); }
+.hline { position: absolute; left: 0; right: 0; top: calc((var(--i) + 1) * var(--hob-pitch)); border-top: var(--border-hair) solid var(--line); }
+.ltrack.lines { height: calc(var(--lines) * var(--lane-hand)); }
+/* A step with nowhere to go is a row above the lanes, with no bar: it has no lane to be in. */
+.rows:has(> .lanes) > .drow .dmain { grid-template-columns: 1fr; }
+.rows:has(> .lanes) > .drow .dtrack { display: none; }
+@media (width < 700px) {
+  .lanes .lsec { --hob-lead: var(--lane-label-above); --hob-pitch: calc(var(--lane-hob) + var(--lane-label-above)); }
+  .lane.ovenlane { display: block; }
+  button.llabel { min-height: var(--control); }
+  .hlabels { grid-column: 2; pointer-events: none; }
+  .hlabels .llabel { z-index: 1; height: var(--hob-lead); font: 400 var(--type-small) var(--font-text); color: var(--soft); }
+}
+/* A sheet that starts with its row, and an oven's sheet of rows. */
+.shead { display: flex; align-items: flex-start; gap: var(--space-2); }
+.shead > :first-child { flex: 1 1 auto; min-width: 0; margin: 0; }
+.shead .close { float: none; flex: none; margin: 0; }
+.srow { position: relative; min-height: var(--row, calc(var(--control-big) + var(--space-2))); }
+.srows .srow + .srow { border-top: var(--border-hair) solid var(--line); }
 
 /* ---------- undo, docked along the foot of the page: --dock is its height, from app.js ---------- */
 :root { --dock: 0px; scroll-padding-bottom: var(--dock); }
@@ -294,8 +378,22 @@ body { padding-bottom: var(--dock); }
 .kitlist li { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--line); }
 .kitlist .uses { color: var(--soft); }
 @media (max-width: 600px) { .kitlist li { grid-template-columns: 1fr; } }
-.keybtn { position: fixed; right: var(--space-3); bottom: calc(var(--dock) + var(--space-3)); z-index: 8; box-shadow: 0 4px 14px var(--shadow); }
-.keybox { position: fixed; right: var(--space-3); bottom: calc(var(--dock) + var(--control-big) + var(--space-4)); z-index: 8; background: var(--bg); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); padding: var(--space-3); box-shadow: 0 6px 20px var(--shadow); width: min(var(--key), calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--dock) - var(--control-big) - 2 * var(--space-4)); overflow: auto; }
+/* The Key is page state: open, it's a column beside the timeline, which narrows for it. Below 1100px it's a block
+   above the axis, and the top of the page stops following the screen so the block can't fill it. */
+.keybox { background: var(--paper); padding: var(--space-3); }
+.keybox .keygroups { columns: 1; }
+@media (width >= 1100px) {
+  #v-plan { overflow: clip; }
+  #v-plan.keyopen { min-height: 100dvh; }
+  #v-plan.keyopen :is(.axisrow, .rows) { margin-right: calc(var(--key-dock) - var(--gutter)); }
+  #v-plan.keyopen .kitused { margin-right: var(--key-dock); }
+  .keybox { position: absolute; right: 0; top: calc(100% - var(--axis-height)); width: var(--key-dock); height: calc(100dvh - 100% + var(--axis-height)); overflow: auto; border-left: var(--border) solid var(--ink); }
+}
+@media (width < 1100px) {
+  #v-plan.keyopen .daytop { position: static; }
+  .keybox { margin: 0 calc(-1 * var(--gutter)) var(--space-2); padding: var(--space-3) var(--gutter); }
+  .keybox .keygroups { columns: 2 var(--field); }
+}
 .keyhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .keygroups { columns: 2 var(--field); column-gap: var(--space-4); }
 .keygroups section { break-inside: avoid; margin-bottom: var(--space-3); }

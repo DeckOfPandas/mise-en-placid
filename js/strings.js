@@ -14,11 +14,13 @@ export const STRINGS = {
   'nav.save': 'Save and load',
 
   'clock.real': 'Real time',
-  'clock.slide': 'slide to rehearse',
   'clock.onday': 'today’s the day', // temporary
   'clock.notday': 'not this plan’s day · slide to rehearse',
   'clock.rehearse': 'Rehearse',
   'clock.useReal': 'Use real time',
+  'clock.back5': '−5 min',
+  'clock.on5': '+5 min',
+  'clock.slider': 'The time in the rehearsal',
 
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
@@ -62,6 +64,8 @@ export const STRINGS = {
   'meal.rename': 'Rename this meal',
   'meal.switch': 'Switch meal',
   'meal.placeholder': 'Name this meal',
+  'meal.giveDate': 'Give it a date',
+  'meal.dateChange': '{date}: change the date',
 
   'day.zoomLabel': 'How much time to show',
   'day.near': 'Next 4 hours',
@@ -70,6 +74,7 @@ export const STRINGS = {
   'day.byTime': 'Order by time',
   'day.byOven': 'Order by oven',
   'day.anytime': 'Any time:',
+  'day.anyTime': 'any time',
   'day.could': 'Could do now',
   'day.by': 'by {at|time}',
   'day.from': 'from {at|time}',
@@ -84,7 +89,6 @@ export const STRINGS = {
   'day.nowFlag': 'now',
   'day.serveFlag': 'serve {at|time}',
   'day.hob': 'Hob',
-  'day.else': 'Everything else',
   'day.clashes': { one: '1 clash: see Food', other: '{n} clashes: see Food' }, // temporary: wording from SPEC.md, not the prototype
   'day.clash': 'Broken', // temporary
   'day.worth': 'Worth a look',
@@ -104,6 +108,16 @@ export const STRINGS = {
   'day.setupSet': 'Set the shelves to {setup|within}', // temporary
   'day.setupMove': 'Move the shelves to {setup|within}', // temporary
   'day.tempShort': '{t}°C',
+  'sheet.rowDetail': '{what} · {from|time}–{to|time}',
+  'lane.off': 'off',
+  'lane.grill': 'grill',
+  'lane.move': 'Move the shelves',
+  'lane.ovens': 'Ovens',
+  'lane.hand': 'By hand',
+  'lane.rest': 'Resting',
+  'lane.fromTo': '{from|time} to {to|time}',
+  'lane.ovenSheet': '{oven}: its shelves and heat',
+  'lane.ovenNothing': 'Nothing to set or turn here.',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
   'status.momentLate': 'Should have been done at {at|time}', // temporary
   'status.late': 'Should have started {at|time}',

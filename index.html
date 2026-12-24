@@ -28,9 +28,11 @@
 </header>
 
 <div class="clock" id="clockBar"><div class="wrap">
-  <span class="lbl" id="clockLbl" data-t="clock.real"></span><span class="now" id="clockTime">--:--</span><span class="rehearsal" id="clockTag" data-t="cook.rehearsal"></span>
-  <label for="clockRange" class="lbl" id="clockMode"></label>
-  <input type="range" id="clockRange" min="0" max="1440" step="5">
+  <span class="rehearsal" id="clockTag" data-t="cook.rehearsal"></span><span class="lbl" id="clockLbl" data-t="clock.real"></span><span class="now" id="clockTime">--:--</span>
+  <span class="lbl" id="clockMode"></span>
+  <button type="button" class="btn secondary" data-act="clockstep" data-d="-5" data-t="clock.back5" hidden></button>
+  <span class="slide"><span class="lbl end" id="clockFirst"></span><input type="range" id="clockRange" min="0" max="1440" step="5" data-t-aria="clock.slider"><span class="lbl end" id="clockLast"></span></span>
+  <button type="button" class="btn secondary" data-act="clockstep" data-d="5" data-t="clock.on5" hidden></button>
   <button type="button" class="btn secondary" data-act="realtime" id="realBtn"></button>
 </div></div>
 
@@ -41,15 +43,15 @@
     <div id="fixBox"></div>
     <div class="nextgrid" id="nextUp" aria-live="polite"></div>
     <div id="planNotice"></div>
-    <div class="daybar"><span id="mealPick"></span><a class="btn primary startcook" href="#cook" data-t="cook.start"></a><span class="anytime" id="anytime"></span><span id="clashNote"></span>
-      <span class="toggle" role="group" data-t-aria="day.zoomLabel"><button type="button" data-act="zoom" data-v="near" data-t="day.near"></button><button type="button" data-act="zoom" data-v="all" data-t="day.all"></button></span>
-      <span class="toggle" role="group" data-t-aria="day.orderLabel"><button type="button" data-act="order" data-v="time" data-t="day.byTime"></button><button type="button" data-act="order" data-v="oven" data-t="day.byOven"></button></span></div>
+    <div class="daybar"><div class="dayleft"><span id="mealPick"></span><a class="btn secondary startcook" href="#cook" data-t="cook.start"></a><span id="clashNote"></span></div>
+      <div class="dayright"><span class="toggle" role="group" data-t-aria="day.zoomLabel"><button type="button" data-act="zoom" data-v="near" data-t="day.near"></button><button type="button" data-act="zoom" data-v="all" data-t="day.all"></button></span>
+      <span class="toggle" role="group" data-t-aria="day.orderLabel"><button type="button" data-act="order" data-v="time" data-t="day.byTime"></button><button type="button" data-act="order" data-v="oven" data-t="day.byOven"></button></span>
+      <span class="toggle"><button type="button" data-act="key" aria-pressed="false" aria-controls="keyBox" data-t="key.button"></button></span></div></div>
+    <aside class="keybox" id="keyBox" hidden></aside>
     <div class="axisrow"><div></div><div class="ax" id="axis"></div></div>
   </div>
   <div class="rows" id="dayRows"></div>
   <section class="wrap kitused" id="kitUsed"></section>
-  <button type="button" class="btn secondary keybtn" data-act="key" aria-expanded="false" aria-controls="keyBox" data-t="key.button"></button>
-  <div class="keybox" id="keyBox" hidden></div>
 </section>
 
 <section id="v-cook" hidden>

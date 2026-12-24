@@ -9,13 +9,14 @@ import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
-import { nextHTML, dayHTML, kitUsedHTML, anytimeHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
+import { nextHTML, dayHTML, kitUsedHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
 import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, versionText, inFileText, addedHTML } from './views/sheet.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
 import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
+import { ovenSheetHTML, laneRowSheetHTML } from './views/lanes.js';
 import { patch } from './views/patch.js';
 import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn } from './views/cook.js';
 
@@ -93,6 +94,15 @@ function fillStaticText() {
 }
 
 let sheetKey = null;
+// Plan's page state, which no file holds: whether the Key is open, and the plan whose date is being edited.
+let keyOpen = false, dating = null, focusDate = false;
+// The lanes' sheets, which stay open while their ticks are tapped: { oven: id } or { row: id }.
+let laneSheet = null;
+// The sheet a tick's question took the place of, to come back to once it's answered: { key, lane }.
+let sheetBack = null;
+// A step's sheet: on Plan it starts with its row.
+const stepSheet = (plan, P, key) => stepSheetHTML(P, key, isCook() ? { cook: true } : { row: planRows(plan, P).find((r) => r.key === key) });
+const laneSheetHTML = (plan, P) => (laneSheet?.oven ? ovenSheetHTML(plan, P, planRows(plan, P), laneSheet.oven) : laneSheet?.row ? laneRowSheetHTML(plan, P, planRows(plan, P), laneSheet.row) : null);
 
 // The plan as the page last drew it, so that a tap acts on what the person saw, at the time it is now, and a
 // tick is worked out once, when it's drawn. Anything that changes the plan without drawing it clears `drawn`.
@@ -143,15 +153,26 @@ function drawPage(settled) {
   $('#clockBar').hidden = v !== 'plan';
   draw('#clockTime', timeHTML(shown));
   $('#clockLbl').hidden = plan.rehearsalTime != null;
-  $('#clockMode').textContent = t(plan.rehearsalTime != null ? 'clock.slide' : P.now == null ? 'clock.notday' : 'clock.onday');
+  const rehearsing = plan.rehearsalTime != null;
+  $('#clockMode').textContent = t(P.now == null ? 'clock.notday' : 'clock.onday');
+  $('#clockMode').hidden = rehearsing;
   $('#realBtn').textContent = t(plan.rehearsalTime == null ? 'clock.rehearse' : 'clock.useReal');
-  const times = P.blocks.map((b) => b.start).concat(plan.courses.map((c) => toMin(c.servedAt))).filter((x) => x != null);
+  // The slider runs from the plan's first time to its last, each to the five minutes.
+  const times = planRows(plan, P).flatMap((r) => [r.start, r.end]).concat(plan.courses.map((c) => toMin(c.servedAt))).filter((x) => x != null);
   const range = $('#clockRange');
   if (times.length) {
-    range.min = Math.floor((Math.min(...times) - 30) / 30) * 30;
-    range.max = Math.ceil((Math.max(...times) + 30) / 30) * 30;
+    range.min = Math.floor(Math.min(...times) / 5) * 5;
+    range.max = Math.ceil(Math.max(...times) / 5) * 5;
   }
   range.value = shown;
+  const first = +range.min, last = +range.max;
+  draw('#clockFirst', timeHTML(first));
+  draw('#clockLast', timeHTML(last));
+  range.style.setProperty('--fill', Math.min(1, Math.max(0, (shown - first) / (last - first || 1))).toFixed(4));
+  for (const b of document.querySelectorAll('[data-act=clockstep]')) {
+    b.hidden = !rehearsing;
+    b.disabled = rehearsing && (+b.dataset.d < 0 ? shown <= first : shown >= last);
+  }
   // On the day, a brush of the slider mustn't swap the real plan for a rehearsal.
   range.disabled = plan.rehearsalTime == null && P.now != null;
   $('#clockTag').hidden = plan.rehearsalTime == null;
@@ -175,8 +196,8 @@ function drawPage(settled) {
     sizeNames();
     placeAdds();
   }
-  if (!$('#modal').hidden && sheetKey) {
-    const html = stepSheetHTML(P, sheetKey, { cook: isCook() });
+  if (!$('#modal').hidden && (sheetKey || laneSheet)) {
+    const html = sheetKey ? stepSheet(plan, P, sheetKey) : laneSheetHTML(plan, P);
     if (html) draw('#modalBox', html); else closeSheet();
   }
 }
@@ -195,6 +216,17 @@ function placeAdds() {
     box.classList.remove('addunder');
     if (strip?.querySelector('.ptabadd') && strip.scrollWidth - strip.clientWidth > 1) box.classList.add('addunder');
   }
+}
+
+// How wide words are on a lane, in px: names and captions there are one size and weight.
+let pen = null;
+function wordWidth(text) {
+  if (!pen) {
+    const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'lcap' })), css = getComputedStyle(probe);
+    pen = Object.assign(document.createElement('canvas').getContext('2d'), { font: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}` });
+    probe.remove();
+  }
+  return Math.ceil(pen.measureText(text).width) + 1;
 }
 
 // Placido's one proposal, for the plan it was made for, until done or dismissed.
@@ -220,16 +252,26 @@ function renderPlan(plan, P, draw) {
   draw('#fixBox', fix);
   if (!fix) proposal = null;
   // One main action at a time: putting things right comes before cooking.
-  $('.startcook').classList.toggle('primary', !fix);
-  $('.startcook').classList.toggle('secondary', !!fix);
+  // And a plan with no date has one to be given first.
+  const ready = !fix && !!plan.date;
+  $('.startcook').classList.toggle('primary', ready);
+  $('.startcook').classList.toggle('secondary', !ready);
   draw('#nextUp', nextHTML(plan, P));
-  draw('#mealPick', mealHTML(doc, plan));
-  draw('#anytime', anytimeHTML(plan, P));
+  if (dating && dating !== plan.id) dating = null;
+  draw('#mealPick', mealHTML(doc, plan, { dating: !!dating }));
+  if (focusDate) { focusDate = false; const field = $('.daydate input'); field?.focus(); try { field?.showPicker?.(); } catch { /* only from a tap, and not everywhere */ } }
+  $('#v-plan').classList.toggle('keyopen', keyOpen);
+  $('#keyBox').hidden = !keyOpen;
+  $('[data-act=key]').setAttribute('aria-pressed', keyOpen);
   draw('#clashNote', clashHTML(P));
   for (const b of document.querySelectorAll('[data-act=zoom]')) b.setAttribute('aria-pressed', b.dataset.v === u.planWindow);
   for (const b of document.querySelectorAll('[data-act=order]')) b.setAttribute('aria-pressed', b.dataset.v === u.planOrder);
-  const day = dayHTML(plan, P, u);
+  const lanes = u.planOrder === 'oven';
+  $('#v-plan').classList.toggle('byoven', lanes);
+  // The flags and the lanes are laid out for the track as it is: its width, and the widths of the words on it.
+  const day = dayHTML(plan, P, { ...u, trackPx: $('#axis').clientWidth, measure: wordWidth, labelsAbove: lanes && matchMedia('(width < 700px)').matches });
   $('#v-plan').style.setProperty('--tick', day.tickWidth);
+  $('.daytop').style.setProperty('--tiers', day.tiers);
   draw('#axis', day.axis);
   draw('#dayRows', day.rows);
   draw('#kitUsed', kitUsedHTML(P));
@@ -294,8 +336,8 @@ function fit() {
   if (!document.body.classList.contains('two')) fitColumn($('#nowCol'), true);
   return over;
 }
-addEventListener('resize', () => { if (isCook()) render(); else placeAdds(); });
-document.fonts?.ready.then(placeAdds);
+addEventListener('resize', () => { if (isCook() || view() === 'plan') render(); else placeAdds(); });
+document.fonts?.ready.then(() => { placeAdds(); if (view() === 'plan') render(); });
 
 // Each row as it is now, with its height: a title or a detail that changes mustn't move the rows below it.
 function heldRows(plan) {
@@ -347,8 +389,8 @@ for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.ad
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
-  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot']);
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
+  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
@@ -403,18 +445,26 @@ function rerender(settled) {
 
 let opener = null;
 function showSheet(html, key = null) {
-  opener = document.activeElement;
+  // A sheet that takes another's place gives the focus back to what opened the first.
+  if ($('#modal').hidden) opener = document.activeElement;
   sheetKey = key;
+  laneSheet = sheetBack = null;
   $('#modalBox').innerHTML = html;
   $('#modal').hidden = false;
   $('#modalBox [data-act=close]')?.focus();
 }
 function closeSheet() {
   $('#modal').hidden = true;
-  sheetKey = null;
+  sheetKey = laneSheet = sheetBack = null;
   pending = null;
   removing = null;
   opener?.focus?.({ preventScroll: true });
+}
+// Once a tick's question is answered: back to the sheet it was asked from, which the next draw fills in, or closed.
+function backOrClose() {
+  if (!sheetBack) return closeSheet();
+  ({ key: sheetKey, lane: laneSheet } = sheetBack);
+  sheetBack = null;
 }
 // said: what's in a file or what a load did, rather than something wrong.
 const loadStatus = (msg, said = false) => { const el = $('#loadStatus'); if (el) el.innerHTML = said ? esc(msg) : `<p class="why">${badge('broken')}<span>${esc(msg)}</span></p>`; };
@@ -503,11 +553,18 @@ document.addEventListener('click', (e) => {
   const held = CHANGES_NOTHING.has(b.dataset.act) ? null : planChanged();
   switch (b.dataset.act) {
     case 'bar': {
-      const html = stepSheetHTML(seen(), b.dataset.k, { cook: isCook() });
+      const html = stepSheet(plan, seen(), b.dataset.k);
       if (html) showSheet(html, b.dataset.k);
       return;
     }
     case 'close': return closeSheet();
+    case 'ovensheet': case 'rowsheet': {
+      const next = b.dataset.act === 'ovensheet' ? { oven: b.dataset.id } : { row: b.dataset.id };
+      laneSheet = next;
+      const html = laneSheetHTML(plan, seen());
+      if (html) { showSheet(html); laneSheet = next; } else laneSheet = null;
+      return;
+    }
     case 'row': {
       const any = plan.jobs.find((j) => j.id === b.dataset.id && toMin(j.doneBy) == null);
       const r = any ? { job: any } : planRows(plan, seen()).find((x) => x.tick === b.dataset.id);
@@ -520,16 +577,22 @@ document.addEventListener('click', (e) => {
     case 'tick': {
       const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
       const did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish, yes: !!b.dataset.yes });
-      if (did === 'ask') return showSheet(x.implicit ? answerHTML(x, b.dataset.id, nameOf(x), isMoment(x)) : tickedHTML(b.dataset.id, nameOf(x), isMoment(x)));
+      if (did === 'ask') {
+        const back = b.closest('#modalBox .srow') ? { key: sheetKey, lane: laneSheet } : sheetBack;
+        showSheet(x.implicit ? answerHTML(x, b.dataset.id, nameOf(x), isMoment(x)) : tickedHTML(b.dataset.id, nameOf(x), isMoment(x)));
+        sheetBack = back;
+        return;
+      }
       if (did === 'ticked') offerUndo(plan, was, t('undo.ticked', { title: nameOf(x) }));
-      if (!$('#modal').hidden) closeSheet();
+      // A sheet that starts with its row, or is rows, stays: its tick shows what the tap did.
+      if (!$('#modal').hidden && !b.closest('#modalBox .srow')) backOrClose();
       break;
     }
     case 'untick': {
       const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
       untick(plan, P, b.dataset.id, b.dataset.to);
       offerUndo(plan, was, t(b.dataset.to === 'started' ? 'undo.started' : x && isMoment(x) ? 'undo.notDone' : 'undo.notStarted', { title: nameOf(x) }));
-      if (!$('#modal').hidden) closeSheet();
+      if (!$('#modal').hidden) backOrClose();
       break;
     }
     case 'confirmall': confirmAll(plan, seen()); undoable = null; release(); break;
@@ -557,11 +620,15 @@ document.addEventListener('click', (e) => {
     }
     case 'nudge': nudgeReady(plan, b.dataset.u, +b.dataset.d); break;
     case 'pin': pin(plan, seen(), b.dataset.s); break;
-    case 'key': {
-      const box = $('#keyBox');
-      box.hidden = !box.hidden;
-      $('.keybtn').setAttribute('aria-expanded', !box.hidden);
-      if (box.hidden) $('.keybtn').focus();
+    case 'key': keyOpen = !keyOpen; break;
+    case 'givedate': dating = plan.id; focusDate = true; break;
+    case 'clockstep': {
+      if (plan.rehearsalTime == null) return;
+      const range = $('#clockRange');
+      takeNews();
+      plan.rehearsalTime = Math.min(+range.max, Math.max(+range.min, plan.rehearsalTime + +b.dataset.d));
+      scrollToNow = true;
+      render();
       return;
     }
     case 'zoom': u.planWindow = b.dataset.v; break;
@@ -770,6 +837,8 @@ document.addEventListener('focusout', (e) => {
   if (e.target.dataset?.field === 'servedAt') retiming = null;
   // Leaving a tab's name puts the tab back. After a change to it has been taken in, so that's drawn once.
   if (e.target.matches?.('.tnamein')) { naming = null; setTimeout(rerender); }
+  // Leaving the plan's date puts its words back.
+  if (e.target.matches?.('.daydate input')) { dating = null; setTimeout(rerender); }
 });
 
 document.addEventListener('change', (e) => {
