@@ -34,7 +34,8 @@
   .sink-on { display: inline-flex; gap: var(--space-2); align-items: center; padding: var(--space-2); }
   .sink-modal { position: relative; display: block; inset: auto; background: var(--scrim); padding: var(--space-4); border-radius: var(--radius-sheet); }
   .sink-modal .sheetbox { margin: 0 auto; max-height: none; }
-  .sink-keybox .keybox { position: static; max-height: none; width: auto; }
+  .sink-keybox .keybox { position: static; height: auto; width: var(--key-dock); border-left: var(--border) solid var(--ink); }
+  .sink-lanes { --label-column: var(--lane-label); }
   .sink-undo { display: grid; gap: var(--space-2); }
   .sink-undo .undobar { position: static; }
   .sink-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--space-3); }
@@ -54,11 +55,12 @@ import { load } from './js/model/store.js';
 import { applyPicks, compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
 import { confirmAll, untick } from './js/model/progress.js';
-import { dayHTML, mealHTML, nextHTML, badge, bandHTML, clashHTML, issueHTML, keyHTML, lineHTML, nextStrip, stepName, tickPicture, esc, removal, timeHTML } from './js/views/plan.js';
+import { dayHTML, mealHTML, nextHTML, planRows, badge, bandHTML, clashHTML, issueHTML, keyHTML, lineHTML, nextStrip, stepName, tickPicture, esc, removal, timeHTML } from './js/views/plan.js';
 import { answerHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML, undoHTML, addedHTML } from './js/views/sheet.js';
 import { columnHTML, cookDayHTML, fitColumn } from './js/views/cook.js';
 import { foodHTML } from './js/views/food.js';
 import { kitchenHTML } from './js/views/kitchen.js';
+import { ovenSheetHTML, laneRowSheetHTML } from './js/views/lanes.js';
 
 // Forced states: copy every :hover, :focus-visible, :focus and :active rule onto .is-hover,
 // .is-focus-visible, .is-focus and .is-active, so a state shows without a pointer or keyboard.
@@ -210,7 +212,7 @@ html += section('Early window', 'The line before a bar that could start early: w
   plan$('<p class="sink-cap">with cap (.dwin.cap)</p>' + row('.drow:has(.dwin.cap)', calm.rows)
   + '<p class="sink-cap">without cap (.dwin:not(.cap)), Next 4 hours</p>' + row('.drow:has(.dwin:not(.cap))', calmNear.rows), calmNear.tickWidth));
 
-const segs = [...index.querySelectorAll('.daybar .toggle')].map((s) => {
+const segs = [...index.querySelectorAll('.daybar .toggle[role=group]')].map((s) => {
   const c = s.cloneNode(true);
   c.querySelector('button').setAttribute('aria-pressed', 'true');
   c.querySelectorAll('button')[1].setAttribute('aria-pressed', 'false');
@@ -219,8 +221,37 @@ const segs = [...index.querySelectorAll('.daybar .toggle')].map((s) => {
 html += section('Segmented toggles', 'Next 4 hours / Whole day and By time / By oven: the first pressed; then forced hover and focus-visible on the other.',
   `<div class="sink-row">${segs.join('')}</div><div class="sink-row" style="margin-top: var(--space-3)">${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-hover"')).join('')}${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-focus-visible"')).join('')}</div>`);
 
-html += section('Meal-name input', 'The plan’s name on Plan: at rest, hovered, focused; with the switch-plan menu.',
-  ['', 'is-hover', 'is-focus'].map((s) => `<div class="daybar">${mealHTML(doc, plan('calm')).replace('class="name"', `class="name ${s}"`)}</div>`).join(''));
+html += section('The day bar: name and date', 'The plan’s name on Plan: at rest, hovered, focused, each with its date and the switch-plan menu. Then a plan with no date, and the date being edited.',
+  ['', 'is-hover', 'is-focus'].map((s) => `<div class="daybar"><div class="dayleft">${mealHTML(doc, plan('calm')).replace('class="name"', `class="name ${s}"`)}</div></div>`).join('')
+  + `<div class="daybar"><div class="dayleft">${mealHTML(doc, { ...plan('calm'), date: '' })}<a class="btn secondary" href="#cook">${esc(t('cook.start'))}</a></div></div>`
+  + `<div class="daybar"><div class="dayleft">${mealHTML(doc, plan('calm'), { dating: true })}<a class="btn primary" href="#cook">${esc(t('cook.start'))}</a></div></div>`);
+
+// Words are measured in the page's own faces: they're all in before the lanes are laid out.
+await Promise.all([...document.fonts].map((f) => f.load().catch(() => null)));
+// Order by oven, as lanes: the calm day in a rehearsal at 13:20, for the next four hours, on a track as wide as the sink's.
+const laneDay = (() => {
+  const p = plan('calm');
+  p.rehearsalTime = 800;
+  const LP = compute(doc, p, OFF), ruler = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'ruler' }));
+  const measure = (text) => { ruler.textContent = text; return Math.ceil(ruler.getBoundingClientRect().width) + 1; };
+  // The track as this page will draw it: an empty lane, measured and taken away.
+  const probe = document.querySelector('#sink').appendChild(frag('<div id="v-plan" class="sink-plan sink-lanes"><div class="rows"><div class="lane"><div class="ltrack"></div></div></div></div>'));
+  const trackPx = probe.querySelector('.ltrack').clientWidth;
+  probe.remove();
+  const day = dayHTML(p, LP, { planOrder: 'oven', planWindow: 'near', trackPx, measure }), rows = planRows(p, LP);
+  p.rehearsalTime = null;
+  return { day, rows, P: LP, p };
+})();
+html += section('Order by oven: lanes', 'Ovens to scale with their shelves, tint, heat, move gaps, bars and captions; a hob lane for each zone; By hand and Resting packed onto lines. Laid out for this page’s width when it loaded.',
+  `<div id="v-plan" class="sink-plan sink-lanes" style="--tick:${laneDay.day.tickWidth}"><div class="axisrow"><div></div><div class="ax">${laneDay.day.axis}</div></div><div class="rows">${laneDay.day.rows}</div></div>`);
+html += section('Sheets from the lanes', 'A step’s sheet starts with its row and tick. An oven’s sheet has its shelf and heat rows. A table job’s is its row alone.',
+  (() => {
+    const { rows, P: LP, p } = laneDay, step = rows.find((r) => r.kind === 'oven' && r.key), job = rows.find((r) => r.kind === 'job'), oven = LP.kitchen.ovens.find((o) => rows.some((r) => r.lane === 'temp:' + o.id));
+    const box = (inner) => `<div class="sink-modal"><div class="sheetbox">${inner}</div></div>`;
+    return box(stepSheetHTML(LP, step.key, { row: step })) + '<br>' + box(ovenSheetHTML(p, LP, rows, oven.id)) + '<br>' + box(laneRowSheetHTML(p, LP, rows, job.tick));
+  })());
+html += section('The Key’s button', 'On the day bar, after the toggles: at rest, and while the Key is open.',
+  `<div class="sink-row">${index.querySelector('.daybar .toggle:not([role])').outerHTML}${index.querySelector('.daybar .toggle:not([role])').outerHTML.replace('aria-pressed="false"', 'aria-pressed="true"')}</div>`);
 
 const openAll = Object.fromEntries(plan('calm').items.map((i) => [i.id, true]));
 const cabbage = plan('calm').items.find((i) => i.parts.length > 1);
@@ -251,16 +282,20 @@ const clockBar = (time, mode, { rehearsing = false, disabled = false } = {}) => 
   $('#clockLbl').hidden = rehearsing;
   $('#clockTag').hidden = !rehearsing;
   $('#clockMode').textContent = t(mode);
+  $('#clockMode').hidden = rehearsing;
+  $('#clockFirst').innerHTML = timeHTML(480);
+  $('#clockLast').innerHTML = timeHTML(1020);
+  for (const b of c.querySelectorAll('[data-act=clockstep]')) b.hidden = !rehearsing;
   $('#realBtn').textContent = t(rehearsing ? 'clock.useReal' : 'clock.rehearse');
   const range = $('#clockRange');
   range.setAttribute('min', 480); range.setAttribute('max', 1020); range.setAttribute('value', time);
   range.toggleAttribute('disabled', disabled);
+  range.style.setProperty('--fill', ((time - 480) / 540).toFixed(3));
   for (const e of [c, ...c.querySelectorAll('[id]')]) e.removeAttribute('id');
-  $('label').removeAttribute('for');
   return c.outerHTML;
 };
-html += section('Clock bar', 'Another day; the plan’s own day, where only Rehearse starts a rehearsal; and rehearsing.',
-  `<div class="sink-clockbars">${clockBar(1020, 'clock.notday')}${clockBar(800, 'clock.onday', { disabled: true })}${clockBar(800, 'clock.slide', { rehearsing: true })}</div>`);
+html += section('Clock bar', 'Another day; the plan’s own day, where only Rehearse starts a rehearsal and the slider is off; and rehearsing, with its 5-minute buttons. The slider’s ends are the plan’s first and last times.',
+  `<div class="sink-clockbars">${clockBar(1020, 'clock.notday')}${clockBar(800, 'clock.onday', { disabled: true })}${clockBar(800, 'clock.onday', { rehearsing: true })}</div>`);
 
 // Fresh copies, so a time set here never reaches the sections above.
 const CHRISTMAS = { today: '2026-12-25', minutes: 13 * 60 + 20 };

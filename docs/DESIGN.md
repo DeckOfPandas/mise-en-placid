@@ -12,7 +12,7 @@ The palette and type are borrowed from Helen's site **Is It Rhubarb Yet** (`Deck
 - **Bars are told apart by shape** (solid, striped, outlined, dotted, dashed, thin), never by colour alone. See SPEC.md, "Plan".
 - **One tokens file.** Every colour, type size, space, corner, border and control height lives in `css/tokens.css`. Nothing else writes one down, and `tests/tokens.test.js` fails if it does. `kitchen-sink.html` shows them all: tune them in the one file and look there.
 - **Light and dark** come from the same tokens, using `light-dark()`. A footer switch chooses Light, Auto (follow the device) or Dark, remembered per browser.
-- **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and for every tick, even where what's drawn is smaller; a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
+- **Touch:** the tappable part of every control is at least 48 px tall and wide, 52 on Plan and for every tick, even where what's drawn is smaller. The rehearsal bar is 48 on every page. A bar in "Order by oven" is a button the size of its bar: its sheet has the 52 px tick. Beyond that, a press always shows; inputs at least 16 px (stops iOS zooming); focus always visible; motion off under `prefers-reduced-motion`.
 - **Text only, no images**, apart from small line icons (Placido, the footer's sun, screen, moon and GitHub marks, and the hearts).
 
 ## Tokens
@@ -52,13 +52,15 @@ Its wordmark keeps the sizes on the boards (`--ck-wordmark`, 30 and 21).
 
 **A standalone time of day is always mono**, hours and minutes only, at the size of the text it sits with. `timeHTML()` in `js/views/plan.js` draws every one: row times, Next, the axis, "by 14:05", "from 11:00", part and food times ("13:35 → 14:30"), Kit used, sheets and the clocks. Time fields are mono too. Durations ("20 mins") and step and part numbers are in the body face: mono means a time on the clock. The tagline is mono because it belongs to the clock.
 
-Times inside sentences and status lines are still in the sentence's own face. They follow in the Plan details step. Their strings, in `js/strings.js`:
+**A time of day inside a sentence is mono too.** `mono()` in `js/views/plan.js` marks up each one in words that came with their times already in them: a row's status and detail, the late band, a Next line's detail, a clash, Placido's box and bubble, and when the file was last downloaded. Their strings, in `js/strings.js`:
 
 - `status.late`, `status.momentLate`, `status.overdue`, `status.started`, `status.done`
 - `next.late`, `next.momentLate`, `next.overdue`
 - `event.washDetail`, `data.lastDownloaded`
 - `issue.handsCrowded`, `issue.handsShort`, `issue.noSlack`, `issue.notReady`, `issue.stepLate`, `issue.jobLate`, `issue.tempClash`, `issue.tempCompromise`, `issue.shelfFull`, `issue.hobClash`, `issue.kitTwice`
 - `fix.push`, `fix.pushOther`
+
+Cook mode draws its own lines and is not in this: its sentences follow with cook mode.
 
 ### Space, corners, borders and heights
 
@@ -75,6 +77,8 @@ Times inside sentences and status lines are still in the sentence's own face. Th
 | `--gutter` | 20 | The page's left and right edges |
 
 **One left edge per page.** Plan is full width with the gutter, and its header, clock bar, Kit used and footer line up with it. Food and Kitchen keep a 1200 px column, and their header lines up with the column.
+
+Plan's own layout tokens: `--key-dock` (270, the Key as a column), `--flag-step` (22, a row of flags on the axis), `--thumb` and `--track` (34 and 8, the rehearsal slider), `--lane-label` (176), `--lane-label-above` (20), `--lane-caption` (24), `--lane-hob` (34), `--lane-hand` (32), `--lane-heat` (6) and `--lane-pad` (14), all for "Order by oven". `--key` and `--shadow` are gone with the floating Key.
 
 ### Colour
 
@@ -195,10 +199,12 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
 
 ## Plan page
 
-- Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), 52 px apart where they have ticks so that no two can be tapped at once; then the meal name, Switch meal, Start cooking, any-time jobs, the clash button (secondary, with the "!" badge) and the two toggles.
-- **Meal name:** a field like any other, in `--text-heading`, with a ✎ after it and a 3 px Rhubarb underline while editing. It must look editable.
+- Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), 52 px apart where they have ticks so that no two can be tapped at once; then the day bar and the axis.
+- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Switch meal, Start cooking and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
+- **Meal name:** a field like any other, in `--text-heading`, with the solid underline every field has and a 3 px Rhubarb underline while editing. No pen.
+- **The plan's date:** "Fri 25 Dec" in body text, `--soft`, and a button; tapped, a date field. With no date, **Give it a date**, a quiet link. **Start cooking** is primary once there's a date and Placido has nothing to fix, and secondary until then.
 - Rows: label column on the left, bars on the right, hairline rules. Every row keeps the tick's place, a course being served included, so the times make one straight edge and so do the titles. How each status looks is under "Status".
-- Bars (22 px tall, `--radius-bar`, no text on them):
+- Bars (22 px tall, `--radius-bar`, no text on them in "Order by time"):
   - oven: solid `--oven` (Damson purple)
   - grill: a 2.5 px `--oven` outline, the top half solid `--oven` and the rest `--oven-pale`. No in and out markers
   - microwave: upright pulses of `--oven`, each `--pulse` (8 px) wide and `--pulse-gap` (4 px) apart, riding a wave 3 px up and down that repeats every four pulses. A pulse is 16 px tall in the 22 px bar, and 22 px in cook mode's 28 px bar. The bar is as wide as its minutes come to, without the 2 px other bars give up as a gap, and the pulses are drawn inside it. Whole pulses only: they're rounded down to fit and are never under one. A bar too short for three pulses (under 32 px) takes half-size ones, `--pulse-small` (4 px) wide and `--pulse-gap-small` (2 px) apart, with the same height and wave, so cook mode's 5-minute step shows three. The Key's swatch and Food's are pictures of a bar and keep the full-size pulses. No outline, no corner radius and no in and out markers. A reminder dot sits whole on top of the pulses. Where the browser has no `round()`, the last pulse may be cut; where it has no container queries, a short bar keeps full-size pulses
@@ -214,20 +220,37 @@ What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `-
   - in marker: a custard arrow at the start; out marker: a custard square at the end
   - reminder: a 12 px custard dot with an ink ring
   - running past serving: the part beyond the food's own course is `--hazard`, with a 2 px `--ink` outline
-- **Now line:** blue, full height, with a 2 px `--bg` casing so that it shows over bars. No now line when there's no now (real time, another day).
+- **Now line:** blue, full height, with a 2 px `--bg` casing so that it shows over bars, and in front of everything. The serving lines are behind the bars. No now line when there's no now (real time, another day).
 - **Tick circle** at the left of each row: 32 px, 3 px border, in a 52 px tappable square. See "Status".
-- **Undo line:** docked along the foot of the page at its full width, `--okbg`: the "✓" badge, the words in ink and a secondary **Undo**. `--dock` is its height: the page is that much longer, and Key sits that much higher, so it never covers the end of the list. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
+- **Undo line:** docked along the foot of the page at its full width, `--okbg`: the "✓" badge, the words in ink and a secondary **Undo**. `--dock` is its height: the page is that much longer, so it never covers the end of the list. It goes after 8 seconds for a tick; for "Everything up to now went to plan" and for a fix it stays (SPEC.md says until when). With more than one to undo, it shows the last.
 - **Grill and microwave** on Food: the step editor shows the fields each kind has, in the order an oven step has them. On Kitchen they are two ticks in an oven's row of fields (see "Kitchen page").
 - **Early window:** a 2 px `--soft` line from the window's start to the bar, through its centre, with a 2×14 px upright cap at the start. Under the row's time, "from 12:00", small, `--soft`.
 - **In Next**, from the top:
   - **late band:** `--late`, 3 px ink border, `--radius-card`: the big "?" badge, LATE in Anton, the job in bold, its detail small, and its tick at the right. It's the same bright yellow in both themes, so what's on it keeps its light-theme colours
   - **the band:** `--late-tint`, no border: the big "?" badge, "7 not confirmed" and a secondary button. One line, with a shorter button, when the broken box and a late band show too
   - **the Next line:** a line like the others, with a dotted tick, the "?" badge and a secondary button. With something at stake it's on `--late-tint`, and says what under its title
-  - **Could do now**, at the bottom: a small bold muted label, then items in body text, each with "by 12:50" in `--soft`
+  - **Could do now**, at the bottom: a small bold muted label, then items in body text, each with "by 12:50" in `--soft`; then the any-time jobs, each with its tick before it and "any time" in `--soft`
 - **Broken box:** full width at the top of the sticky strip: `--panel`, 4 px `--ink` border, `--radius-card`, a 20 px band of `--hazard` across the top, the big "!" badge, one sentence, then the button, primary. Placido's bubble takes its place.
 - **Trouble with saving:** the same border and badge, without the stripes.
-- **Flags:** on the axis, above its times, at the head of their lines: "now" in `--ok` and "serve 14:30" in `--pink` with `--ink-fixed` text. Each flies to the right, or to the left where it would run off the edge or into another.
-- **Key:** floating secondary button, bottom right, above the Undo line. It opens a panel with a Close button and four groups: bars, marks on bars, ticks and rows, lines. Every mark is drawn at its real size, by the same code and styles as the timeline.
+- **Flags:** on the axis, above its times, at the head of their lines: "now" in `--ok` and "serve 14:30" in `--pink` with `--ink-fixed` text. Each flies to the right of its line, or to the left where it would run off the end or into another, or one row higher (`--flag-step`, 22 px) where neither side is free: the axis grows a row for it. `axisHTML()` places them from the axis's width in px. An hour's label that a flag's line would cross is left out; the last label is drawn inside the end of the axis, and the first too where the lane labels are above their lanes.
+- **Key:** open, a column `--key-dock` (270 px) wide on the right, on `--paper` with a 2 px ink left edge, from the axis down to the foot of the screen: the axis, the rows and Kit used are that much narrower. Below 1100 px, a full-width block on `--paper` above the axis, and the top strip stops following the screen. A heading and four groups: bars, marks on bars, ticks and rows, lines, in one column docked and in as many as fit as a block. Every mark is drawn at its real size, by the same code and styles as the timeline. No close button: its button on the day bar closes it.
+- **Rehearsal bar,** on `--paper`, its buttons and slider 48 px tall on every page, Plan included, like the header above it: REHEARSAL (or "Real time"), the time, **−5 min**, the plan's first time, the slider, its last time, **+5 min**, then **Use real time** (or **Rehearse**). The two times are mono, small, `--soft`. The slider's thumb is `--thumb` (34 px), `--pink` with a 3 px ink edge; its track is `--track` (8 px), ink up to the thumb and `--panel` after it, with a hairline ink edge. Off, on the plan's own day, the thumb is `--paper` with a `--soft` edge.
+
+### Order by oven: lanes
+
+`lanesOf()` in `js/model/lanes.js` gives every position: minutes across, which the view turns into shares of the track, and px down. Its sizes are the `LANE` constants there; the ones the stylesheet draws are tokens.
+
+- **Sections:** Ovens, Hob, By hand, Resting, each under a `--text-heading` bold heading, with a hairline under it. The label column is `--lane-label` (176 px); below 700 px there is no column, and a lane's label is above it, `--lane-label-above` (20 px) tall on the hob: as wide as its words, on `--bg`, and in front of the axis's lines.
+- **An oven's lane:** its name, bold, at the left: a button. A strip of captions `--lane-caption` (24 px) tall, then the oven's space: 2 px `--oven` lines along its top and foot, `--paper` while off and `--oven-inside` while on.
+- **Shelves:** `--shelf` (3 px) `--oven` lines. **Heating:** the top edge `--lane-heat` (6 px) thick.
+- **A move gap:** `--bg`, with a 2 px `--oven` edge each side, behind the bars. "↕ Move the shelves" in bold `--text-small`, in the tallest band of the gap no bar crosses, and on the wider side of the now line.
+- **A bar** is a button the size of its bar, with the fill, marks and dots its kind has by time. Its name is bold `--text-small`: inside an oven or grill bar in `--onoven`, `--lane-pad` (14 px) in, clear of the bar's marks, with the temperature under it in regular weight; inside any other bar, and beside any bar, on a `--bg` chip. A badge comes before the name, on its line.
+- **A microwave bar** in a lane is as tall as cook mode's, and takes its pulses (`--ck-pulses`) at their own size, from the foot: where it shares its space and is shorter, they aren't scaled, so they stay whole ones.
+- **A row with nowhere to go** is on `--bg` and in front of the axis's lines: its words run the width of the page.
+- **Captions:** bold `--text-small` on `--bg`, starting 4 px after their time.
+- **Hob:** lanes `--lane-hob` (34 px) tall with a hairline between, zone names in regular weight. **By hand** and **Resting:** lines `--lane-hand` (32 px) tall. Bars there are 22 px tall.
+- **The half-hours** show as hairlines behind every lane, as they do behind the rows.
+- **A sheet that starts with its row** has the row's tick, time, name and detail at the left and **Close** at the right, on one line. An oven's sheet has its name as the heading, then its rows with a hairline between.
 
 ## Cook mode
 

@@ -165,7 +165,37 @@ Use the fixture's *calm day* plan (one cook):
 - No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The one width a container query has to write out, where a microwave bar changes to half-size pulses, is held to the pulse tokens there too.
 - A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
 - Every button is exactly one of the six control styles; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
-- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+
+## Plan: lanes, sheets and the day bar (`model/lanes.test.js`, `views/plan-page.test.js`, `browser/test_plan_lanes.py`)
+
+**The model, with no page** (`model/lanes.test.js`): `lanesOf()` takes the track's width and how wide words are as numbers.
+
+- **Scale:** 5px to a cm; 7 where the smallest shelf space is 4 cm; 220px for an inside 60 cm tall, even where that leaves a space under 28px; 64px and no scale for one setup of one shelf.
+- **An oven's lane:** tinted from "turn on" to "turn off"; heating until the food goes in; shelf lines from the row that sets them until the oven is off; its shelf and heat rows kept for its sheet.
+- **Bars:** on the shelf's line, as tall as the food or its dish, 26px at the least and its shelf's space at the most. Two on a shelf: first in at the bottom, 2px apart. Three too tall for that share the space. A microwave bar is 28px on the foot, and joins a shelf's bars when that shelf is down there.
+- **A move:** the moving shelves' lines stop at the gap and start again at another depth; the shelf that stays runs through, and so does a ham on it; the gap's words keep off that bar; a narrow gap has "↕" alone.
+- **Captions:** what's already so at the left edge; two changes joined; none across the now line, into the next, or off the track, at 300, 1000 and the near window.
+- **Hob:** a lane for each zone used, in the kitchen's order; a bridge over neighbours spans their two lanes and has none of its own; over zones apart it has its own.
+- **By hand and Resting:** which kinds are in each; fewer lines than bars; no bar or name shares its line's space with another, or runs off the track, at 330, 700 and 1150 in both windows.
+- **No two bars in an oven overlap**, at three times and three widths. **Nowhere to go** is listed apart with no bar. **Names:** inside where they fit, after the now line when it's in the way, never an unknown place; a badge takes room.
+
+**The views** (`views/plan-page.test.js`):
+
+- By oven has the four sections, a bar for every row but the ovens' own, no ticks, a spoken label with what, when and where, and two ways into each oven's sheet. A broken bar says so in words and has its badge before its name. A step with nowhere to go is a row above the lanes.
+- A step's sheet on Plan starts with its row and tick and keeps what it had; cook mode's is unchanged. An oven's sheet has its rows in time order, the action as the title. A table job's or wash-up's sheet is its row alone. A dotted tick in a sheet asks.
+- Any-time jobs are in "Could do now" with a tick and "any time". The day bar's name has no pen; the date is words, a link when there's none, a field while edited; the picker comes after it; `index.html` has the two halves and the Key's button. The Key has no button of its own.
+- **The axis:** over a hundred cases of two courses 30 and 15 minutes apart with now 10, 5, 0 minutes before and 5 after the first, at six widths and three windows: three flags, none overlapping on its row, none off either end, no hour under a flag's line. One course far from now needs one row.
+- A time inside a sentence is marked up as a time; a duration and a ratio are not.
+
+**In a browser** (`browser/test_plan_lanes.py`), WebKit and Chromium:
+
+- **Nothing overlaps in the lanes:** no bar, name, caption or gap's words touches another, none is across the now line or off the page, no flag touches a flag or an hour, and the page is no wider than the screen. At 1366, 1180, 820 and 390 wide, in both windows, at 11:45, 13:20 and 14:10, with the Key closed and open, for the Christmas example and for `tmp/plan-step/example-home.json`. That file is a real kitchen's and is never committed: where it isn't there its cases are skipped and say so.
+- **The axis** with courses 30 and 15 minutes apart and now 10, 5 and 0 minutes before serving, in both orders and windows, Key open, at 1366 and 820.
+- A bar opens its sheet; its dotted tick asks, nothing is saved until the answer, and the answer comes back to the sheet. An oven's name opens its sheet; a plain tick there ticks and the sheet stays; a tap on the oven's space off any bar opens it too.
+- **The Key** docks at 270px beside a narrower timeline with nothing reaching under it, or at 820 as a block above the axis; its button shows pressed; nothing about it is saved.
+- **The rehearsal bar:** "−5 min" and "+5 min" only in a rehearsal, 48px tall, moving the time by 5 and stopping at the first time; the slider's ends are the plan's first and last times.
+- **The date** is given in place, saved, and words again once left; "Start cooking" is secondary until then.
 
 ## Status (`views/status.test.js`)
 
