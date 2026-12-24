@@ -242,7 +242,7 @@ Decided on 18 December. Grill and microwave are two more kinds of step, both in 
 
 Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodPage), [card just opened](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardOpen), [a step open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardStep), [the part itself open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardAbout).
 
-- **Parts are tabs joined to their panel.** The chosen tab and the panel share the tinted fill and one 3px ink outline. A tab has an outlined number, the part’s name, its times and a small mark for each step. Finishing steps are the last tab, marked LAST. “+ Add a part” follows the tabs.
+- **Parts are tabs joined to their panel.** The chosen tab and the panel share the tinted fill and one 3px ink outline. Tabs are their own look, outside the six control styles, like ticks and menu links. A tab has an outlined number, the part’s name, its times and a small mark for each step. Finishing steps are the last tab, marked LAST. “+ Add a part” follows the tabs.
 - **A food with one part has no tabs,** only the panel, unless it has finishing steps. “+ Split into parts” gives it a second part, and “+ Add a finishing step” its first finishing step.
 - **A card opens on its steps,** one full-width row each, with “About the …” first. Opening a step or About narrows the rows to a column on the left and puts the editor on the right, joined to its row. “Done” goes back to the full-width rows. Below 900px wide the editor opens under its row instead, and the tabs scroll sideways.
 - **The step editor** is headed with the step and the part: “Step 1 of the chestnuts: Roast”. Its fields are in groups: What, Oven or Hob, and Kit. A group with nothing in it is left out. “Goes in” is a result line under the fields.
@@ -260,9 +260,9 @@ Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotY
 
 - **Kitchens are tabs** joined to one panel, like parts on Food. A tab says which plans cook there: “Christmas dinner cooks here”.
 - **An oven is a card** that folds. Folded, it shows a small picture of each of its shelf setups.
-- **A shelf setup is a picture of the inside of the oven, to scale.** A shelf is a line and its headroom is the space above it, measured down from the top. A shelf with the same name in every setup is a thick ink line at the foot of its space, drawn at one height in all of them, and is labelled “Stays put”. The others are purple lines, labelled “Moves”. The labels are plain words, not buttons.
-- **The pictures are the tabs** for a table of that setup’s shelves: order, name, headroom, crisps well, stays put or moves, and what fits.
-- **What fits** gives whichever list is shorter: “Only MC 42 medium”, or “Everything but LC 37 cast iron, which is too wide”.
+- **A shelf setup is a picture of the inside of the oven, to scale.** A shelf is a line and its headroom is the space above it, measured down from the top. A shelf with the same name in every setup is a thick ink line at the foot of its space, drawn at one height in all of them, and is labelled “Stays put”. The others are purple lines, labelled “Moves”. A shelf with the same name in some setups but not all is drawn at one height in those setups too, and its label names them: “Same place in Two shelves”. The labels are plain words, not buttons.
+- **The pictures are the tabs** for a table of that setup’s shelves: order, name, headroom, crisps well, stays put or moves, and what fits. Where the tabs and “+ Add a shelf setup” don’t fit on one line, the button goes under the table, so it is never scrolled out of sight.
+- **What fits** gives whichever list is shorter: “Only MC 42 medium”, or “Everything but LC 37 cast iron, which is too big for this oven”.
 - **Adding a setup** asks which shelves stay exactly where they are, and starts with only those.
 - **Shelves can be reordered.** The top one comes first, because that is the one under the grill. A new shelf goes in at the top and takes half the headroom of the shelf that was first, so the picture still adds up.
 - **Tables** have one header row and rows of about 52px. In a table, a remove is a bare “✕” at the end of the row, and the confirm box names what is going.
@@ -275,13 +275,13 @@ Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotY
 Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanLanesInside) and [Plan by time](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanByTime).
 
 - **Next lines stay across the top.** Only cook mode has the now column. Any-time jobs join “Could do now”.
-- **Order by oven draws the inside of each oven, to scale,** with time running across. Shelves are lines at their real heights and food sits on them, as tall as the food or its tin, whichever is taller. The space is pale purple while the oven is on. When the shelves move, the lines stop, a gap says “Move the shelves”, and they start again at their new heights under the new setup’s name.
+- **Order by oven draws the inside of each oven, to scale,** with time running across. Shelves are lines at their real heights and food sits on them, as tall as the food or its tin, whichever is taller. Two foods on one shelf at once are drawn one above the other in that shelf’s space, the first in at the bottom, each at its own height. If they are too tall for that, they share the space equally. The space is pale purple while the oven is on. When the shelves move, the lines stop, a gap says “Move the shelves”, and they start again at their new heights under the new setup’s name. A caption above each oven says what changes and when: “Two shelves · 200°C”, “grill”, “off”. While the oven heats up, the top edge of its space is thick. A shelf that stays put runs straight through the gap, and so does food on it.
 - **An oven with one setup of one shelf** is not to scale: its lane is as tall as what goes in it.
-- **Below the ovens** come one lane for each hob zone, with bridged zones side by side and one bar across both, and then “By hand”, with as many lines as there are jobs at once.
-- **Food is named inside its bar,** or beside it when the bar is too short. A bar opens the step’s sheet, and the sheet has the tick. Lanes have no ticks of their own.
+- **Below the ovens** come one lane for each hob zone, with bridged zones side by side and one bar across both, and then “By hand”, with as many lines as there are jobs at once. Table jobs and wash-ups are in By hand. Resting steps have lines of their own under it. A step with nowhere to go is listed above the ovens as an ordinary row.
+- **Food is named inside its bar,** or beside it when the bar is too short. Every bar opens a sheet for its step or job. A sheet starts with its row as Order by time draws it: tick, time, name and detail. Lanes have no ticks of their own. Tapping an oven’s lane anywhere else opens a sheet of that oven’s shelf and heat jobs, each with its tick.
 - **The Key docks** as a column on the right and the timeline narrows to make room.
 - **The rehearsal bar** has a 34px thumb, the start and end times at its ends, and buttons to go 5 minutes back or on.
-- **“Start cooking” is secondary until the plan has a date,** with “Give it a date” beside the plan’s name.
+- **“Start cooking” is secondary until the plan has a date,** with “Give it a date” beside the plan’s name. The date is edited in place, like a name.
 - **Axis labels and flags** never overlap or run off the edge.
 
 ### First visit, and Back up and restore
