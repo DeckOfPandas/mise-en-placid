@@ -132,6 +132,7 @@
   --lane-hand: 32px;       /* a line of By hand, and of Resting */
   --lane-heat: 6px;        /* the top edge of an oven's space while it heats */
   --lane-pad: 14px;        /* before a name inside a bar, clear of the bar's marks */
+  --lane-tap: 44px;        /* the least a bar's tap area is, each way */
   --next-column: 80px;
   --next-line: 32px;       /* one line of Next, where nothing can be ticked */
   --ck-column: 440px;      /* cook mode: the now column */

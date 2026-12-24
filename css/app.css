@@ -137,7 +137,7 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 
 /* ---------- plan: the sticky top strip ---------- */
 #v-plan { padding-top: 0; }
-.daytop { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: var(--border-hair) solid var(--line); padding: var(--space-2) var(--gutter) 0; }
+.daytop { position: sticky; top: 0; z-index: 7; background: var(--bg); border-bottom: var(--border-hair) solid var(--line); padding: var(--space-2) var(--gutter) 0; }
 .nextgrid { display: grid; grid-template-columns: var(--next-column) 1fr; gap: 0 var(--space-2); align-items: baseline; }
 .nextgrid:has(.tick) { --next-line: var(--control-big); }
 .nextgrid :is(.t, .a) { font: 700 var(--type-heading) var(--font-text); }
@@ -275,6 +275,7 @@ button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink
 .vl.now { border-left: 3px solid var(--ok); box-shadow: 0 0 0 2px var(--bg); }
 .vl.serve { border-left: 2px dashed var(--pink); }
 .vl.now { z-index: 4; }
+#v-plan .vl.now { z-index: 5; }
 
 /* ---------- lanes: "Order by oven" ----------
    lanesOf() says where everything goes: minutes across, as shares of the track, and px down. A lane is its label and
@@ -301,17 +302,24 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .ldraw > .lsay { bottom: auto; display: grid; place-items: center; overflow: hidden; font: 700 var(--text-small)/1.2 var(--font-text); font-style: normal; text-align: center; }
 /* What app.js measures a name or a caption with: their face, drawn nowhere. */
 .ruler { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: pre; font: 700 var(--text-small)/1.2 var(--font-text); }
-/* A bar is a button the size of its bar. Its fill is a .dbar inside it, so each kind looks as it does by time. */
-.lbar { position: absolute; z-index: 3; min-width: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--text-small)/1.2 var(--font-text); text-align: left; cursor: pointer; pointer-events: auto; }
+/* A bar is a button the size of its bar. Its fill is a .dbar inside it, so each kind looks as it does by time.
+   The button makes no layer of its own: every bar's tap area lies under every bar's fill, and every fill under
+   every name, whichever bar they belong to. */
+.lbar { position: absolute; min-width: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--text-small)/1.2 var(--font-text); text-align: left; cursor: pointer; pointer-events: auto; }
 .lbar.row-btn:hover { background: none; }
+/* The tap area is --lane-tap each way at the least: it grows evenly around a smaller bar, unseen. Under every
+   fill, it never takes a tap from another bar. */
+.lbar::before { content: ""; position: absolute; z-index: 2; inset: min(0px, calc((100% - var(--lane-tap)) / 2)); }
+.lbar .dbar { z-index: 3; inset: 0; width: auto; height: auto; margin: 0; }
+/* Broken bars can lie over each other: an outline in the page's colour keeps two reading as two. */
+.lbar.s-broken .dbar { outline: var(--border) solid var(--bg); }
 .lbar:hover .dbar, .lbar:active .dbar { outline: var(--border) solid var(--ink); }
-.lbar .dbar { inset: 0; width: auto; height: auto; margin: 0; }
 .lbar.k-microwave .dbar { width: 100%; min-width: 0; }
 /* A lane's microwave bar is as tall as cook mode's and takes its pulses, at their own size and from the foot:
    scaled to a bar that shares its space, they would no longer be whole ones. */
 .lbar.k-microwave .dbar::before { --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); -webkit-mask-size: auto; mask-size: auto; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .lbar.s-done .dbar { opacity: .42; }
-.lname { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--lane-pad); white-space: nowrap; }
+.lname { position: absolute; top: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--lane-pad); white-space: nowrap; }
 /* 700, as measured: a <b> in bold type would be bolder still, and wider. */
 .lbar b { font-weight: inherit; }
 .lname small { font-weight: 400; }
@@ -320,10 +328,14 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .lbar:is(.k-oven, .k-grill) .lname { color: var(--onoven); }
 .lbar:not(.k-oven, .k-grill) .lname b, .lchip { padding: 0 var(--space-1); border-radius: var(--radius-bar); background: var(--bg); }
 .lbar:not(.k-oven, .k-grill) .lname { padding: 0 calc(var(--lane-pad) - var(--space-1)); }
-.lchip { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; }
+.lchip { position: absolute; top: 50%; z-index: 4; transform: translateY(-50%); white-space: nowrap; }
 .lchip.above { top: auto; bottom: calc(100% + var(--border)); transform: none; }
 .lchip.below { top: calc(100% + var(--border)); transform: none; }
 :is(.lname, .lchip) .badge { margin-right: var(--space-1); vertical-align: middle; }
+/* A badge with no room for its name stands alone. */
+.lbar .lname.only { padding: 0 var(--space-1); }
+:is(.lname, .lchip).only .badge { margin-right: 0; }
+.lchip.only { background: none; }
 /* Hob: a lane for each zone. By hand and Resting: as many lines as hold their bars. */
 .hlabels { position: relative; grid-column: 1; grid-row: 1; }
 .hlabels .llabel { position: absolute; left: 0; right: 0; top: calc(var(--i) * var(--hob-pitch)); height: calc(var(--hob-lead) + var(--lane-hob)); font-weight: 400; }
@@ -332,7 +344,7 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .ltrack.lines { height: calc(var(--lines) * var(--lane-hand)); }
 /* A step with nowhere to go is a row above the lanes, with no bar: it has no lane to be in. It isn't on the
    axis, so the lines of the axis stop for it: its words run under where the now line would be. */
-.rows:has(> .lanes) > .drow { z-index: 5; background: var(--bg); }
+.rows:has(> .lanes) > .drow { z-index: 6; background: var(--bg); }
 .rows:has(> .lanes) > .drow .dmain { grid-template-columns: 1fr; }
 .rows:has(> .lanes) > .drow .dtrack { display: none; }
 @media (width < 700px) {
@@ -340,9 +352,9 @@ button.llabel { align-self: stretch; cursor: pointer; }
   .lanes .lsec { --hob-lead: var(--lane-label-above); --hob-pitch: calc(var(--lane-hob) + var(--lane-label-above)); }
   .lane.ovenlane { display: block; }
   /* A label above its lane is as wide as its words and in front of the axis's lines, which would cross them. */
-  button.llabel { display: inline-flex; position: relative; z-index: 5; width: auto; min-height: var(--control); background: var(--bg); }
+  button.llabel { display: inline-flex; position: relative; z-index: 6; width: auto; min-height: var(--control-height); background: var(--bg); }
   .hlabels { grid-column: 2; pointer-events: none; }
-  .hlabels .llabel { right: auto; z-index: 5; height: var(--hob-lead); background: var(--bg); font: 400 var(--type-small) var(--font-text); color: var(--soft); }
+  .hlabels .llabel { right: auto; z-index: 6; height: var(--hob-lead); background: var(--bg); font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 }
 /* A sheet that starts with its row, and an oven's sheet of rows. */
 .shead { display: flex; align-items: flex-start; gap: var(--space-2); }

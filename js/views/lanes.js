@@ -27,7 +27,8 @@ export function lanesHTML(plan, P, rows, { lo, hi, px, measure, above = 0 }) {
   const now = P.now, span = hi - lo;
   const left = (m) => `${((m - lo) / span * 100).toFixed(3)}%`, wide = (from, to) => `${(Math.max(0, to - from) / span * 100).toFixed(3)}%`;
   const within = (x) => ({ from: Math.max(x.from, lo), to: Math.min(x.to, hi) }), shown = (x) => x.to > lo && x.from < hi;
-  const L = lanesOf(P, rows, { lo, hi, px, measure, above, badged: (r) => !!rowBadge(rowStatus(r, now)) });
+  // Every status with a badge has it before its name. Late, broken and worth a look show it with no name, too.
+  const L = lanesOf(P, rows, { lo, hi, px, measure, above, badged: (r) => !!rowBadge(rowStatus(r, now)), flagged: (r) => ['broken', 'late', 'worth'].includes(rowStatus(r, now)) });
 
   // One bar: a button the size of the bar, with its fill, its marks and its name. named: what it's called.
   const bar = (b, named) => {
@@ -35,9 +36,9 @@ export function lanesHTML(plan, P, rows, { lo, hi, px, measure, above = 0 }) {
     const marks = (r.kind === 'oven' || r.kind === 'hob') ? `${r.start >= lo ? '<i class="mk-in"></i>' : ''}${r.end <= hi ? '<i class="mk-out"></i>' : ''}` : '';
     const dots = (r.reminders || []).filter((c) => c.at > b.from && c.at < b.to).map((c) => `<i class="mk-ck" style="left:${along(c.at)}"></i>`).join('');
     const past = r.serve != null && r.end > r.serve && r.serve < b.to ? `<i class="over" style="left:${along(Math.max(b.from, r.serve))}"></i>` : '';
-    const words = `${rowBadge(status)}<b>${esc(named)}</b>`;
-    const name = b.name === 'in' ? `<span class="lname" style="left:${along(b.at)}"><span class="lword">${words}</span>${b.temp ? `<small>${esc(t('day.tempShort', { t: r.dial }))}</small>` : ''}</span>`
-      : b.name ? `<span class="lchip ${b.name}" style="${b.name === 'right' ? `left:calc(100% + ${b.off}px)` : b.name === 'left' ? `right:calc(100% + ${b.off}px)` : `left:${b.off}px`}">${words}</span>` : '';
+    const words = b.only ? rowBadge(status) : `${rowBadge(status)}<b>${esc(named)}</b>`, only = b.only ? ' only' : '';
+    const name = b.name === 'in' ? `<span class="lname${only}" style="left:${along(b.at)}"><span class="lword">${words}</span>${b.temp ? `<small>${esc(t('day.tempShort', { t: r.dial }))}</small>` : ''}</span>`
+      : b.name ? `<span class="lchip ${b.name}${only}" style="${b.name === 'right' ? `left:calc(100% + ${b.off}px)` : b.name === 'left' ? `right:calc(100% + ${b.off}px)` : `left:${b.off}px`}">${words}</span>` : '';
     const act = r.key ? `data-act="bar" data-k="${esc(r.key)}"` : `data-act="rowsheet" data-id="${esc(r.tick)}"`;
     return `<button type="button" class="lbar row-btn k-${r.kind}${status ? ' s-' + status : ''}${b.to - b.from <= 0 ? ' dot' : ''}" style="left:${left(b.from)};width:${wide(b.from, b.to)};top:${b.y0}px;height:${(b.y1 - b.y0).toFixed(2)}px" ${act} aria-label="${esc(barLabel(P, r, now))}"><span class="dbar">${past}${marks}${dots}</span>${name}</button>`;
   };

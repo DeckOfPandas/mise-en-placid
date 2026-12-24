@@ -10,8 +10,8 @@ import { t } from '../strings.js';
 // bar heights. tempAt: a bar this tall has its temperature under its name. stack: between two foods on a shelf.
 // words: a move gap this wide says so. hob, hand: lane and line heights. bar: a bar there. chip: a name beside a bar.
 // pad: each side of a name inside a bar. gap: between a bar and its chip. reach: the most that gap grows to pass the
-// now line. badge: a badge before a name. dot: a reminder dot, and the least a bar is wide.
-export const LANE = { scale: 5, minSpace: 28, tallest: 220, flat: 64, line: 3, barMin: 26, microwave: 28, tempAt: 40, stack: 2, words: 90, hob: 34, hand: 32, bar: 22, chip: 20, pad: 14, chipPad: 4, gap: 6, reach: 40, badge: 28, dot: 6 };
+// now line. badge: a badge before a name. mark: a badge alone. dot: a reminder dot, and the least a bar is wide.
+export const LANE = { scale: 5, minSpace: 28, tallest: 220, flat: 64, line: 3, barMin: 26, microwave: 28, tempAt: 40, stack: 2, words: 90, hob: 34, hand: 32, bar: 22, chip: 20, pad: 14, chipPad: 4, gap: 6, reach: 40, badge: 28, mark: 24, dot: 6 };
 
 // How wide words are, when nothing can measure them: 14px bold, near enough.
 export const roughly = (text) => String(text).length * 7.6;
@@ -28,31 +28,34 @@ export function scaleOf(oven) {
 }
 
 // rows: planRows(). lo, hi: the window, in minutes. px: how wide the track is. measure(text): how wide words are, in
-// px. badged(row): whether its name has a badge before it. above: the height of a label over each hob lane, if any.
+// px. badged(row): whether its name has a badge before it. flagged(row): whether that badge shows even where the
+// name has no room. above: the height of a label over each hob lane, if any.
 // Gives, with every time in minutes and every height in px: { nowhere: [row], ovens: [{ oven, height, scale, tint,
 // heat, lines, gaps, bars, captions, rows }], hob: { lanes: [{ zone, name }], bars }, hand: { lines, bars }, rest }.
 // A bar: { row, from, to, y0, y1, name: 'in' | 'right' | 'left' | 'above' | 'below' | null, at: where its name
-// starts, off: px from the bar to a name outside it, temp: whether it has room for a temperature }.
-export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () => false, above = 0 }) {
+// starts, off: px from the bar to a name outside it, only: its badge stands there without its name, temp: whether
+// it has room for a temperature }.
+export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () => false, flagged = () => false, above = 0 }) {
   const perMin = px / (hi - lo), X = (m) => (m - lo) * perMin, M = (x) => lo + x / perMin;
   const now = P.now != null && P.now > lo && P.now < hi ? P.now : null;
   // In the window: any of it, or all of something with no length.
   const seen = (r) => (r.start < hi && r.end > lo) || (r.start === r.end && r.start >= lo && r.start <= hi);
   const blocks = new Map(P.blocks.map((b) => [b.key, b]));
   const clip = (r) => ({ row: r, from: Math.max(r.start, lo), to: Math.min(r.end, hi) });
-  const rect = (b) => ({ x0: X(b.from), x1: Math.max(X(b.to), X(b.from) + LANE.dot), y0: b.y0, y1: b.y1 });
+  const rect = (b) => ({ x0: X(b.from), x1: Math.max(X(b.to), X(b.from) + LANE.dot), y0: b.y0, y1: b.y1, bar: b });
   const wide = (r, text) => measure(text) + (badged(r) ? LANE.badge : 0);
 
   // Where no words go: the now line, and a little each side of it.
   const line = now == null ? null : X(now);
   const onLine = (x0, x1) => line != null && x0 < line + LANE.chipPad && x1 > line - LANE.chipPad;
-  // Inside a bar: the start of the first stretch that holds its name clear of its reminder dots and the now line.
-  const within = (row, r, need) => {
+  // Inside a bar: the start of the first stretch that holds its name, with pad each side, clear of its reminder
+  // dots, the now line and any bar that lies over it (over: their boxes).
+  const within = (row, r, need, pad = LANE.pad, over = []) => {
     const dots = (row.reminders || []).map((c) => [X(c.at) - 1.5 * LANE.dot, X(c.at) + 1.5 * LANE.dot]);
-    const stops = [...dots, ...(line != null ? [[line - LANE.chipPad, line + LANE.chipPad]] : [])].filter(([a, b]) => b > r.x0 && a < r.x1).sort((p, q) => p[0] - q[0]);
+    const stops = [...dots, ...over.map((o) => [o.x0, o.x1]), ...(line != null ? [[line - LANE.chipPad, line + LANE.chipPad]] : [])].filter(([a, b]) => b > r.x0 && a < r.x1).sort((p, q) => p[0] - q[0]);
     let from = r.x0;
     for (const [a, b] of [...stops, [r.x1, r.x1]]) {
-      if (a - from >= need + 2 * LANE.pad) return from;
+      if (a - from >= need + 2 * pad) return from;
       from = Math.max(from, b);
     }
     return null;
@@ -67,22 +70,28 @@ export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () =>
   };
   // A bar's name: inside it where it fits; else on a chip to its right, or to its left; else, where the lane has the
   // height (around), over it or under it; else nowhere. taken: what's already there, which a chip mustn't touch.
-  // ceil, floor: the lane's own height.
+  // ceil, floor: the lane's own height. A flagged bar with no room for its name has its badge alone, by the same
+  // rules, and at its own start where even that has no room: its status always shows.
   const nameIt = (bar, text, taken, [ceil, floor], around = false) => {
-    const r = rect(bar), need = wide(bar.row, text), w = need + 2 * LANE.chipPad;
-    const at = within(bar.row, r, need);
-    if (at != null) return Object.assign(bar, { name: 'in', at: M(at) });
-    const mid = Math.min(Math.max((r.y0 + r.y1) / 2, ceil + LANE.chip / 2), floor - LANE.chip / 2) - LANE.chip / 2;
-    const tries = [['right', beside(r, w, 'right'), mid], ['left', beside(r, w, 'left'), mid]];
-    const over = Math.max(0, Math.min(r.x0, px - w));
-    if (around && over + w <= px && !onLine(over, over + w)) tries.push(['above', over, r.y0 - LANE.stack - LANE.chip], ['below', over, r.y1 + LANE.stack]);
-    for (const [side, x0, y0] of tries) {
-      const chip = { x0, x1: x0 + w, y0, y1: y0 + LANE.chip };
-      if (x0 == null || y0 < ceil || chip.y1 > floor || taken.some((o) => hit(chip, o))) continue;
-      taken.push(chip);
-      return Object.assign(bar, { name: side, at: M(x0), off: round(side === 'right' ? x0 - r.x1 : side === 'left' ? r.x0 - x0 - w : x0 - r.x0), chipY: round(y0 + LANE.chip / 2) });
-    }
-    return Object.assign(bar, { name: null });
+    const r = rect(bar), over = taken.filter((o) => o.bar && o.bar !== bar && hit(o, r));
+    const put = (need, pad) => {
+      const w = need + 2 * LANE.chipPad, at = within(bar.row, r, need, pad, over);
+      if (at != null) return { name: 'in', at: M(at) };
+      const mid = Math.min(Math.max((r.y0 + r.y1) / 2, ceil + LANE.chip / 2), floor - LANE.chip / 2) - LANE.chip / 2;
+      const tries = [['right', beside(r, w, 'right'), mid], ['left', beside(r, w, 'left'), mid]];
+      const above = Math.max(0, Math.min(r.x0, px - w));
+      if (around && above + w <= px && !onLine(above, above + w)) tries.push(['above', above, r.y0 - LANE.stack - LANE.chip], ['below', above, r.y1 + LANE.stack]);
+      for (const [side, x0, y0] of tries) {
+        const chip = { x0, x1: x0 + w, y0, y1: y0 + LANE.chip };
+        if (x0 == null || y0 < ceil || chip.y1 > floor || taken.some((o) => hit(chip, o))) continue;
+        taken.push(chip);
+        return { name: side, at: M(x0), off: round(side === 'right' ? x0 - r.x1 : side === 'left' ? r.x0 - x0 - w : x0 - r.x0), chipY: round(y0 + LANE.chip / 2) };
+      }
+      return null;
+    };
+    const named = put(wide(bar.row, text), LANE.pad);
+    if (named || !flagged(bar.row)) return Object.assign(bar, named ?? { name: null });
+    return Object.assign(bar, put(LANE.mark, LANE.chipPad) ?? { name: 'in', at: M(Math.max(0, Math.min(r.x0, px - LANE.mark - 2 * LANE.chipPad))) }, { only: true });
   };
 
   const ovens = [];
@@ -105,9 +114,10 @@ export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () =>
     const tint = [...heatOn, ...mine.filter((r) => r.kind === 'microwave').map((r) => ({ from: r.start, to: r.end }))].sort((a, b) => a.from - b.from)
       .reduce((all, x) => { const last = all.at(-1); if (last && x.from <= last.to) last.to = Math.max(last.to, x.to); else all.push({ ...x }); return all; }, []);
 
-    // Which setup it's in, and from when: from the end of the row that sets it to the start of the row that moves it.
+    // Which setup it's in, and from when: from the start of the row that sets it, or the end of the row that moves
+    // the shelves to it, until the start of the row that next moves them.
     const sets = events.filter((x) => x.type === 'setup');
-    const periods = many ? sets.map((x, i) => ({ setup: x.setup, from: x.end, to: sets[i + 1]?.at ?? Infinity })) : setupsOf(o).slice(0, 1).map((setup) => ({ setup, from: -Infinity, to: Infinity }));
+    const periods = many ? sets.map((x, i) => ({ setup: x.setup, from: x.move ? x.end : x.at, to: sets[i + 1]?.at ?? Infinity })) : setupsOf(o).slice(0, 1).map((setup) => ({ setup, from: -Infinity, to: Infinity }));
     const lines = [], gaps = [];
     const shelvesOf = (setup) => inside.setups.find((x) => x.id === setup.id)?.shelves ?? [];
     if (scale) for (const p of periods) for (const s of shelvesOf(p.setup)) for (const on of heatOn) {
@@ -174,30 +184,49 @@ export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () =>
       Object.assign(g, { y0: best[0], y1: best[1], sayFrom: M(s0), sayTo: M(s1), arrow: tall >= LANE.chip && s1 - s0 >= LANE.chip, words: tall >= 2 * LANE.chip && s1 - s0 >= LANE.words });
       if (g.arrow) taken.push({ x0: s0, x1: s1, y0: best[0], y1: best[1] });
     }
-    for (const b of bars) { nameIt(b, b.row.food ?? b.row.title, taken, [0, height], true); b.temp = b.name === 'in' && b.row.kind === 'oven' && b.y1 - b.y0 >= LANE.tempAt; }
+    for (const b of bars) { nameIt(b, b.row.food ?? b.row.title, taken, [0, height], true); b.temp = b.name === 'in' && !b.only && b.row.kind === 'oven' && b.y1 - b.y0 >= LANE.tempAt; }
 
     // Captions: one wherever the shelves or the heat change, and one at the left edge for what's already so.
-    const said = (x) => (x.type === 'setup' ? x.setup.name : x.type === 'off' ? t('lane.off') : x.type === 'grill' ? t('lane.grill') : t('day.tempShort', { t: (+x.tempC || 0) + (o.kind === 'conventional' ? 20 : 0) }));
+    const said = (x) => ({ at: x.at, kind: x.type === 'setup' ? 'setup' : x.type === 'off' ? 'off' : 'heat',
+      text: x.type === 'setup' ? x.setup.name : x.type === 'off' ? t('lane.off') : x.type === 'grill' ? t('lane.grill') : t('day.tempShort', { t: (+x.tempC || 0) + (o.kind === 'conventional' ? 20 : 0) }) });
     const before = events.filter((x) => x.at < lo), was = [before.findLast((x) => x.type === 'setup'), before.findLast((x) => x.type !== 'setup')].filter((x) => x && x.type !== 'off');
-    const marks = [...(was.length ? [{ at: lo, parts: was.map(said), edge: true }] : []), ...events.filter((x) => x.at >= lo && x.at <= hi).map((x) => ({ at: x.at, parts: [said(x)] }))];
-    // Side by side where there's room, at the time of each; joined where there isn't. One that would run off the end
-    // backs up. One that began before now and would cross its line stands just after it, or is left out.
-    const captions = [];
-    const fit = (c) => { c.w = measure(c.parts.join(' · ')); c.x0 = Math.max(0, Math.min(X(c.at) + LANE.chipPad, px - c.w)); };
-    for (const m of marks) {
-      const last = captions.at(-1);
-      fit(m);
-      if (!last || last.x0 + last.w + LANE.gap <= m.x0) captions.push(m);
-      // Two join. A third would put a change far from its time: it is left out, and the oven's sheet has it.
-      else if (last.parts.length + m.parts.length <= 2) { last.parts.push(...m.parts); fit(last); }
-    }
-    const crosses = (c) => onLine(c.x0, c.x0 + c.w);
-    const placed = captions.filter((c, i) => {
-      if (crosses(c)) c.x0 = line + LANE.gap;
-      const next = captions[i + 1], before = captions[i - 1];
-      return c.x0 + c.w <= px && (!next || c.x0 + c.w + LANE.gap <= next.x0) && (!before || before.gone || before.x0 + before.w + LANE.gap <= c.x0) || !(c.gone = true);
-    });
-    ovens.push({ oven: o, scale, height, tint, heat, lines, gaps, bars, captions: placed.map((c) => ({ at: M(c.x0), text: c.parts.join(' · ') })), rows: rows.filter((r) => r.lane === 'temp:' + o.id) });
+    const marks = [...(was.length ? [{ at: lo, parts: was.map((x) => ({ ...said(x), at: lo })) }] : []), ...events.filter((x) => x.at >= lo && x.at <= hi).map((x) => ({ at: x.at, parts: [said(x)] }))];
+    // The next change after each: what was so before it isn't said after it.
+    for (const m of marks) m.until = marks.find((x) => x.at > m.at)?.at ?? Infinity;
+    const textOf = (c) => c.parts.map((part) => part.text).join(' · ');
+    // At its time, or backed up from the end of the track.
+    const fit = (c) => { c.w = measure(textOf(c)); c.x0 = Math.max(0, Math.min(X(c.at) + LANE.chipPad, px - c.w)); return c; };
+    const clear = (a, b) => a.x0 + a.w + LANE.gap <= b.x0, isOff = (c) => c.parts[0].kind === 'off';
+    // One go at placing them all: the captions, or null once a part has been given up (gone) and it's worth another.
+    const lay = () => {
+      // Side by side where there's room; joined, two at most, where there isn't: a third would put a change far
+      // from its time. "off" joins nothing: with no room it is left out, as it is where what follows has none.
+      const captions = [];
+      for (const mark of marks) {
+        const parts = mark.parts.filter((part) => !part.gone);
+        if (!parts.length) continue;
+        const m = fit({ at: mark.at, parts, until: mark.until });
+        while (!isOff(m) && captions.length && isOff(captions.at(-1)) && !clear(captions.at(-1), m)) captions.pop();
+        const last = captions.at(-1);
+        if (!last || clear(last, m)) captions.push(m);
+        else if (!isOff(m) && last.parts.length + m.parts.length <= 2) { last.parts.push(...m.parts); last.until = m.until; fit(last); }
+      }
+      // Placed in order. One that would cross the now line stands just after it, unless the next change is there
+      // already. One of a setup and a heat with no room gives up the setup, and the heat alone is tried at its own
+      // time. Anything else with no room is left out: the oven's sheet has it.
+      for (const [i, c] of captions.entries()) {
+        const next = captions[i + 1], last = captions[i - 1];
+        if (onLine(c.x0, c.x0 + c.w)) c.x0 = X(c.until) < line + LANE.gap ? Infinity : line + LANE.gap;
+        if (c.x0 + c.w <= px && (!next || clear(c, next)) && (!last || clear(last, c))) continue;
+        const setup = c.parts.length > 1 && c.parts.some((part) => part.kind === 'heat') ? c.parts.find((part) => part.kind === 'setup') : null;
+        for (const part of setup ? [setup] : c.parts) part.gone = true;
+        return null;
+      }
+      return captions;
+    };
+    let placed = null;
+    while (!placed) placed = lay();
+    ovens.push({ oven: o, scale, height, tint, heat, lines, gaps, bars, captions: placed.map((c) => ({ at: M(c.x0), text: textOf(c) })), rows: rows.filter((r) => r.lane === 'temp:' + o.id) });
   }
 
   // Hob: a lane for each zone used, in the kitchen's order. A bridged zone whose zones are next to each other has no
@@ -223,13 +252,19 @@ export function lanesOf(P, rows, { lo, hi, px, measure = roughly, badged = () =>
   const pack = (kinds) => {
     const lines = [], bars = rows.filter((r) => kinds.includes(r.kind) && seen(r)).map(clip);
     for (const b of bars) {
-      const r = { x0: X(b.from), x1: Math.max(X(b.to), X(b.from) + LANE.dot) }, need = wide(b.row, b.row.name), w = need + 2 * LANE.chipPad;
-      const at = within(b.row, r, need), right = beside(r, w, 'right'), left = beside(r, w, 'left');
+      const r = { x0: X(b.from), x1: Math.max(X(b.to), X(b.from) + LANE.dot) }, need = wide(b.row, b.row.name);
       let from = r.x0, to = r.x1;
-      if (at != null) Object.assign(b, { name: 'in', at: M(at) });
-      else if (right != null) { to = right + w; Object.assign(b, { name: 'right', at: M(right), off: round(right - r.x1) }); }
-      else if (left != null) { from = left; Object.assign(b, { name: 'left', at: M(left), off: round(r.x0 - left - w) }); }
-      else b.name = null;
+      // Inside, or to the right, or to the left: what it takes of its line grows with it.
+      const put = (need, pad) => {
+        const w = need + 2 * LANE.chipPad, at = within(b.row, r, need, pad), right = beside(r, w, 'right'), left = beside(r, w, 'left');
+        if (at != null) return { name: 'in', at: M(at) };
+        if (right != null) { to = right + w; return { name: 'right', at: M(right), off: round(right - r.x1) }; }
+        if (left != null) { from = left; return { name: 'left', at: M(left), off: round(r.x0 - left - w) }; }
+        return null;
+      };
+      const named = put(need, LANE.pad);
+      if (named || !flagged(b.row)) Object.assign(b, named ?? { name: null });
+      else { to = Math.max(to, r.x0 + LANE.mark + 2 * LANE.chipPad); Object.assign(b, put(LANE.mark, LANE.chipPad) ?? { name: 'in', at: M(Math.max(0, Math.min(r.x0, px - LANE.mark - 2 * LANE.chipPad))) }, { only: true }); }
       let n = lines.findIndex((end) => end + LANE.gap <= from);
       if (n < 0) n = lines.push(0) - 1;
       lines[n] = to;
