@@ -11,7 +11,7 @@ The clock is fixed (Playwright's clock API), fonts are waited for, and animation
 Shots are at the iPad's density, 2 pixels a point: at 1 the fonts snap to different shapes.
 Main shots use WebKit, the engine nearest Safari; the forced hover and focus-visible variants
 use Chromium, because CSS.forcePseudoState is a Chromium DevTools call.
-Every Plan, cook-mode, Food, Kitchen and kitchen sink shot also comes as -deutan and -protan (complete red-green colour blindness,
+Every Plan, cook-mode, Food, Kitchen and Back up shot also comes as -deutan and -protan (complete red-green colour blindness,
 Machado 2009) and -glance (a third of the size, for what still reads across a kitchen).
 Writes screenshots/*.png (gitignored), rewrites the shot table in screenshots/MANIFEST.md,
 and zips the folder to screenshots.zip.
@@ -45,10 +45,10 @@ STILL = '*, *::before, *::after { animation: none !important; transition: none !
 
 class Shot:
     def __init__(self, name, why, hash='plan', plan='calm', at=ANOTHER_DAY, setup=None, act=None,
-                 sizes=tuple(SIZES), full=True, seed=True, page='index.html', force=None, opened=False):
+                 sizes=tuple(SIZES), full=True, seed=True, page='index.html', force=None, opened=False, unreadable=False):
         self.name, self.why, self.hash, self.plan, self.at = name, why, hash, plan, at
         self.setup, self.act, self.sizes, self.full, self.seed, self.page, self.force = setup, act, sizes, full, seed, page, force
-        self.opened = opened
+        self.opened, self.unreadable = opened, unreadable
 
 
 def click(sel, then=None):
@@ -319,9 +319,15 @@ def shots():
         Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave bars in their oven’s lane.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
         Shot('kitchen-kit', 'Kitchen: the kit, one table grouped by type.', hash='kitchen', act=scroll_to('.kithead'), full=False),
         Shot('kitchen-kit-twice', 'Kitchen: the same tin twice, asked about above the kit.', hash='kitchen', setup=same_tin_twice, act=scroll_to('.kithead'), full=False),
-        Shot('save-and-load', 'The Save and load box.', act=click('[data-act=data]'), full=False),
-        Shot('save-and-load-added', 'Save and load, after adding the example to a browser that already has a changed copy of it.', act=both(
-            click('[data-act=data]'), click('[data-act=example]')), setup=lambda d, p: d['plans'][0]['courses'][0].update(servedAt='15:00'), full=False),
+        Shot('backup', 'Back up and restore, with no copy yet.', hash='backup'),
+        Shot('backup-copied', 'Back up, just after "Download a copy": when the last copy was, and that nothing has changed since.', hash='backup', act=click('[data-act=download]')),
+        Shot('backup-added', 'Back up, after adding the example to a browser that already has a changed copy of it.', hash='backup',
+             act=click('[data-act=example]'), setup=lambda d, p: d['plans'][0]['courses'][0].update(servedAt='15:00')),
+        Shot('backup-paste', 'Back up, with "Paste one instead" open and something refused.', hash='backup',
+             act=both(click('[data-act=paste]'), lambda page: page.locator('#importBox').fill('not a saved plan'), click('[data-act=import]'))),
+        Shot('backup-unreadable', 'Back up, with saved data that can’t be read: Placido’s bubble above the blocks.', hash='backup', unreadable=True),
+        Shot('notice-unreadable', 'Food, with saved data that can’t be read: the notice, which points at Back up.', hash='food', unreadable=True, full=False),
+        Shot('first-visit', 'A fresh browser with no page in its address: the first visit.', hash='', seed=False),
         Shot('fresh-plan', 'A fresh browser: the starter plan on Plan.', seed=False),
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),
         Shot('kitchen-sink', 'Every component in every state (kitchen-sink.html).', hash='', page='kitchen-sink.html'),
@@ -411,7 +417,9 @@ def take(browser, base, doc, shot, size, scheme):
         d = copy.deepcopy(doc)
         d['currentPlanId'] = shot.plan
         if shot.setup: shot.setup(d, shot.plan)
-        seed = f'localStorage.setItem({json.dumps(STORAGE_KEY)}, {json.dumps(json.dumps(d))});'
+        # Saved data that can't be read: the same document, cut short.
+        saved = json.dumps(d)[:-400] if shot.unreadable else json.dumps(d)
+        seed = f'localStorage.setItem({json.dumps(STORAGE_KEY)}, {json.dumps(saved)});'
     ctx.add_init_script(f"""if (!sessionStorage.getItem('seeded')) {{
         sessionStorage.setItem('seeded', '1'); localStorage.clear(); {seed}
         localStorage.setItem({json.dumps(THEME_KEY)}, {json.dumps(scheme)});
@@ -515,7 +523,7 @@ def main():
                 for scheme in SCHEMES:
                     try:
                         errors = take(engines['chromium' if shot.force else 'webkit'], base, doc, shot, size, scheme)
-                        if shot.name.startswith(('cook-', 'plan-', 'food-', 'kitchen-')):
+                        if shot.name.startswith(('cook-', 'plan-', 'food-', 'kitchen-', 'backup')):
                             whole = OUT / f'{shot.name}-{size}-{scheme}.png'
                             parts = [whole] if whole.exists() else sorted(OUT.glob(f'{whole.stem}-part[0-9].png'))
                             for part in parts: derive(engines['chromium'], part, size)

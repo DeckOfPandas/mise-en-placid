@@ -17,9 +17,9 @@ The fixed clock is 14 December 2026 at 19:00 ("another day") unless a shot says 
 
 From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
-**Pages** (routes in `js/app.js`): `#plan` (the default), `#cook`, `#food`, `#kitchen`. Old addresses `#menu` and `#dishes` go to `#food`, and `#setup` to `#kitchen`. Save and load is a box, opened from the nav.
+**Pages** (routes in `js/app.js`): `#plan`, `#cook`, `#food`, `#kitchen`, `#backup`. With no page in the address: the first visit while nothing has been touched, and Plan after that. Old addresses `#menu` and `#dishes` go to `#food`, and `#setup` to `#kitchen`.
 
-**Every page:** the wordmark and Placido; the nav (Plan, Food, Kitchen, Save and load; current page underlined); the footer with the Light / Auto / Dark switch, the GitHub link, the licence line and the hearts.
+**Every page** but cook mode and the first visit: a header of one line, 60px tall, with Placido’s face, "MISE EN" and "placid" on one baseline, and the tabs at the right (Plan, Food, Kitchen, Back up; the open page underlined in pink). Under 600px the tabs take a line of their own. **Every page** but cook mode: the footer with the Light / Auto / Dark switch, the GitHub link, the licence line and the hearts.
 
 **Plan** (`js/views/plan.js`)
 - The clock bar: "Real time" or the REHEARSAL tag, the time, "−5 min" and "+5 min" (in a rehearsal only), the slider between the plan’s first and last times (a 34px thumb, the track filled up to it; off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
@@ -41,8 +41,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
 - The tick "done" box: Keep it done / Still going / Not started, or Keep it done / Not done for something with no length.
 - The answer box, from a dotted tick: Yes, it’s started / Not started / It’s finished; Yes, it’s done / Still going / Not started; or Yes, it’s done / Not done for something with no length.
-- Save and load: Download, and when that was last done; Add plans from a file (paste box, choose a file, Add its plans, Add the Christmas example, then what was added, each with Switch to this plan, and what was already here); Replace everything (with the file, or Start again from scratch).
-- Replace everything in this browser? (before replacing with a file, or a fresh start).
+- Replace everything in this browser? (before "Swap everything for a file", which names the file’s plans, and before "Empty the lot").
 - Remove … ? with Keep it / Remove (Keep it pink, first and focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 
 **Food** (`js/views/food.js`)
@@ -56,7 +55,11 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 **Kitchen** (`js/views/kitchen.js`): kitchens as tabs with the plans that cook there, + Add a kitchen; the name typed in place, Copy, Remove; ovens as cards that fold (folded: one line and a small picture of each shelf setup; open: its fields, its setups' pictures as tabs, the chosen setup's shelves as a table, and the question a new setup starts with; a microwave-only oven's note replaces its shelves); the hob's zones as a table; the kit as one table grouped by type, and the band that asks about the same tin twice.
 
-**Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a box saying so, and a browser that can’t save says that too: both boxes are in the kitchen sink, in its Status section.
+**Back up and restore** (`#backup`, `js/views/backup.js`): three blocks, side by side from 900px wide. Keep a copy: what goes in the file, when the last copy was and what has changed since in one sentence, and "Download a copy", the page’s one primary button. Bring a copy back: "Choose a file" (its plans come in at once), the link "Paste one instead" (a text box and "Bring it in"), what the load did (each plan added, with Switch to this plan) or why it was refused, and "No file to hand? Add the Christmas example." Start over: the links "Swap everything for a file" and "Empty the lot", which ask first. Under the blocks, the "Laptop to iPad" panel and the version line. With saved data that can’t be read, Placido’s bubble above the blocks: the "!" badge, what he says, "Download the unreadable copy" and "✕ Remove the unreadable copy".
+
+**The first visit** (`js/views/welcome.js`): no header and no rehearsal bar. The full logo with its tagline (the `h1`), Placido’s bubble with its tail pointing up at his face, three numbered rows that are each one link (Kitchen, Food, Plan), two secondary buttons ("Load a saved plan", "Look at an example"), and on an iPad or iPhone in a browser tab a panel saying to put the app on the Home Screen first.
+
+**Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a notice saying so and pointing at Back up, and a browser that can’t save says that too: both notices are in the kitchen sink, in its Status section.
 
 **Not shot:** wake lock and offline (nothing visible); dragging the rehearsal slider (the rehearsal shots show its result); the iPad’s own pickers for time, date and select.
 
@@ -73,26 +76,26 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 |---|---|---|---|---|
 | `plan-calm-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, calm-day: at rest (Next 4 hours, by time). |
 | `plan-calm-day-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
-| `plan-calm-day-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
-| `plan-calm-day-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
+| `plan-calm-day-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
+| `plan-calm-day-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-calm-day-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-calm-day-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
 | `plan-mid-rehearsal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, mid-rehearsal: at rest (Next 4 hours, by time). |
 | `plan-mid-rehearsal-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
-| `plan-mid-rehearsal-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
-| `plan-mid-rehearsal-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
+| `plan-mid-rehearsal-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
+| `plan-mid-rehearsal-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-mid-rehearsal-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-mid-rehearsal-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
 | `plan-gone-wrong-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, gone-wrong: at rest (Next 4 hours, by time). |
 | `plan-gone-wrong-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
-| `plan-gone-wrong-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
-| `plan-gone-wrong-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
+| `plan-gone-wrong-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
+| `plan-gone-wrong-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-gone-wrong-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-gone-wrong-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
 | `plan-christmas-away-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, christmas-away: at rest (Next 4 hours, by time). |
 | `plan-christmas-away-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Whole day. |
-| `plan-christmas-away-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven. |
-| `plan-christmas-away-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open. |
+| `plan-christmas-away-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
+| `plan-christmas-away-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-christmas-away-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-calm-day-could-now-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day at 11:00: the Next strip with "Could do now". |
 | `plan-calm-day-early-windows-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day, Whole day: early-window lines, with and without their caps. |
@@ -124,15 +127,22 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `kitchen-setups-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven with two shelf setups, their pictures as tabs. |
 | `kitchen-add-setup-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the question a new shelf setup starts with. |
 | `plan-shelves-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven, with a double oven whose shelves move. |
+| `plan-oven-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, ordered by oven: an oven's sheet, with its shelf and heat rows. |
+| `plan-step-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, ordered by oven: a step's sheet, which starts with its row and tick. |
 | `kitchen-grill-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven that roasts, grills and microwaves at 900 W. |
 | `food-step-grill-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a grill step (the pigs in blankets). |
 | `food-step-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a microwave step (reheating the bread sauce). |
 | `plan-grill-microwave-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key, with the grill and microwave bars. |
-| `plan-grill-microwave-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven: grill and microwave steps under their ovens. |
+| `plan-grill-microwave-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven: grill and microwave bars in their oven’s lane. |
 | `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit, one table grouped by type. |
 | `kitchen-kit-twice-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the same tin twice, asked about above the kit. |
-| `save-and-load-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | The Save and load box. |
-| `save-and-load-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Save and load, after adding the example to a browser that already has a changed copy of it. |
+| `backup-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up and restore, with no copy yet. |
+| `backup-copied-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, just after "Download a copy": when the last copy was, and that nothing has changed since. |
+| `backup-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, after adding the example to a browser that already has a changed copy of it. |
+| `backup-paste-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, with "Paste one instead" open and something refused. |
+| `backup-unreadable-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, with saved data that can’t be read: Placido’s bubble above the blocks. |
+| `notice-unreadable-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food, with saved data that can’t be read: the notice, which points at Back up. |
+| `first-visit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser with no page in its address: the first visit. |
 | `fresh-plan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Plan. |
 | `fresh-food-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Food. |
 | `kitchen-sink-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Every component in every state (kitchen-sink.html). |
