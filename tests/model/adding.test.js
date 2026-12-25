@@ -8,7 +8,8 @@ import { addKit } from '../../js/model/kitchens.js';
 import { copyPlan, deletePlan } from '../../js/model/edit.js';
 import { proposeFix } from '../../js/model/fix.js';
 import { kitchenHTML } from '../../js/views/kitchen.js';
-import { addedHTML, removeHTML } from '../../js/views/sheet.js';
+import { removeHTML } from '../../js/views/sheet.js';
+import { addedHTML } from '../../js/views/backup.js';
 import { removalText } from '../../js/views/food.js';
 import { christmas, planOf, stepOf, OFF_DAY } from '../helpers.js';
 
@@ -271,7 +272,7 @@ test('damaged lists of plans or kit are dropped', () => {
   assert.deepEqual(['onlyFor' in again.kit[0], 'withoutKit' in again.plans[0]], [false, false]);
 });
 
-test('the box says what was added, with a way to switch to each, and what was skipped', () => {
+test('Back up says what was added, with a way to switch to each, and what was skipped', () => {
   const html = addedHTML({ added: [{ id: 'a', name: 'Lunch <1>' }, { id: 'b', name: 'Tea' }], already: ['Supper'], kitchens: [], kit: ['Tin'] });
   assert.match(html, /Lunch &lt;1&gt;\s*<button[^>]*data-act="switchto" data-id="a"/);
   assert.equal((html.match(/>Switch to this plan</g) || []).length, 2);

@@ -95,7 +95,9 @@ test('the plan panel: name, date, cooks and kitchen, then the courses, and every
   const { doc, plan, P } = calm(), html = foodHTML(doc, plan, P, {}, null);
   const panel = html.slice(html.indexOf('<div class="planbox">'), html.indexOf('<div class="menuhead">'));
   assert.deepEqual([...panel.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Showing', 'Plan', 'Date', 'Cooks to count on', 'Kitchen', 'Course', 'Served at', 'Course', 'Served at']);
-  assert.deepEqual([...panel.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['del', 'del', 'addcourse', 'newplan', 'copyplan', 'data', 'del']);
+  assert.deepEqual([...panel.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['del', 'del', 'addcourse', 'newplan', 'copyplan', 'del']);
+  // Plans from a file come in on Back up.
+  assert.match(panel, /<a class="btn add" href="#backup">\+ Add plans from a file<\/a>/);
   // A course's removal is a bare "✕", with its words spoken.
   assert.match(panel, /<button type="button" class="quiet bare" data-act="del" data-kind="course" data-id="main" aria-label="Remove the Main course"><span aria-hidden="true">✕<\/span><\/button>/);
   assert.match(text(html), /On the menu \+ Add a food Open all Close all/);

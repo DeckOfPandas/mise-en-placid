@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { saveLoadHTML, versionText } from '../js/views/sheet.js';
+import { versionText } from '../js/views/sheet.js';
+import { backupHTML } from '../js/views/backup.js';
 import { VERSION } from '../js/version.js';
 
 test('publishing writes a stamp the app can read: the short commit and its date', async () => {
@@ -20,5 +21,5 @@ test('the stamp reads as a commit and a date, and a copy that was never publishe
   assert.equal(versionText({ commit: 'a3dd1e7', date: '2026-12-16' }), 'Version a3dd1e7, 16 December 2026');
   assert.equal(VERSION, null, 'only publishing fills this in');
   assert.equal(versionText(), 'Not a published version');
-  assert.ok(saveLoadHTML(null).includes(versionText()));
+  assert.match(backupHTML({ plans: 1, kitchens: 1 }), /<p class="version">Not a published version<\/p>\s*$/, 'expected the stamp at the foot of Back up');
 });

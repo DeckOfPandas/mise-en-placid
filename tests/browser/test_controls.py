@@ -1,17 +1,18 @@
 """What only a drawn page shows: how big a control's tappable part is, what lines up, and what a press looks like."""
 import copy
+import json
 
 import pytest
 
 from .conftest import ON_THE_DAY, plan_of
 
-# Each control's tappable box: its own, its label's for a checkbox or radio, or its ::before's for a tick or for a
-# bar in a lane, which is drawn smaller than it can be tapped.
-SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea, [type=file]')].filter((e) => {
+# Each control's tappable box: its own, its label's for a checkbox, a radio or a file chooser, or its ::before's
+# for a tick or for a bar in a lane, which is drawn smaller than it can be tapped.
+SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea')].filter((e) => {
     if (e.matches('.modal *') !== !!document.querySelector('.modal:not([hidden])')) return false;
     return e.checkVisibility({ visibilityProperty: true }) && !e.matches('.toggle > input');
 }).flatMap((e) => {
-    const target = e.matches('[type=checkbox]') ? e.closest('label') : e;
+    const target = e.matches('[type=checkbox], [type=file]') ? e.closest('label') : e;
     let { width, height } = target.getBoundingClientRect();
     if (e.matches('.tick, .lbar')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
     const need = e.matches('.tick') ? 52 : e.matches('.ckfold, .lbar') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
@@ -48,10 +49,51 @@ def test_every_control_in_the_lanes_is_big_enough_to_tap(app, calm, size):
     assert page.evaluate(SMALL, 52) == []
 
 
+def cut_short(doc):
+    return json.dumps(doc)[:-400]
+
+
+@pytest.mark.parametrize('size', SIZES)
+@pytest.mark.parametrize('saved', ['readable', 'unreadable'])
+def test_every_control_on_back_up_is_big_enough_to_tap(app, calm, size, saved):
+    """A 48px page, in every state: plain, with the paste box open, after a load, and with a copy that can't be read."""
+    page = app(calm if saved == 'readable' else cut_short(calm), size=size).open('#backup')
+    assert page.locator('#v-backup button, #v-backup label.filebtn').count() >= 6
+    assert page.locator('.unreadable').count() == (saved == 'unreadable')
+    assert page.evaluate(SMALL, 48) == []
+    page.locator('[data-act=paste]').click()
+    page.locator('#importBox').fill('not a plan')
+    page.locator('[data-act=import]').click()
+    assert page.evaluate(SMALL, 48) == []
+    page.locator('[data-act=example]').click()
+    page.locator('#loadStatus > p:not(.why)').first.wait_for()
+    # The plans it added each have a button; the example was already here where the plans could be read.
+    assert page.locator('#loadStatus [data-act=switchto]').count() == (0 if saved == 'readable' else 4)
+    assert page.evaluate(SMALL, 48) == []
+    assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'expected nothing to scroll sideways'
+
+
+@pytest.mark.parametrize('size', SIZES)
+def test_every_control_on_the_first_visit_is_big_enough_to_tap(app, size):
+    page = app(size=size).open('')
+    assert page.locator('#v-welcome a.stepto').count() == 3
+    assert page.evaluate(SMALL, 48) == []
+
+
+@pytest.mark.parametrize('size', SIZES)
+@pytest.mark.parametrize('hash', ['#plan', '#backup'])
+def test_the_header_tabs_keep_their_size(app, calm, hash, size):
+    page = app(calm, size=size).open(hash)
+    tabs = page.evaluate("[...document.querySelectorAll('nav.tabs a')].map((a) => { const b = a.getBoundingClientRect(); return [a.textContent, b.width, b.height]; })")
+    assert [t[0] for t in tabs] == ['Plan', 'Food', 'Kitchen', 'Back up']
+    assert all(w >= 47.5 and h >= 47.5 for _, w, h in tabs), tabs
+
+
 def test_a_sheets_controls_are_big_enough_to_tap(app, calm):
-    page = app(calm).open('#food')
-    page.locator('[data-act=data]').first.click()
+    page = app(calm).open('#backup')
+    page.locator('[data-act=reset]').click()
     page.wait_for_selector('.modal:not([hidden])')
+    assert page.locator('#modalBox button').count() >= 2
     assert page.evaluate(SMALL, 48) == []
 
 
@@ -101,8 +143,8 @@ def test_a_disabled_button_is_not_dashed(app, calm):
 
 
 def test_what_went_wrong_with_a_load_has_the_broken_badge_and_what_it_did_has_none(app, calm):
-    page = app(calm).open('#food')
-    page.locator('[data-act=data]').first.click()
+    page = app(calm).open('#backup')
+    page.locator('[data-act=paste]').click()
     load, status = page.locator('[data-act=import]'), page.locator('#loadStatus')
     page.locator('#importBox').fill('not a plan')
     load.click()
@@ -112,10 +154,11 @@ def test_what_went_wrong_with_a_load_has_the_broken_badge_and_what_it_did_has_no
     assert status.locator('.badge').count() == 0
     load.click()
     assert status.locator('.b-broken').count() == 1
-    chooser, example = page.locator('#importFile').bounding_box(), page.locator('[data-act=example]').bounding_box()
+    # The chooser, "Bring it in", what was said and the last line share an edge, in that order down the block.
+    chooser, said, last = (page.locator(s).bounding_box() for s in ('label:has(#importFile)', '#loadStatus', '.nofile'))
     at = load.bounding_box()
-    assert chooser['x'] == at['x'] == example['x']
-    assert chooser['y'] + chooser['height'] <= at['y'] < example['y']
+    assert chooser['x'] == at['x'] == said['x'] == last['x']
+    assert chooser['y'] + chooser['height'] <= at['y'] < said['y'] < last['y']
 
 
 def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
@@ -136,7 +179,7 @@ def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
 
 
 @pytest.mark.parametrize('hash, selector, turns', [
-    ('#plan', '.btn.primary', 'ink'), ('#food', '.btn.secondary', 'ink'), ('#food', '.btn.add', 'ink'),
+    ('#plan', '.btn.primary', 'ink'), ('#food', '.btn.secondary', 'ink'), ('#food', '.btn.add', 'ink'), ('#backup', '.btn.primary', 'ink'), ('#backup', 'label.btn.secondary', 'ink'),
     ('#plan', '.toggle [aria-pressed=false]', 'ink'), ('#food', 'button.dhead', 'pressed'), ('#food', '.prow', 'pressed'), ('#food', '[role=tab][aria-selected=false]', 'pressed'), ('#plan', '#dayRows button.tick', 'pressed'),
 ])
 def test_a_press_shows(app, calm, hash, selector, turns):

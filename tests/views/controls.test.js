@@ -7,17 +7,21 @@ import { foodHTML } from '../../js/views/food.js';
 import { kitchenHTML } from '../../js/views/kitchen.js';
 import { dayHTML, kitUsedHTML, mealHTML, nextHTML, planRows, timed, timeHTML } from '../../js/views/plan.js';
 import { ovenSheetHTML, laneRowSheetHTML } from '../../js/views/lanes.js';
-import { addedHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, stepSheetHTML, tickedHTML, undoHTML } from '../../js/views/sheet.js';
+import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, stepSheetHTML, tickedHTML, undoHTML } from '../../js/views/sheet.js';
+import { addedHTML, backupHTML, refusedHTML } from '../../js/views/backup.js';
+import { welcomeHTML } from '../../js/views/welcome.js';
 import { christmas, OFF_DAY } from '../helpers.js';
 
 const boxes = (doc) => ({
-  'save and load': saveLoadHTML(null),
+  'back up': backupHTML({ plans: 2, kitchens: 1 }) + backupHTML({ plans: 1, kitchens: 1, last: '2026-12-18T16:40', unread: true, pasting: true, said: refusedHTML('No') }),
+  'first visit': welcomeHTML({ homeScreen: true }),
   notices: noticeHTML({ unread: true, paused: false, cantSave: false }) + noticeHTML({ unread: false, paused: true, cantSave: true }),
   added: addedHTML({ added: doc.plans, already: [], kitchens: [], kit: [] }),
   ticked: tickedHTML('x', 'Roast potatoes'),
   undo: undoHTML('undo.ticked'),
   'real time': realTimeHTML(3),
   replace: replaceHTML(2),
+  'replace with a file': replaceHTML(2, ['Lunch']),
   remove: removeHTML({ what: 'the turkey', note: '' }),
 });
 
@@ -51,18 +55,20 @@ function pages() {
 }
 
 const classes = (attrs) => (attrs.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);
-const tags = (html) => [...html.matchAll(/<(button|a)\b([^>]*)>/g)].map(([tag, name, attrs]) => ({ tag, name, cls: classes(attrs) }));
+const tags = (html) => [...html.matchAll(/<(button|a|label)\b([^>]*)>/g)].map(([tag, name, attrs]) => ({ tag, name, cls: classes(attrs) }));
 // Every button inside a toggle.
 const segments = (html) => new Set([...html.matchAll(/<(span|div|fieldset)\b[^>]*class="[^"]*\btoggle\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)].flatMap((m) => tags(m[2]).map((x) => x.tag)));
-// The ticks, the nav and a food's tabs have looks of their own.
-const OWN = ['tick', 'lnk', 'ptab'];
+// The ticks and a food's tabs have looks of their own.
+const OWN = ['tick', 'ptab'];
+// A label that stands for a file chooser is a control too.
+const FILE = 'filebtn';
 
 test('every button is exactly one of the six control styles', () => {
   let seen = 0;
   for (const [page, html] of Object.entries(pages())) {
     const inToggle = segments(html);
     for (const { tag, name, cls } of tags(html)) {
-      if ((name !== 'button' && !cls.includes('btn')) || cls.some((c) => OWN.includes(c))) continue;
+      if ((name !== 'button' && !cls.includes('btn') && !cls.includes(FILE)) || cls.some((c) => OWN.includes(c))) continue;
       const styles = ['primary', 'secondary', 'add', 'quiet', 'row-btn'].filter((s) => cls.includes(s));
       if (inToggle.has(tag)) styles.push('toggle');
       assert.equal(styles.length, 1, `${page}: ${tag} is ${styles.join(' and ') || 'none of them'}`);
@@ -72,11 +78,11 @@ test('every button is exactly one of the six control styles', () => {
   assert.ok(seen > 500, `expected hundreds of buttons, saw ${seen}`);
 });
 
-test('everything that adds looks the same; "Add its plans" carries out the box and the file above it', () => {
+test('everything that adds looks the same; "Add the Christmas example" is a link in a sentence, the one exception', () => {
   let seen = 0;
   for (const [page, html] of Object.entries(pages()))
     for (const [, attrs, text] of html.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)) {
-      const adds = /^(\+|Add\b)/.test(text) && text !== STRINGS['data.add'];
+      const adds = /^(\+|Add\b)/.test(text) && text !== STRINGS['backup.example'];
       assert.equal(classes(attrs).includes('add'), adds, `${page}: “${text}”`);
       if (adds) { assert.match(text, /^\+ /, page); seen++; }
     }
@@ -85,7 +91,7 @@ test('everything that adds looks the same; "Add its plans" carries out the box a
 
 test('a confirm box offers to keep things first, in pink, and the other way second', () => {
   const all = boxes(christmas());
-  for (const name of ['ticked', 'real time', 'replace', 'remove']) {
+  for (const name of ['ticked', 'real time', 'replace', 'replace with a file', 'remove']) {
     const said = [...all[name].matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)/g)].map((m) => [m[1], m[2]]);
     assert.ok(said.length > 1, name);
     assert.match(said[0][1], /^Keep /, `${name}: expected the first button to keep`);
