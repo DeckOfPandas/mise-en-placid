@@ -2,15 +2,19 @@
 import { t } from './strings.js';
 import { load, serialize, skeleton, STORAGE_KEY, downloadName, LoadError } from './model/store.js';
 import { saver } from './model/saving.js';
-import { addFrom } from './model/adding.js';
+import { addFrom, isStarter } from './model/adding.js';
+import { COPY_KEY, printsOf, changedSince } from './model/copy.js';
+import { inIOSTab } from './model/device.js';
 import { compute, applyPicks, pin, kitOf } from './model/compute.js';
 import { idOf, nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
-import { nextHTML, dayHTML, kitUsedHTML, clashHTML, mealHTML, badge, esc, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, saveLoadHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, downloadedText, versionText, inFileText, addedHTML } from './views/sheet.js';
+import { nextHTML, dayHTML, kitUsedHTML, clashHTML, mealHTML, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, versionText } from './views/sheet.js';
+import { backupHTML, addedHTML, refusedHTML } from './views/backup.js';
+import { welcomeHTML } from './views/welcome.js';
 import { foodHTML, removalText } from './views/food.js';
 import * as edit from './model/edit.js';
 import * as kitchens from './model/kitchens.js';
@@ -67,11 +71,20 @@ const named = (kind, id) => `[data-kedit=${kind}][data-id="${CSS.escape(id)}"][d
 
 /* ---------- routing ---------- */
 
-const VIEWS = ['plan', 'food', 'kitchen'];
+const VIEWS = ['plan', 'food', 'kitchen', 'backup'];
 const OLD = { '#menu': '#food', '#dishes': '#food', '#setup': '#kitchen' };
 if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
 const isCook = () => location.hash === '#cook';
-const view = () => { const h = location.hash.slice(1); return h === 'cook' || VIEWS.includes(h) ? h : 'plan'; };
+// The first visit: no page in the address, nothing here but the starter as it came, and nothing saved that
+// can't be read. Any page in the address opens that page.
+const firstVisit = () => location.hash.length < 2 && isStarter(doc) && saved.original() == null;
+const view = () => { const h = location.hash.slice(1); return h === 'cook' || VIEWS.includes(h) ? h : firstVisit() ? 'welcome' : 'plan'; };
+// Back up's page state, kept only while the page is open: whether the paste box is open, what's typed in it, and
+// what the last load did or why it was refused, as HTML. welcomeSaid: the same, for the first visit's example.
+const NO_LOADS = { pasting: false, text: '', said: '' };
+let backup = { ...NO_LOADS }, welcomeSaid = '';
+// What the last download kept to compare with, from its own key: see model/copy.js.
+const lastCopy = () => { try { return JSON.parse(localStorage.getItem(COPY_KEY)); } catch { return null; } };
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let scrollToNow = false;
 
@@ -133,12 +146,14 @@ function drawPage(settled) {
   drawn = { plan, P };
   applyPicks(plan, P.picks);
   save();
-  const notice = noticeHTML({ unread: saved.original() != null, paused: saved.isPaused(), cantSave });
+  const unread = saved.original() != null;
+  const notice = noticeHTML({ unread: unread && v !== 'backup', paused: saved.isPaused(), cantSave });
 
   document.body.classList.toggle('cook', isCook());
   if (!isCook()) document.body.classList.remove('two');
   document.body.dataset.view = v;
   $('#v-cook').hidden = v !== 'cook';
+  $('#v-welcome').hidden = v !== 'welcome';
   for (const x of VIEWS) {
     $('#v-' + x).hidden = x !== v;
     const a = document.querySelector(`nav.tabs a[href="#${x}"]`);
@@ -186,6 +201,8 @@ function drawPage(settled) {
     draw('#foodBody', foodHTML(doc, plan, P, { ...ui(), tabs, opened, naming, changed: !!opened && edit.kept(plan, opened.kind, opened.id) !== opened.was }, proposal));
     sizeNames();
   }
+  if (v === 'backup') draw('#backupBody', backupHTML({ plans: doc.plans.length, kitchens: doc.kitchens.length, last: doc.lastDownloaded, changed: changedSince(doc, lastCopy()), unread, ...backup }));
+  if (v === 'welcome') draw('#v-welcome', welcomeHTML({ homeScreen: inIOSTab(navigator, matchMedia('(display-mode: standalone)').matches), said: welcomeSaid }));
   if (v !== 'cook') drawUndo();
   if (v === 'kitchen') {
     const k = kitchens.shownKitchen(doc, plan);
@@ -394,8 +411,8 @@ for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.ad
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'data', 'download', 'downloadoriginal',
-  'forget', 'import', 'importreplace', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
+  'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
@@ -471,25 +488,41 @@ function backOrClose() {
   ({ key: sheetKey, lane: laneSheet } = sheetBack);
   sheetBack = null;
 }
-// said: what's in a file or what a load did, rather than something wrong.
-const loadStatus = (msg, said = false) => { const el = $('#loadStatus'); if (el) el.innerHTML = said ? esc(msg) : `<p class="why">${badge('broken')}<span>${esc(msg)}</span></p>`; };
+// What a load did, or why it was refused, as HTML: said on Back up, or on the first visit when it's asked there.
+function say(html) {
+  if (view() === 'welcome') welcomeSaid = html; else backup.said = html;
+  rerender();
+}
+const refuse = (msg) => say(refusedHTML(msg));
 
-// A load or fresh start waits here while the person confirms it.
+// A file or a fresh start waits here while the person confirms it: { next, fresh }.
 let pending = null;
 // So does a removal: { kind, id, step }, or on the Kitchen page { kitchen, kind, id, oven }.
 let removing = null;
-function askReplace(next) {
-  pending = next;
-  $('#modalBox').innerHTML = replaceHTML(doc.plans.length);
-  $('#modalBox [data-act=close]').focus();
+// fresh: it's the starter that takes their place, not a file.
+function askReplace(next, fresh = false) {
+  showSheet(replaceHTML(doc.plans.length, fresh ? null : next.plans.map((p) => p.name)));
+  pending = { next, fresh };
 }
 
-function replaceDoc(next) {
-  pending = null;
+// To Plan, drawn and saved now: the address's own event comes later, and what changed mustn't wait for it.
+function openPlan() {
+  location.hash = '#plan';
+  rerender();
+}
+
+// A file's plans open on Plan. A fresh start is a first visit again, with nothing kept of the last copy.
+function replaceDoc({ next, fresh }) {
   doc = next;
   try { saved.replacing(); } catch { /* no storage at all: carry on */ }
   closeSheet();
+  backup = { ...NO_LOADS };
+  undoable = proposal = opened = naming = null;
   scrollToNow = true;
+  if (!fresh) return openPlan();
+  try { localStorage.removeItem(COPY_KEY); } catch { /* nothing was kept */ }
+  history.replaceState(null, '', location.pathname + location.search);
+  window.scrollTo(0, 0);
   rerender();
 }
 
@@ -500,7 +533,8 @@ function download(original = saved.inPlace()) {
     const { today, minutes } = clock();
     doc.lastDownloaded = `${today}T${hm(minutes)}`;
     save();
-    if ($('#lastDownload')) $('#lastDownload').textContent = downloadedText(doc.lastDownloaded);
+    try { localStorage.setItem(COPY_KEY, JSON.stringify(printsOf(doc))); } catch { /* the date still says when */ }
+    if (view() === 'backup') rerender();
   }
   const blob = new Blob([original ? saved.original() : serialize(doc)], { type: 'application/json' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: downloadName(clock().today, original) });
@@ -512,8 +546,8 @@ function download(original = saved.inPlace()) {
 
 // use: what to do with the document once it's read.
 function loadText(text, use) {
-  if (!text.trim()) return loadStatus(t('data.nothing'));
-  try { use(load(text)); } catch (e) { loadStatus(e instanceof LoadError ? e.message : String(e)); }
+  if (!text.trim()) return refuse(t('data.nothing'));
+  try { use(load(text)); } catch (e) { refuse(e instanceof LoadError ? e.message : String(e)); }
 }
 
 function addPlans(from) {
@@ -521,11 +555,9 @@ function addPlans(from) {
   const did = addFrom(doc, from, `${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${hm(clock().minutes)}`);
   undoable = proposal = opened = naming = null;
   scrollToNow = true;
+  backup.said = addedHTML(did);
   rerender();
-  const said = $('#loadStatus');
-  if (!said) return;
-  said.innerHTML = addedHTML(did);
-  said.scrollIntoView({ block: 'nearest' });
+  $('#loadStatus')?.scrollIntoView({ block: 'nearest' });
 }
 
 /* ---------- cook mode keeps the screen awake ---------- */
@@ -647,25 +679,32 @@ document.addEventListener('click', (e) => {
       scrollToNow = true;
       break;
     case 'realyes': useRealTime(plan); undoable = proposal = null; closeSheet(); scrollToNow = true; break;
-    case 'data': return showSheet(saveLoadHTML(doc.lastDownloaded));
     case 'download': return download();
     case 'downloadoriginal': return download(true);
     case 'forget':
       showSheet(removeHTML({ what: t('notice.originals'), note: t('notice.forgetNote') }));
       removing = { kind: 'originals' };
       return;
+    case 'paste':
+      backup.pasting = !backup.pasting;
+      rerender();
+      if (backup.pasting) $('#importBox').focus();
+      return;
     case 'import': return loadText($('#importBox').value, addPlans);
+    // The plan it names opens on Plan.
     case 'switchto':
       if (doc.plans.some((p) => p.id === b.dataset.id)) doc.currentPlanId = b.dataset.id;
       opened = naming = proposal = null;
       scrollToNow = true;
-      closeSheet();
-      break;
-    case 'importreplace': return loadText($('#importBox').value, askReplace);
-    case 'example':
-      fetch(EXAMPLE_URL).then((r) => r.text()).then((text) => loadText(text, addPlans), (err) => loadStatus(String(err)));
+      return openPlan();
+    // From the first visit, the example opens on Plan.
+    case 'example': {
+      const first = view() === 'welcome';
+      fetch(EXAMPLE_URL).then((r) => { if (!r.ok) throw new Error(r.statusText || String(r.status)); return r.text(); })
+        .then((text) => loadText(text, (from) => { addPlans(from); if (first) location.hash = '#plan'; }), (err) => refuse(String(err)));
       return;
-    case 'reset': return askReplace(skeleton());
+    }
+    case 'reset': return askReplace(skeleton(), true);
     case 'replace': return pending && replaceDoc(pending);
     case 'del': {
       const what = removalText(doc, plan, b.dataset.kind, b.dataset.id, b.dataset.step);
@@ -849,7 +888,14 @@ document.addEventListener('focusout', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.name === 'theme' || el.name === 'themeInKey') { try { localStorage.setItem(THEME_KEY, el.value); } catch { /* per browser only */ } return applyTheme(); }
-  if (el.id === 'importFile') { el.files[0]?.text().then((x) => { $('#importBox').value = x; loadText(x, (from) => loadStatus(inFileText(from), true)); }); return; }
+  // A chosen file is brought in at once, or asked about first where it takes the place of everything. The field
+  // is emptied, so that choosing the same file again is a choice too.
+  if (el.id === 'importFile' || el.id === 'swapFile') {
+    const file = el.files[0], use = el.id === 'importFile' ? addPlans : askReplace;
+    el.value = '';
+    file?.text().then((x) => loadText(x, use));
+    return;
+  }
   takeNews();
   if (el.matches('select.mealpick') && el.value) { doc.currentPlanId = el.value; scrollToNow = true; return rerender(el); }
   if (el.matches('[data-plan-pick]')) { doc.currentPlanId = el.value; opened = naming = undoable = proposal = null; return rerender(el); }
@@ -887,6 +933,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.id === 'clockRange') { takeNews(); currentPlan().rehearsalTime = +el.value; scrollToNow = true; render(); return; }
+  if (el.id === 'importBox') backup.text = el.value;
   if (el.matches('.mealtitle input')) el.style.width = Math.max(8, el.value.length + 1) + 'ch';
   if (el.parentElement?.matches('.autosize')) el.parentElement.dataset.value = el.value || ' ';
 });
@@ -924,6 +971,8 @@ addEventListener('hashchange', () => {
   document.activeElement?.blur();
   if (OLD[location.hash]) history.replaceState(null, '', OLD[location.hash]);
   closeSheet();
+  if (view() !== 'backup') backup = { ...NO_LOADS };
+  welcomeSaid = '';
   window.scrollTo(0, 0);
   showing = false;
   release();

@@ -85,7 +85,14 @@ input.name { font: 700 var(--type-heading) var(--font-text); }
 
 /* ---------- header and wordmark ---------- */
 header { background: var(--bg); border-bottom: var(--border-hair) solid var(--line); }
-header .top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--gutter); }
+/* One line, --header tall with its rule: at 600px the logo and the tabs only just fit it. Under 600px the tabs
+   take a line of their own, and it is as tall as that; under 360px they sit closer, to stay on one line. */
+header .top { display: flex; align-items: center; gap: 0 var(--space-2); min-height: calc(var(--header) - var(--border-hair)); padding: 0 var(--gutter); }
+@media (width < 600px) {
+  header .top { flex-wrap: wrap; padding-top: var(--space-2); }
+  nav.tabs { flex: 1 0 100%; }
+}
+[data-view=welcome] > header { display: none; }
 /* On one left edge with the page below it: the gutter on Plan, the column elsewhere. */
 body:not([data-view=plan]) header .top { max-width: var(--page); margin: 0 auto; }
 .lockup { display: flex; align-items: center; gap: var(--logo-gap); line-height: 1; }
@@ -94,19 +101,27 @@ body:not([data-view=plan]) header .top { max-width: var(--page); margin: 0 auto;
 .bot .face { fill: var(--pink); }
 .bot .features { stroke: var(--ink-fixed); }
 .wm-bot { width: var(--logo-bot); height: var(--logo-bot); stroke-width: 1.3; }
-.wmtext { display: flex; flex-direction: column; }
-.wm { display: flex; flex-direction: column; align-items: flex-start; gap: var(--logo-line-gap); white-space: nowrap; }
+.wm { display: flex; align-items: baseline; gap: var(--logo-gap); white-space: nowrap; }
 .wm-a { font: 400 var(--logo-name)/1 var(--font-display); text-transform: uppercase; letter-spacing: -.01em; }
 .wm-b { font: 300 var(--logo-second)/1 var(--font-text); letter-spacing: .18em; color: var(--ok); text-transform: lowercase; }
-.tag-line { display: block; font: 500 var(--logo-tagline)/1.2 var(--font-mono); color: var(--pink-text); letter-spacing: .02em; margin-top: var(--logo-tagline-gap); }
+/* The full logo, on the first visit: his face beside the two words, one over the other, and the tagline under all of it. */
+.lockup.full { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0 var(--logo-full-gap); }
+.lockup.full .wm-bot { width: var(--logo-full-bot); height: var(--logo-full-bot); }
+.lockup.full .wm { flex-direction: column; align-items: flex-start; gap: var(--logo-full-line-gap); }
+.lockup.full .wm-a { font-size: var(--logo-full); }
+.lockup.full .wm-b { font-size: var(--logo-full-second); }
+.tag-line { grid-column: 1 / -1; justify-self: center; margin-top: var(--logo-full-tagline-gap); font: 500 var(--logo-full-tagline)/1.2 var(--font-mono); color: var(--pink-text); letter-spacing: .02em; white-space: nowrap; }
 .who-bot { font-weight: 700; white-space: nowrap; }
 .who-bot .bot { margin-right: var(--space-1); }
 nav.tabs { display: flex; gap: var(--space-1) var(--space-3); align-items: center; margin-left: auto; flex-wrap: wrap; }
-nav.tabs :is(a, .lnk) { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control); min-width: var(--control); padding: 0; border: 0; border-bottom: var(--nav-underline) solid transparent; background: none; color: var(--soft); font: 700 var(--type-heading) var(--font-text); text-decoration: none; }
+nav.tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control); min-width: var(--control); padding: 0; border: 0; border-bottom: var(--nav-underline) solid transparent; background: none; color: var(--soft); font: 700 var(--type-heading) var(--font-text); text-decoration: none; }
 nav.tabs a.main { color: var(--ink); }
 nav.tabs a[aria-current=page] { color: var(--ink); border-bottom-color: var(--pink); }
-nav.tabs :is(a, .lnk):active { color: var(--pink-text); }
+nav.tabs a:active { color: var(--pink-text); }
 nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: var(--line); }
+@media (width < 360px) {
+  nav.tabs { column-gap: var(--space-1); }
+}
 
 /* ---------- rehearsal bar ---------- */
 /* Its buttons are 48px: the taller controls are for the plan under it. */
@@ -314,6 +329,9 @@ button.llabel { align-self: stretch; cursor: pointer; }
 /* Broken bars can lie over each other: an outline in the page's colour keeps two reading as two. */
 .lbar.s-broken .dbar { outline: var(--border) solid var(--bg); }
 .lbar:hover .dbar, .lbar:active .dbar { outline: var(--border) solid var(--ink); }
+/* The keyboard's ring goes round the bar as it's drawn: round the button it would take in the tap area too. */
+.lbar:focus-visible { outline: none; }
+.lbar:focus-visible .dbar { outline: 3px solid var(--ok); outline-offset: 2px; }
 .lbar.k-microwave .dbar { width: 100%; min-width: 0; }
 /* A lane's microwave bar is as tall as cook mode's and takes its pulses, at their own size and from the foot:
    scaled to a bar that shares its space, they would no longer be whole ones. */
@@ -614,9 +632,6 @@ body.cook:not(.two) {
 .sheetbox h3 { margin-bottom: var(--space-2); }
 .sheetbox h3:not(#modalTitle) { margin-top: var(--space-3); }
 .sheetbox .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; margin: var(--space-3) 0; }
-.sheetbox .row.mid { align-items: center; }
-.sheetbox .row.stack { flex-direction: column; align-items: flex-start; }
-.sheetbox textarea { width: 100%; min-height: 160px; font: 400 var(--type-small) var(--font-mono); }
 .sheetbox .close { float: right; }
 /* In cook mode a sheet may be as tall as the screen: the Key shows whole on a 13-inch iPad. */
 .cook .sheetbox { max-height: 100%; }
@@ -636,6 +651,63 @@ body.cook:not(.two) {
 .answers { display: grid; gap: var(--space-2); }
 .added li { margin: var(--space-2) 0; }
 .added .btn { margin-left: var(--space-1); }
+
+/* ---------- Back up and restore ---------- */
+/* Three blocks side by side, or one under another. Side by side they share their rows, so their headings, their
+   words and their buttons line up: heading, lead, when the last copy was, buttons, and what follows them. */
+.blocks { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
+.block { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: var(--border) solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
+@media (width >= 900px) {
+  .blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .block { grid-row: span 5; grid-template-rows: subgrid; }
+  .block > .last { grid-row: 3; }
+  .block > .acts { grid-row: 4; align-self: end; }
+  .block > .more { grid-row: 5; }
+}
+.block h3 { font: 400 var(--type-title) var(--font-display); letter-spacing: .01em; }
+:is(.block, .aside) p { margin: 0; }
+.block .last, .nofile { color: var(--soft); }
+.block .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-top: var(--space-2); }
+.block .more { display: grid; gap: var(--space-2); }
+.block .acts.col { flex-direction: column; align-items: flex-start; gap: 0; }
+.block .status:empty, .pastebox[hidden] { display: none; }
+.pastebox { display: grid; gap: var(--space-2); justify-items: start; }
+.pastebox textarea { width: 100%; min-height: var(--paste); font: 400 var(--type-small) var(--font-mono); }
+/* A file chooser: its words are the control, and the field itself is inside them, unseen. */
+.filebtn { position: relative; cursor: pointer; }
+.filebtn:has(:focus-visible) { outline: 3px solid var(--ok); outline-offset: 2px; }
+.filebtn.quiet:active { color: var(--pink-text); }
+/* A quiet panel: something worth knowing, with nothing to press. */
+.aside { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--paper); }
+#v-backup > div > .version { margin: var(--space-3) 0 0; }
+/* What was saved can't be read: his bubble, with the badge, the words, and what to do on the right. */
+.says.unreadable { margin: var(--space-3) 0; }
+.unreadable .bubble { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.unreadable .bubble > div:not(.fixacts) { flex: 1 1 var(--field); }
+.unreadable .head { font: 700 var(--type-heading) var(--font-text); }
+.unreadable .fixacts { align-items: center; }
+
+/* ---------- the first visit ---------- */
+/* One column at every width, centred, with no header over it. */
+#v-welcome { display: grid; justify-items: center; gap: var(--space-4); padding-top: calc(2 * var(--space-4)); }
+#v-welcome[hidden] { display: none; }
+#v-welcome > :is(.hello, .aside, .status) { width: 100%; max-width: var(--hello); }
+#v-welcome > .status:empty { display: none; }
+#v-welcome > .aside { font: 400 var(--type-small) var(--font-text); }
+#v-welcome > .aside b { font: 700 var(--type-body) var(--font-text); }
+#v-welcome > .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.hello { gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-2); }
+/* Its tail points up, at his face in the logo over it. */
+.hello::before { left: calc(50% - var(--logo-full-face) - var(--tail) / 2); top: calc(var(--tail) / -2 - var(--border-strong)); border-width: var(--border-strong) 0 0 var(--border-strong); }
+.steps { margin: 0; padding: 0; list-style: none; }
+.steps li { border-top: var(--border-hair) solid var(--line); }
+/* A numbered row: all of it is the link. */
+.stepto { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); min-height: var(--control); padding: var(--space-3) 0; color: var(--ink); text-decoration: none; }
+.stepto .num { display: grid; place-items: center; width: var(--hello-num); height: var(--hello-num); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-pill); font: 700 var(--type-body) var(--font-text); }
+.stepto b { font: 700 var(--type-heading) var(--font-text); text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
+.stepto small { display: block; color: var(--soft); font: 400 var(--type-small) var(--font-text); }
+.stepto .chev { font: 700 var(--type-title) var(--font-text); }
+.stepto:active :is(b, .chev) { color: var(--pink-text); }
 
 /* ---------- food ---------- */
 :is(#v-food, #v-kitchen) h3 { margin: var(--space-4) 0 var(--space-2); }

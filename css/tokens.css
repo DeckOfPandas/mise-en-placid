@@ -78,9 +78,12 @@
   /* The logo, and the symbols in badges and ticks. */
   --ck-wordmark: 30px;     /* cook mode's own logo */
   --ck-wordmark-second: 21px;
-  --logo-name: 36px;
-  --logo-second: 28px;
-  --logo-tagline: 14px;
+  --logo-name: 28px;       /* the header's: MISE EN, then placid on its baseline */
+  --logo-second: 27px;
+  /* The first visit's: MISE EN as big as fits, and every other measure of that logo in proportion to it. */
+  --logo-full: clamp(48px, 17.5vw, 112px);
+  --logo-full-second: calc(var(--logo-full) * .78);
+  --logo-full-tagline: calc(var(--logo-full) * .29);
   --symbol: 16px;
   --symbol-big: 24px;
   --symbol-tick: 17px;
@@ -118,6 +121,10 @@
 
   /* Layout */
   --page: 1240px;          /* Food's and Kitchen's column, with a gutter each side */
+  --header: 60px;          /* the header, on one line */
+  --hello: 760px;          /* the first visit's column */
+  --hello-num: 44px;       /* a numbered row's number, in its circle */
+  --paste: 160px;          /* a box to paste a saved plan into, at the least */
   --gutter: 20px;
   --label-column: min(420px, 42vw);
   --time-column: 56px;     /* a row's time, at the size of its title */
@@ -184,10 +191,14 @@
   --footer-icon: 35px;
 
   /* The logo's own measures */
-  --logo-bot: 64px;
-  --logo-gap: 12px;
+  --logo-bot: 38px;
+  --logo-gap: 10px;
   --logo-line-gap: 2px;
-  --logo-tagline-gap: 6px;
+  --logo-full-bot: calc(var(--logo-full) * 1.65);
+  --logo-full-gap: calc(var(--logo-full) * .17);
+  --logo-full-line-gap: calc(var(--logo-full) * .02);
+  --logo-full-tagline-gap: calc(var(--logo-full) * .2);
+  --logo-full-face: calc(var(--logo-full) * 1.52); /* how far left of the logo's middle his face is */
 }
 
 @media (width < 600px) { :root { --text-display: 28px; } }

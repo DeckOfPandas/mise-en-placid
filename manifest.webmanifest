@@ -2,6 +2,7 @@
   "name": "Mise en Placid",
   "short_name": "Placid",
   "description": "When do the potatoes go in?",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fbf3d9",

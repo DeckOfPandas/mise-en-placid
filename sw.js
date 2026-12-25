@@ -1,7 +1,7 @@
 // Keeps the app working offline once it has loaded. Network first, so a new version shows as soon as
 // the iPad is online; the cache when it isn't, or when the network is too slow. SHELL is every file the app needs, and
 // tests/sw.test.js holds it to the files on disk. Change CACHE's number when SHELL changes.
-const CACHE = 'mise-en-placid-v10';
+const CACHE = 'mise-en-placid-v11';
 const SHELL = [
   "./",
   "index.html",
@@ -21,7 +21,9 @@ const SHELL = [
   "js/data/christmas-example.json",
   "js/model/adding.js",
   "js/model/compute.js",
+  "js/model/copy.js",
   "js/model/damage.js",
+  "js/model/device.js",
   "js/model/edit.js",
   "js/model/events.js",
   "js/model/fix.js",
@@ -41,13 +43,15 @@ const SHELL = [
   "js/model/undo.js",
   "js/strings.js",
   "js/version.js",
+  "js/views/backup.js",
   "js/views/cook.js",
   "js/views/food.js",
   "js/views/kitchen.js",
   "js/views/lanes.js",
   "js/views/patch.js",
   "js/views/plan.js",
-  "js/views/sheet.js"
+  "js/views/sheet.js",
+  "js/views/welcome.js"
 ];
 
 // GitHub Pages lets a browser reuse a file for 10 minutes without asking. Always asking keeps one opening from mixing

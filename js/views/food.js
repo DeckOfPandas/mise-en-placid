@@ -76,7 +76,7 @@ function planHTML(doc, plan) {
       <button class="btn add" type="button" data-act="addcourse">${esc(t('course.add'))}</button>
       <span class="planacts"><button class="btn add" type="button" data-act="newplan">${esc(t('plan.new'))}</button>
         <button class="btn secondary" type="button" data-act="copyplan">${esc(t('plan.copy'))}</button>
-        <button class="btn add" type="button" data-act="data">${esc(t('plan.import'))}</button>
+        <a class="btn add" href="#backup">${esc(t('plan.import'))}</a>
         ${many ? del('plan', plan.id, t('plan.remove')) : ''}</span></div></div>`;
 }
 

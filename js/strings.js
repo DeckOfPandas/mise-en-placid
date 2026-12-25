@@ -7,11 +7,23 @@ export const STRINGS = {
   'app.sub': 'When do the potatoes go in?',
   'app.wordmarkA': 'Mise en',
   'app.wordmarkB': 'placid',
+  'welcome.hello': 'Hello, I’m Placido.',
+  'welcome.lead': 'Give me a kitchen, a menu and a time to eat. I’ll work out what goes in which oven, on which shelf, in which tin, and when.',
+  'welcome.kitchen': 'Describe the kitchen',
+  'welcome.kitchenNote': 'Ovens, shelves and tins. Only needed once.',
+  'welcome.menu': 'Write the menu',
+  'welcome.menuNote': 'Each food, and the steps to cook it',
+  'welcome.plan': 'See the plan',
+  'welcome.planNote': 'Rehearse it, then cook from it',
+  'welcome.load': 'Load a saved plan',
+  'welcome.example': 'Look at an example',
+  'welcome.home': 'On an iPad? Put this on the Home Screen first.',
+  'welcome.homeHow': 'Share, then Add to Home Screen. Plans made in a browser tab stay in that tab.',
   'nav.label': 'Views',
   'nav.plan': 'Plan',
   'nav.food': 'Food',
   'nav.kitchen': 'Kitchen',
-  'nav.save': 'Save and load',
+  'nav.backup': 'Back up',
 
   'clock.real': 'Real time',
   'clock.onday': 'today’s the day', // temporary
@@ -241,31 +253,45 @@ export const STRINGS = {
   'sheet.lineOther': '{step}, {mins} mins',
 
   'add.loaded': 'loaded', // temporary
-  'data.title': 'Save and load',
-  'data.lead': 'Everything saves in this browser as you go. To keep a copy or move it to another device, download it.', // temporary: adapted from the prototype's copy-the-text line
-  'data.download': 'Download',
-  'data.lastDownloaded': 'Last downloaded on {day} at {at}.', // temporary
-  'data.neverDownloaded': 'Not downloaded yet.', // temporary
-  'data.addTitle': 'Add plans from a file', // temporary
-  'data.addLead': 'Its plans are added to yours, with the kitchens and kit they need. Nothing you have here is changed.', // temporary
+  'backup.title': 'Back up and restore',
+  'backup.keep': 'Keep a copy',
+  'backup.keepLead': 'Everything goes in one file: {plans}, {kitchens} and all the kit.',
+  'backup.plans': { one: '1 plan', other: '{n} plans' },
+  'backup.kitchens': { one: '1 kitchen', other: '{n} kitchens' },
+  'backup.last': 'Last copy {at} on {day}.',
+  'backup.noCopy': 'No copy yet.',
+  'backup.changedOne': '{name} has changed since.',
+  'backup.changedSome': '{names} have changed since.',
+  'backup.changedMany': '{n} plans have changed since.',
+  'backup.changedKitchen': 'The kitchen and kit have changed since.',
+  'backup.changedNothing': 'Nothing has changed since.',
+  'backup.and': '{most} and {last}',
+  'backup.download': 'Download a copy',
+  'backup.bring': 'Bring a copy back',
+  'backup.bringLead': 'Its plans join the ones here, with any kitchen and kit they need. Nothing here changes.',
+  'backup.choose': 'Choose a file',
+  'backup.paste': 'Paste one instead',
+  'backup.bringIn': 'Bring it in',
+  'backup.noFile': 'No file to hand? {link}.',
+  'backup.example': 'Add the Christmas example',
+  'backup.over': 'Start over',
+  'backup.overLead': 'Both of these take away every plan, kitchen and piece of kit here. They ask first.',
+  'backup.swap': 'Swap everything for a file',
+  'backup.empty': 'Empty the lot',
+  'backup.laptop': 'Laptop to iPad:',
+  'backup.laptopHow': 'download a copy here, open the app from the iPad’s Home Screen, and bring the copy back there.',
+  'backup.unread': 'I can’t read what was saved here.',
+  'backup.unreadNote': 'It’s still here and I haven’t touched it. Keep the unreadable copy before anything else.',
+  'backup.downloadUnread': 'Download the unreadable copy',
+  'backup.forget': 'Remove the unreadable copy', // temporary
   'data.paste': 'Paste a saved plan',
-  'data.file': 'Or choose a file',
-  'data.add': 'Add its plans', // temporary
-  'data.example': '+ Add the Christmas example', // temporary
-  'data.inFile': { one: 'It has 1 plan: {names}. Add it to yours, or replace everything here with it.', other: 'It has {n} plans: {names}. Add them to yours, or replace everything here with them.' }, // temporary
   'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' }, // temporary
   'data.switch': 'Switch to this plan', // temporary
   'data.switchLabel': 'Switch to this plan: {name}', // temporary
   'data.already': 'Already here, so not added: {names}.', // temporary
   'data.kitchensAdded': 'Kitchens added: {names}.', // temporary
   'data.kitAdded': 'Kit added: {names}.', // temporary
-  'data.replaceTitle': 'Replace everything', // temporary
-  'data.replaceLead': 'Takes away every plan, kitchen and piece of kit here. You’ll be asked first.', // temporary
-  'data.replaceWith': 'Replace everything with the file', // temporary
-  'data.reset': 'Start again from scratch',
-  'notice.unread': 'The plans saved in this browser can’t be read, so this is a new one. The originals are kept safe, and nothing here writes over them.', // temporary
-  'notice.downloadOriginals': 'Download the originals', // temporary
-  'notice.forget': 'Remove the originals', // temporary
+  'notice.unread': 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and {link} has it.',
   'notice.originals': 'the plans that can’t be read', // temporary
   'notice.forgetNote': 'There’s no undo, so download them first if you might want them back.', // temporary
   'notice.cantSave': 'This browser can’t save your plans, so your latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.', // temporary
@@ -275,10 +301,11 @@ export const STRINGS = {
   'realTime.note': { one: 'The 1 tick you made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks you made in this rehearsal go. Ticks made on the day aren’t touched.' }, // temporary
   'realTime.no': 'Keep rehearsing', // temporary
   'replace.title': 'Replace everything in this browser?', // temporary
+  'replace.file': { one: 'The file has 1 plan: {names}.', other: 'The file has {n} plans: {names}.' }, // temporary
   'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
   'replace.yes': 'Replace', // temporary
   'replace.no': 'Keep what’s here', // temporary
-  'data.nothing': 'Paste a saved plan, or choose a file, first.',
+  'data.nothing': 'Paste a saved plan first.', // temporary
 
   'theme.legend': 'Theme',
   'theme.light': 'Light theme',
