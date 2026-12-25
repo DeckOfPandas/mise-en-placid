@@ -1,0 +1,201 @@
+// Plan as a page: the lanes as HTML, the sheets a bar opens, and the day bar, the axis and the Next lines around them.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { compute, applyPicks } from '../../js/model/compute.js';
+import { tick } from '../../js/model/progress.js';
+import { toMin } from '../../js/model/time.js';
+import { axisHTML, dayHTML, keyHTML, mealHTML, mono, nextHTML, planRows } from '../../js/views/plan.js';
+import { lanesHTML, ovenSheetHTML, laneRowSheetHTML, barLabel } from '../../js/views/lanes.js';
+import { stepSheetHTML } from '../../js/views/sheet.js';
+import { realDay, roasts, christmas, OFF_DAY } from '../helpers.js';
+
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+const count = (html, what) => html.split(what).length - 1;
+const BY_OVEN = { planOrder: 'oven', planWindow: 'all' };
+
+test('by oven: Ovens, Hob, By hand and Resting, each bar a button with everything the lane shows in its label', () => {
+  const day = realDay(), P = day.at('13:20'), html = dayHTML(day.plan, P, BY_OVEN).rows;
+  assert.deepEqual([...html.matchAll(/<h3 class="lhead">([^<]*)/g)].map((m) => m[1]), ['Ovens', 'Hob', 'By hand', 'Resting']);
+  const rows = planRows(day.plan, P), timedRows = rows.filter((r) => r.kind !== 'serve' && r.lane !== 'nowhere' && !r.lane?.startsWith('temp:'));
+  // One bar for every row that isn't an oven's shelf or heat row, and no ticks.
+  assert.equal(count(html, '<button type="button" class="lbar row-btn'), timedRows.length);
+  assert.equal(count(html, 'class="tick'), 0);
+  assert.match(html, /aria-label="Roast potatoes: roast in hot fat, 13:15 to 14:15, [^"]*oven, [^"]*shelf[^"]*"/);
+  assert.match(html, /aria-label="Roast potatoes: peel and cut, \d\d:\d\d to \d\d:\d\d[^"]*"/);
+  // The shelf lines, tints and captions say nothing to a screen reader: the label and the oven's sheet do.
+  for (const cls of ['ldraw', 'lcaps']) assert.equal(count(html, `class="${cls}" aria-hidden="true"`), count(html, 'class="lane ovenlane'));
+  // An oven's name, and the rest of its lane, open its sheet.
+  for (const o of P.kitchen.ovens.filter((x) => html.includes(`data-id="${x.id}"`))) assert.equal(count(html, `data-act="ovensheet" data-id="${o.id}"`), 2, o.name);
+});
+
+test('by oven: a bar says its status in words, with its badge before its name', () => {
+  const day = realDay(), plan = day.plan;
+  // Nothing ticked by 13:20: the turkey is taken as started, and says so.
+  const P = day.at('13:20'), rows = planRows(plan, P), turkey = rows.find((r) => r.food === 'Turkey' && r.kind === 'oven');
+  assert.match(barLabel(P, turkey, P.now), /^Turkey: roast, 10:25 to 13:25, .*Not confirmed/);
+  const doc = christmas(), wrong = doc.plans.find((p) => p.id === 'wrong'), W = compute(doc, wrong, OFF_DAY), html = dayHTML(wrong, W, BY_OVEN).rows;
+  const broken = [...html.matchAll(/<button type="button" class="lbar row-btn k-\w+ s-broken"[^>]*aria-label="([^"]*)"[^>]*>(.*?)<\/button>/g)];
+  assert.ok(broken.length > 0);
+  for (const [, label, inner] of broken) {
+    assert.match(label, /, Broken, /);
+    if (/class="l(name|chip)/.test(inner)) assert.match(inner, /class="l(?:word|chip)[^"]*"[^>]*><span class="badge[^"]*b-broken/);
+  }
+  // On a track too narrow for its name, a broken, late or worth-a-look bar still has its badge, alone.
+  const narrow = dayHTML(wrong, W, { ...BY_OVEN, trackPx: 150 }).rows;
+  const flagged = [...narrow.matchAll(/<button type="button" class="lbar row-btn k-\w+ s-(?:broken|late|worth)[^"]*"[^>]*>(.*?)<\/button>/g)];
+  assert.ok(flagged.length > 0);
+  for (const [, inner] of flagged) assert.match(inner, /class="badge/);
+  assert.match(narrow, /class="l(?:name|chip)[^"]* only"[^>]*>(?:<span class="lword">)?<span class="badge[^>]*>[^<]*<\/span>(?:<\/span>)?<\/span>/);
+});
+
+test('by oven: a step with nowhere to go is a by-time row above the lanes, with its "!"', () => {
+  const { doc, plan } = roasts([['A', '12:00', '13:00', { cm: 5, minSize: 'small' }], ['Tower', '12:30', '13:00', { cm: 60, minSize: 'small' }]]);
+  const P = compute(doc, plan, { today: plan.date, minutes: toMin('11:00') });
+  applyPicks(plan, P.picks);
+  const html = dayHTML(plan, P, BY_OVEN).rows, [above, lanes] = html.split('<div class="lanes">');
+  assert.equal(count(above, 'class="drow k-oven s-broken'), 1);
+  assert.match(above, /b-broken/);
+  assert.match(text(above), /Tower/);
+  assert.doesNotMatch(lanes, /Tower/);
+});
+
+test('a step\'s sheet on Plan starts with its row and tick, then has what it had; cook mode\'s is as it was', () => {
+  const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), row = rows.find((r) => r.name === 'Roast potatoes: roast in hot fat');
+  const sheet = stepSheetHTML(P, row.key, { row });
+  assert.match(sheet, /^<div class="shead"><div class="srow k-oven[^"]*"><button[^>]*class="tick[^"]*"[^>]*data-act="tick" data-id="[^"]*"/);
+  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 Close /);
+  assert.equal(count(sheet, 'id="modalTitle"'), 1);
+  for (const has of ['data-act="nudge"', 'class="ready"', 'class="issuelist"', 'class="det"']) assert.ok(sheet.includes(has), has);
+  const cook = stepSheetHTML(P, row.key, { cook: true });
+  assert.doesNotMatch(cook, /class="shead"|class="srow/);
+  assert.match(cook, /<h3 id="modalTitle">/);
+});
+
+test('an oven\'s sheet has its shelf and heat rows in time order, each with its tick, the action first', () => {
+  const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), oven = P.kitchen.ovens.find((o) => rows.filter((r) => r.lane === 'temp:' + o.id).length > 2);
+  const sheet = ovenSheetHTML(day.plan, P, rows, oven.id), mine = rows.filter((r) => r.lane === 'temp:' + oven.id);
+  assert.match(sheet, new RegExp(`^<div class="shead"><h3 id="modalTitle">${oven.name}</h3><button[^>]*data-act="close"`));
+  assert.equal(count(sheet, 'class="srow '), mine.length);
+  assert.equal(count(sheet, 'data-act="tick"'), mine.length);
+  assert.deepEqual([...sheet.matchAll(/class="dtitle">(?:<span class="badge[^>]*>.*?<\/span>)?([^<]*)/g)].map((m) => m[1]), mine.map((r) => r.sub));
+  assert.match(text(sheet), /Turn on to \d+°C .* goes? in at \d\d:\d\d/);
+  assert.equal(ovenSheetHTML(day.plan, P, rows, 'no-such-oven'), null);
+});
+
+test('a table job\'s or a wash-up\'s sheet is its row alone, with its tick', () => {
+  const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P);
+  for (const kind of ['job', 'wash']) {
+    const row = rows.find((r) => r.kind === kind), sheet = laneRowSheetHTML(day.plan, P, rows, row.tick);
+    assert.match(sheet, /^<div class="shead"><div class="srow/);
+    assert.equal(count(sheet, 'data-act="tick"'), 1, kind);
+    assert.equal(count(sheet, '<button'), 2, kind);
+    assert.ok(text(sheet).includes(row.title), kind);
+  }
+  // A step isn't one of these: it has its own sheet.
+  assert.equal(laneRowSheetHTML(day.plan, P, rows, rows.find((r) => r.key).tick), null);
+});
+
+test('a dotted tick in a sheet asks before it confirms: its button is the tick every row has', () => {
+  const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), turkey = rows.find((r) => r.food === 'Turkey' && r.kind === 'oven');
+  const sheet = stepSheetHTML(P, turkey.key, { row: turkey });
+  assert.match(sheet, /class="tick[^"]* imp[^"]*"/);
+  // Tapped, the model asks rather than ticks.
+  assert.equal(tick(day.plan, P, turkey.tick), 'ask');
+});
+
+test('any-time jobs are in "Could do now" with a tick and "any time", and not in the day bar', () => {
+  const day = realDay(), P = day.at('13:20'), next = nextHTML(day.plan, P);
+  const any = P.jobs.filter((j) => j.any);
+  assert.ok(any.length > 0);
+  const could = next.slice(next.indexOf('class="t cdl"'));
+  for (const j of any) assert.match(could, new RegExp(`<span class="anyjob"><button[^>]*data-act="tick" data-id="${j.job.id}"[^>]*>.*?</button>${j.job.name} <span class="cdby">any time</span>`));
+  assert.doesNotMatch(readFileSync('index.html', 'utf8'), /id="anytime"/);
+});
+
+test('the day bar: the name is a field, the date is words until tapped, and with none it asks for one', () => {
+  const doc = christmas(), plan = doc.plans[0];
+  plan.date = '2026-12-25';
+  const dated = mealHTML(doc, plan);
+  assert.match(dated, /<input class="name" data-plan-field="name"/);
+  assert.doesNotMatch(dated, /class="pen"|✎/);
+  assert.match(dated, /<button type="button" class="row-btn daydate" data-act="givedate" aria-label="Fri 25 Dec: change the date">Fri 25 Dec<\/button>/);
+  assert.match(mealHTML(doc, { ...plan, date: '' }), /<button type="button" class="quiet daydate" data-act="givedate">Give it a date<\/button>/);
+  assert.match(mealHTML(doc, plan, { dating: true }), /<input type="date" data-edit="plan" data-id="[^"]*" data-field="date" value="2026-12-25">/);
+  // The picker of the other plans comes after the date.
+  assert.ok(doc.plans.length > 1);
+  assert.ok(dated.indexOf('class="mealpick"') > dated.indexOf('daydate'));
+  const page = readFileSync('index.html', 'utf8');
+  assert.match(page, /<div class="dayleft"><span id="mealPick"><\/span><a class="btn secondary startcook"[^>]*><\/a><span id="clashNote"><\/span><\/div>/);
+  assert.match(page, /<div class="dayright">.*data-act="zoom".*\n.*data-act="order".*\n.*data-act="key" aria-pressed="false" aria-controls="keyBox"/);
+});
+
+test('the Key has no close button of its own', () => {
+  assert.doesNotMatch(keyHTML(), /<button/);
+  assert.match(keyHTML(), /<h3>Key<\/h3>/);
+});
+
+// What axisHTML() drew: each flag's box in px, and the hours it kept.
+function axis(servedAt, now, lo, hi, px) {
+  const { html, tiers } = axisHTML(servedAt.map(toMin), now == null ? null : toMin(now), toMin(lo), toMin(hi), px);
+  const flags = [...html.matchAll(/<span class="flag f-(\w+)( left)?" style="left:([\d.]+)%;--tier:(\d)">(.*?)<\/span>/g)].map(([, kind, left, pct, tier, inner]) => {
+    const x = pct / 100 * px, w = text(inner).length * 7.8 + 16;
+    return { kind, tier: +tier, x, x0: left ? x - w : x, x1: left ? x : x + w };
+  });
+  const labels = [...html.matchAll(/<time class="time[^"]*" style="left:([\d.]+)%">([\d:]+)/g)].map(([, pct, at]) => ({ at, x: pct / 100 * px }));
+  return { flags, labels, tiers, html };
+}
+
+test('the axis: no two flags overlap, none is cut off at either end, and an hour a flag\'s line would cross is left out', () => {
+  const cases = [];
+  for (const px of [250, 330, 520, 640, 900, 1150]) for (const gap of [30, 15]) for (const before of [10, 5, 0, -5]) {
+    const first = toMin('14:00'), serves = ['14:00', gap === 30 ? '14:30' : '14:15'], now = first - before, hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    cases.push([serves, hm(now), '11:00', '15:00', px], [serves, hm(now), '13:00', '14:30', px], [serves, hm(now), '13:45', '17:45', px]);
+  }
+  assert.ok(cases.length > 100);
+  for (const c of cases) {
+    const { flags, labels, tiers } = axis(...c), px = c[4], where = JSON.stringify(c);
+    assert.equal(flags.length, 3, where);
+    assert.equal(tiers, Math.max(...flags.map((f) => f.tier)), where);
+    for (const f of flags) assert.ok(f.x0 >= -0.01 && f.x1 <= px + 0.01, `${where}: the ${f.kind} flag runs ${f.x0.toFixed(0)} to ${f.x1.toFixed(0)}`);
+    for (const a of flags) for (const b of flags) if (a !== b && a.tier === b.tier) assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0, `${where}: two flags overlap on tier ${a.tier}`);
+    for (const l of labels) for (const f of flags) assert.ok(Math.abs(l.x - f.x) > 20 || l.x >= px - 1, `${where}: ${l.at} is under the ${f.kind} line`);
+  }
+});
+
+test('the axis: one course and a now far from it need one row of flags, and the last hour is drawn inside the end', () => {
+  const calm = axis(['14:30'], '11:45', '10:30', '14:30', 1150);
+  assert.equal(calm.tiers, 0);
+  assert.deepEqual(calm.flags.map((f) => f.kind), ['now', 'serve']);
+  // The serving line is on 14:30, so that hour is left out; 14:00 is the last.
+  assert.equal(calm.labels.at(-1).at, '14:00');
+  const open = axis(['12:00'], null, '10:30', '14:30', 1150);
+  assert.match(open.html, /<time class="time half end" style="left:100.000%">14:30/);
+  assert.equal(dayHTML(realDay().plan, realDay().at('13:20'), { planOrder: 'time', planWindow: 'near', trackPx: 500 }).tiers >= 0, true);
+});
+
+test('times inside sentences are in the mono face; durations are not', () => {
+  assert.equal(mono('Turkey goes in at 10:25'), 'Turkey goes in at <time class="time">10:25</time>');
+  assert.equal(mono('20 mins · done by 9:05'), '20 mins · done by <time class="time">9:05</time>');
+  assert.equal(mono('Roast for 1:5 <b>'), 'Roast for 1:5 &lt;b&gt;');
+  const day = realDay(), turkey = planRows(day.plan, day.at('10:25')).find((r) => r.food === 'Turkey' && r.kind === 'oven');
+  tick(day.plan, day.at('10:25'), turkey.tick);
+  const P = day.at('13:20'), html = dayHTML(day.plan, P, { planOrder: 'time', planWindow: 'all' }).rows;
+  // A status line that names a time has it marked up.
+  const stats = [...html.matchAll(/class="dstat">(.*?)<\/span>/g)].map((m) => m[1]).filter((s) => /\d\d:\d\d/.test(s));
+  assert.ok(stats.length > 0);
+  for (const s of stats) assert.equal(text(s.replace(/<time class="time">\d\d:\d\d<\/time>/g, '')).match(/\d\d:\d\d/), null, s);
+});
+
+test('lanesHTML draws what the model gives and nothing more: one line, gap and caption for each', () => {
+  const { doc, plan } = roasts([['Turkey', '10:00', '13:00', { cm: 20 }], ['Roast potatoes', '13:10', '14:00', { cm: 6 }], ['Parsnips', '13:10', '14:00', { cm: 6 }]]);
+  const P = compute(doc, plan, { today: plan.date, minutes: toMin('09:00') });
+  applyPicks(plan, P.picks);
+  const html = lanesHTML(plan, P, planRows(plan, P), { lo: toMin('09:30'), hi: toMin('14:30'), px: 1000 });
+  assert.equal(count(html, 'class="lgap"'), 1);
+  assert.equal(count(html, 'class="lsay"'), 1);
+  assert.equal(count(html, 'class="ltint"'), 1);
+  assert.equal(count(html, 'class="lheat"'), 1);
+  assert.deepEqual([...html.matchAll(/class="lcap"[^>]*>([^<]*)/g)].map((m) => m[1]), ['Tall above · 180°C', 'Two shelves', 'off']);
+  assert.match(html, /<span class="lname"[^>]*><span class="lword"><b>Turkey<\/b><\/span><small>180°C<\/small><\/span>/);
+});

@@ -5,16 +5,17 @@ import pytest
 
 from .conftest import ON_THE_DAY, plan_of
 
-# Each control's tappable box: its own, its label's for a checkbox or radio, or its ::before's for a tick.
+# Each control's tappable box: its own, its label's for a checkbox or radio, or its ::before's for a tick or for a
+# bar in a lane, which is drawn smaller than it can be tapped.
 SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea, [type=file]')].filter((e) => {
     if (e.matches('.modal *') !== !!document.querySelector('.modal:not([hidden])')) return false;
     return e.checkVisibility({ visibilityProperty: true }) && !e.matches('.toggle > input');
 }).flatMap((e) => {
     const target = e.matches('[type=checkbox]') ? e.closest('label') : e;
     let { width, height } = target.getBoundingClientRect();
-    if (e.matches('.tick')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
-    const need = e.matches('.tick') ? 52 : e.matches('.ckfold') ? 44 : e.closest('header, footer, .modal:not(.cook *), .kitused') ? 48 : least;
-    return height >= need - .5 && width >= 47.5 ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
+    if (e.matches('.tick, .lbar')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
+    const need = e.matches('.tick') ? 52 : e.matches('.ckfold, .lbar') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
+    return height >= need - .5 && width >= (e.matches('.lbar') ? 43.5 : 47.5) ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
 })"""
 LEFT = "(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e); return e.getBoundingClientRect().left + parseFloat(s.paddingLeft); }"
 SIZES = [(1366, 1024), (1024, 1366), (390, 844)]
@@ -35,6 +36,16 @@ def test_every_control_is_big_enough_to_tap(app, open_step, hash, least, size):
         page.locator('.prow:not(.pabout)').first.click()
     assert page.evaluate("document.querySelectorAll('button').length") > 20
     assert page.evaluate(SMALL, least) == []
+
+
+@pytest.mark.parametrize('size', SIZES)
+def test_every_control_in_the_lanes_is_big_enough_to_tap(app, calm, size):
+    """Ordered by oven: a bar's tap area is 44px each way at the least, and an oven's name is a control like any other."""
+    doc = copy.deepcopy(calm)
+    doc['ui']['planOrder'] = 'oven'
+    page = app(doc, at=ON_THE_DAY, size=size).open('#plan')
+    assert page.locator('.lanes .lbar').count() > 8
+    assert page.evaluate(SMALL, 52) == []
 
 
 def test_a_sheets_controls_are_big_enough_to_tap(app, calm):

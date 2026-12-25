@@ -255,8 +255,8 @@ def shots():
         out += [
             Shot(f'plan-{slug}', f'Plan, {slug}: at rest (Next 4 hours, by time).', plan=plan),
             Shot(f'plan-{slug}-whole-day', 'Plan: Whole day.', plan=plan, act=click('[data-act=zoom][data-v=all]')),
-            Shot(f'plan-{slug}-by-oven', 'Plan: Order by oven.', plan=plan, act=click('[data-act=order][data-v=oven]')),
-            Shot(f'plan-{slug}-key', 'Plan: the Key open.', plan=plan, act=click('[data-act=key]'), full=False),
+            Shot(f'plan-{slug}-by-oven', 'Plan: Order by oven, as lanes.', plan=plan, act=click('[data-act=order][data-v=oven]')),
+            Shot(f'plan-{slug}-key', 'Plan: the Key open, beside the timeline or above the axis.', plan=plan, act=click('[data-act=key]'), full=False),
             Shot(f'plan-{slug}-sheet', 'Plan: the first oven step\'s detail sheet.', plan=plan, act=click('#dayRows .drow.k-oven .dmain'), full=False),
         ]
         if ticks:
@@ -305,6 +305,10 @@ def shots():
         Shot('kitchen-add-setup', 'Kitchen: the question a new shelf setup starts with.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY,
              act=both(click('[data-act=oventoggle][data-id=double]'), click('.oven.open [data-act=asksetup]'), scroll_to('.oven.open')), full=False),
         Shot('plan-shelves-by-oven', 'Plan, ordered by oven, with a double oven whose shelves move.', setup=moving_shelves(), at=ON_THE_DAY, act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
+        Shot('plan-oven-sheet', 'Plan, ordered by oven: an oven\'s sheet, with its shelf and heat rows.', setup=moving_shelves(), at=ON_THE_DAY,
+             act=both(click('[data-act=order][data-v=oven]'), click('.lanes button.llabel')), full=False),
+        Shot('plan-step-sheet', 'Plan, ordered by oven: a step\'s sheet, which starts with its row and tick.', setup=moving_shelves(), at=ON_THE_DAY,
+             act=both(click('[data-act=order][data-v=oven]'), click('.lanes .lbar.k-oven')), full=False),
         Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 900 W.', hash='kitchen', setup=grilling(ticked=False),
              act=both(click('[data-act=oventoggle][data-id=single]'), scroll_to('.oven.open')), full=False),
         Shot('food-step-grill', 'Food: the step editor for a grill step (the pigs in blankets).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Pigs in blankets')),
@@ -312,7 +316,7 @@ def shots():
         Shot('food-step-microwave', 'Food: the step editor for a microwave step (reheating the bread sauce).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Bread sauce')),
              act=both(click('.dish.open .prow:has(.k-microwave)'), scroll_to('.dish.open')), full=False),
         Shot('plan-grill-microwave-key', 'Plan: the Key, with the grill and microwave bars.', setup=grilling(ticked=False), act=click('[data-act=key]'), full=False),
-        Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave steps under their ovens.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
+        Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave bars in their oven’s lane.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
         Shot('kitchen-kit', 'Kitchen: the kit, one table grouped by type.', hash='kitchen', act=scroll_to('.kithead'), full=False),
         Shot('kitchen-kit-twice', 'Kitchen: the same tin twice, asked about above the kit.', hash='kitchen', setup=same_tin_twice, act=scroll_to('.kithead'), full=False),
         Shot('save-and-load', 'The Save and load box.', act=click('[data-act=data]'), full=False),

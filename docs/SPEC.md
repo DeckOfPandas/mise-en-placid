@@ -81,8 +81,8 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - running past serving: the part of the bar beyond its own course's serving time turns to a diagonal ink-and-pink **hazard stripe**. Diagonal stripes mean "broken" and nothing else
   - Oven and hob bars carry an **in** marker (arrow) at the start and an **out** marker (square) at the end. Grill and microwave bars carry neither.
   - Each **reminder** is a dot on its bar, at its time.
-  - There is no text on bars.
-- **Floating Key** button, bottom right, explaining every shape, marker, tick, badge and line, in four groups.
+  - In "Order by time" there is no text on bars. In "Order by oven" each bar has its name (see "Order by oven" below).
+- **The Key** explains every shape, marker, tick, badge and line, in four groups. Its button, **Key**, is at the right of the day bar and shows pressed while the Key is open; pressing it again closes it, and the Key has no close button of its own. Open, it's a column 270px wide on the right, and the timeline narrows for it: it never covers a row. Below 1100 px wide it opens as a full-width block above the axis, and the top strip scrolls with the page while it's open. Whether it's open is the page's own state: no file holds it. Cook mode's Key is a sheet, as before.
 - **Sticky top strip** (below 600 px wide it scrolls with the page, because pinned it could fill a phone's screen):
   - **The broken box**, or Placido's proposal in its place, only when something is broken (see "On the day").
   - **Next**, in this order:
@@ -90,16 +90,19 @@ This is the source of truth on the day. It answers "what's happening, and what's
     2. **the band**: "7 not confirmed" and **Everything up to now went to plan**, whenever a job isn't confirmed besides the one on the Next line. When the broken box and a late band are showing too, its button says **All to plan**
     3. **the Next line**: at most one job that isn't confirmed (see "On the day")
     4. the next two things, each with its time, a large instruction and a smaller detail
-    5. **Could do now**: up to three early-able jobs whose window is open.
-  - The **meal's name**, editable in place and obviously so (DESIGN.md). With two or more plans, a **Switch meal** picker sits beside it. A new or copied plan selects its name, ready to type over.
-  - **Start cooking**, which opens cook mode. It's the pink button, unless Placido's box is showing: then the box's own button is.
-  - Any-time jobs on one line.
-  - A "2 clashes: see Food" button with the "!" badge, only when there are clashes.
-  - Two toggles:
+    5. **Could do now**: up to three early-able jobs whose window is open, then every any-time job, each with its small tick and "any time".
+  - **The day bar**, in one layout. On the left, what the plan is:
+    - the **meal's name**, edited in place: a field with the solid underline Food's names have, and no pen. A new or copied plan selects its name, ready to type over
+    - its **date**, edited in place: "Fri 25 Dec" until it's tapped, then a date field, and words again once the field is left. A plan with no date says **Give it a date**, a quiet link that turns into the field
+    - with two or more plans, the **Switch meal** picker, after the date
+    - **Start cooking**, which opens cook mode. It's the pink button once the plan has a date, unless Placido's box is showing: then the box's own button is. Until then it's an ordinary button
+    - a "2 clashes: see Food" button with the "!" badge, only when there are clashes
+  - On the right, how it's looked at:
     - **Next 4 hours** (default) or **Whole day**. A whole day on one axis makes 5-minute bars invisible.
-    - **Order by time** (default) or **Order by oven**. The second groups the same rows under each oven, the hob, and everything else. Grill and microwave steps are under their oven.
-  - The time axis.
-- **Now line** (blue) and **served lines** (dashed pink) across all rows, each with a flag on the axis: "now" and "serve 14:30".
+    - **Order by time** (default) or **Order by oven**. The second draws the same day as lanes (see "Order by oven" below).
+    - **Key**
+  - The time axis, with a label each half-hour.
+- **Now line** (blue) and **served lines** (dashed pink) across all rows, each with a flag on the axis: "now" and "serve 14:30". The serving lines are behind the bars; the now line is in front of everything. No two flags overlap and none is cut off at either end: a flag stands to the right of its line, or to the left, or one row higher. An hour's label that a flag's line would cross is left out, and the last label is drawn inside the end of the axis.
 - **Row states** come from ticks, not the clock (see "On the day" below). A row shows **one status**, the worst of what's true of it:
   - **broken:** a hazard-striped left edge and the "!" badge. It says what's wrong: "Ready 14:50, needed 14:30", or "overdue 5 mins"
   - **late:** a yellow tint and the "?" badge. Someone said so, or a change pushed the job into the past. A job someone says is still going is late even when the meal is fine: "Started 12:45 · should be done by 13:05"
@@ -108,20 +111,39 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - **worth a look:** the "?" badge
   - **under way:** a blue left edge and a half-filled tick
 - Every row can be ticked except a course being served, which counts as done once its time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
-- **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one on their line, and so does each thing in the Next lines.
-- **Tap a row** to open a detail sheet:
-  - the full instruction and times
+- **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one in "Could do now", and so does each thing in the Next lines. "Order by oven" has no ticks in its lanes: each is in the sheet its bar or its oven opens.
+- **Tap a step's row**, or its bar in "Order by oven", to open its sheet. A sheet starts with its row as "Order by time" draws it: its tick, its time, its name and its detail, which says where the step goes, with **Close** on the right. The tick follows its usual rules: from a dotted state one tap only asks. A tick tapped in a sheet leaves the sheet open, and a question it asks gives way to the sheet again once answered. Then:
   - for oven steps: oven, temperature and kit, each "Placido decides" or pinned, with a **Keep it here** button that pins the planner's current choice
   - for hob steps: zone and pan
   - "Ready at 14:15 (10 mins before it's needed; it holds 30)", with ±5 and ±15 minute nudges
   - made ahead as, where to find it, serve in, notes, recipe link
   - its reminders with times
   - any clashes
+- **Order by oven** draws the day as lanes on the same time axis, in four sections. `js/model/lanes.js` works out what goes where, in minutes across and px down, and `js/views/lanes.js` only draws it.
+  - **Ovens:** a lane for each oven the plan uses, labelled with its name. Over it is a strip of captions; under that the oven's own space, drawn from the inside of the oven as Kitchen draws it.
+    - **Scale:** 5px to a cm. More, where that's needed for the oven's smallest shelf space to be 28px; less, where the whole inside would pass 220px. An oven with one setup of one shelf isn't to scale: its space is 64px.
+    - **The space** has a line along its top and its foot. It's paper while the oven is off, and pale purple from its "turn on" row to its "turn off" row, and while something is in its microwave.
+    - **Shelves** are lines at their depths while the oven is on: from the start of the row that sets them, so an oven's first shelves show from the moment it's turned on, until it goes off.
+    - **Heating:** the top edge is thick from a "turn on", "turn up" or "turn down" row until its food goes in, and for the 5 minutes of "turn the grill on".
+    - **When the shelves move**, from the start of the move's row to its end, the lines of the shelves that move stop, and start again at their new depths. A gap in the page's colour, with an edge each side, says "↕ Move the shelves", or "↕" alone where it's under 90px wide. A shelf in the same place before and after runs straight through the gap, and so does food on it. The gap is behind the bars, and its words keep to the tallest band no bar crosses.
+    - **A bar** sits on its shelf's line, as tall as the food or its dish, whichever is taller, at the lane's scale: never under 26px, never taller than its shelf's space. It has the fill, marks and reminder dots it has by time. A bar in the microwave is 28px, on the foot of the space.
+    - **Two foods on one shelf** are one above the other, the first in at the bottom, 2px apart. Too tall for that, they share the space equally.
+    - **Captions:** one above the space wherever the shelves or the heat change: the setup's name, "200°C", "grill", "off", at the time of its row. Two changes too close to stand side by side join: "Two shelves · 200°C". What's already true at the left edge has a caption there: "Tall below · 170°C". "off" never joins another. A caption never overlaps another or the now line. One that would cross the now line stands just after it, unless the next change has come by then: what was so before a change isn't said after it. One of a setup and a heat with no room is the heat alone, "200°C". Anything else with no room is left out, "off" too: the tint ends there. The oven's sheet still has it.
+  - **Hob:** a 34px lane for each zone the plan uses, in the kitchen's order, labelled with the zone's name. A bridged zone has no lane of its own when the zones it covers are next to each other: its bar spans their lanes. Otherwise it has its own.
+  - **By hand:** hands-on steps, table jobs and wash-ups, packed onto as few 32px lines as hold them.
+  - **Resting:** resting steps, packed the same way, and shown only when there are some.
+  - **Names:** an oven's or a hob's bar is named with its food; a By hand or Resting bar with its step, "Roast potatoes: peel and cut". The name is inside the bar where it fits, clear of the bar's reminder dots and of the now line, with the temperature under it in an oven bar 40px tall or more. Otherwise it's on a chip to the right of the bar; failing that to its left, or in an oven over or under the bar; and where nothing has room it's left out. In By hand and Resting a bar and its name take their line together: the next bar joins that line only if it starts after the name ends.
+  - **Status:** a bar shows its row's one status. A broken, late, not confirmed or worth-a-look bar has its badge before its name, on the name's line; nothing is said by colour alone. A broken, late or worth-a-look bar always shows its badge: where its name has no room the badge is alone, inside the bar or beside it by the rules for a name, and failing those at the start of the bar. A broken bar has a 2px outline in the page's colour, so that two bars that overlap read as two. "Not confirmed" is a status of the day itself: a rehearsal has none.
+  - **Nowhere to go:** an oven, grill or microwave step with no place is listed above Ovens as an ordinary by-time row, with its tick and its "!" badge. It has no bar, having no lane to be in, and the lines of the axis stop for it.
+  - **Tapping:** every bar is a button and opens its sheet: a step's sheet, or for a table job or a wash-up a sheet of its row alone. A bar is drawn at its own size, and its tap area is at least 44px tall and 44px wide: it grows evenly around a smaller bar, unseen, and never covers another bar, so the bar under the finger wins. The rest of an oven's lane, and its name, open **the oven's sheet**: the oven's name, then its shelf and heat rows in time order, each with its tick, its time, what to do ("Move the shelves to two shelves") and its detail ("Before Roast potatoes go in at 13:35").
+  - **Read aloud**, a bar says everything the lane shows: "Roast potatoes: roast in hot fat, 13:35 to 14:30, Bottom oven, middle shelf", then its status. Shelf lines, tints and captions are hidden from screen readers.
+  - **Widths:** the labels are a column 176px wide; below 700 px they go above their lanes, and the axis and the lanes take the whole width. A label above its lane is in front of the now line where the two would cross. Nothing overlaps in either window. The lanes are laid out for the track's width and the widths of the words on it, so they're laid out again when the page changes width, when the Key opens or closes, and when a typeface arrives.
 - **Kit used**, at the bottom of the page: every piece of kit the plan uses, in order of first use, with what goes in it and when. A grill step's kit is there; a microwave step has none. Helen packs from this list when cooking elsewhere.
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
-  - on real time: "Real time 19:04 · slide to rehearse · **Rehearse**"
+  - on real time: "Real time 19:04", whether it's this plan's day, the slider and **Rehearse**
   - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
-  - rehearsing: "13:20 REHEARSAL · slide to rehearse · **Use real time**"
+  - rehearsing: "REHEARSAL 13:20", **−5 min**, the slider, **+5 min** and **Use real time**. The two 5-minute buttons are there only in a rehearsal, are 48px tall, and stop at the slider's ends
+  - the slider runs from the plan's first time to its last, each to the 5 minutes, with those two times at its ends. Its thumb is 34px with an ink edge, and its 8px track is filled up to the thumb
   - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
   - going back to real time clears the rehearsal's ticks, and asks first if there are any
   - on real time, ticks and lateness only apply on the plan's own date; on any other day the clock bar says "not this plan's day", and a line above the rows says when the ticks will work
@@ -251,15 +273,15 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
   - **Hottest it goes**, blank for none, is the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
   - An oven that neither roasts nor grills has no shelves: "Microwave only: Placido never roasts in it.", or, for one that does nothing yet, "Say what this oven does: roast, grill or microwave."
 - **Shelf setups**, in an open oven: "the ways its racks can go. Placido picks one, and may change it mid-cook."
-  - **The picture.** Each setup is drawn as the inside of the oven, to scale (`insideOf()` in `js/model/ovens.js`). A shelf's depth is the headrooms from the top down to it, its own included. A place that is in every setup (matched as the planner matches them: by name, whatever the capitals) is drawn at one depth in all of them, the deepest it comes to in any: it stays put, and is drawn as a heavier line. The inside is as tall as its deepest shelf. A place in only some setups is drawn where each lists it.
-  - **The pictures are the tabs:** a setup's name over its picture, the chosen one joined to the panel below, then **+ Add a shelf setup**. An oven with one setup shows its one picture with no name.
+  - **The picture.** Each setup is drawn as the inside of the oven, to scale (`insideOf()` in `js/model/ovens.js`). A shelf's depth is the headrooms from the top down to it, its own included. A place that is in two or more setups (matched as the planner matches them: by name, whatever the capitals) is drawn at one depth in every setup that has it, the deepest it comes to in any: food there stays in while the shelves move between those setups, so it mustn't seem to move. One that is in every setup stays put, and is drawn as a heavier line. The inside is as tall as its deepest shelf.
+  - **The pictures are the tabs:** a setup's name over its picture, the chosen one joined to the panel below, then **+ Add a shelf setup**. Where the tabs and the button don't fit on one line, the button goes under the setup's panel, at its left, so it is never scrolled out of sight; the tabs still scroll sideways by themselves when they alone don't fit. An oven with one setup shows its one picture with no name.
   - **The panel**, with more than one setup: **Name of this setup**, **How to set it** ("Upper rack on the middle runner") and **✕ Remove this setup**, which asks first. Then a table of its shelves, top first: **Order** (↑ ↓), **Shelf**, **Headroom (cm)**, **Crisps well**, **When moving**, **What fits**, and a bare "✕".
   - **When moving**, only with more than one setup: **Stays put** (the place is in every setup), "Same place in Two shelves" (in some), or "↕ Moves".
   - **What fits** is one sentence about every piece of kit but pans, the shorter list winning: "Everything fits.", "Only MC 42 medium, MC 42 shallow (1) and (2).", "Everything but LC 37 cast iron, which is too big for this oven.", "Everything but LC 36 oval casserole and 2 more, which are too tall.", or "Nothing fits here." with the "?" badge. Up to three pieces are named for each reason. A piece fits when it goes in the oven alone on its width and depth and is no taller than the shelf's headroom (`fitsOn()`).
   - **↑ ↓** move a shelf one place within its setup; each keeps its own headroom. One with nowhere to go is disabled, and the focus stays on the button.
   - **+ Add a shelf** puts the new shelf first, at the top, with half the headroom of the shelf that was first, which keeps the other half, so the shelves below stay where they were. In an empty setup it gets the whole inside.
   - Under the table, when a shelf stays put: "Base shelf is in every setup, so food on it stays in while the others move." In an oven that grills: "The top shelf is the one under the grill."
-  - **Adding a setup** opens a new tab, "New setup", with a question in its panel: "Which shelves stay exactly where they are?", then "Food on a shelf that stays can keep cooking while the others move." One tick for each shelf name in the oven, those in every setup first and ticked; **Name of the setup** and **How to set it**; **Make this setup** and **Not now**. The new setup starts with the ticked shelves only, each with the headroom that keeps it at its depth; with none ticked, one shelf as tall as the inside. With no name it is "Setup 3"; the first time, the setup already there becomes "Setup 1". Nothing is made until **Make this setup**.
+  - **Adding a setup** opens a new tab, "New setup", brought into view at the end of the strip, with a question in its panel: "Which shelves stay exactly where they are?", then "Food on a shelf that stays can keep cooking while the others move." One tick for each shelf name in the oven, those in every setup first and ticked; **Name of the setup** and **How to set it**; **Make this setup** and **Not now**. The new setup starts with the ticked shelves only, each with the headroom that keeps it at its depth; with none ticked, one shelf as tall as the inside. With no name it is "Setup 3"; the first time, the setup already there becomes "Setup 1". Nothing is made until **Make this setup**.
 - **Hob:** a table of **Zone**, **Note**, **Also takes up** and a bare "✕", then **+ Add a zone**. "Also takes up" names the zones a bridged zone covers, and is read only. "Zone" is the only word for a place on the hob.
 - **Kit:** "One list, shared by every kitchen. Outside sizes in cm, handles in." One table, grouped by type in the order of `KIT_KINDS`, each group under its name; a type with no kit has no group. A piece moves group when its type changes, and the focus goes with it.
   - Columns: **Name**, **Type**, **Size**, **Width**, **Depth**, **Height**, **Fits, in this kitchen**, and a bare "✕". A pan has a name, type and size only.

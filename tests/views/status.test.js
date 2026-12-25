@@ -53,7 +53,7 @@ test('no row drawn shows two statuses, or the badge of another', () => {
 });
 
 test('what a row says about its status', () => {
-  const says = (P, plan, status) => rowsIn(dayHTML(plan, P, ALL).rows).filter((r) => r.startsWith(' k-') && r.includes(`s-${status}"`)).map((r) => r.match(/class="dstat">([^<]*)/)?.[1]);
+  const says = (P, plan, status) => rowsIn(dayHTML(plan, P, ALL).rows).filter((r) => r.startsWith(' k-') && r.includes(`s-${status}"`)).map((r) => r.match(/class="dstat">(.*?)<\/span>/)?.[1].replace(/<[^>]+>/g, ''));
   const doc = christmas(), wrong = doc.plans.find((p) => p.id === 'wrong');
   assert.ok(says(compute(doc, wrong, OFF_DAY), wrong, 'broken').includes('Ready 14:50, needed 14:30'));
   const day = realDay(), id = day.block(day.at('13:20'), 'Roast potatoes', 'Parboil').step.id;
@@ -114,7 +114,8 @@ test('the Key has every mark the timeline can draw, in four groups', () => {
   assert.ok(marks.length > 18, marks.join());
   assert.deepEqual(marks.filter((c) => !new RegExp(`class="[^"]*(?<![\\w-])${c}(?![\\w-])`).test(key)), []);
   for (const c of ['f-now', 'f-serve', 'vl now', 'vl serve', 'b-fine', 'off']) assert.ok(key.includes(c), c);
-  assert.match(key, /data-act="key">Close</);
+  // Its button on the day bar opens and closes it: it has none of its own.
+  assert.doesNotMatch(key, /<button/);
 });
 
 test('each pair of bars and each pair of statuses differs in more than its colour', () => {

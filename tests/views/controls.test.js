@@ -5,7 +5,8 @@ import { compute } from '../../js/model/compute.js';
 import { STRINGS } from '../../js/strings.js';
 import { foodHTML } from '../../js/views/food.js';
 import { kitchenHTML } from '../../js/views/kitchen.js';
-import { anytimeHTML, dayHTML, kitUsedHTML, mealHTML, nextHTML, timed, timeHTML } from '../../js/views/plan.js';
+import { dayHTML, kitUsedHTML, mealHTML, nextHTML, planRows, timed, timeHTML } from '../../js/views/plan.js';
+import { ovenSheetHTML, laneRowSheetHTML } from '../../js/views/lanes.js';
 import { addedHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, stepSheetHTML, tickedHTML, undoHTML } from '../../js/views/sheet.js';
 import { christmas, OFF_DAY } from '../helpers.js';
 
@@ -29,10 +30,12 @@ function pages() {
       const d = dayHTML(plan, P, { planOrder, planWindow: 'all' });
       out[`${plan.id}: day by ${planOrder}`] = Object.values(d).filter((v) => typeof v === 'string').join('');
     }
-    out[`${plan.id}: top`] = nextHTML(plan, P) + mealHTML(doc, plan) + anytimeHTML(plan, P);
+    out[`${plan.id}: top`] = nextHTML(plan, P) + mealHTML(doc, plan) + mealHTML({ ...doc, plans: [plan] }, { ...plan, date: '' }) + mealHTML(doc, plan, { dating: true });
     out[`${plan.id}: kit used`] = kitUsedHTML(P);
     out[`${plan.id}: fix`] = fixHTML(P, null) ?? '';
-    out[`${plan.id}: sheets`] = P.blocks.map((b) => stepSheetHTML(P, b.key)).join('');
+    const rows = planRows(plan, P);
+    out[`${plan.id}: sheets`] = P.blocks.map((b) => stepSheetHTML(P, b.key) + stepSheetHTML(P, b.key, { row: rows.find((r) => r.key === b.key) })).join('')
+      + P.kitchen.ovens.map((o) => ovenSheetHTML(plan, P, rows, o.id)).join('') + rows.filter((r) => r.tick && !r.key).map((r) => laneRowSheetHTML(plan, P, rows, r.tick) ?? '').join('');
     out[`${plan.id}: food`] = P.blocks.map((b) => foodHTML(doc, plan, P, { openItems, opened: { kind: 'step', id: b.step.id } }, null)).join('')
       + P.units.map((u) => foodHTML(doc, plan, P, { openItems, opened: { kind: 'about', id: u.id }, naming: u.id }, null)).join('');
   }

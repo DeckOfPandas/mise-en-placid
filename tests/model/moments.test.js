@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, untick, confirmAll } from '../../js/model/progress.js';
-import { planRows, nextStrip, nextHTML, anytimeHTML, dayHTML } from '../../js/views/plan.js';
+import { planRows, nextStrip, nextHTML, dayHTML } from '../../js/views/plan.js';
 import { tickedHTML } from '../../js/views/sheet.js';
 import { hm } from '../../js/model/time.js';
 import { realDay } from '../helpers.js';
@@ -98,16 +98,18 @@ test('a step that is over takes its reminders with it', () => {
   assert.equal(flagged(at('13:20')), 0);
 });
 
-test('any-time jobs are ticked on their line, and catching up leaves them', () => {
+test('any-time jobs are ticked in "Could do now", and catching up leaves them', () => {
   const { plan, at } = realDay();
+  const anyJobs = (P) => nextHTML(plan, P).split('class="anyjob"').slice(1).join('');
   const job = plan.jobs.find((j) => j.name === 'Empty the dishwasher');
-  assert.match(anytimeHTML(plan, at('13:20')), new RegExp(`data-act="tick" data-id="${job.id}"`));
+  assert.match(anyJobs(at('13:20')), new RegExp(`data-act="tick" data-id="${job.id}"`));
+  assert.match(anyJobs(at('13:20')), /Empty the dishwasher <span class="cdby">any time</);
   confirmAll(plan, at('13:20'));
   assert.equal(plan.progress[job.id], undefined, 'expected no time to have passed, so nothing assumed');
   tick(plan, at('13:20'), job.id);
   tick(plan, at('13:30'), job.id);
   assert.deepEqual(plan.progress[job.id], { state: 'done', startedAt: 800, doneAt: 810 });
-  assert.match(anytimeHTML(plan, at('13:30')), /✓/);
+  assert.match(anyJobs(at('13:30')), /✓/);
 });
 
 test('catching up clears every flag: steps, jobs and moments', () => {
@@ -123,7 +125,9 @@ test('every row but a course being served has a tick, and so does each Next line
   assert.deepEqual([...new Set(planRows(plan, P).filter((r) => !r.tick).map((r) => r.kind))], ['serve']);
   for (const e of nextStrip(plan, P).next) assert.ok(e.id, e.text);
   assert.match(nextHTML(plan, P), /data-finish="1"/);
-  assert.ok(dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows.includes('data-id="heat:'));
+  assert.ok(dayHTML(plan, P, { planOrder: 'time', planWindow: 'all' }).rows.includes('data-id="heat:'));
+  // The lanes have no ticks: a bar opens its sheet, and the tick is there.
+  assert.doesNotMatch(dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows.split('class="lanes"')[1], /class="tick/);
 });
 
 test('a done moment offers "Not done", not "Still going"', () => {

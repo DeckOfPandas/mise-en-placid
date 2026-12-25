@@ -11,6 +11,7 @@ import { placesOfOven } from '../../js/model/ovens.js';
 import { dayHTML, keyHTML, nextHTML, planRows } from '../../js/views/plan.js';
 import { cookCards, cookDayHTML, cookRows } from '../../js/views/cook.js';
 import { rowSheetHTML } from '../../js/views/sheet.js';
+import { ovenSheetHTML } from '../../js/views/lanes.js';
 import { christmas, roasts } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -72,17 +73,21 @@ test('Kitchen: a maximum temperature is a number, and blank or nothing is none',
   for (const blank of ['', '0']) { kitchens.setField(doc, k.id, 'oven', oven.id, 'maxDialC', blank); assert.equal(oven.maxDialC, null); }
 });
 
-test('a shelf row is a row on Plan in both orders, with the oven as its title and its line until the food goes in', () => {
+test('a shelf row is a row on Plan by time and in its oven\'s sheet by oven, with its line until the food goes in', () => {
   const { doc, plan, P } = at('09:00'), rows = planRows(plan, P).filter((r) => r.kind === 'setup');
   assert.deepEqual(rows.map((r) => `${r.title} | ${r.sub} | ${r.start}–${r.end} | ${r.lane}`), [
     `Bottom oven | Set the shelves to ${P.place.get('Turkey').setup.name.toLowerCase()} | ${toMin('09:40')}–${toMin('10:00')} | temp:bottom`,
     `Bottom oven | Move the shelves to two shelves | ${toMin('13:00')}–${toMin('13:10')} | temp:bottom`]);
-  for (const order of ['time', 'oven']) {
-    const html = dayHTML(plan, P, { ...doc.ui, planOrder: order }).rows;
-    assert.equal(count(html, 'class="drow k-setup'), 2, order);
-    assert.match(text(html), /Bottom oven Move the shelves to two shelves/);
-  }
-  assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00\. Upper rack on the (top|bottom) runner\./);
+  const byTime = dayHTML(plan, P, { ...doc.ui, planOrder: 'time' }).rows;
+  assert.equal(count(byTime, 'class="drow k-setup'), 2);
+  assert.match(text(byTime), /Bottom oven Move the shelves to two shelves/);
+  // By oven the lane draws the shelves, and the rows are in the oven's sheet, the action first.
+  const byOven = dayHTML(plan, P, { ...doc.ui, planOrder: 'oven' }).rows, sheet = ovenSheetHTML(plan, P, planRows(plan, P), 'bottom');
+  assert.equal(count(byOven, 'class="drow k-setup'), 0);
+  assert.equal(count(byOven, 'data-act="ovensheet" data-id="bottom"'), 2, 'expected the label and the rest of the lane to open the sheet');
+  assert.equal(count(sheet, 'class="srow k-setup'), 2);
+  assert.match(text(sheet), /^Bottom oven Close .*13:00 Move the shelves to two shelves Before Roast potatoes go in at 13:10 /);
+  assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00 \. Upper rack on the (top|bottom) runner\./);
 });
 
 test('in cook mode a shelf row is a Next card and a row in the list, each with a tick', () => {

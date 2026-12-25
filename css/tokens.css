@@ -14,7 +14,6 @@
   --edge: light-dark(#807765, #8f8672);      /* anything you can press or type into */
   --pressed: light-dark(#d6caa6, #4a413a);   /* a pressed row or tick */
   --scrim: rgb(20 8 20 / .55);
-  --shadow: rgb(0 0 0 / .18);
 
   /* Rhubarb */
   --pink: #ff2d78;                           /* fills, lines and outlines */
@@ -122,6 +121,18 @@
   --gutter: 20px;
   --label-column: min(420px, 42vw);
   --time-column: 56px;     /* a row's time, at the size of its title */
+  --key-dock: 270px;       /* the Key, as a column beside the timeline */
+  --flag-step: 22px;       /* a flag on the axis, and so each tier of them */
+  --thumb: 34px;           /* the rehearsal slider's thumb */
+  --track: 8px;            /* and its track */
+  --lane-label: 176px;     /* "Order by oven": the label before a lane */
+  --lane-label-above: 20px; /* and its height once it sits over its lane */
+  --lane-caption: 24px;    /* the strip of captions over an oven's space */
+  --lane-hob: 34px;        /* a hob zone's lane */
+  --lane-hand: 32px;       /* a line of By hand, and of Resting */
+  --lane-heat: 6px;        /* the top edge of an oven's space while it heats */
+  --lane-pad: 14px;        /* before a name inside a bar, clear of the bar's marks */
+  --lane-tap: 44px;        /* the least a bar's tap area is, each way */
   --next-column: 80px;
   --next-line: 32px;       /* one line of Next, where nothing can be ticked */
   --ck-column: 440px;      /* cook mode: the now column */
@@ -144,7 +155,6 @@
   --ck-tick-band: 44px;
   --ck-tick-fold: 28px;
   --sheet: 640px;
-  --key: 720px;
   --swatch: 112px;         /* in the Key: room for the widest flag */
   --field: 220px;          /* as narrow as a wide field goes */
   --part-num: 32px;        /* Food: a part's number in its tab */
