@@ -113,6 +113,7 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 - A document of the current schema round-trips through download and load unchanged.
 - One tap works the plan out once (`test_ticks.py`, in a browser).
 - **Loading a file adds its plans** (`adding.test.js`): nothing here changes, each plan cooks as it did where it came from, the same file twice adds nothing, and SPEC.md's rules for plans, kitchens and kit that are nearly the same. The Christmas example comes out with the same schedule, ovens, shelves and tins in a fresh browser and beside kit with the same names at other sizes, and the plans already there don't change.
+- **What has changed since the last copy** (`model/copy.test.js`): the fingerprints have a storage key of their own and nothing of them is in the file, which gains no field; nothing has changed straight after a download or after the file is saved and read again; a changed plan is named, and only that plan; ticks, a rehearsal's ticks and time, the undo a tick leaves, and which page, plan or kitchen is showing are not changes; a plan added counts and a plan removed doesn't; a kitchen or a piece of kit is told apart from the plans, and which plans a tin came with is no change; with nothing kept, or what was kept being of another copy or not what was expected, there is nothing to say.
 - **The prototype's Christmas example (`v:4`) imports:** 2 plans; 11 items in the first; the cabbage keeps its 3 parts and its finish; reminders become `reminders` with `everyMins` null where blank; `who` fields are gone; kit is a single shared list; kitchens become an array.
 - A document from a future schema is refused with a clear message, not half-loaded.
 - Unknown fields survive a load-and-save.
@@ -164,8 +165,8 @@ Use the fixture's *calm day* plan (one cook):
 
 - No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The one width a container query has to write out, where a microwave bar changes to half-size pulses, is held to the pulse tokens there too.
 - A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
-- Every button is exactly one of the six control styles; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
-- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too and a lane's bars held to a tap area of 44 px each way in "Order by oven", that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+- Every button, and every label that stands for a file chooser, is exactly one of the six control styles; everything that adds looks the same, with "Add the Christmas example" on Back up the one exception, a link in a sentence; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
+- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too and a lane's bars held to a tap area of 44 px each way in "Order by oven", Back up at 48 px in each of its states (plain, the paste box open, after a load, and with a copy that can't be read) and the first visit at 48 px, a file chooser measured by its label, the header's tabs at 48 px on every size, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
 
 ## Plan: lanes, sheets and the day bar (`model/lanes.test.js`, `views/plan-page.test.js`, `browser/test_plan_lanes.py`)
 
@@ -195,6 +196,7 @@ Use the fixture's *calm day* plan (one cook):
 - A bar opens its sheet; its dotted tick asks, nothing is saved until the answer, and the answer comes back to the sheet. An oven's name opens its sheet; a plain tick there ticks and the sheet stays; a tap on the oven's space off any bar opens it too.
 - **A bar's tap area** is 44px each way at the least, grown evenly around a bar drawn smaller, at 1366 and 390 in both windows: a finger on the middle of any bar meets that bar, and the page is no wider for it.
 - **A broken bar's badge** shows, on top, on the page, and its fill has a 2px outline: on the example's plan gone wrong at 1366 and 390 in both windows, and on the real kitchen at 11:45 with Roast potatoes ticked from its sheet, where the bar lies over Turkey and its badge is alone.
+- **With a keyboard, a bar's focus ring follows the drawn bar,** not its unseen tap area: no ring on the bar's own box, and a 3 px `--ok` ring 2 px off the drawn bar, at 1366 and 390.
 - **The Key** docks at 270px beside a narrower timeline with nothing reaching under it, or at 820 as a block above the axis; its button shows pressed; nothing about it is saved.
 - **The rehearsal bar:** "−5 min" and "+5 min" only in a rehearsal, 48px tall, moving the time by 5 and stopping at the first time; the slider's ends are the plan's first and last times.
 - **The date** is given in place, saved, and words again once left; "Start cooking" is secondary until then.
@@ -211,7 +213,47 @@ Use the fixture's *calm day* plan (one cook):
 ## Which version this is (`version.test.js`)
 
 - What publishing writes is the short commit and its date, and the app can read it. A copy that wasn't published says so.
-- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file.
+- The stamp is the last line of Back up.
+- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file, in the footer and at the foot of Back up.
+
+## The first visit, the header and Back up (`views/backup.test.js`, `model/device.test.js`, `browser/test_welcome.py`, `browser/test_saved_data.py`)
+
+Drawn (`views/backup.test.js`):
+
+- Each sentence for what has changed since the last copy: one plan, two, three, more, only the kitchen and kit, both (the plans' sentence alone), nothing. The last copy's time and day, the date line alone, and "No copy yet."
+- Keep a copy counts what goes in the file, and one of a thing is singular.
+- The page is three blocks, each a section named by its heading, then the laptop note and the version; "Download a copy" is its one primary button in every state.
+- Bring a copy back: a chooser that is a real file field inside its label, the link to paste, the status region, the example as a link in its sentence, and no second button. The paste box keeps what was typed. A refusal is said in the status, with the badge.
+- Start over: two links, the file one a real file field. The box that asks before a file replaces everything names the file's plans; emptying names none.
+- Saved data that can't be read: on Back up, Placido's bubble with the broken badge, his words and the unreadable copy; on other pages the notice's sentence, with "Back up" a link and no button.
+- The first visit: the logo and its tagline are the one `h1`; Placido's hello; three numbered rows, each a link, in order; two secondary buttons and no primary one; the Home Screen note only when asked for.
+- The header: the face, the name with no tagline, and four tabs that are links, Back up among them.
+- Nothing on these pages says "you" or "your", and "I" is only in Placido's bubbles.
+
+Which device (`model/device.test.js`): an iPad (which says it is a Mac with a touch screen), an older iPad and an iPhone in a browser tab are told about the Home Screen; the Home Screen app never is, however it says it is one; nor a laptop, a touch laptop or an Android phone.
+
+In a browser (`browser/test_welcome.py`):
+
+- **When the first visit shows:** a fresh browser with no page in the address, with no header and no rehearsal bar; an address with a page opens that page, untouched or not; once anything has changed, no address opens Plan; looking around is not a change; saved plans open Plan; the manifest's start address has no page, and the Home Screen app starts on the first visit, with no Home Screen note.
+- **What it offers:** each numbered row is one link to its page, tapped at its far end, and leaves the starter as it was; "Load a saved plan" opens Back up; "Look at an example" adds it and opens Plan with it open.
+- **The Home Screen note** shows for an iPad and an iPhone in a tab, under the buttons, and not in the Home Screen app or on a laptop.
+- **How it sits:** one column, centred, nothing scrolling sideways at 1366, 820, 390 and 320 wide, the bubble no wider than 760 px, the logo whole inside the screen; the bubble's tail above it, under his face.
+- **The header:** one line, 60 px tall, on each page, with "MISE EN" and "placid" on one baseline and the tabs on that line at the right; the open page underlined in pink; Back up a tab like the others, opening a page and no sheet; under 600 px the tabs on one line of their own, and at 600 px one line; the rehearsal bar straight under it; none in cook mode.
+- **Old ways in:** Food's "+ Add plans from a file" is a link to Back up, and no control on any page opens a sheet for saving or loading.
+
+In a browser (`browser/test_saved_data.py`), saved data and Back up:
+
+- Plans that can't be read (cut short, from a newer version, with no plans, without a menu, not JSON) are kept on every page and in cook mode: the notice says so and links to Back up, where the bubble has the copy to download; looking leaves the originals where they are. With no page in the address Plan opens, not the first visit.
+- Changing the new plan keeps the originals apart; "Download a copy" fetches the originals until something changes and the new plan after; the bubble is there next time; removing the unreadable copy asks first.
+- "Empty the lot" keeps the originals, and with them unread opens Plan and its notice.
+- A plan no page can draw gives a page and keeps it. A full browser says so until it can save. Originals that can't be kept aren't written over. No storage at all still opens. A tab older than the saved plans stops saving.
+- A damaged paste is refused and nothing changes; so is a damaged file from either chooser, with nothing asked.
+- Laptop to iPad: "No copy yet.", then the date and "Nothing has changed since." after a download, with no new field in the file; on the other browser choosing the file brings its plans in at once, in a status region, the same file again adds nothing, and the open plan stays open.
+- When the copy was made is remembered across a reload, with its time in mono.
+- "Swap everything for a file" asks first, naming the file's plans; kept, nothing changes; the same file can be chosen again; replaced, Plan opens. "Empty the lot" asks first, then it is a first visit, with nothing kept of the last copy, and still one after a reload.
+- The example is added too, from its link in the sentence. Adding to plans that can't be read keeps the originals. A changed plan is added with the time, and one tap switches to it on Plan. Loading into a fresh browser opens the plan the file had open.
+- "Paste one instead" opens the box with the focus in it; nothing pasted says so; a refused paste stays in the box; closed and opened again, the box keeps what was typed.
+- What has changed since the last copy: nothing after a download; a rehearsal and its ticks are not changes; a renamed plan is named, and still is after a reload; a copy clears it; a renamed kitchen gives the kitchen's sentence. A date with nothing kept to compare, or with something unreadable kept, shows alone.
 
 ## Kitchen (`model/ovens.test.js`, `model/kitchens.test.js`, `views/kitchen.test.js`, `browser/test_kitchen.py`)
 

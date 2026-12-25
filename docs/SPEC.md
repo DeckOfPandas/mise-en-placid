@@ -49,7 +49,26 @@ The prototype went through several rounds of naming. Use these words in the inte
 
 ## Pages
 
-There are three pages, plus Save and load, plus **cook mode**. **Plan is the home page.** Food and Kitchen are smaller links in the header. The current page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
+There are four pages (Plan, Food, Kitchen and Back up), the **first visit**, and **cook mode**. **Plan is the home page.** Food, Kitchen and Back up are smaller links in the header. The open page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
+
+**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen, Back up. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
+
+### The first visit
+
+It shows when the app is opened **with no page in its address and nothing has been touched**: only the starter plan, kitchen and kit are here, by the same test that lets an untouched starter give way to a loaded file. Which page was looked at, and what was open on it, don't count as touching.
+
+- Any address with a page (`#plan`, `#food`, `#kitchen`, `#backup`) opens that page, touched or not. Once anything has changed, an address with no page opens Plan.
+- It never shows when what was saved can't be read: Plan opens, with its notice.
+- A fresh Home Screen app opens on it too: the manifest's start address is the app's folder, with no page, wherever it was added from.
+- **No header and no rehearsal bar.** The full logo, large and centred, with the tagline large under it: together they are the `h1`.
+- **Placido's bubble**, up to 760 px wide, its tail pointing up at his face: "**Hello, I'm Placido.** Give me a kitchen, a menu and a time to eat. I'll work out what goes in which oven, on which shelf, in which tin, and when." Then three numbered rows, each one link over its whole width, with its number in a circle, its title underlined in pink, a line under it and a chevron at the right:
+  1. **Describe the kitchen**: "Ovens, shelves and tins. Only needed once." Opens Kitchen.
+  2. **Write the menu**: "Each food, and the steps to cook it". Opens Food.
+  3. **See the plan**: "Rehearse it, then cook from it". Opens Plan.
+- Under the bubble, two secondary buttons and no primary one: **Load a saved plan** opens Back up; **Look at an example** adds the Christmas example and opens Plan with it open.
+- **On an iPad or iPhone in a browser tab**, and nowhere else, a quiet panel under the buttons: "**On an iPad? Put this on the Home Screen first.**" and "Share, then Add to Home Screen. Plans made in a browser tab stay in that tab." Never in the Home Screen app, never on a laptop.
+- One column at every width. At 390 px the logo scales to fit and nothing scrolls sideways.
+- The starter plan and kitchen stay as they are.
 
 Every page **opens at the top**, so a first-time visitor sees the name and what it's for.
 
@@ -219,7 +238,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 
 - One row: **Showing** (the plan picker, only with two or more plans), **Plan** (its name), **Date**, **Cooks to count on** (default 1), **Kitchen**.
 - The next row: the courses, each a name and **Served at**, with a bare "✕" to remove it, then **+ Add a course**. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
-- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (opens Save and load), **✕ Remove this plan** (only with two or more).
+- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (a link to Back up), **✕ Remove this plan** (only with two or more).
 
 **On the menu**, with **+ Add a food** beside it and **Open all / Close all** at the right. A new food opens with its name ready to type.
 
@@ -294,17 +313,42 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - No words on the page say "you" or "your".
 - Sizes start as placeholders. Helen will measure.
 
-### Save and load
+### Saving
 
 - **Autosave** to localStorage on every change, and only on a change.
 - **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
-- **Download** a dated `.json` file of everything: kitchens, kit, plans and settings. Beside the button: "Last downloaded on 16 December 2026 at 14:05." or "Not downloaded yet."
-- **Nothing saved is lost in silence.** Each of these shows a box on every page, cook mode included, for as long as it's true (its look is for a later phase):
-  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The box offers **Download the originals** and **Remove the originals** (which asks first). Until something changes, Download in Save and load fetches the originals too.
+- **Nothing saved is lost in silence.** Each of these shows a notice on every page, cook mode included, for as long as it's true:
+  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The notice says "What was saved here can't be read, so this is a fresh start. The unreadable copy is safe, and Back up has it.", where "Back up" is a link to that page. Back up doesn't repeat it: it has Placido's bubble (below).
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
-- A damaged file is refused on loading, with nothing here changed.
-- **Add plans from a file**, chosen or pasted. Choosing one says what's in it; **Add its plans** adds them and lists what was added, each with **Switch to this plan**, and what was skipped as already here. The open plan stays open. Nothing already here is ever changed by it, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
+
+### Back up and restore
+
+A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do the first visit's "Load a saved plan", Food's "+ Add plans from a file" and the notice about plans that can't be read. Its heading is "Back up and restore". Under it are three blocks, side by side from 900 px wide and one under another below that, each a panel with its heading in the display face. A 48 px page.
+
+**Keep a copy**
+
+- "Everything goes in one file: 2 plans, 2 kitchens and all the kit.", with the real counts, and "1 plan" or "1 kitchen" for one.
+- "Last copy 16:40 on Friday 18 December." (the time in mono), or "No copy yet."
+- Then what has changed since, as one sentence after the date:
+  - one plan: "Christmas dinner has changed since."
+  - two or three: "Christmas dinner and Boxing Day have changed since."
+  - more: "4 plans have changed since."
+  - only a kitchen or the kit: "The kitchen and kit have changed since."
+  - plans and a kitchen or kit: the plans' sentence alone
+  - nothing: "Nothing has changed since."
+- **How it knows.** At each download the browser keeps a fingerprint of each plan and one of the kitchens and kit together, under a storage key of its own beside the plans (DATA_MODEL.md), never in the file. Ticks, a rehearsal's ticks and a rehearsal's time are not changes, and nor are the undo a tick leaves, where Placido last put things, which page or plan is showing, or which plans a piece of kit came with. A plan added since counts as changed. A plan removed doesn't.
+- Where there is a date but no fingerprints of that copy (a file from another browser, or a browser from before this page), the date line shows alone.
+- **Download a copy** is the page's one primary button. It downloads a dated `.json` file of everything: kitchens, kit, plans and settings. While plans that can't be read are still in place, they are what it downloads.
+
+**Bring a copy back**
+
+- "Its plans join the ones here, with any kitchen and kit they need. Nothing here changes."
+- **Choose a file** is a secondary button, with a real file field behind it so that an iPad opens its chooser straight from the tap. Once a file is chosen its plans are brought in at once: there is no second button.
+- **Paste one instead** is a link. It opens a text box under the buttons, with the focus in it and a secondary button **Bring it in**; pressed again, it closes the box, which keeps what was typed.
+- What happened is said in the block, in a status region: the plans added, each with **Switch to this plan** (which opens Plan with it), then what was already here, and the kitchens and kit added. A file that can't be read is refused there, with the broken badge, and nothing here changes.
+- Under that, one quiet line: "No file to hand? Add the Christmas example." **Add the Christmas example** is a link in the sentence: it adds the prototype's sample data, kept as a fixture, the same way a file is added.
+- The open plan stays open. Nothing already here is ever changed by a load, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
   - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and ticks, real or rehearsed, don't count as differences: the ticks here are kept. A plan that used tins of another size does differ.
   - **A plan that's here but differs** is added beside the one here with when it was loaded: "Christmas 2026 (loaded 16 Dec 18:40)".
   - **A kitchen** with the same ovens, shelves and hob, with the same sizes, is the same kitchen. One that differs is added beside the one here, "(loaded)", and the loaded plan cooks in it.
@@ -313,14 +357,22 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
   - **The kit that comes is all the plan could have used,** not only what it does use, so Placido has the same choices on the day.
   - **A starter plan nobody has touched gives way** to the file, and then so does an untouched starter kitchen, and each untouched piece of starter kit. The plan the file had open is then the one that opens.
 - It must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
-- **+ Add the Christmas example:** the prototype's sample data, kept as a fixture, added the same way.
-- **Replace everything** is apart from adding, under its own heading: **Replace everything with the file**, or **Start again from scratch**. Each asks first.
+
+**Start over**
+
+- "Both of these take away every plan, kitchen and piece of kit here. They ask first."
+- **Swap everything for a file** is a link, with a real file field behind it. It opens the chooser, then asks first, naming the file's plans. Afterwards Plan opens. A file that can't be read is refused in Bring a copy back, and nothing is asked.
+- **Empty the lot** is a link. It asks first. Afterwards the app is as on a first visit: the starter plan and kitchen, the first visit showing, and nothing kept of the last copy.
+
+**Under the blocks,** a quiet panel: "**Laptop to iPad:** download a copy here, open the app from the iPad's Home Screen, and bring the copy back there." Then the version line.
+
+**When what was saved can't be read,** Placido's bubble sits above the blocks, told by its "!" badge and its words, not by a colour: "I can't read what was saved here." and "It's still here and I haven't touched it. Keep the unreadable copy before anything else." Its secondary button **Download the unreadable copy** downloads the original, and **✕ Remove the unreadable copy** asks first.
 
 ### Offline and on weak wifi
 
 Once it has loaded, the app opens with no network. Online, it looks for a newer version first, but waits at most 3 seconds: then the whole of that opening comes from the copy kept on the device, and the next opening tries again.
 
-**Which version this is** shows at the foot of Save and load, in the footer, and as the last line of cook mode's Key: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
+**Which version this is** shows at the foot of Back up, in the footer, and as the last line of cook mode's Key: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
 
 ### Removing things
 
