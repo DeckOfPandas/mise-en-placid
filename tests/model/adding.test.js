@@ -272,7 +272,7 @@ test('damaged lists of plans or kit are dropped', () => {
   assert.deepEqual(['onlyFor' in again.kit[0], 'withoutKit' in again.plans[0]], [false, false]);
 });
 
-test('Back up says what was added, with a way to switch to each, and what was skipped', () => {
+test('Save says what was added, with a way to switch to each, and what was skipped', () => {
   const html = addedHTML({ added: [{ id: 'a', name: 'Lunch <1>' }, { id: 'b', name: 'Tea' }], already: ['Supper'], kitchens: [], kit: ['Tin'] });
   assert.match(html, /Lunch &lt;1&gt;\s*<button[^>]*data-act="switchto" data-id="a"/);
   assert.equal((html.match(/>Switch to this plan</g) || []).length, 2);
@@ -281,6 +281,9 @@ test('Back up says what was added, with a way to switch to each, and what was sk
 
 test('the box that confirms removing a plan names the kit that goes with it, and only that', () => {
   const doc = mine(), from = christmas();
+  // Tins named as the file's are: the large one is a different tin with the same name, the medium one the same tin.
+  doc.kit.find((x) => x.id === 'large').name = 'Large roasting tin';
+  doc.kit.find((x) => x.id === 'medium').name = 'Medium roasting tin';
   from.plans = [planOf(from, 'calm')];
   from.kit = from.kit.slice(0, 3);
   const [{ id }] = addFrom(doc, file(from)).added, ask = (p) => removalText(doc, doc.plans[0], 'plan', p).note;

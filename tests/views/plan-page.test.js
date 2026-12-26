@@ -41,7 +41,7 @@ test('by oven: a bar says its status in words, with its badge before its name', 
     assert.match(label, /, Broken, /);
     if (/class="l(name|chip)/.test(inner)) assert.match(inner, /class="l(?:word|chip)[^"]*"[^>]*><span class="badge[^"]*b-broken/);
   }
-  // On a track too narrow for its name, a broken, late or worth-a-look bar still has its badge, alone.
+  // On a track too narrow for its name, a broken, late or "Check this" bar still has its badge, alone.
   const narrow = dayHTML(wrong, W, { ...BY_OVEN, trackPx: 150 }).rows;
   const flagged = [...narrow.matchAll(/<button type="button" class="lbar row-btn k-\w+ s-(?:broken|late|worth)[^"]*"[^>]*>(.*?)<\/button>/g)];
   assert.ok(flagged.length > 0);
@@ -104,12 +104,12 @@ test('a dotted tick in a sheet asks before it confirms: its button is the tick e
   assert.equal(tick(day.plan, P, turkey.tick), 'ask');
 });
 
-test('any-time jobs are in "Could do now" with a tick and "any time", and not in the day bar', () => {
+test('any-time jobs are in "could do" with a tick and "(any time)", and not in the day bar', () => {
   const day = realDay(), P = day.at('13:20'), next = nextHTML(day.plan, P);
   const any = P.jobs.filter((j) => j.any);
   assert.ok(any.length > 0);
   const could = next.slice(next.indexOf('class="t cdl"'));
-  for (const j of any) assert.match(could, new RegExp(`<span class="anyjob"><button[^>]*data-act="tick" data-id="${j.job.id}"[^>]*>.*?</button>${j.job.name} <span class="cdby">any time</span>`));
+  for (const j of any) assert.match(could, new RegExp(`<span class="anyjob"><button[^>]*data-act="tick" data-id="${j.job.id}"[^>]*>.*?</button>${j.job.name} <span class="cdby">\\(any time\\)</span>`));
   assert.doesNotMatch(readFileSync('index.html', 'utf8'), /id="anytime"/);
 });
 
@@ -120,7 +120,7 @@ test('the day bar: the name is a field, the date is words until tapped, and with
   assert.match(dated, /<input class="name" data-plan-field="name"/);
   assert.doesNotMatch(dated, /class="pen"|✎/);
   assert.match(dated, /<button type="button" class="row-btn daydate" data-act="givedate" aria-label="Fri 25 Dec: change the date">Fri 25 Dec<\/button>/);
-  assert.match(mealHTML(doc, { ...plan, date: '' }), /<button type="button" class="quiet daydate" data-act="givedate">Give it a date<\/button>/);
+  assert.match(mealHTML(doc, { ...plan, date: '' }), /<button type="button" class="quiet daydate" data-act="givedate">Date<\/button>/);
   assert.match(mealHTML(doc, plan, { dating: true }), /<input type="date" data-edit="plan" data-id="[^"]*" data-field="date" value="2026-12-25">/);
   // The picker of the other plans comes after the date.
   assert.ok(doc.plans.length > 1);

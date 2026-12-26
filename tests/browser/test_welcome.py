@@ -1,4 +1,4 @@
-"""The first visit, the one-line header and the Back up tab, in a real browser."""
+"""The first visit, the one-line header and the Save tab, in a real browser."""
 import copy
 import json
 
@@ -113,7 +113,7 @@ def test_load_a_saved_plan_goes_to_back_up(app):
     link = page.locator(WELCOME + ' a.btn.secondary', has_text='Load a saved plan')
     link.click()
     page.locator('#v-backup:not([hidden])').wait_for()
-    assert page.locator('nav.tabs a[aria-current=page]').inner_text() == 'Back up'
+    assert page.locator('nav.tabs a[aria-current=page]').inner_text() == 'Save'
 
 
 def test_look_at_an_example_adds_it_and_opens_plan_with_it_open(app, example):
@@ -192,7 +192,7 @@ def test_the_header_is_one_line_60px_tall(app, calm, hash):
         const y = m.getBoundingClientRect().bottom; m.remove(); return y; })""")
     assert abs(base[0] - base[1]) <= .5, base
     tabs = page.locator('nav.tabs a')
-    assert tabs.all_inner_texts() == ['Plan', 'Food', 'Kitchen', 'Back up']
+    assert tabs.all_inner_texts() == ['Plan', 'Food', 'Kitchen', 'Save']
     assert [t.get_attribute('href') for t in tabs.all()] == ['#plan', '#food', '#kitchen', '#backup']
     # The tabs are on the logo's line, at the right.
     logo, nav = h1.bounding_box(), page.locator('nav.tabs').bounding_box()
@@ -217,7 +217,7 @@ def test_back_up_is_a_tab_like_the_others_and_opens_a_page_not_a_sheet(app, calm
     tab.click()
     page.locator('#v-backup:not([hidden])').wait_for()
     assert page.locator('#modal').is_hidden()
-    assert page.locator('#v-backup h2').inner_text() == 'Back up and restore'
+    assert page.locator('#v-backup h2').inner_text() == 'Save'
     assert page.locator('#clockBar').is_hidden()
 
 

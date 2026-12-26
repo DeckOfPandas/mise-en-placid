@@ -66,7 +66,7 @@ test('a step whose kit is too tall for every shelf is a "Nowhere fits" clash, no
   const doc = christmas(), plan = planOf(doc, 'calm');
   plan.items.find((i) => i.name === 'Stuffing balls').parts[0].heightCm = 50;
   const P = compute(doc, plan, OFF_DAY);
-  assert.ok(P.issues.some((i) => i.lvl === 'bad' && i.msg.startsWith('Nowhere fits Stuffing balls: no oven shelf has room for a tin or tray (small or bigger) and 50 cm of headroom')),
+  assert.ok(P.issues.some((i) => i.lvl === 'bad' && i.msg.startsWith('Nowhere fits Stuffing balls: no oven shelf has room for a tin or tray (small or bigger) and 50cm of headroom')),
     `expected "Nowhere fits Stuffing balls"; got: ${P.issues.map((i) => i.msg).join(' / ')}`);
 });
 

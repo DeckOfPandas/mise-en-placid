@@ -85,7 +85,7 @@ def test_every_control_on_the_first_visit_is_big_enough_to_tap(app, size):
 def test_the_header_tabs_keep_their_size(app, calm, hash, size):
     page = app(calm, size=size).open(hash)
     tabs = page.evaluate("[...document.querySelectorAll('nav.tabs a')].map((a) => { const b = a.getBoundingClientRect(); return [a.textContent, b.width, b.height]; })")
-    assert [t[0] for t in tabs] == ['Plan', 'Food', 'Kitchen', 'Back up']
+    assert [t[0] for t in tabs] == ['Plan', 'Food', 'Kitchen', 'Save']
     assert all(w >= 47.5 and h >= 47.5 for _, w, h in tabs), tabs
 
 

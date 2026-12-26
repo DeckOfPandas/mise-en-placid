@@ -121,7 +121,7 @@ test('3. a grill step goes to the oven that grills, on the top shelf of the setu
   // With one setup there's one top shelf. Too tall for it is nowhere, however much room the shelf below has.
   const one = planned([['Toast', '12:00', '12:10', { ...TOAST, cm: 20 }]], [plainOven('g', 'Grill oven', [['Upper', 18], ['Lower', 30]], { grills: true })]);
   assert.equal(where(one, 'Toast'), null);
-  assert.deepEqual(bad(one), ['Nowhere to grill Toast: no oven top shelf has room for a roasting tin (small or bigger) and 20 cm of headroom']);
+  assert.deepEqual(bad(one), ['Nowhere to grill Toast: no oven top shelf has room for a roasting tin (small or bigger) and 20cm of headroom']);
 });
 
 test('4. a grill step and a roast in the same oven at once is a clash that says so', () => {
@@ -203,7 +203,7 @@ test('a microwave that has just roasted costs 2: he uses it all the same when th
   assert.deepEqual(worth(next), []);
 });
 
-test('8. a roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is worth a look', () => {
+test('8. a roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is a "Check this"', () => {
   const afterGrill = (pieIn) => planned([['Toast', '12:00', '12:10', TOAST], ['Pie', pieIn, '13:30', { cm: 9 }]], [top()]);
   const soon = afterGrill('12:15');
   assert.deepEqual(heat(soon), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven on to 180°C fan', '13:30 Turn the Top oven off']);
@@ -430,7 +430,7 @@ test('a grill step uses kit like a roast: in two places at once is a clash, and 
   const twice = planned([['Toast', '12:00', '12:10', { ...TOAST, kitId: 'small1' }], ['Pie', '12:05', '12:30', { cm: 4, kitId: 'small1' }]], [main(), top()]);
   assert.match(bad(twice).join('\n'), /The small1 is needed in two places 12:05–12:10: Toast and Pie/);
   const wash = planned([['Toast', '12:00', '12:10', { ...TOAST, kitId: 'small1' }], ['Pie', '12:30', '13:00', { cm: 4, kitId: 'small1' }]], [main(), top()]);
-  assert.deepEqual(wash.extras.filter((x) => x.type === 'wash').map((x) => `${hm(x.at)} ${x.text} | ${x.detail}`), ['12:10 Wash the small1 | Out of Toast, needed for Pie at 12:30']);
+  assert.deepEqual(wash.extras.filter((x) => x.type === 'wash').map((x) => `${hm(x.at)} ${x.text} | ${x.detail}`), ['12:10 Wash the small1 | (was used for Toast, next needed for Pie at 12:30)']);
   // A microwave step uses none.
   const none = planned([['Peas', '12:00', '12:05', PEAS]], [top()]);
   assert.deepEqual([none.place.get('Peas').kit, none.place.get('Peas').shelf], [undefined, undefined]);

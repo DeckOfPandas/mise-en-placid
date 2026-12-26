@@ -94,7 +94,7 @@ test('a plan with only a clash gets "ready earlier", not a new serving time', ()
   stepOf(plan, 'Roast potatoes').ovenId = 'double';
   const fix = proposeFix(doc, plan, OFF_DAY);
   assert.equal(fix.kind, 'shift');
-  assert.equal(fix.text, 'Have Turkey ready 10 mins earlier (it holds 30). Everything else fits.');
+  assert.equal(fix.text, 'Have Turkey ready 10 mins earlier (it holds for 30). Everything else is fine.');
   applyFix(plan, fix);
   assert.equal(plan.items.find((i) => i.name === 'Turkey').parts[0].readyEarlyMins, 10);
   assert.deepEqual(plan.courses.map((c) => c.servedAt), ['14:30', '16:30'], 'expected the serving times untouched');
@@ -142,7 +142,7 @@ test('undoing a fix restores serving times, oven, shelf and tin choices, and tic
   }
 });
 
-test('the proposal carries the plan as it would be, and that is exactly what Do it gives', () => {
+test('the proposal carries the plan as it would be, and that is exactly what "Make it so" gives', () => {
   const doc = christmas(), plan = planOf(doc, 'wrong'), was = structuredClone(plan);
   const fix = proposeFix(doc, plan, OFF_DAY);
   assert.deepEqual(plan, was, 'expected asking to change nothing');

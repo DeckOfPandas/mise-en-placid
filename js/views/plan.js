@@ -66,8 +66,8 @@ export function planRows(plan, P) {
       dial = p ? (+s.tempC || 0) + (p.oven.kind === 'conventional' ? 20 : 0) : null;
       where = p ? t('cook.ovenDetail', { where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('cook.ovenNowhere');
     } else if (s.kind === 'grill') {
-      where = p ? t('cook.grillDetail', { where: whereText(p), kit: p.kit.name }) : t('cook.ovenNowhere');
-      sub = p ? t('day.stepSub', { step: stepWord(s), where }) : t('day.ovenNowhere', { step: stepWord(s) });
+      where = p ? t('cook.grillDetail', { where: whereText(p), kit: p.kit.name }) : t('cook.grillNowhere');
+      sub = t('day.stepSub', { step: stepWord(s), where: p ? where : where.toLowerCase() });
       lane = p ? `shelf:${p.oven.id}:${p.shelf.id}` : 'nowhere';
     } else if (s.kind === 'microwave') {
       where = p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(' · ') : t('cook.microwaveNowhere');
@@ -136,7 +136,7 @@ export function rowStatus(r, now) {
 export const statusText = (r, status) => (status === 'broken' ? r.over > 0 ? t('status.overdueBy', { n: r.over }) : r.broken.short || r.broken.msg
   : status === 'unconfirmed' ? t('status.assumed.' + r.state) : r.stat);
 
-// "Next 4 hours" starts at the half hour at or before now − 60, within the plan's range.
+// "Show next 4 hours" starts at the half hour at or before now − 60, within the plan's range.
 export function timeWindow(rows, now, mode) {
   const times = rows.flatMap((r) => [r.start, r.end]);
   if (!times.length) return { lo: 0, hi: 60 };

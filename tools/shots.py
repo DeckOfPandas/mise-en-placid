@@ -11,7 +11,7 @@ The clock is fixed (Playwright's clock API), fonts are waited for, and animation
 Shots are at the iPad's density, 2 pixels a point: at 1 the fonts snap to different shapes.
 Main shots use WebKit, the engine nearest Safari; the forced hover and focus-visible variants
 use Chromium, because CSS.forcePseudoState is a Chromium DevTools call.
-Every Plan, cook-mode, Food, Kitchen and Back up shot also comes as -deutan and -protan (complete red-green colour blindness,
+Every Plan, cook-mode, Food, Kitchen and Save shot also comes as -deutan and -protan (complete red-green colour blindness,
 Machado 2009) and -glance (a third of the size, for what still reads across a kitchen).
 Writes screenshots/*.png (gitignored), rewrites the shot table in screenshots/MANIFEST.md,
 and zips the folder to screenshots.zip.
@@ -253,8 +253,8 @@ def shots():
     for plan, slug in PLANS.items():
         ticks = plan != 'xmas-away'
         out += [
-            Shot(f'plan-{slug}', f'Plan, {slug}: at rest (Next 4 hours, by time).', plan=plan),
-            Shot(f'plan-{slug}-whole-day', 'Plan: Whole day.', plan=plan, act=click('[data-act=zoom][data-v=all]')),
+            Shot(f'plan-{slug}', f'Plan, {slug}: at rest (Show next 4 hours, by time).', plan=plan),
+            Shot(f'plan-{slug}-whole-day', 'Plan: Show whole day.', plan=plan, act=click('[data-act=zoom][data-v=all]')),
             Shot(f'plan-{slug}-by-oven', 'Plan: Order by oven, as lanes.', plan=plan, act=click('[data-act=order][data-v=oven]')),
             Shot(f'plan-{slug}-key', 'Plan: the Key open, beside the timeline or above the axis.', plan=plan, act=click('[data-act=key]'), full=False),
             Shot(f'plan-{slug}-sheet', 'Plan: the first oven step\'s detail sheet.', plan=plan, act=click('#dayRows .drow.k-oven .dmain'), full=False),
@@ -263,10 +263,10 @@ def shots():
             out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the tick "done" box, from tapping a done step.', plan=plan,
                             act=click('#dayRows .tick.t-done:not([disabled])'), full=False))
     out += [
-        Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "Could do now".', full=False),
-        Shot('plan-calm-day-early-windows', 'Calm day, Whole day: early-window lines, with and without their caps.',
+        Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "could do".', full=False),
+        Shot('plan-calm-day-early-windows', 'Calm day, Show whole day: early-window lines, with and without their caps.',
              act=both(click('[data-act=zoom][data-v=all]'), scroll_to('#dayRows .dwin')), full=False),
-        Shot('plan-calm-day-sprouts', 'Calm day: the squeezed sprouts row (worth a look).', act=scroll_to('#dayRows .drow.s-worth'), full=False),
+        Shot('plan-calm-day-sprouts', 'Calm day: the squeezed sprouts row ("Check this").', act=scroll_to('#dayRows .drow.s-worth'), full=False),
         Shot('plan-mid-rehearsal-started', 'Mid-rehearsal at 13:20: a started row.', plan='mid', act=scroll_to('#dayRows .drow.s-underway'), full=False),
         Shot('plan-mid-rehearsal-late', 'Mid-rehearsal at 13:20: a late row (Lay the table, a job).', plan='mid', act=scroll_to('#dayRows .drow.s-late'), full=False),
         Shot('plan-mid-rehearsal-done', 'Mid-rehearsal: a row the cook ticked done.', plan='mid', act=scroll_to('#dayRows .drow:has(.t-done:not(.imp))'), full=False),
@@ -274,7 +274,7 @@ def shots():
         Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it\'s broken.', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.s-broken:has(.t-started)'), full=False),
         Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the broken box.', plan='wrong', full=False),
         Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s proposal, in his speech bubble.', plan='wrong', act=click('[data-act=fixme]'), full=False),
-        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Do it, with the Undo line.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
+        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Make it so, with the Undo line.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
         Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three real ticks, the rest not confirmed.', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
         Shot('plan-real-time-another-day', 'Calm day in real time on 14 Dec 19:00: not this plan\'s day, ticks off.', setup=real_time),
         Shot('food-folded', 'Food: every item folded.', hash='food', setup=open_items()),
@@ -319,14 +319,14 @@ def shots():
         Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave bars in their oven’s lane.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
         Shot('kitchen-kit', 'Kitchen: the kit, one table grouped by type.', hash='kitchen', act=scroll_to('.kithead'), full=False),
         Shot('kitchen-kit-twice', 'Kitchen: the same tin twice, asked about above the kit.', hash='kitchen', setup=same_tin_twice, act=scroll_to('.kithead'), full=False),
-        Shot('backup', 'Back up and restore, with no copy yet.', hash='backup'),
-        Shot('backup-copied', 'Back up, just after "Download a copy": when the last copy was, and that nothing has changed since.', hash='backup', act=click('[data-act=download]')),
-        Shot('backup-added', 'Back up, after adding the example to a browser that already has a changed copy of it.', hash='backup',
+        Shot('backup', 'Save, with no copy yet.', hash='backup'),
+        Shot('backup-copied', 'Save, just after "Download a copy": when the last copy was, and that nothing has changed since.', hash='backup', act=click('[data-act=download]')),
+        Shot('backup-added', 'Save, after adding the example to a browser that already has a changed copy of it.', hash='backup',
              act=click('[data-act=example]'), setup=lambda d, p: d['plans'][0]['courses'][0].update(servedAt='15:00')),
-        Shot('backup-paste', 'Back up, with "Paste one instead" open and something refused.', hash='backup',
+        Shot('backup-paste', 'Save, with "Paste JSON instead" open and something refused.', hash='backup',
              act=both(click('[data-act=paste]'), lambda page: page.locator('#importBox').fill('not a saved plan'), click('[data-act=import]'))),
-        Shot('backup-unreadable', 'Back up, with saved data that can’t be read: Placido’s bubble above the blocks.', hash='backup', unreadable=True),
-        Shot('notice-unreadable', 'Food, with saved data that can’t be read: the notice, which points at Back up.', hash='food', unreadable=True, full=False),
+        Shot('backup-unreadable', 'Save, with saved data that can’t be read: Placido’s bubble above the blocks.', hash='backup', unreadable=True),
+        Shot('notice-unreadable', 'Food, with saved data that can’t be read: the notice, which points at Save.', hash='food', unreadable=True, full=False),
         Shot('first-visit', 'A fresh browser with no page in its address: the first visit.', hash='', seed=False),
         Shot('fresh-plan', 'A fresh browser: the starter plan on Plan.', seed=False),
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),

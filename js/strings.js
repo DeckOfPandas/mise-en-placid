@@ -23,46 +23,48 @@ export const STRINGS = {
   'nav.plan': 'Plan',
   'nav.food': 'Food',
   'nav.kitchen': 'Kitchen',
-  'nav.backup': 'Back up',
+  'nav.backup': 'Save',
 
   'clock.real': 'Real time',
-  'clock.onday': 'today’s the day', // temporary
+  'clock.onday': 'today’s the day',
   'clock.notday': 'not this plan’s day · slide to rehearse',
   'clock.rehearse': 'Rehearse',
   'clock.useReal': 'Use real time',
   'clock.back5': '−5 min',
-  'clock.on5': '+5 min',
+  'clock.on5': '+ 5 min',
   'clock.slider': 'The time in the rehearsal',
 
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
+  'cook.fixDo': 'Do it',
   'cook.rehearsal': 'Rehearsal',
   'cook.next': 'Next',
-  'cook.asleep': 'Can’t keep the screen on. It may go dark.', // temporary
+  'cook.asleep': 'The screen may go dark.',
   'cook.notToday': 'Not today. This plan is for {date}.',
-  'cook.notTodayNoDate': 'Not today. This plan has no date yet.', // temporary
+  'cook.notTodayNoDate': 'This plan has no date yet.',
   'cook.rehearse': 'Rehearse it',
   'cook.moreLate': 'and {n} more late',
-  'cook.anytime': 'any time', // temporary
+  'cook.anytime': 'any time',
   'cook.folded': '{n} done',
   'cook.show': 'Show',
   'cook.hide': 'Hide',
   'cook.toGo': '{n} to go before the {course|lower} goes out',
-  'cook.noneToGo': 'Nothing left to do before the {course|lower} goes out', // temporary
-  'cook.toGoEnd': '{n} to go', // temporary
+  'cook.noneToGo': 'Nothing left to do before the {course|lower} goes out',
+  'cook.toGoEnd': '{n} to go',
   'cook.was': 'Was {at|time}',
   'cook.wasFlag': 'was {at|time}',
   'cook.stays': 'stays where it is',
   'cook.startedAt': 'Started {at|time}',
   'cook.outAt': 'Out at {at|time}',
   'cook.doneAt': 'Done at {at|time}',
-  'cook.outName': '{name}: out of the oven', // temporary
-  'cook.outGrill': '{name}: out from under the grill', // temporary
-  'cook.outMicrowave': '{name}: out of the microwave', // temporary
+  'cook.outName': '{name}: out of the oven',
+  'cook.outGrill': '{name}: out from under the grill',
+  'cook.outMicrowave': '{name}: out of the microwave',
   'cook.ovenDetail': '{where} · {temp} · {kit|within}',
-  'cook.ovenNowhere': 'No shelf fits yet', // temporary
-  'cook.grillDetail': '{where} · grill · {kit|within}', // temporary
-  'cook.microwaveNowhere': 'No microwave yet', // temporary
+  'cook.ovenNowhere': 'No shelf fits yet',
+  'cook.grillDetail': '{where} · grill · {kit|within}',
+  'cook.grillNowhere': 'Nowhere to grill yet',
+  'cook.microwaveNowhere': 'No microwave yet',
   'cook.jobDetail': 'Done by {by|time}',
   'cook.restDetail': 'Until {at|time}',
   'cook.handsDetail': 'Hands-on',
@@ -70,55 +72,55 @@ export const STRINGS = {
   'cook.washFor': 'Needed for {b} at {at|time}',
   'cook.goesIn': '{unit} goes in at {at|time}',
   'cook.goIn': '{unit} go in at {at|time}',
-  'cook.clashes': { one: '1 thing is broken', other: '{n} things are broken' }, // temporary
+  'cook.clashes': { one: '1 thing is broken', other: '{n} things are broken' },
 
   'meal.meal': 'Meal name',
   'meal.rename': 'Rename this meal',
   'meal.switch': 'Switch meal',
   'meal.placeholder': 'Name this meal',
-  'meal.giveDate': 'Give it a date',
+  'meal.giveDate': 'Date',
   'meal.dateChange': '{date}: change the date',
 
   'day.zoomLabel': 'How much time to show',
-  'day.near': 'Next 4 hours',
-  'day.all': 'Whole day',
+  'day.near': 'Show next 4 hours',
+  'day.all': 'Show whole day',
   'day.orderLabel': 'Order',
   'day.byTime': 'Order by time',
   'day.byOven': 'Order by oven',
   'day.anytime': 'Any time:',
-  'day.anyTime': 'any time',
-  'day.could': 'Could do now',
+  'day.anyTime': '(any time)',
+  'day.could': 'could do',
   'day.by': 'by {at|time}',
   'day.from': 'from {at|time}',
   'day.done': 'Nothing left to do but eat.',
   'day.late': 'Late',
   'day.moreLate': 'and {n} more running late',
   'day.unconfirmed': { one: '1 not confirmed', other: '{n} not confirmed' },
-  'day.assumed.started': 'not confirmed, taken as started', // temporary
-  'day.assumed.done': 'not confirmed, taken as done', // temporary
-  'day.off': 'The ticks work on the day, {date}, or in a rehearsal.', // temporary
-  'day.offNoDate': 'The ticks work in a rehearsal, or on the day once the plan has a date.', // temporary
+  'day.assumed.started': 'not confirmed, assumed started',
+  'day.assumed.done': 'not confirmed, assumed finished',
+  'day.off': 'The ticks work on the day, {date}, or in a rehearsal.',
+  'day.offNoDate': 'The ticks work in a rehearsal, or on the day once the plan has a date.',
   'day.nowFlag': 'now',
   'day.serveFlag': 'serve {at|time}',
   'day.hob': 'Hob',
-  'day.clashes': { one: '1 clash: see Food', other: '{n} clashes: see Food' }, // temporary: wording from SPEC.md, not the prototype
-  'day.clash': 'Broken', // temporary
-  'day.worth': 'Worth a look',
+  'day.clashes': { one: '1 clash: details are in Food', other: '{n} clashes: details are in Food' },
+  'day.clash': 'Broken',
+  'day.worth': 'Check this',
   'day.tickLabel': '{title}: {state}. Change',
   'day.state.notStarted': 'not started',
   'day.state.started': 'started',
   'day.state.done': 'done',
   'day.ovenSub': '{step} · {where} · {temp} · {kit|within}',
   'day.ovenNowhere': '{step} · no shelf fits yet',
-  'day.stepSub': '{step} · {where}', // temporary
+  'day.stepSub': '{step} · {where}',
   'day.hobSub': '{step} · {hob}{kit}',
   'day.turnOn': 'Turn on to {temp}',
   'day.turnUp': 'Turn up to {temp}',
   'day.turnDown': 'Turn down to {temp}',
   'day.turnOff': 'Turn off',
-  'day.grillOn': 'Turn the grill on', // temporary
-  'day.setupSet': 'Set the shelves to {setup|within}', // temporary
-  'day.setupMove': 'Move the shelves to {setup|within}', // temporary
+  'day.grillOn': 'Turn the grill on',
+  'day.setupSet': 'Set the shelves to {setup|within}',
+  'day.setupMove': 'Move the shelves to {setup|within}',
   'day.tempShort': '{t}°C',
   'sheet.rowDetail': '{what} · {from|time}–{to|time}',
   'lane.off': 'off',
@@ -131,75 +133,75 @@ export const STRINGS = {
   'lane.ovenSheet': '{oven}: its shelves and heat',
   'lane.ovenNothing': 'Nothing to set or turn here.',
   'day.tempShortConventional': '{c}°C ({t}°C fan)',
-  'status.momentLate': 'Should have been done at {at|time}', // temporary
+  'status.momentLate': 'Should have been done at {at|time}',
   'status.late': 'Should have started {at|time}',
   'status.overdue': 'Started {from|time} · should be {verb} by {at|time}',
   'status.overdueBy': { one: 'Overdue 1 min', other: 'Overdue {n} mins' },
-  'status.assumed.started': 'Not confirmed · taken as started',
-  'status.assumed.done': 'Not confirmed · taken as done',
+  'status.assumed.started': 'Not confirmed · assumed started',
+  'status.assumed.done': 'Not confirmed · assumed finished',
   'status.started': 'Started {from|time} · {verb} at {at|time}',
   'status.done': 'Done {at|time}',
   'status.out': 'out',
   'status.doneVerb': 'done',
-  'next.momentLate': 'should have been done at {at|time}', // temporary
-  'next.tickLabel': 'Tick: {title}', // temporary
+  'next.momentLate': 'should have been done at {at|time}',
+  'next.tickLabel': 'Tick: {title}',
   'next.late': 'should have started {at|time}',
   'next.overdue': 'should be {verb} by {at|time}',
   'next.stake': 'If it hasn’t started, the {course|lower} will be {late} late.',
-  'next.spare': 'If it hasn’t started, you have {spare} before the {course|lower} is late.',
-  'next.spareNone': 'If it hasn’t started, start it now or the {course|lower} will be late.', // temporary
-  'next.spareLater': 'If it hasn’t started, you have {spare} before the {course|lower} is later still.', // temporary
-  'next.spareLaterNone': 'If it hasn’t started, start it now or the {course|lower} will be later still.', // temporary
+  'next.spare': 'If it hasn’t started, there’s {spare} before the {course|lower} is late.',
+  'next.spareNone': 'If it hasn’t started, start it now or the {course|lower} will be late.',
+  'next.spareLater': 'If it hasn’t started, there’s {spare} before the {course|lower} is even later.',
+  'next.spareLaterNone': 'If it hasn’t started, start it now or the {course|lower} will be even later.',
   'next.mins': { one: '1 min', other: '{n} mins' },
-  'next.hours': { one: '1 hour', other: '{n} hours' }, // temporary
-  'next.hoursMins': '{hours} {mins}', // temporary
+  'next.hours': { one: '1 hour', other: '{n} hours' },
+  'next.hoursMins': '{hours} {mins}',
 
   'used.title': 'Kit used',
   'used.lead': 'Everything this plan cooks in, in order of first use. Cooking somewhere else? Pack these.',
 
   'key.button': 'Key',
-  'key.bars': 'Bars', // temporary
-  'key.marks': 'Marks on bars', // temporary
-  'key.states': 'Ticks and rows', // temporary
-  'key.lines': 'Lines', // temporary
+  'key.bars': 'Bars',
+  'key.marks': 'Marks on bars',
+  'key.states': 'Ticks and rows',
+  'key.lines': 'Lines',
   'key.oven': 'In the oven',
-  'key.grill': 'Under the grill', // temporary
-  'key.microwave': 'In the microwave', // temporary
-  'key.heat': 'Oven heating up, or changing temperature', // temporary
-  'key.setup': 'Oven shelves to set or move', // temporary
-  'key.off': 'Oven off', // temporary
+  'key.grill': 'Under the grill',
+  'key.microwave': 'In the microwave',
+  'key.heat': 'Oven changing temperature',
+  'key.setup': 'Oven shelves to set or move',
+  'key.off': 'Oven off',
   'key.hob': 'On the hob',
   'key.hands': 'Hands-on: prep, peel, toss',
   'key.rest': 'Resting or waiting',
   'key.wash': 'Wash kit before its next use',
   'key.task': 'Table and drinks jobs',
   'key.serveDot': 'A course goes on the table',
-  'key.over': 'Running past serving', // temporary
-  'key.inOut': 'In at the arrow, out at the square', // temporary
+  'key.over': 'Running past serving',
+  'key.inOut': 'In at the arrow, out at the square',
   'key.check': 'Baste, turn or stir: tap the row',
   'key.early': 'Can be done early: any time from where the line starts',
-  'key.tick.notStarted': 'Not started: tap when it starts', // temporary
-  'key.tick.started': 'Under way: tap when it’s done', // temporary
+  'key.tick.notStarted': 'Not started: tap when it starts',
+  'key.tick.started': 'Under way: tap when it’s done',
   'key.tick.done': 'Done',
-  'key.assumed.started': 'Not confirmed, so taken as started: tap to answer', // temporary
-  'key.assumed.done': 'Not confirmed, so taken as done: tap to answer', // temporary
-  'key.tick.off': 'Not the day itself, so ticks are off', // temporary
+  'key.assumed.started': 'Not confirmed, assumed started',
+  'key.assumed.done': 'Not confirmed, assumed finished',
+  'key.tick.off': 'Not the day itself, so ticks are off',
   'key.broken': 'Something’s broken: ask Placido to fix it',
-  'key.brokenRow': 'The edge of a row that’s broken', // temporary
-  'key.worth': 'Not confirmed, or worth a look', // temporary
-  'key.late': 'Late: someone says it hasn’t started, or is still going', // temporary
-  'key.underWay': 'The edge of a row that’s under way', // temporary
-  'key.fine': 'Fine', // temporary
+  'key.brokenRow': 'The edge of a row that’s broken',
+  'key.worth': 'Not confirmed, or needs checking',
+  'key.late': 'Late: someone says it hasn’t started, or is still going',
+  'key.underWay': 'The edge of a row that’s under way',
+  'key.fine': 'Fine',
   'key.now': 'Now',
-  'key.serve': 'When a course is served', // temporary
+  'key.serve': 'When a course is served',
 
   'sheet.close': 'Close',
   'sheet.oven': 'Oven',
   'sheet.temp': 'Temperature',
   'sheet.kit': 'Kit',
-  'sheet.grill': 'Grill', // temporary
-  'sheet.microwave': 'Microwave', // temporary
-  'sheet.power': 'Power', // temporary
+  'sheet.grill': 'Grill',
+  'sheet.microwave': 'Microwave',
+  'sheet.power': 'Power',
   'sheet.placido': 'Placido decides',
   'sheet.pinned': 'pinned',
   'sheet.hob': 'Which hob?',
@@ -227,33 +229,33 @@ export const STRINGS = {
   'tick.todo': 'Not started',
   'tick.all': 'Everything up to now went to plan',
   'tick.allShort': 'All to plan',
-  'ask.started': 'Due at {at|time}. Nobody has confirmed it, so the plan takes it as started.',
-  'ask.done': 'Due at {at|time}. Nobody has confirmed it, so the plan takes it as done.',
-  'ask.unfinished': 'Started at {from|time} and due to finish at {at|time}. Nobody has confirmed that, so the plan takes it as done.', // temporary
+  'ask.started': 'Due at {at|time}. Assumed started.',
+  'ask.done': 'Due at {at|time}. Assumed finished.',
+  'ask.unfinished': 'Should have started at {from|time}, due to finish at {at|time}. Assumed finished.',
   'ask.yesStarted': 'Yes, it’s started',
-  'ask.yesDone': 'Yes, it’s done',
+  'ask.yesDone': 'Yes, it’s finished',
   'ask.finished': 'It’s finished',
   'undo.ticked': 'Ticked: {title}',
-  'undo.notStarted': 'Not started: {title}', // temporary
-  'undo.started': 'Still going: {title}', // temporary
+  'undo.notStarted': 'Not started: {title}',
+  'undo.started': 'Still going: {title}',
   'undo.all': 'Everything up to {at|time} went to plan',
   'undo.fixed': 'Placido’s fix is in.',
   'undo.fixedAt': 'Placido’s fix is in. {course} at {at}',
   'undo.button': 'Undo',
-  'tick.notDone': 'Not done', // temporary
-  'tick.notDoneLabel': '{title}: not done', // temporary
-  'undo.notDone': 'Not done: {title}', // temporary
-  'tick.todoLabel': '{title}: not started', // temporary
-  'tick.startedLabel': '{title}: still going', // temporary
+  'tick.notDone': 'Not done',
+  'tick.notDoneLabel': '{title}: not done',
+  'undo.notDone': 'Not done: {title}',
+  'tick.todoLabel': '{title}: not started',
+  'tick.startedLabel': '{title}: still going',
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|within}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
-  'sheet.lineGrill': '{step}: {where}, under the grill, {mins} mins, in the {kit|within}', // temporary
-  'sheet.lineMicrowave': '{step}: {where}, {mins} mins', // temporary
+  'sheet.lineGrill': '{step}: {where}, under the grill, {mins} mins, in the {kit|within}',
+  'sheet.lineMicrowave': '{step}: {where}, {mins} mins',
   'sheet.lineHob': '{step}: {hob}{kit}, {mins} mins',
   'sheet.lineOther': '{step}, {mins} mins',
 
-  'add.loaded': 'loaded', // temporary
-  'backup.title': 'Back up and restore',
+  'add.loaded': 'loaded',
+  'backup.title': 'Save',
   'backup.keep': 'Keep a copy',
   'backup.keepLead': 'Everything goes in one file: {plans}, {kitchens} and all the kit.',
   'backup.plans': { one: '1 plan', other: '{n} plans' },
@@ -268,13 +270,13 @@ export const STRINGS = {
   'backup.and': '{most} and {last}',
   'backup.download': 'Download a copy',
   'backup.bring': 'Bring a copy back',
-  'backup.bringLead': 'Its plans join the ones here, with any kitchen and kit they need. Nothing here changes.',
+  'backup.bringLead': 'These plans join the ones that are already here, with any kitchen and kit they need. Nothing that is already here changes.',
   'backup.choose': 'Choose a file',
-  'backup.paste': 'Paste one instead',
+  'backup.paste': 'Paste JSON instead',
   'backup.bringIn': 'Bring it in',
   'backup.noFile': 'No file to hand? {link}.',
-  'backup.example': 'Add the Christmas example',
-  'backup.over': 'Start over',
+  'backup.example': 'Add the built-in Christmas example',
+  'backup.over': 'Start again',
   'backup.overLead': 'Both of these take away every plan, kitchen and piece of kit here. They ask first.',
   'backup.swap': 'Swap everything for a file',
   'backup.empty': 'Empty the lot',
@@ -283,37 +285,39 @@ export const STRINGS = {
   'backup.unread': 'I can’t read what was saved here.',
   'backup.unreadNote': 'It’s still here and I haven’t touched it. Keep the unreadable copy before anything else.',
   'backup.downloadUnread': 'Download the unreadable copy',
-  'backup.forget': 'Remove the unreadable copy', // temporary
+  'backup.forget': 'Remove the unreadable copy',
   'data.paste': 'Paste a saved plan',
-  'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' }, // temporary
-  'data.switch': 'Switch to this plan', // temporary
-  'data.switchLabel': 'Switch to this plan: {name}', // temporary
-  'data.already': 'Already here, so not added: {names}.', // temporary
-  'data.kitchensAdded': 'Kitchens added: {names}.', // temporary
-  'data.kitAdded': 'Kit added: {names}.', // temporary
+  'data.added': { one: 'Added 1 plan:', other: 'Added {n} plans:' },
+  'data.switch': 'Switch to this plan',
+  'data.switchLabel': 'Switch to this plan: {name}',
+  'data.already': 'Already here, so not added: {names}.',
+  'data.kitchensAdded': 'Kitchens added: {names}.',
+  'data.kitAdded': 'Kit added: {names}.',
   'notice.unread': 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and {link} has it.',
-  'notice.originals': 'the plans that can’t be read', // temporary
-  'notice.forgetNote': 'There’s no undo, so download them first if you might want them back.', // temporary
-  'notice.cantSave': 'This browser can’t save your plans, so your latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.', // temporary
-  'notice.paused': 'A newer version of Mise en Placid has saved your plans in another tab, so nothing is being saved in this one. Download a copy if you’ve changed something here, then reload the page.', // temporary
-  'notice.downloadCopy': 'Download a copy', // temporary
-  'realTime.title': 'Go back to real time?', // temporary
-  'realTime.note': { one: 'The 1 tick you made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks you made in this rehearsal go. Ticks made on the day aren’t touched.' }, // temporary
-  'realTime.no': 'Keep rehearsing', // temporary
-  'replace.title': 'Replace everything in this browser?', // temporary
-  'replace.file': { one: 'The file has 1 plan: {names}.', other: 'The file has {n} plans: {names}.' }, // temporary
-  'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
-  'replace.yes': 'Replace', // temporary
-  'replace.no': 'Keep what’s here', // temporary
-  'data.nothing': 'Paste a saved plan first.', // temporary
+  'notice.originals': 'the unreadable copy',
+  'notice.forgetNote': 'There’s no undo. Download it first to be able to get it back.',
+  'notice.cantSave': 'This browser can’t save plans, so the latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.',
+  'notice.paused': 'A newer version of Mise en Placid has saved the plans in another tab, so nothing is being saved in this one. If anything was changed here, download a copy, then reload the page.',
+  'notice.downloadCopy': 'Download a copy',
+  'realTime.title': 'Go back to real time?',
+  'realTime.note': { one: 'The 1 tick made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks made in this rehearsal go. Ticks made on the day aren’t touched.' },
+  'realTime.no': 'Keep rehearsing',
+  'replace.swapTitle': 'Swap everything here for this file?',
+  'replace.emptyTitle': 'Empty the lot?',
+  'replace.file': { one: 'The file has 1 plan: {names}.', other: 'The file has {n} plans: {names}.' },
+  'replace.note': { one: 'The 1 plan here goes, and there’s no undo. Download a copy first to be able to get it back.', other: 'The {n} plans here go, and there’s no undo. Download a copy first to be able to get them back.' },
+  'replace.swap': 'Swap',
+  'replace.empty': 'Empty it',
+  'replace.no': 'Keep what’s here',
+  'data.nothing': 'Paste a saved plan first.',
 
   'theme.legend': 'Theme',
   'theme.light': 'Light theme',
   'theme.auto': 'Follow device',
   'theme.autoShort': 'Auto',
   'theme.dark': 'Dark theme',
-  'version.published': 'Version {commit}, {date}', // temporary
-  'version.none': 'Not a published version', // temporary
+  'version.published': 'Version {commit}, {date}',
+  'version.none': 'Not a published version',
   'footer.code': 'Code:',
   'footer.mit': 'MIT',
   'footer.copyright': '© 2026',
@@ -331,8 +335,8 @@ export const STRINGS = {
 
   'step.handsOn': 'Prep',
   'step.oven': 'Roast',
-  'step.grill': 'Grill', // temporary
-  'step.microwave': 'Microwave', // temporary
+  'step.grill': 'Grill',
+  'step.microwave': 'Microwave',
   'step.hob': 'On the hob',
   'step.rest': 'Leave it',
   'step.thisStep': 'this step',
@@ -342,45 +346,45 @@ export const STRINGS = {
   'temp.conventional': '{c}°C (conventional; recipe says {t}°C fan)',
   'where.shelf': '{oven}, {shelf|within}',
   'where.undecided': 'oven to be decided',
-  'where.watts': '{w} W', // temporary
+  'where.watts': '{w} W',
 
-  'issue.handsCrowded': 'More hands-on jobs at {at|time} than {cooks} you can count on: {list}',
+  'issue.handsCrowded': 'More hands-on jobs at {at|time} than {cooks} can do: {list}',
   'issue.cooks': { one: 'the 1 cook', other: 'the {n} cooks' },
-  'issue.handsShort': 'Not enough hands for {unit}: {step|lower} between {from|time} and {to|time}',
-  'issue.noSlack': '{unit}: {step|lower} has no slack left. It has to start at {at|time} to fit around other hands-on jobs.',
+  'issue.handsShort': 'Not enough pairs of hands for {unit}: {step|lower} between {from|time} and {to|time}',
+  'issue.noSlack': '{unit}: {step|lower} has no wiggle room left. It has to start at {at|time} to fit around other hands-on jobs.',
   'issue.notReady': '{item} won’t be ready until {ready|time}. It’s needed at {serve|time}.',
   'issue.notReadyShort': 'Ready {ready|time}, needed {serve|time}',
   'issue.stepLate': '{unit}: {step|lower} should have started at {at|time}',
   'issue.jobLate': '{job} should have started at {at|time}',
   'issue.microwave': '{unit} is pinned to the {oven}, which can\'t roast',
-  'issue.cantGrill': '{unit} is pinned to the {oven}, which can’t grill', // temporary
-  'issue.cantMicrowave': '{unit} is pinned to the {oven}, which can’t microwave', // temporary
-  'issue.noGrill': 'Nowhere to grill {unit}: no oven in this kitchen grills', // temporary
-  'issue.noMicrowave': 'Nowhere to microwave {unit}: no oven in this kitchen microwaves', // temporary
-  'issue.pickMicrowave': '{unit}: pick an oven to microwave in', // temporary
-  'issue.nowhereGrill': 'Nowhere to grill {unit}: no {oven} top shelf has room for a {kit}{height}', // temporary
-  'issue.grillClash': 'The {oven} can’t grill {a} while {b} roasts', // temporary
-  'issue.grillClashPlural': 'The {oven} can’t grill {a} while {b} roast', // temporary
-  'issue.microwaveClash': 'The {oven} can’t microwave {a} while {b} is in it', // temporary
-  'issue.microwaveClashPlural': 'The {oven} can’t microwave {a} while {b} are in it', // temporary
-  'issue.heatShort': { one: 'Only 1 min to heat the {oven} after {a}', other: 'Only {n} mins to heat the {oven} after {a}' }, // temporary
+  'issue.cantGrill': '{unit} is pinned to the {oven}, which can’t grill',
+  'issue.cantMicrowave': '{unit} is pinned to the {oven}, which can’t microwave',
+  'issue.noGrill': 'Nowhere to grill {unit}: no oven in this kitchen grills',
+  'issue.noMicrowave': 'Nowhere to microwave {unit}: no oven in this kitchen microwaves',
+  'issue.pickMicrowave': '{unit}: pick an oven to microwave in',
+  'issue.nowhereGrill': 'Nowhere to grill {unit}: no {oven} top shelf has room for a {kit}{height}',
+  'issue.grillClash': 'The {oven} can’t grill {a} while {b} roasts',
+  'issue.grillClashPlural': 'The {oven} can’t grill {a} while {b} roast',
+  'issue.microwaveClash': 'The {oven} can’t microwave {a} while {b} is in it',
+  'issue.microwaveClashPlural': 'The {oven} can’t microwave {a} while {b} are in it',
+  'issue.heatShort': { one: 'Only 1 min to heat the {oven} after {a}', other: 'Only {n} mins to heat the {oven} after {a}' },
   'issue.nowhere': 'Nowhere fits {unit}: no {oven} shelf has room for a {kit}{height}',
-  'issue.nowhereTemp': 'Nowhere fits {unit}: no oven with room for it goes up to {t}°C fan', // temporary
-  'issue.tooHot': '{unit} is pinned to the {oven}, which only goes up to {max}°C; it needs {temp}', // temporary
-  'issue.setupClash': 'The {oven} can’t be set for both {a} and {b} at {at|time}', // temporary
-  'issue.setupShort': 'Only {gap} mins to move the {oven} shelves between {a} and {b}', // temporary
+  'issue.nowhereTemp': 'Nowhere fits {unit}: no oven with room for it goes up to {t}°C fan',
+  'issue.tooHot': '{unit} is pinned to the {oven}, which only goes up to {max}°C, but it needs {temp}',
+  'issue.setupClash': 'The {oven} can’t be set for both {a} and {b} at {at|time}',
+  'issue.setupShort': 'Only {gap} mins to move the {oven} shelves between {a} and {b}',
   'issue.sameDishNone': 'Nowhere fits {unit}: no dish suits both {a} and {b}',
   'issue.sameDishOne': 'Nowhere fits {unit}: the {kit|within} suits {a} but not {b}',
   'issue.nowhereDish': 'dish',
   'issue.nowhereOven': 'oven',
   'issue.nowhereTin': 'tin',
   'issue.nowhereKit': '{needs|lower} ({size} or bigger)',
-  'issue.nowhereHeight': ' and {cm} cm of headroom',
+  'issue.nowhereHeight': ' and {cm}cm of headroom',
   'issue.noCrisp': '{unit} won\'t crisp much on the {shelf|within} of the {oven}',
   'issue.noHobZone': '{unit}: pick a hob zone',
-  'issue.heldTooLong': '{unit} is ready {early} mins before it\'s needed but only holds {hold}',
+  'issue.heldTooLong': '{unit} is ready {early} mins before it\'s needed but only holds for {hold}',
   'issue.tempClash': '{oven}: {a} at {ta}°C and {b} at {tb}°C overlap {from|time}–{to|time}',
-  'issue.tempCompromise': '{oven}: {a} ({ta}°C) and {b} ({tb}°C) share {from|time}–{to|time}; a compromise temperature should do',
+  'issue.tempCompromise': '{oven}: {a} ({ta}°C) and {b} ({tb}°C) share {from|time}–{to|time}; a compromise temperature might do',
   'issue.shelfFull': '{oven}, {shelf|within}: {list} don\'t fit side by side at {at|time}',
   'issue.shelfFullItem': '{unit} ({kit|within})',
   'issue.hobClash': 'Hob clash {from|time}–{to|time}: {a} ({hobA}) and {b} ({hobB})',
@@ -391,21 +395,21 @@ export const STRINGS = {
   'event.ovenUp': 'Turn the {oven} up to {temp}',
   'event.ovenDown': 'Turn the {oven} down to {temp}',
   'event.ovenOff': 'Turn the {oven} off',
-  'event.grillOn': 'Turn the {oven} grill on', // temporary
-  'event.setupSet': 'Set the {oven} shelves to {setup|within}', // temporary
-  'event.setupMove': 'Move the {oven} shelves to {setup|within}', // temporary
-  'event.setupFor': 'Before {unit} goes in at {at|time}.', // temporary
-  'event.setupForPlural': 'Before {unit} go in at {at|time}.', // temporary
+  'event.grillOn': 'Turn the {oven} grill on',
+  'event.setupSet': 'Set the {oven} shelves to {setup|within}',
+  'event.setupMove': 'Move the {oven} shelves to {setup|within}',
+  'event.setupFor': 'Before {unit} goes in at {at|time}.',
+  'event.setupForPlural': 'Before {unit} go in at {at|time}.',
   'event.wash': 'Wash the {kit|within}',
-  'event.washDetail': 'Out of {a}, needed for {b} at {at|time}',
+  'event.washDetail': '(was used for {a}, next needed for {b} at {at|time})',
 
   'moment.step': '{unit}: {step|lower}',
   'moment.ovenIn': '{unit} into the {where}',
   'moment.ovenInDetail': '{temp} · {kit|within} · {mins} mins',
   'moment.ovenOut': '{unit} out of the {oven}',
-  'moment.grillIn': '{unit} under the {oven} grill', // temporary
-  'moment.grillInDetail': '{shelf} · {kit|within} · {mins} mins', // temporary
-  'moment.microwaveIn': '{unit} into the {oven} to microwave', // temporary
+  'moment.grillIn': '{unit} under the {oven} grill',
+  'moment.grillInDetail': '{shelf} · {kit|within} · {mins} mins',
+  'moment.microwaveIn': '{unit} into the {oven} to microwave',
   'moment.mins': '{mins} mins',
   'moment.noHob': 'hob?',
   'moment.reminder': '{unit}: {label|lower}',
@@ -415,28 +419,28 @@ export const STRINGS = {
 
   'fix.button': 'Placido, please fix this!',
   'fix.more': 'and {n} more',
-  'fix.do': 'Do it',
+  'fix.do': 'Make it so',
   'fix.no': 'Not now',
   'fix.ok': 'OK',
   'fix.push':'Serve the {course|lower} at {at}, not {old}.',
   'fix.pushOther': ' {course} moves to {at}.',
   'fix.stepsLater': { one: ' 1 step moves {mins} later.', other: ' {n} steps move {mins} later.' },
-  'fix.stepsEarlier': { one: ' 1 step moves {mins} earlier.', other: ' {n} steps move {mins} earlier.' }, // temporary
+  'fix.stepsEarlier': { one: ' 1 step moves {mins} earlier.', other: ' {n} steps move {mins} earlier.' },
   'fix.minutes': { one: '1 minute', other: '{n} minutes' },
-  'fix.pushJobs': { one: ' 1 table job moves too.', other: ' {n} table jobs move too.' }, // temporary
+  'fix.pushJobs': { one: ' 1 table job moves too.', other: ' {n} table jobs move too.' },
   'fix.pushMoved': '{unit} {verb} in the {oven} instead.',
   'fix.verbSingular': 'goes',
   'fix.verbPlural': 'go',
-  'fix.pushFits': ' Everything else fits.',
+  'fix.pushFits': ' Everything else is fine.',
   'fix.pushNone': 'I can’t find a fix, even moving serving back three hours. This one needs a human.',
-  'fix.shift': 'Have {unit} ready {mins} mins earlier (it holds {hold}).',
+  'fix.shift': 'Have {unit} ready {mins} mins earlier (it holds for {hold}).',
   'fix.shiftLeft': { one: ' That still leaves 1 clash.', other: ' That still leaves {n} clashes.' },
-  'fix.shiftFits': ' Everything else fits.',
-  'fix.none': 'I can’t find a single change that fixes this. Try moving something to the hob, letting it hold longer, unpinning, or checking the sizes in Kitchen.',
+  'fix.shiftFits': ' Everything else is fine.',
+  'fix.none': 'I can’t find a single change that fixes this. Try moving something to the hob, letting something hold for longer, unpinning something, or checking the sizes in Kitchen.',
 
   'store.futureSchema': 'This file was saved by a newer version of Mise en Placid (schema {found}; this version reads up to {known}). Nothing was loaded.',
   'store.notAPlan': 'This doesn’t look like a Mise en Placid file. Nothing was loaded.',
-  'store.damaged': 'This is a Mise en Placid file, but it’s damaged. Nothing was loaded.', // temporary
+  'store.damaged': 'This is a Mise en Placid file, but it’s damaged. Nothing was loaded.',
   'store.badJson': 'This isn’t readable as a saved plan: {why}. Nothing was loaded.',
 
   'skeleton.plan': 'New plan',
@@ -449,14 +453,14 @@ export const STRINGS = {
   'skeleton.shake': 'Shake',
   'skeleton.table': 'Lay the table',
   'skeleton.kitchen': 'My kitchen',
-  'skeleton.oven': 'Oven',
+  'skeleton.oven': 'Main oven',
   'skeleton.upper': 'Upper shelf',
   'skeleton.lower': 'Lower shelf',
   'skeleton.zone': 'Zone {n}',
-  'skeleton.kitLarge': 'Large roasting tin',
-  'skeleton.kitMedium': 'Medium roasting tin',
-  'skeleton.kitBaking': 'Baking tray',
-  'skeleton.kitBigPan': 'Big saucepan',
+  'skeleton.kitLarge': 'Large black roasting tin',
+  'skeleton.kitMedium': 'Medium black roasting tin',
+  'skeleton.kitBaking': 'Deep silver baking tray',
+  'skeleton.kitBigPan': '9-l stock pot',
   'skeleton.kitMedPan': 'Medium saucepan',
 
   'food.title': 'Food',
@@ -484,28 +488,28 @@ export const STRINGS = {
   'meal.kitchen': 'Kitchen',
   'plan.new': '+ New plan',
   'plan.copy': 'Copy this plan',
-  'plan.import': '+ Add plans from a file', // temporary
+  'plan.import': '+ Add plans from a file',
   'plan.remove': 'Remove this plan',
   'plan.copyName': 'Copy of {name}',
 
   'course.name': 'Course',
   'course.at': 'Served at',
   'course.remove': 'Remove the {course} course',
-  'course.add': '+ Add a course',
+  'course.add': '+ Add a new course',
   'course.new': 'Course',
 
   'food.menu': 'On the menu',
-  'food.openAll': 'Open all',
-  'food.closeAll': 'Close all',
+  'food.openAll': 'Open all food',
+  'food.closeAll': 'Close all food',
   'food.add': '+ Add a food',
-  'item.new': 'New food', // temporary: the prototype says "New dish", and "dish" is kit
+  'item.new': 'New food',
   'item.name': 'Name of this food',
   'item.close': 'Close {item}',
   'item.up': 'Move {item} up the menu',
   'item.down': 'Move {item} down the menu',
   'item.course': 'Course',
   'item.serve': 'Serve in',
-  'item.recipe': 'Recipe link',
+  'item.recipe': 'Recipe URL',
   'item.notes': 'Notes',
   'item.parts': { one: '1 part', other: '{n} parts' },
   'item.tabs': 'Parts of {item}',
@@ -525,7 +529,7 @@ export const STRINGS = {
   'part.addStep': '+ Add a step',
   'part.name': 'Name',
   'part.where': 'Where is it?',
-  'part.readyEarly': 'Ready this many mins before it’s needed',
+  'part.readyEarly': 'Required this many mins before serving',
   'part.hold': 'Can sit for (mins)',
   'part.ahead': 'Made ahead as',
   'part.height': 'How tall is it? (cm)',
@@ -536,7 +540,7 @@ export const STRINGS = {
   'fin.title': 'Finish and serve',
   'fin.unit': 'finishing',
   'fin.about': 'About finishing',
-  'fin.readyEarly': 'Ready this many mins before serving',
+  'fin.readyEarly': 'Required this many mins before serving',
 
   'ph.part': 'e.g. chestnuts',
   'ph.optional': 'optional',
@@ -567,7 +571,7 @@ export const STRINGS = {
   'step.mins': 'Takes (mins)',
   'step.from': 'Can start early from',
   'step.minsShort': { one: '1 min', other: '{n} mins' },
-  'step.fromShort': 'can start from {at|time}',
+  'step.fromShort': 'can start any time from {at|time}',
   'step.ovenWhich': 'Which oven',
   'step.placido': 'Placido decides',
   'step.ovenWatts': '{name} ({watts})',
@@ -628,8 +632,8 @@ export const STRINGS = {
   'remove.courseNote': 'Anything in it moves to {other}.',
   'remove.job': '“{name}”',
   'remove.plan': 'the plan “{name}”',
-  'remove.planKit': { one: 'Only this plan uses {names}, so it goes too.', other: 'Only this plan uses {names}, so they go too.' }, // temporary
-  'remove.planNote': 'There’s no undo, so save a copy first if you might want it back.',
+  'remove.planKit': { one: 'Only this plan uses {names}, so it goes too.', other: 'Only this plan uses {names}, so they go too.' },
+  'remove.planNote': 'There’s no undo. Download a copy first to be able to get it back.',
   'remove.oven': 'the {oven} from {kitchen}',
   'remove.ovenNote': 'Anything pinned to it will need a new oven.',
   'remove.shelf': 'the {shelf|within} of the {oven}',
@@ -676,7 +680,7 @@ export const STRINGS = {
   'moving.stays': 'Stays put',
   'moving.same': 'Same place in {setups}',
   'moving.moves': '↕ Moves',
-  'fits.all': 'Everything fits.',
+  'fits.all': 'Everything is fine.',
   'fits.none': 'Nothing fits here.',
   'fits.only': 'Only {names}.',
   'fits.but': 'Everything but {what}.',
@@ -684,10 +688,10 @@ export const STRINGS = {
   'fits.tall': { one: '{names}, which is too tall', other: '{names}, which are too tall' },
   'fits.both': '{big}, and {tall}',
   'fits.more': '{n} more',
-  'ask.tab': 'New setup',
-  'ask.title': 'Which shelves stay exactly where they are?',
+  'ask.tab': 'New kitchen setup',
+  'ask.title': 'Which shelves stay where they currently are?',
   'ask.lead': 'Food on a shelf that stays can keep cooking while the others move.',
-  'ask.name': 'Name of the setup',
+  'ask.name': 'Name of kitchen setup',
   'ask.how': 'How to set it',
   'ask.make': 'Make this setup',
   'ask.not': 'Not now',
@@ -753,12 +757,12 @@ export const STRINGS = {
   'setup.add': '+ Add a shelf setup',
   'setup.remove': 'Remove this setup',
   'setup.newName': 'Setup {n}',
-  'setup.shelf': '{shelf}: {cm} cm of headroom', // temporary
-  'setup.shelfCrisps': '{shelf}: {cm} cm of headroom, crisps well', // temporary
+  'setup.shelf': '{shelf}: {cm}cm of headroom',
+  'setup.shelfCrisps': '{shelf}: {cm}cm of headroom, crisps well',
   'hob.zone': 'Zone',
   'hob.note': 'Note',
-  'hob.add': '+ Add a zone',
-  'hob.newName': 'New zone',
+  'hob.add': '+ Add a cooking zone',
+  'hob.newName': 'New cooking zone',
 
   'kit.title': 'Kit',
   'kit.name': 'Name',
@@ -775,7 +779,7 @@ export const STRINGS = {
   'kitKind.bakingTray': 'Baking tray',
   'kitKind.ovenproofDish': 'Ovenproof dish',
   'kitKind.casserole': 'Casserole',
-  'kitKind.plates': 'Plates',
+  'kitKind.plates': 'Plate',
   'kitKind.pan': 'Pan',
   'ph.ovenW': 'wall to wall',
   'ph.ovenD': 'door to back wall',

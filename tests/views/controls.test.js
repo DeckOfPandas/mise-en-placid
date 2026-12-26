@@ -78,7 +78,7 @@ test('every button is exactly one of the six control styles', () => {
   assert.ok(seen > 500, `expected hundreds of buttons, saw ${seen}`);
 });
 
-test('everything that adds looks the same; "Add the Christmas example" is a link in a sentence, the one exception', () => {
+test('everything that adds looks the same; "Add the built-in Christmas example" is a link in a sentence, the one exception', () => {
   let seen = 0;
   for (const [page, html] of Object.entries(pages()))
     for (const [, attrs, text] of html.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)) {

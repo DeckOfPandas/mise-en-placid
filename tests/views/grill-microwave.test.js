@@ -37,9 +37,10 @@ test('a grill step\'s row: "Top oven, upper · grill · small1"; a microwave ste
   assert.deepEqual([blank.detail, blank.sub], ['Combi', 'Microwave · Combi']);
   const big = rowOf(day([['Peas', '12:50', '12:55', { kind: 'microwave' }]], [{ ...combi(), microwaveWatts: 1200 }]).rows, 'Peas: microwave');
   assert.equal(big.detail, 'Combi · 1,200 W');
-  // With nowhere to go, each says so.
+  // With nowhere to go, each says what it's short of: a shelf that doesn't fit is a roast's reason, not a grill's.
   const none = day([FOODS[1], FOODS[2]], [main()]).rows;
-  assert.deepEqual([rowOf(none, 'Toast: grill').detail, rowOf(none, 'Peas: microwave').detail], ['No shelf fits yet', 'No microwave yet']);
+  assert.deepEqual([rowOf(none, 'Toast: grill').detail, rowOf(none, 'Peas: microwave').detail], ['Nowhere to grill yet', 'No microwave yet']);
+  assert.deepEqual([rowOf(none, 'Toast: grill').sub, rowOf(none, 'Peas: microwave').sub], ['Grill · nowhere to grill yet', 'Microwave · no microwave yet']);
 });
 
 test('names inside a row: a tin called "MC 42 shallow (1)" keeps its capitals, and "Small roasting tin" loses its first', () => {
@@ -83,7 +84,7 @@ test('bars: neither has in and out markers; a microwave bar gives its width to t
 
 test('the Key shows both, after "In the oven"', () => {
   const key = keyHTML();
-  assert.match(text(key), /In the oven Under the grill In the microwave Oven heating up/);
+  assert.match(text(key), /In the oven Under the grill In the microwave Oven changing temperature/);
   assert.equal(count(key, 'class="sw k-grill"'), 1);
   assert.equal(count(key, 'class="sw k-microwave"'), 1);
   assert.doesNotMatch(key.match(/<span class="sw k-grill">.*?<\/span><\/span>/)[0], /mk-in/);
@@ -125,6 +126,11 @@ test('cook mode: each is a row with its bar and its tick, and a Next card going 
   assert.match(html, /data-id="Toast"[^>]*>.*?data-act="tick" data-id="Toast"/s);
   assert.match(text(html), /Toast: grill Top oven, upper · grill · small1/);
   assert.match(text(html), /Peas: microwave Top oven · 900 W/);
+  // In a kitchen that does neither, each row is broken and says its clash, which is the same reason at length.
+  const none = day([FOODS[1], FOODS[2]], [main()], '12:26'), short = text(cookDayHTML(none.plan, none.P).rows);
+  assert.match(short, /Toast: grill Nowhere to grill Toast: no oven in this kitchen grills/);
+  assert.match(short, /Peas: microwave Nowhere to microwave Peas: no oven in this kitchen microwaves/);
+  assert.doesNotMatch(short, /shelf fits/i);
   const cards = (d) => cookCards(d.plan, d.P).map((c) => `${c.name} | ${text(c.reason)}`);
   assert.ok(cards(before).includes('Toast: grill | Top oven, upper · grill · small1'), cards(before).join('\n'));
 
@@ -189,6 +195,12 @@ test('Food: a step\'s row names where each goes, and Placido\'s count of choices
   assert.match(text(html), /Microwave 5 mins Top oven · 900 W/);
   assert.equal(count(html, 'class="sw smark k-grill"'), 1);
   assert.equal(count(html, 'class="sw smark k-microwave"'), 1);
+  // With no oven that grills or microwaves, each row says so, and so does "Goes in" when no clash says why.
+  const none = day([FOODS[1], FOODS[2]], [main()]);
+  const short = text(foodHTML(none.doc, none.plan, none.P, { openItems: { 'i-Toast': true, 'i-Peas': true } }));
+  assert.match(short, /Grill 10 mins nowhere to grill yet/);
+  assert.match(short, /Microwave 5 mins no microwave yet/);
+  assert.doesNotMatch(short, /shelf fits/i);
 });
 
 test('Kitchen: each oven has "Grills" and "Microwaves" ticks; the power field shows for one that microwaves, and the grill\'s line for one that grills', () => {

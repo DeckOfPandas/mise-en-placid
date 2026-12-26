@@ -43,7 +43,7 @@ test('a conventional oven shows 20°C more in the text, never in the stored data
   assert.equal(plan.items[0].parts[0].steps[0].tempC, 160, 'expected the stored temperature to stay at 160°C fan');
 });
 
-test('kit reused by two different parts gets a wash row between the uses, and a gap under 10 mins is worth a look', () => {
+test('kit reused by two different parts gets a wash row between the uses, and a gap under 10 mins is a "Check this"', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const P = compute(doc, plan, OFF_DAY);
   // Chestnuts 13:35–13:55 then sprouts 14:05 on the enamel tray.
@@ -56,7 +56,7 @@ test('kit reused by two different parts gets a wash row between the uses, and a 
   itemOf(plan, 'Sprouts').parts[0].readyEarlyMins = 5; // sprouts now 14:00, 5 mins after the chestnuts
   const tight = compute(doc, plan, OFF_DAY);
   assert.ok(tight.issues.some((i) => i.lvl === 'warn' && i.msg === 'Only 5 mins to wash the enamel tray between Chestnuts and Sprouts'),
-    `expected a worth-a-look about 5 mins to wash; got: ${tight.issues.map((i) => i.msg).join(' / ')}`);
+    `expected a "Check this" about 5 mins to wash; got: ${tight.issues.map((i) => i.msg).join(' / ')}`);
 });
 
 test('plates never need washing between uses', () => {

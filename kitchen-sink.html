@@ -212,7 +212,7 @@ html += section('Bars, one row of each kind', 'Real rows from the calm day (whol
 
 html += section('Early window', 'The line before a bar that could start early: with its cap (the window starts inside the view), and without (cut off at the view’s edge).',
   plan$('<p class="sink-cap">with cap (.dwin.cap)</p>' + row('.drow:has(.dwin.cap)', calm.rows)
-  + '<p class="sink-cap">without cap (.dwin:not(.cap)), Next 4 hours</p>' + row('.drow:has(.dwin:not(.cap))', calmNear.rows), calmNear.tickWidth));
+  + '<p class="sink-cap">without cap (.dwin:not(.cap)), Show next 4 hours</p>' + row('.drow:has(.dwin:not(.cap))', calmNear.rows), calmNear.tickWidth));
 
 const segs = [...index.querySelectorAll('.daybar .toggle[role=group]')].map((s) => {
   const c = s.cloneNode(true);
@@ -220,7 +220,7 @@ const segs = [...index.querySelectorAll('.daybar .toggle[role=group]')].map((s) 
   c.querySelectorAll('button')[1].setAttribute('aria-pressed', 'false');
   return c.outerHTML;
 });
-html += section('Segmented toggles', 'Next 4 hours / Whole day and By time / By oven: the first pressed; then forced hover and focus-visible on the other.',
+html += section('Segmented toggles', 'Show next 4 hours / Show whole day and By time / By oven: the first pressed; then forced hover and focus-visible on the other.',
   `<div class="sink-row">${segs.join('')}</div><div class="sink-row" style="margin-top: var(--space-3)">${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-hover"')).join('')}${segs.map((s) => s.replace('aria-pressed="false"', 'aria-pressed="false" class="is-focus-visible"')).join('')}</div>`);
 
 html += section('The day bar: name and date', 'The plan’s name on Plan: at rest, hovered, focused, each with its date and the switch-plan menu. Then a plan with no date, and the date being edited.',
@@ -328,7 +328,7 @@ html += section('Status', 'Each status has one look, told apart by its shape bef
   + '<h3 class="sink-sub">Ticks</h3>' + `<div class="sink-row">${[['not started', 'notStarted'], ['under way', 'started'], ['done', 'done'], ['taken as under way', 'started', { assumed: true }], ['taken as done', 'done', { assumed: true }], ['off', 'notStarted', { off: true }]]
     .map(([label, ...x]) => `<span>${tickPicture(...x)}<br><small class="sink-lbl">${label}</small></span>`).join('')}</div>`
   + '<h3 class="sink-sub">Rows</h3>' + [['broken', '.s-broken', wrong], ['broken, and running past serving', '.s-broken:has(.over)', wrong], ['late: a job someone says hasn’t started', '.s-late.k-job', mid], ['late: a step still going', '.s-late:has(.t-started)', going],
-    ['not confirmed, taken as started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, taken as done', '.s-unconfirmed:has(.t-done)', onDay], ['worth a look', '.s-worth', calm],
+    ['not confirmed, assumed started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, assumed finished', '.s-unconfirmed:has(.t-done)', onDay], ['Check this', '.s-worth', calm],
     ['under way', '.s-underway:has(.tick:not(.imp))', mid], ['done', '.s-done:has(.tick:not(.imp))', mid], ['taken as done, in a rehearsal', '.s-done:has(.tick.imp)', mid]]
     .map(([label, sel, d]) => cap(label) + plan$(row('.drow' + sel, d.rows), d.tickWidth)).join('')
   + '<h3 class="sink-sub">Broken, and Placido</h3>' + fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') })
@@ -343,7 +343,7 @@ html += section('Status', 'Each status has one look, told apart by its shape bef
     <div id="v-food">${['.dish.is-broken', '.dish:not(.is-broken):has(.b-ask)'].map((sel) => pick(foodHTML(doc, plan('wrong'), pWrong, { openItems: {} }, null), sel)).join('')}</div>`
   + '<h3 class="sink-sub">Trouble with saving</h3>' + noticeHTML({ unread: true, paused: true, cantSave: true }));
 
-html += section('Next strip', 'What’s next, with Could do now; a late job; the real day at 13:20 with nothing ticked, so flagged; and nothing left.',
+html += section('Next strip', 'What’s next, with could do; a late job; the real day at 13:20 with nothing ticked, so flagged; and nothing left.',
   [['calm 11:00', scene('calm', rehearseAt(660))], ['mid 13:20', scene('mid', rehearseAt(800))], ['calm on the day, 13:20, nothing ticked', scene('calm', realDay, CHRISTMAS)], ['calm 23:00', scene('calm', rehearseAt(1380))]]
     .map(([label, s]) => `<p class="sink-cap">${esc(label)}</p><div class="nextgrid">${nextHTML(s.p, s.P)}</div>`).join(''));
 
@@ -354,7 +354,7 @@ html += section('Boxes', 'The detail sheet, the tick “done” box, the same fo
 
 const brought = addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] });
 const backupPage = (state) => `<section id="v-backup" class="view sink-page"><h2>${esc(t('backup.title'))}</h2><div>${backupHTML({ plans: 2, kitchens: 2, ...state })}</div></section>`;
-html += section('Back up and restore', 'The page with no copy yet; with a last copy, one plan changed since, the paste box open and what a load did; and with saved data that can’t be read, a file refused, and a date with nothing kept to compare.',
+html += section('Save', 'The page with no copy yet; with a last copy, one plan changed since, the paste box open and what a load did; and with saved data that can’t be read, a file refused, and a date with nothing kept to compare.',
   backupPage({}) + backupPage({ last: '2026-12-18T16:40', changed: { plans: ['Christmas dinner'], kitchen: true }, pasting: true, text: '{ "app": "mise-en-placid" }', said: brought })
   + backupPage({ plans: 1, kitchens: 1, last: '2026-12-18T16:40', unread: true, said: refusedHTML('That file isn’t a saved plan.') }));
 html += section('The first visit', 'The full logo, Placido’s hello and the three places to start; then as an iPad in a browser tab sees it.',

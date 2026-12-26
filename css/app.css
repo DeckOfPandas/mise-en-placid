@@ -679,7 +679,6 @@ body.cook:not(.two) {
 .filebtn.quiet:active { color: var(--pink-text); }
 /* A quiet panel: something worth knowing, with nothing to press. */
 .aside { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--paper); }
-#v-backup > div > .version { margin: var(--space-3) 0 0; }
 /* What was saved can't be read: his bubble, with the badge, the words, and what to do on the right. */
 .says.unreadable { margin: var(--space-3) 0; }
 .unreadable .bubble { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }

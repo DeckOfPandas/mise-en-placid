@@ -1,7 +1,7 @@
-// Back up and restore: a page of three blocks. Keep a copy, Bring a copy back, Start over.
+// Save: a page of three blocks. Keep a copy, Bring a copy back, Start again.
 import { t } from '../strings.js';
 import { badge, esc, mono, removal } from './plan.js';
-import { BOT, versionText } from './sheet.js';
+import { BOT } from './sheet.js';
 
 const listed = (names) => names.join(', ');
 
@@ -72,6 +72,5 @@ export function backupHTML({ plans, kitchens, last = null, changed = null, unrea
       <div class="acts col"><label class="quiet filebtn">${esc(t('backup.swap'))}<input type="file" class="vh" id="swapFile" ${FILES}></label>
         <button class="quiet" type="button" data-act="reset">${esc(t('backup.empty'))}</button></div></section>
   </div>
-  <p class="aside"><b>${esc(t('backup.laptop'))}</b> ${esc(t('backup.laptopHow'))}</p>
-  <p class="version">${esc(versionText())}</p>`;
+  <p class="aside"><b>${esc(t('backup.laptop'))}</b> ${esc(t('backup.laptopHow'))}</p>`;
 }

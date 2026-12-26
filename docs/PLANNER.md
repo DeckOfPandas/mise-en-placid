@@ -15,7 +15,7 @@ For each item:
 
 So the chestnuts can roast early and wait, while the cabbage is steamed at the last minute.
 
-A part (or finish) whose `readyEarlyMins` is greater than its `holdMins` raises a **worth a look**: "Pancetta is ready 20 mins before it's needed but only holds 10".
+A part (or finish) whose `readyEarlyMins` is greater than its `holdMins` raises a **Check this**: "Pancetta is ready 20 mins before it's needed but only holds 10".
 
 Each step becomes a **block** `{start, end}`.
 
@@ -119,7 +119,7 @@ What it costs:
 - **+2** in an oven where a roast or grill step ended in the 30 minutes before it starts. So with two ovens that microwave, it goes in the one that hasn't just been hot.
 - **+0.5** for a different oven from `lastPlacement`.
 
-**A roast after either.** After a grill or microwave step an oven counts as off for roasting. A roast that goes in less than 15 minutes after one ends in that oven pays **+3**, and is worth a look (section 4). The step it's measured from is the last one out before the roast goes in; a roast already in the oven means there's nothing to heat.
+**A roast after either.** After a grill or microwave step an oven counts as off for roasting. A roast that goes in less than 15 minutes after one ends in that oven pays **+3**, and is a "Check this" (section 4). The step it's measured from is the last one out before the roast goes in; a roast already in the oven means there's nothing to heat.
 
 `tests/model/grill-microwave.test.js` has a test for each of these numbers.
 
@@ -154,7 +154,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - After a run: **turn off** when its last step ends, unless a roast's turn-on row comes within 15 mins of that. Then the roast's row is the switch.
 - **A roast, then a grill step** within 45 mins: no turn-off row. Turning the grill on is the switch. Further apart, the roast gets its usual turn-off row.
 - **A roast, then a microwave step:** the roast gets its turn-off row when it ends, however soon the microwave step starts.
-- **A roast after a grill or microwave step** gets its usual turn-on row: 15 mins before, and no earlier than that step ends. Under 15 mins between them raises a worth-a-look: "Only 5 mins to heat the Top oven after Toast".
+- **A roast after a grill or microwave step** gets its usual turn-on row: 15 mins before, and no earlier than that step ends. Under 15 mins between them raises a "Check this": "Only 5 mins to heat the Top oven after Toast".
 - A microwave step has no heat rows of its own.
 - Shelves for a grill step are set 5 mins before the grill's turn-on row, so 10 mins before the food goes in.
 
@@ -164,14 +164,14 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - **Move the shelves** before each food that goes in under a different setup from the one before it: when the last food that can't stay comes out (never before the food before it went in). If the oven was turned off in between, 5 mins before it's turned on again.
 - Each runs until its food goes in. Its detail is what it's for, then the setup's "how" line: "Before Roast potatoes go in at 13:10. Upper rack on the middle runner."
 - An oven's shelf events come before its heat events, so at one time the order is: food out, the shelves, then turn up or down.
-- Under 5 mins between that last food coming out and the next going in raises a worth-a-look: "Only 3 mins to move the Bottom oven shelves between Turkey and Roast potatoes".
+- Under 5 mins between that last food coming out and the next going in raises a "Check this": "Only 3 mins to move the Bottom oven shelves between Turkey and Roast potatoes".
 - An oven with one setup has none of these.
 
-**Washing:** when steps of two different parts or foods use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a worth-a-look: "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
+**Washing:** when steps of two different parts or foods use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a "Check this": "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
 
 **Reminders:** each reminder gives a 5-min moment at `step.start + afterMins`, then repeats every `everyMins` while it's still before the step ends.
 
-## 5. Clashes and things worth a look
+## 5. Clashes and "Check this" items
 
 These are shown at the top of Food, and flagged on rows and folded items. Each one lists the blocks it concerns.
 
@@ -189,7 +189,7 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - a grill step with no oven that grills, or no top shelf with room; a microwave step with no oven that microwaves
 - a hob step with no zone
 
-**Worth a look** ("?"):
+**Check this** ("?"):
 
 - a compromise temperature (1–15°C apart)
 - wants crisping but placed on a shelf that doesn't crisp
@@ -214,9 +214,9 @@ If no single shift helps, say so, and suggest moving something to the hob, letti
 Runs after timing (section 1) and before placing (section 2).
 
 - A step's window is `[earliestFrom, latest start]`, only when `earliestFrom` is before the latest start.
-- Hands-on steps need one cook each. **Fixed** hands-on steps (no window) stay where they are. Where more of them overlap at a moment than `cooks`, raise one worth-a-look per group.
+- Hands-on steps need one cook each. **Fixed** hands-on steps (no window) stay where they are. Where more of them overlap at a moment than `cooks`, raise one "Check this" per group.
 - **Windowed** hands-on steps, latest first: try their latest start, then 5 minutes earlier, and so on, down to the window's start. Take the first start where the overlap with fixed and already-fitted hands-on steps is under `cooks`. Move the step there, and pull earlier steps of the same part back if they now overlap it.
-- If the step ends less than 5 minutes after its window opens, it's **critical**: no line on the plan, and a worth-a-look. If nothing fits, a worth-a-look ("Not enough hands…") and it stays at its latest start.
+- If the step ends less than 5 minutes after its window opens, it's **critical**: no line on the plan, and a "Check this". If nothing fits, a "Check this" ("Not enough hands…") and it stays at its latest start.
 - The result is each step's **latest start** from here on. Greedy is fine: the prototype does exactly this.
 
 ## 6b. Progress
@@ -229,7 +229,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
   - **done:** keeps its real start and end
   - **started:** keeps its real start; ends after its duration, or at now if that's later (and it's then **overdue**)
   - **not started:** starts when it's due; if that's before now, it starts now, and it's **late** if the previous step is done
-- An item whose projected ready time is after its course's serving time is **broken**: "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are worth-a-looks.
+- An item whose projected ready time is after its course's serving time is **broken**: "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are "Check this" items.
 - **Moments** (heat, off and wash events, reminders, and jobs of no length) are due for 5 minutes from their time, then count as done, unconfirmed on the day. A ticked one keeps its real time; the rest follow the steps they're for. A late one (`notStarted` after its time) moves nothing. A done step's reminders are done.
 - **What's at stake** (`stake.js`): for each unconfirmed step, the same walk is done again as if someone had said "Not started", without placing anything in an oven (`timing()`). If that makes its course later than it already is, the step is that many minutes late. If not, its time to spare is what's left before the course's serving time (or before the time it's already running to), less the step and everything after it in its food. Next asks about the step that's most late or, failing that, has the least to spare. A part's latest oven, grill, microwave or hob step always counts, until it's answered: its first step would always look worst, and ticking the later one settles it. Any other step counts only while it's taken as under way and would make its course later.
 - **Ticking a step** also marks the earlier steps of its part done and, for a finishing step, every part's steps. They keep the times they were assumed or really had, cut off where the next step starts. One nobody said had begun gets no length, so it can't clash with what happened.
@@ -238,7 +238,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 
 ## 6c. Placido, please fix this
 
-- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven, grill or microwave steps whose oven changed. "Do it" makes the plan the tried copy.
+- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven, grill or microwave steps whose oven changed. "Make it so" makes the plan the tried copy.
 - **Otherwise, if there's a clash:** section 6's single suggestion.
 - **Otherwise:** no fix; say so.
 - **Trying one out:** copy the plan; keep every current placement; write down the times of everything that's assumed (`assumed` in `progress`), because they're worked out from the serving time; make the change; run everything with the same clock. It passes if:
@@ -269,6 +269,6 @@ Rows use projected times (6b). Late rows show their latest start as their time.
 - job starts
 - served times
 
-**Could do now:** see SPEC.md.
+**could do:** see SPEC.md.
 
-**Time window:** "Next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Whole day" shows the plan's full range, rounded out to half hours.
+**Time window:** "Show next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Show whole day" shows the plan's full range, rounded out to half hours.

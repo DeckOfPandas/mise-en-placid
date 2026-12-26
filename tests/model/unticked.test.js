@@ -125,7 +125,7 @@ test('each row says "Not confirmed" with no button, the band counts them, and th
   assert.ok(html.includes(`<b>${strip.unticked.length} not confirmed</b>`), html);
   assert.equal((html.match(/data-act="untick"/g) || []).length, 1);
   assert.equal((day.match(/class="drow [^"]*s-unconfirmed/g) || []).length, flagged.length);
-  assert.equal((day.match(/Not confirmed · taken as/g) || []).length, flagged.length);
+  assert.equal((day.match(/Not confirmed · assumed/g) || []).length, flagged.length);
   assert.doesNotMatch(day, /data-act="untick"/);
   assert.deepEqual(Object.keys(states(P)).length, P.blocks.length);
 });

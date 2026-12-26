@@ -9,7 +9,7 @@ As in Helen's other projects, tests are **experiments**: write down how it shoul
 - A single-part item with no finish ends its last step at `servedAt − readyEarlyMins`. Its steps run back to back, ending there.
 - With a finish: the finish ends at `served − finish.readyEarlyMins`, and each part ends at the finish's start minus its own `readyEarlyMins`.
 - Two courses: items work back from their own course.
-- Ready early by more than the hold raises a worth-a-look naming the part.
+- Ready early by more than the hold raises a "Check this" naming the part.
 - Reminders: `afterMins` 20 and `everyMins` 20 on a 60-min step give moments at +20 and +40, not +60. With `everyMins` null, once only.
 
 ## Fit (`geometry.js`)
@@ -66,7 +66,7 @@ The ovens: `top()` is `fourSetups()` grilling and microwaving at 900 W; `main()`
 5. Two grill steps share the shelf when their trays fit side by side, and clash when they don't.
 6. A microwave step never overlaps anything in its oven.
 7. With two microwaves free, Placido picks the one that hasn't just been roasting.
-8. A roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is worth a look.
+8. A roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is a "Check this".
 9. A step pinned to an oven that can't do it is a clash that says so.
 10. Both kinds tick, go "not confirmed" and settle with "Everything up to now went to plan", as a roast does.
 
@@ -74,7 +74,7 @@ The ovens: `top()` is `fourSetups()` grilling and microwaving at 900 W; `main()`
 
 Also: both kinds hold where they are once started, catch up with Placido's fix and are put back by its undo; "Keep it here" and unpinning everything; a step that changes kind; Kitchen's fields; the grill's rows (on 5 minutes before a run, off after it, left on for up to 15 minutes between two); the switching rules (no turn-off row before a grill step within 45 minutes of a roast, the usual one before a microwave step); a grill step's kit in two places at once, and its wash row.
 
-Drawn (`views/grill-microwave.test.js`): each kind's row on Plan and in cook mode, with and without a known power; the grill's own row; bars with no in and out markers, and a microwave bar's width given to the stylesheet; the Key; Plan by oven; Kit used and the wash rows; the Next lines and cook mode's "out" cards; the step sheet; Food's step editor, its ovens and the count of Placido's choices; Kitchen's ticks, power field and notes.
+Drawn (`views/grill-microwave.test.js`): each kind's row on Plan and in cook mode, with and without a known power, and with nowhere to go ("Nowhere to grill yet", "No microwave yet", on Plan, in Food's step rows and in cook mode, never "no shelf fits"); the grill's own row; bars with no in and out markers, and a microwave bar's width given to the stylesheet; the Key; Plan by oven; Kit used and the wash rows; the Next lines and cook mode's "out" cards; the step sheet; Food's step editor, its ovens and the count of Placido's choices; Kitchen's ticks, power field and notes.
 
 In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and microwaves on Kitchen, and its power is set and blanked; a step of each kind is added on Food with only its fields; in cook mode each has its row and bar (a 5-minute microwave bar is three half-size pulses, and at nine other widths it's whole pulses, at least one, half-size under 32 px; a step's mark on Food keeps the full-size ones, four of them whole; a grill bar is half filled), ticks, and un-ticks with Undo; the grill's turn-on row ticks. `browser/test_cook.py` runs its checks over two more states from `tools/shots.py`: a grill bar and a microwave bar among oven and hob bars, and a 5-minute microwave step as the first Next card.
 
@@ -105,7 +105,7 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 
 - First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.
 - A conventional oven shows +20°C in the text, never in the stored data.
-- Kit reused by two different parts creates a wash row between the uses. A gap under 10 mins raises a worth-a-look. Plates never create a wash row.
+- Kit reused by two different parts creates a wash row between the uses. A gap under 10 mins raises a "Check this". Plates never create a wash row.
 - The hob bridge clashes with either of its zones.
 
 ## Saving and loading (`store.js`)
@@ -124,8 +124,8 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 Use the fixture's *calm day* plan (one cook):
 
 - Pigs in blankets' wrapping, from 09:00, is fitted to start at 13:00, clear of the sprouts and the stuffing.
-- The sprouts' trimming, from 13:30, is squeezed to start at 13:30 exactly: critical, with a worth-a-look naming it.
-- Two fixed hands-on steps overlapping with one cook give one worth-a-look; with two cooks, none.
+- The sprouts' trimming, from 13:30, is squeezed to start at 13:30 exactly: critical, with a "Check this" naming it.
+- Two fixed hands-on steps overlapping with one cook give one "Check this"; with two cooks, none.
 - A step moved earlier pulls its part's earlier steps back with it.
 
 ## Progress (`progress.js`)
@@ -151,7 +151,7 @@ Use the fixture's *calm day* plan (one cook):
 - A plan with only a clash gets the "ready earlier" suggestion, not a serving change.
 - Over a day under way at several times, rehearsing or not, with nothing, some things or everything ticked: no kind of fix moves anything ticked or assumed, leaves the problem it was asked about, or starts anything in the past.
 - Undo after a fix gives back exactly the plan there was.
-- The proposal's plan is what "Do it" gives. One left on screen goes once it would no longer work.
+- The proposal's plan is what "Make it so" gives. One left on screen goes once it would no longer work.
 
 ## The Food page
 
@@ -164,9 +164,9 @@ Use the fixture's *calm day* plan (one cook):
 ## Tokens and controls
 
 - No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The one width a container query has to write out, where a microwave bar changes to half-size pulses, is held to the pulse tokens there too.
-- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
-- Every button, and every label that stands for a file chooser, is exactly one of the six control styles; everything that adds looks the same, with "Add the Christmas example" on Back up the one exception, a link in a sentence; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
-- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too and a lane's bars held to a tap area of 44 px each way in "Order by oven", Back up at 48 px in each of its states (plain, the paste box open, after a load, and with a copy that can't be read) and the first visit at 48 px, a file chooser measured by its label, the header's tabs at 48 px on every size, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
+- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole; no interface string says "you" or "your" (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
+- Every button, and every label that stands for a file chooser, is exactly one of the six control styles; everything that adds looks the same, with "Add the built-in Christmas example" on Save the one exception, a link in a sentence; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
+- In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too and a lane's bars held to a tap area of 44 px each way in "Order by oven", Save at 48 px in each of its states (plain, the paste box open, after a load, and with a copy that can't be read) and the first visit at 48 px, a file chooser measured by its label, the header's tabs at 48 px on every size, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
 
 ## Plan: lanes, sheets and the day bar (`model/lanes.test.js`, `views/plan-page.test.js`, `browser/test_plan_lanes.py`)
 
@@ -183,9 +183,9 @@ Use the fixture's *calm day* plan (one cook):
 
 **The views** (`views/plan-page.test.js`):
 
-- By oven has the four sections, a bar for every row but the ovens' own, no ticks, a spoken label with what, when and where, and two ways into each oven's sheet. A broken bar says so in words and has its badge before its name. On a track 150px wide every broken, late or worth-a-look bar still has its badge, some of them alone. A step with nowhere to go is a row above the lanes.
+- By oven has the four sections, a bar for every row but the ovens' own, no ticks, a spoken label with what, when and where, and two ways into each oven's sheet. A broken bar says so in words and has its badge before its name. On a track 150px wide every broken, late or "Check this" bar still has its badge, some of them alone. A step with nowhere to go is a row above the lanes.
 - A step's sheet on Plan starts with its row and tick and keeps what it had; cook mode's is unchanged. An oven's sheet has its rows in time order, the action as the title. A table job's or wash-up's sheet is its row alone. A dotted tick in a sheet asks.
-- Any-time jobs are in "Could do now" with a tick and "any time". The day bar's name has no pen; the date is words, a link when there's none, a field while edited; the picker comes after it; `index.html` has the two halves and the Key's button. The Key has no button of its own.
+- Any-time jobs are in "could do" with a tick and "(any time)". The day bar's name has no pen; the date is words, a link when there's none, a field while edited; the picker comes after it; `index.html` has the two halves and the Key's button. The Key has no button of its own.
 - **The axis:** over a hundred cases of two courses 30 and 15 minutes apart with now 10, 5, 0 minutes before and 5 after the first, at six widths and three windows: three flags, none overlapping on its row, none off either end, no hour under a flag's line. One course far from now needs one row.
 - A time inside a sentence is marked up as a time; a duration and a ratio are not.
 
@@ -198,7 +198,7 @@ Use the fixture's *calm day* plan (one cook):
 - **A broken bar's badge** shows, on top, on the page, and its fill has a 2px outline: on the example's plan gone wrong at 1366 and 390 in both windows, and on the real kitchen at 11:45 with Roast potatoes ticked from its sheet, where the bar lies over Turkey and its badge is alone.
 - **With a keyboard, a bar's focus ring follows the drawn bar,** not its unseen tap area: no ring on the bar's own box, and a 3 px `--ok` ring 2 px off the drawn bar, at 1366 and 390.
 - **The Key** docks at 270px beside a narrower timeline with nothing reaching under it, or at 820 as a block above the axis; its button shows pressed; nothing about it is saved.
-- **The rehearsal bar:** "−5 min" and "+5 min" only in a rehearsal, 48px tall, moving the time by 5 and stopping at the first time; the slider's ends are the plan's first and last times.
+- **The rehearsal bar:** "−5 min" and "+ 5 min" only in a rehearsal, 48px tall, moving the time by 5 and stopping at the first time; the slider's ends are the plan's first and last times.
 - **The date** is given in place, saved, and words again once left; "Start cooking" is secondary until then.
 
 ## Status (`views/status.test.js`)
@@ -213,21 +213,21 @@ Use the fixture's *calm day* plan (one cook):
 ## Which version this is (`version.test.js`)
 
 - What publishing writes is the short commit and its date, and the app can read it. A copy that wasn't published says so.
-- The stamp is the last line of Back up.
-- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file, in the footer and at the foot of Back up.
+- Save doesn't show the stamp.
+- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file, in the footer, and Save has no stamp of its own.
 
-## The first visit, the header and Back up (`views/backup.test.js`, `model/device.test.js`, `browser/test_welcome.py`, `browser/test_saved_data.py`)
+## The first visit, the header and Save (`views/backup.test.js`, `model/device.test.js`, `browser/test_welcome.py`, `browser/test_saved_data.py`)
 
 Drawn (`views/backup.test.js`):
 
 - Each sentence for what has changed since the last copy: one plan, two, three, more, only the kitchen and kit, both (the plans' sentence alone), nothing. The last copy's time and day, the date line alone, and "No copy yet."
 - Keep a copy counts what goes in the file, and one of a thing is singular.
-- The page is three blocks, each a section named by its heading, then the laptop note and the version; "Download a copy" is its one primary button in every state.
+- The page is three blocks, each a section named by its heading, then the laptop note; "Download a copy" is its one primary button in every state.
 - Bring a copy back: a chooser that is a real file field inside its label, the link to paste, the status region, the example as a link in its sentence, and no second button. The paste box keeps what was typed. A refusal is said in the status, with the badge.
-- Start over: two links, the file one a real file field. The box that asks before a file replaces everything names the file's plans; emptying names none.
-- Saved data that can't be read: on Back up, Placido's bubble with the broken badge, his words and the unreadable copy; on other pages the notice's sentence, with "Back up" a link and no button.
+- Start again: two links, the file one a real file field. They ask two questions: swapping asks about the file and names its plans, with "Swap"; emptying asks about the lot and names none, with "Empty it". Both say the same note and offer "Keep what's here" first.
+- Saved data that can't be read: on Save, Placido's bubble with the broken badge, his words and the unreadable copy; on other pages the notice's sentence, with "Save" a link and no button.
 - The first visit: the logo and its tagline are the one `h1`; Placido's hello; three numbered rows, each a link, in order; two secondary buttons and no primary one; the Home Screen note only when asked for.
-- The header: the face, the name with no tagline, and four tabs that are links, Back up among them.
+- The header: the face, the name with no tagline, and four tabs that are links, Save among them.
 - Nothing on these pages says "you" or "your", and "I" is only in Placido's bubbles.
 
 Which device (`model/device.test.js`): an iPad (which says it is a Mac with a touch screen), an older iPad and an iPhone in a browser tab are told about the Home Screen; the Home Screen app never is, however it says it is one; nor a laptop, a touch laptop or an Android phone.
@@ -235,15 +235,15 @@ Which device (`model/device.test.js`): an iPad (which says it is a Mac with a to
 In a browser (`browser/test_welcome.py`):
 
 - **When the first visit shows:** a fresh browser with no page in the address, with no header and no rehearsal bar; an address with a page opens that page, untouched or not; once anything has changed, no address opens Plan; looking around is not a change; saved plans open Plan; the manifest's start address has no page, and the Home Screen app starts on the first visit, with no Home Screen note.
-- **What it offers:** each numbered row is one link to its page, tapped at its far end, and leaves the starter as it was; "Load a saved plan" opens Back up; "Look at an example" adds it and opens Plan with it open.
+- **What it offers:** each numbered row is one link to its page, tapped at its far end, and leaves the starter as it was; "Load a saved plan" opens Save; "Look at an example" adds it and opens Plan with it open.
 - **The Home Screen note** shows for an iPad and an iPhone in a tab, under the buttons, and not in the Home Screen app or on a laptop.
 - **How it sits:** one column, centred, nothing scrolling sideways at 1366, 820, 390 and 320 wide, the bubble no wider than 760 px, the logo whole inside the screen; the bubble's tail above it, under his face.
-- **The header:** one line, 60 px tall, on each page, with "MISE EN" and "placid" on one baseline and the tabs on that line at the right; the open page underlined in pink; Back up a tab like the others, opening a page and no sheet; under 600 px the tabs on one line of their own, and at 600 px one line; the rehearsal bar straight under it; none in cook mode.
-- **Old ways in:** Food's "+ Add plans from a file" is a link to Back up, and no control on any page opens a sheet for saving or loading.
+- **The header:** one line, 60 px tall, on each page, with "MISE EN" and "placid" on one baseline and the tabs on that line at the right; the open page underlined in pink; Save a tab like the others, opening a page and no sheet; under 600 px the tabs on one line of their own, and at 600 px one line; the rehearsal bar straight under it; none in cook mode.
+- **Old ways in:** Food's "+ Add plans from a file" is a link to Save, and no control on any page opens a sheet for saving or loading.
 
-In a browser (`browser/test_saved_data.py`), saved data and Back up:
+In a browser (`browser/test_saved_data.py`), saved data and Save:
 
-- Plans that can't be read (cut short, from a newer version, with no plans, without a menu, not JSON) are kept on every page and in cook mode: the notice says so and links to Back up, where the bubble has the copy to download; looking leaves the originals where they are. With no page in the address Plan opens, not the first visit.
+- Plans that can't be read (cut short, from a newer version, with no plans, without a menu, not JSON) are kept on every page and in cook mode: the notice says so and links to Save, where the bubble has the copy to download; looking leaves the originals where they are. With no page in the address Plan opens, not the first visit.
 - Changing the new plan keeps the originals apart; "Download a copy" fetches the originals until something changes and the new plan after; the bubble is there next time; removing the unreadable copy asks first.
 - "Empty the lot" keeps the originals, and with them unread opens Plan and its notice.
 - A plan no page can draw gives a page and keeps it. A full browser says so until it can save. Originals that can't be kept aren't written over. No storage at all still opens. A tab older than the saved plans stops saving.
@@ -252,7 +252,7 @@ In a browser (`browser/test_saved_data.py`), saved data and Back up:
 - When the copy was made is remembered across a reload, with its time in mono.
 - "Swap everything for a file" asks first, naming the file's plans; kept, nothing changes; the same file can be chosen again; replaced, Plan opens. "Empty the lot" asks first, then it is a first visit, with nothing kept of the last copy, and still one after a reload.
 - The example is added too, from its link in the sentence. Adding to plans that can't be read keeps the originals. A changed plan is added with the time, and one tap switches to it on Plan. Loading into a fresh browser opens the plan the file had open.
-- "Paste one instead" opens the box with the focus in it; nothing pasted says so; a refused paste stays in the box; closed and opened again, the box keeps what was typed.
+- "Paste JSON instead" opens the box with the focus in it; nothing pasted says so; a refused paste stays in the box; closed and opened again, the box keeps what was typed.
 - What has changed since the last copy: nothing after a download; a rehearsal and its ticks are not changes; a renamed plan is named, and still is after a reload; a copy clears it; a renamed kitchen gives the kitchen's sentence. A date with nothing kept to compare, or with something unreadable kept, shows alone.
 
 ## Kitchen (`model/ovens.test.js`, `model/kitchens.test.js`, `views/kitchen.test.js`, `browser/test_kitchen.py`)
