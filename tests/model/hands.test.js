@@ -28,7 +28,7 @@ test('two fixed hands-on steps overlapping give one worth-a-look with one cook, 
   itemOf(plan, 'Stuffing balls').parts[0].readyEarlyMins = 0;
   const crowded = (P) => P.issues.filter((i) => i.msg.startsWith('More hands-on jobs'));
   const one = crowded(compute(doc, plan, OFF_DAY));
-  assert.deepEqual(one.map((i) => i.msg), ['More hands-on jobs at 13:45 than the 1 cook you can count on: Stuffing balls, Honey-roast carrots']);
+  assert.deepEqual(one.map((i) => i.msg), ['More hands-on jobs at 13:45 than the 1 cook can do: Stuffing balls, Honey-roast carrots']);
   plan.cooks = 2;
   assert.equal(crowded(compute(doc, plan, OFF_DAY)).length, 0, 'expected no worth-a-look with two cooks');
 });

@@ -175,7 +175,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 - **One column** on anything smaller, and wherever the column's contents can't fit after everything has given way (at 800 px tall, with something broken, late and not confirmed at once). An 11-inch iPad in landscape has two as an app, 834 px tall, and one in a browser tab: the now column's contents, then the timeline, and the page scrolls. Below 600 px wide each row's bar is under its title and the axis isn't pinned.
 - **Nothing floats,** so nothing ever covers a row or a tick.
 - **Not in cook mode:** the header, nav, rehearsal bar and footer, Kit used, the view toggles, and any link to another page but **Exit cook mode** (Esc does the same). The plan's name can't be edited. A recipe's address is shown, not linked.
-- **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "Can't keep the screen on. It may go dark."
+- **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "The screen may go dark. This browser won't keep it on."
 - **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. Ticks are off.
 
 **The now column,** from the top:
@@ -382,7 +382,7 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
 - "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
 - "Remove Medium roasting tin from the kit? Steps that used it go back to letting Placido choose."
-- "Remove the plan "Christmas 2026"? There's no undo, so save a copy first if you might want it back."
+- "Remove the plan "Christmas 2026"? There's no undo. Download a copy first to be able to get it back."
 
 ### A fresh browser
 
@@ -462,7 +462,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
       - an oven, grill, microwave or hob step, from the minute after it's due until someone answers it or ticks a later step of the same part, even after its own end. Of each part, only the latest one
       - any other step, while it's taken as under way and a course would be later than it already is if it hadn't started
     - **what came due in the last 15 minutes**, whatever it is
-  - It says what hangs on it: "If it hasn't started, you have 24 mins before the main is late." Once that has run out: "If it hasn't started, the main will be 11 mins late." If the course is late already, it's "before the main is later still". If several qualify, it's the one with the most minutes late or, failing that, the least time to spare.
+  - It says what hangs on it: "If it hasn't started, there's 24 mins before the main is late." Once that has run out: "If it hasn't started, the main will be 11 mins late." If the course is late already, it's "before the main is later still". If several qualify, it's the one with the most minutes late or, failing that, the least time to spare.
   - Those sums leave out the oven search: they go by the times alone.
   - What comes after a step that isn't done waits for it, and isn't assumed.
 - **Started but never finished:** on the day, a step or timed job ticked as started, whose time is up with no second tick, is taken to have finished on time, and is not confirmed in the same way. Only **Still going** makes it late, and what follows then waits for it. A rehearsal has it run over without being told.

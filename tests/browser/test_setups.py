@@ -66,5 +66,5 @@ def test_the_sheet_for_that_row_lists_the_shelves_of_the_setup(moving):
     page.locator('.cklist .ckrow.k-setup .ckmain').click()
     words = page.locator('.modal').inner_text()
     assert MOVE in words
-    assert 'Upper shelf: 20 cm of headroom, crisps well' in words
-    assert 'Lower shelf: 22 cm of headroom' in words
+    assert 'Upper shelf: 20cm of headroom, crisps well' in words
+    assert 'Lower shelf: 22cm of headroom' in words

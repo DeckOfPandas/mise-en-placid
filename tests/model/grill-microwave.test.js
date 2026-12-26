@@ -121,7 +121,7 @@ test('3. a grill step goes to the oven that grills, on the top shelf of the setu
   // With one setup there's one top shelf. Too tall for it is nowhere, however much room the shelf below has.
   const one = planned([['Toast', '12:00', '12:10', { ...TOAST, cm: 20 }]], [plainOven('g', 'Grill oven', [['Upper', 18], ['Lower', 30]], { grills: true })]);
   assert.equal(where(one, 'Toast'), null);
-  assert.deepEqual(bad(one), ['Nowhere to grill Toast: no oven top shelf has room for a roasting tin (small or bigger) and 20 cm of headroom']);
+  assert.deepEqual(bad(one), ['Nowhere to grill Toast: no oven top shelf has room for a roasting tin (small or bigger) and 20cm of headroom']);
 });
 
 test('4. a grill step and a roast in the same oven at once is a clash that says so', () => {

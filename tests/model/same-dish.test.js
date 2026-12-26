@@ -69,7 +69,7 @@ test('if no dish suits both steps, that is broken, and the message names both', 
   assert.equal(kitOf(none, 'Bake'), 'tin1', 'expected the first step to go where it would alone');
   // A step that would fit nowhere in any dish says so as it always did, with "dish" for its kit.
   const tall = planned([['Gratin', '13:00', [['Bake', 'oven', 30], ['Brown the top', 'grill', 6, SAME]], { cm: 9 }]], { ovens: [near], kit: [...TINS, ...TRAYS] });
-  assert.deepEqual(bad(tall), ['Nowhere to grill Gratin: no oven top shelf has room for a dish and 9 cm of headroom']);
+  assert.deepEqual(bad(tall), ['Nowhere to grill Gratin: no oven top shelf has room for a dish and 9cm of headroom']);
 });
 
 test('with no dish before it, a same-dish step is placed as one left to Placido, and the editor says so again', () => {

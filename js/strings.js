@@ -38,9 +38,9 @@ export const STRINGS = {
   'cook.exit': 'Exit cook mode',
   'cook.rehearsal': 'Rehearsal',
   'cook.next': 'Next',
-  'cook.asleep': 'Can’t keep the screen on. It may go dark.', // temporary
+  'cook.asleep': 'The screen may go dark. This browser won’t keep it on.', // temporary
   'cook.notToday': 'Not today. This plan is for {date}.',
-  'cook.notTodayNoDate': 'Not today. This plan has no date yet.', // temporary
+  'cook.notTodayNoDate': 'This plan has no date yet. Give it one on Plan to cook from it.', // temporary
   'cook.rehearse': 'Rehearse it',
   'cook.moreLate': 'and {n} more late',
   'cook.anytime': 'any time', // temporary
@@ -147,9 +147,9 @@ export const STRINGS = {
   'next.late': 'should have started {at|time}',
   'next.overdue': 'should be {verb} by {at|time}',
   'next.stake': 'If it hasn’t started, the {course|lower} will be {late} late.',
-  'next.spare': 'If it hasn’t started, you have {spare} before the {course|lower} is late.',
+  'next.spare': 'If it hasn’t started, there’s {spare} before the {course|lower} is late.', // temporary
   'next.spareNone': 'If it hasn’t started, start it now or the {course|lower} will be late.', // temporary
-  'next.spareLater': 'If it hasn’t started, you have {spare} before the {course|lower} is later still.', // temporary
+  'next.spareLater': 'If it hasn’t started, there’s {spare} before the {course|lower} is later still.', // temporary
   'next.spareLaterNone': 'If it hasn’t started, start it now or the {course|lower} will be later still.', // temporary
   'next.mins': { one: '1 min', other: '{n} mins' },
   'next.hours': { one: '1 hour', other: '{n} hours' }, // temporary
@@ -293,18 +293,18 @@ export const STRINGS = {
   'data.kitchensAdded': 'Kitchens added: {names}.', // temporary
   'data.kitAdded': 'Kit added: {names}.', // temporary
   'notice.unread': 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and {link} has it.',
-  'notice.originals': 'the plans that can’t be read', // temporary
-  'notice.forgetNote': 'There’s no undo, so download them first if you might want them back.', // temporary
-  'notice.cantSave': 'This browser can’t save your plans, so your latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.', // temporary
-  'notice.paused': 'A newer version of Mise en Placid has saved your plans in another tab, so nothing is being saved in this one. Download a copy if you’ve changed something here, then reload the page.', // temporary
+  'notice.originals': 'the unreadable copy', // temporary
+  'notice.forgetNote': 'There’s no undo. Download it first to be able to get it back.', // temporary
+  'notice.cantSave': 'This browser can’t save plans, so the latest changes will go when this page closes. It may be full, or a private window. Download a copy to keep them.', // temporary
+  'notice.paused': 'A newer version of Mise en Placid has saved the plans in another tab, so nothing is being saved in this one. If anything was changed here, download a copy, then reload the page.', // temporary
   'notice.downloadCopy': 'Download a copy', // temporary
   'realTime.title': 'Go back to real time?', // temporary
-  'realTime.note': { one: 'The 1 tick you made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks you made in this rehearsal go. Ticks made on the day aren’t touched.' }, // temporary
+  'realTime.note': { one: 'The 1 tick made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks made in this rehearsal go. Ticks made on the day aren’t touched.' }, // temporary
   'realTime.no': 'Keep rehearsing', // temporary
   'replace.swapTitle': 'Swap everything here for this file?', // temporary
   'replace.emptyTitle': 'Empty the lot?', // temporary
   'replace.file': { one: 'The file has 1 plan: {names}.', other: 'The file has {n} plans: {names}.' }, // temporary
-  'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
+  'replace.note': { one: 'The 1 plan here goes, and there’s no undo. Download a copy first to be able to get it back.', other: 'The {n} plans here go, and there’s no undo. Download a copy first to be able to get them back.' }, // temporary
   'replace.swap': 'Swap', // temporary
   'replace.empty': 'Empty it', // temporary
   'replace.no': 'Keep what’s here', // temporary
@@ -347,7 +347,7 @@ export const STRINGS = {
   'where.undecided': 'oven to be decided',
   'where.watts': '{w} W', // temporary
 
-  'issue.handsCrowded': 'More hands-on jobs at {at|time} than {cooks} you can count on: {list}',
+  'issue.handsCrowded': 'More hands-on jobs at {at|time} than {cooks} can do: {list}', // temporary
   'issue.cooks': { one: 'the 1 cook', other: 'the {n} cooks' },
   'issue.handsShort': 'Not enough hands for {unit}: {step|lower} between {from|time} and {to|time}',
   'issue.noSlack': '{unit}: {step|lower} has no slack left. It has to start at {at|time} to fit around other hands-on jobs.',
@@ -378,7 +378,7 @@ export const STRINGS = {
   'issue.nowhereOven': 'oven',
   'issue.nowhereTin': 'tin',
   'issue.nowhereKit': '{needs|lower} ({size} or bigger)',
-  'issue.nowhereHeight': ' and {cm} cm of headroom',
+  'issue.nowhereHeight': ' and {cm}cm of headroom', // temporary
   'issue.noCrisp': '{unit} won\'t crisp much on the {shelf|within} of the {oven}',
   'issue.noHobZone': '{unit}: pick a hob zone',
   'issue.heldTooLong': '{unit} is ready {early} mins before it\'s needed but only holds {hold}',
@@ -632,7 +632,7 @@ export const STRINGS = {
   'remove.job': '“{name}”',
   'remove.plan': 'the plan “{name}”',
   'remove.planKit': { one: 'Only this plan uses {names}, so it goes too.', other: 'Only this plan uses {names}, so they go too.' }, // temporary
-  'remove.planNote': 'There’s no undo, so save a copy first if you might want it back.',
+  'remove.planNote': 'There’s no undo. Download a copy first to be able to get it back.', // temporary
   'remove.oven': 'the {oven} from {kitchen}',
   'remove.ovenNote': 'Anything pinned to it will need a new oven.',
   'remove.shelf': 'the {shelf|within} of the {oven}',
@@ -756,8 +756,8 @@ export const STRINGS = {
   'setup.add': '+ Add a shelf setup',
   'setup.remove': 'Remove this setup',
   'setup.newName': 'Setup {n}',
-  'setup.shelf': '{shelf}: {cm} cm of headroom', // temporary
-  'setup.shelfCrisps': '{shelf}: {cm} cm of headroom, crisps well', // temporary
+  'setup.shelf': '{shelf}: {cm}cm of headroom', // temporary
+  'setup.shelfCrisps': '{shelf}: {cm}cm of headroom, crisps well', // temporary
   'hob.zone': 'Zone',
   'hob.note': 'Note',
   'hob.add': '+ Add a zone',
