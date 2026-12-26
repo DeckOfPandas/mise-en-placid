@@ -62,6 +62,7 @@ export const STRINGS = {
   'cook.ovenDetail': '{where} · {temp} · {kit|within}',
   'cook.ovenNowhere': 'No shelf fits yet', // temporary
   'cook.grillDetail': '{where} · grill · {kit|within}', // temporary
+  'cook.grillNowhere': 'Nowhere to grill yet', // temporary
   'cook.microwaveNowhere': 'No microwave yet', // temporary
   'cook.jobDetail': 'Done by {by|time}',
   'cook.restDetail': 'Until {at|time}',

@@ -88,7 +88,7 @@ const DOT = '\u00a0· ';
 function stepWhere(P, s) {
   const p = P.place.get(s.id);
   if (s.kind === 'oven') return p ? [whereText(p), `${s.tempC}°C`, within(p.kit.name)].join(DOT) : t('step.noFit');
-  if (s.kind === 'grill') return p ? [whereText(p), within(p.kit.name)].join(DOT) : t('step.noFit');
+  if (s.kind === 'grill') return p ? [whereText(p), within(p.kit.name)].join(DOT) : t('cook.grillNowhere').toLowerCase();
   if (s.kind === 'microwave') return p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(DOT) : t('cook.microwaveNowhere').toLowerCase();
   if (s.kind === 'hob') return [P.hob(s.hobZoneId)?.name, within(P.kitById(s.kitId)?.name || '')].filter(Boolean).join(DOT);
   return '';
@@ -151,12 +151,13 @@ function hobGroups(P, s) {
 }
 
 // Where Placido put the step, or why nowhere fits.
+const NOWHERE = { oven: 'step.nowhere', grill: 'cook.grillNowhere', microwave: 'cook.microwaveNowhere' };
 function goesIn(P, x, s) {
   if (!modeOf(s)) return '';
   const p = P.place.get(s.id);
   if (p) return `<p class="goes">${badge('fine')}<span><b>${esc(t('step.goesIn'))}</b> ${esc(usesKit(s) ? `${whereText(p)}, ${within(p.kit.name)}` : [p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '))}</span></p>`;
   const why = P.issues.find((i) => i.lvl === 'bad' && i.ids.includes(`${x.id}/${s.id}`));
-  return `<p class="goes">${why ? issueHTML(why) : `${badge('broken')}<span><b>${esc(t(s.kind === 'microwave' ? 'cook.microwaveNowhere' : 'step.nowhere'))}</b></span>`}</p>`;
+  return `<p class="goes">${why ? issueHTML(why) : `${badge('broken')}<span><b>${esc(t(NOWHERE[s.kind]))}</b></span>`}</p>`;
 }
 
 // The foot of an editor: "Done" is its one main action. Undo is off until something has changed.

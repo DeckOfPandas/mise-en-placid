@@ -66,8 +66,8 @@ export function planRows(plan, P) {
       dial = p ? (+s.tempC || 0) + (p.oven.kind === 'conventional' ? 20 : 0) : null;
       where = p ? t('cook.ovenDetail', { where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('cook.ovenNowhere');
     } else if (s.kind === 'grill') {
-      where = p ? t('cook.grillDetail', { where: whereText(p), kit: p.kit.name }) : t('cook.ovenNowhere');
-      sub = p ? t('day.stepSub', { step: stepWord(s), where }) : t('day.ovenNowhere', { step: stepWord(s) });
+      where = p ? t('cook.grillDetail', { where: whereText(p), kit: p.kit.name }) : t('cook.grillNowhere');
+      sub = t('day.stepSub', { step: stepWord(s), where: p ? where : where.toLowerCase() });
       lane = p ? `shelf:${p.oven.id}:${p.shelf.id}` : 'nowhere';
     } else if (s.kind === 'microwave') {
       where = p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(' · ') : t('cook.microwaveNowhere');
