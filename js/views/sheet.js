@@ -1,10 +1,10 @@
-// The sheets that rise from the bottom: a step's details, and Save and load.
+// The sheets that rise from the bottom: a step's details, and what's asked before a tick, a load or a removal.
 import { VERSION } from '../version.js';
 import { t, within } from '../strings.js';
 import { tempText, wattsText, whereText } from '../model/events.js';
 import { kitIsLeft, usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
-import { badge, esc, issueHTML, keyHTML, mono, removal, sheetRowHTML, stepName, timeHTML, timed } from './plan.js';
+import { badge, esc, issueHTML, keyHTML, mono, sheetRowHTML, stepName, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -81,13 +81,15 @@ export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
     ${cook && b.implicit ? askedHTML(b, s.id, !b.dur) : ''}`;
 }
 
-// Trouble with saving: in the page rather than a sheet, for as long as it lasts.
+// Trouble with saving: in the page rather than a sheet, for as long as it lasts. unread: saved data that can't be
+// read is kept, and Back up has it: that page says so itself, so it isn't told twice there.
 export function noticeHTML({ unread, paused, cantSave }) {
-  const box = (key, ...acts) => `<div class="trouble" role="alert">${badge('broken', { big: true })}<p>${esc(t(key))}</p>
-    <div class="fixacts">${acts.map(([act, label]) => (act === 'forget' ? removal('data-act="forget"', t(label)) : `<button class="btn secondary" type="button" data-act="${act}">${esc(t(label))}</button>`)).join('')}</div></div>`;
-  return (cantSave ? box('notice.cantSave', ['download', 'notice.downloadCopy']) : '')
-    + (paused ? box('notice.paused', ['download', 'notice.downloadCopy']) : '')
-    + (unread ? box('notice.unread', ['downloadoriginal', 'notice.downloadOriginals'], ['forget', 'notice.forget']) : '');
+  const box = (words, ...acts) => `<div class="trouble" role="alert">${badge('broken', { big: true })}<p>${words}</p>
+    ${acts.length ? `<div class="fixacts">${acts.map(([act, label]) => `<button class="btn secondary" type="button" data-act="${act}">${esc(t(label))}</button>`).join('')}</div>` : ''}</div>`;
+  const backup = `<a class="quiet" href="#backup">${esc(t('nav.backup'))}</a>`;
+  return (cantSave ? box(esc(t('notice.cantSave')), ['download', 'notice.downloadCopy']) : '')
+    + (paused ? box(esc(t('notice.paused')), ['download', 'notice.downloadCopy']) : '')
+    + (unread ? box(esc(t('notice.unread', { link: '\u0001' })).replace('\u0001', backup)) : '');
 }
 
 const longDate = (iso) => {
@@ -97,43 +99,6 @@ const longDate = (iso) => {
 
 // Which version this is: the same words wherever it's shown.
 export const versionText = (v = VERSION) => (v ? t('version.published', { commit: v.commit, date: longDate(v.date) }) : t('version.none'));
-
-// When the plans here were last downloaded: "2026-12-16T14:05", local time.
-export function downloadedText(stamp) {
-  if (!stamp) return t('data.neverDownloaded');
-  const [day, at] = stamp.split('T');
-  return t('data.lastDownloaded', { day: longDate(day), at });
-}
-
-export function saveLoadHTML(lastDownloaded) {
-  return `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
-    <h3 id="modalTitle">${esc(t('data.title'))}</h3>
-    <p>${esc(t('data.lead'))}</p>
-    <div class="row mid"><button class="btn primary" type="button" data-act="download">${esc(t('data.download'))}</button> <span id="lastDownload" role="status">${mono(downloadedText(lastDownloaded))}</span></div>
-    <h3>${esc(t('data.addTitle'))}</h3>
-    <p>${esc(t('data.addLead'))}</p>
-    <textarea id="importBox" aria-label="${esc(t('data.paste'))}"></textarea>
-    <div class="row stack"><label class="f">${esc(t('data.file'))}<input type="file" id="importFile" accept=".json,.txt,application/json"></label>
-      <button class="btn secondary" type="button" data-act="import">${esc(t('data.add'))}</button>
-      <button class="btn add" type="button" data-act="example">${esc(t('data.example'))}</button></div>
-    <div id="loadStatus" class="status" role="status"></div>
-    <h3>${esc(t('data.replaceTitle'))}</h3>
-    <p>${esc(t('data.replaceLead'))}</p>
-    <div class="row"><button class="btn secondary" type="button" data-act="importreplace">${esc(t('data.replaceWith'))}</button>
-      <button class="btn secondary" type="button" data-act="reset">${esc(t('data.reset'))}</button></div>
-    <p class="version">${esc(versionText())}</p>`;
-}
-
-const listed = (names) => names.join(', ');
-// What a load did, or would add: the names in a file before it's added.
-export const inFileText = (doc) => t('data.inFile', { n: doc.plans.length, names: listed(doc.plans.map((p) => p.name)) });
-export function addedHTML({ added, already, kitchens, kit }) {
-  const rest = [already.length && t('data.already', { names: listed(already) }), kitchens.length && t('data.kitchensAdded', { names: listed(kitchens) }),
-    kit.length && t('data.kitAdded', { names: listed(kit) })].filter(Boolean);
-  return (added.length ? `<p>${esc(t('data.added', { n: added.length }))}</p><ul class="added">${added.map((p) => `<li>${esc(p.name)}
-      <button class="btn secondary" type="button" data-act="switchto" data-id="${esc(p.id)}" aria-label="${esc(t('data.switchLabel', { name: p.name }))}">${esc(t('data.switch'))}</button></li>`).join('')}</ul>` : '')
-    + rest.map((x) => `<p>${esc(x)}</p>`).join('');
-}
 
 // Asked when a dotted tick is tapped: what the plan has assumed is only ever confirmed by an answer. x: the step, job or
 // moment. Each kind has its own answers.
@@ -187,9 +152,11 @@ export function realTimeHTML(ticks) {
       <button class="btn secondary" type="button" data-act="realyes">${esc(t('clock.useReal'))}</button></div>`;
 }
 
-// Asked before a load or a fresh start replaces the plans in this browser.
-export function replaceHTML(plans) {
+// Asked before a file or a fresh start replaces the plans in this browser. plans: how many are here. names: the
+// plans in the file that would take their place, where it's a file.
+export function replaceHTML(plans, names = null) {
   return `<h3 id="modalTitle">${esc(t('replace.title'))}</h3>
+    ${names ? `<p>${esc(t('replace.file', { n: names.length, names: names.join(', ') }))}</p>` : ''}
     <p>${esc(t('replace.note', { n: plans }))}</p>
     <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('replace.no'))}</button>
       <button class="btn secondary" type="button" data-act="replace">${esc(t('replace.yes'))}</button></div>`;

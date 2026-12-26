@@ -398,3 +398,33 @@ def test_the_date_is_given_in_place_and_start_cooking_waits_for_it(app, example)
     assert page.locator('button.daydate').text_content() == 'Fri 25 Dec'
     assert 'primary' in start.get_attribute('class')
     assert a.errors == []
+
+
+@pytest.mark.parametrize('width', [1366, 390])
+def test_with_a_keyboard_a_bars_focus_ring_follows_the_drawn_bar(app, example, width):
+    """The ring is the drawn bar's, not the unseen tap area's: around the bar on all four sides, and no bigger."""
+    doc = copy.deepcopy(example)
+    doc['currentPlanId'] = 'calm'
+    a, page = lanes_at(app, doc, width, 13 * 60 + 20, 'all')
+    ok = page.evaluate("(() => { const i = document.body.appendChild(document.createElement('i')); i.style.color = 'var(--ok)'; return getComputedStyle(i).color; })()")
+    bars = page.locator('.lanes .lbar')
+    assert bars.count() > 8
+    seen = 0
+    for n in range(bars.count()):
+        bar = bars.nth(n)
+        # Reached by the keyboard, so the ring shows: Tab from the control before it.
+        bar.evaluate("(e) => { const all = [...document.querySelectorAll('button, a[href], input, select')].filter((x) => x.checkVisibility() && !x.disabled); all[all.indexOf(e) - 1].focus(); }")
+        page.keyboard.press('Tab')
+        assert bar.evaluate('(e) => e === document.activeElement && e.matches(":focus-visible")'), n
+        ring = bar.evaluate("""(e) => { const own = getComputedStyle(e), d = e.querySelector('.dbar'), s = getComputedStyle(d), r = d.getBoundingClientRect(),
+            tap = getComputedStyle(e, '::before');
+            return { own: own.outlineStyle, style: s.outlineStyle, width: s.outlineWidth, colour: s.outlineColor, offset: s.outlineOffset,
+                drawn: [r.width, r.height], tap: [parseFloat(tap.width), parseFloat(tap.height)] }; }""")
+        assert ring['own'] == 'none', 'expected no ring on the bar\'s tap area'
+        assert [ring['style'], ring['width'], ring['colour'], ring['offset']] == ['solid', '3px', ok, '2px'], ring
+        seen += ring['tap'][1] > ring['drawn'][1] + 1
+    assert seen > bars.count() / 2, 'expected most bars to be drawn smaller than they can be tapped'
+    # A bar that isn't focused has no ring.
+    page.keyboard.press('Tab')
+    assert bars.last.evaluate("(e) => getComputedStyle(e.querySelector('.dbar')).outlineStyle") == 'none'
+    assert a.errors == []

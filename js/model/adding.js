@@ -19,6 +19,7 @@ const RELATIVE = new Set(['auto', PREVIOUS]);
 const text = (x, without) => JSON.stringify(x, (k, v) => (without.has(k) ? undefined
   : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, y]) => y != null).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 const same = (a, b, without) => text(a, without) === text(b, without);
+export { text as canonical };
 
 const LOOKING = ['lastPlacement', 'rehearsalTime', 'rehearsalProgress', 'undo', 'undoAll'];
 const ANY_STARTER = new Set([...LOOKING, 'id', 'ui', 'currentPlanId', 'lastDownloaded']);

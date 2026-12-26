@@ -52,11 +52,11 @@ Its wordmark keeps the sizes on the boards (`--ck-wordmark`, 30 and 21).
 
 **A standalone time of day is always mono**, hours and minutes only, at the size of the text it sits with. `timeHTML()` in `js/views/plan.js` draws every one: row times, Next, the axis, "by 14:05", "from 11:00", part and food times ("13:35 → 14:30"), Kit used, sheets and the clocks. Time fields are mono too. Durations ("20 mins") and step and part numbers are in the body face: mono means a time on the clock. The tagline is mono because it belongs to the clock.
 
-**A time of day inside a sentence is mono too.** `mono()` in `js/views/plan.js` marks up each one in words that came with their times already in them: a row's status and detail, the late band, a Next line's detail, a clash, Placido's box and bubble, and when the file was last downloaded. Their strings, in `js/strings.js`:
+**A time of day inside a sentence is mono too.** `mono()` in `js/views/plan.js` marks up each one in words that came with their times already in them: a row's status and detail, the late band, a Next line's detail, a clash, Placido's box and bubble, and when the last copy was made. Their strings, in `js/strings.js`:
 
 - `status.late`, `status.momentLate`, `status.overdue`, `status.started`, `status.done`
 - `next.late`, `next.momentLate`, `next.overdue`
-- `event.washDetail`, `data.lastDownloaded`
+- `event.washDetail`, `backup.last`
 - `issue.handsCrowded`, `issue.handsShort`, `issue.noSlack`, `issue.notReady`, `issue.stepLate`, `issue.jobLate`, `issue.tempClash`, `issue.tempCompromise`, `issue.shelfFull`, `issue.hobClash`, `issue.kitTwice`
 - `fix.push`, `fix.pushOther`
 
@@ -119,7 +119,7 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 |---|---|---|---|
 | Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | One per container: the page itself, and each box, sheet or editor. "Do it", "Placido, please fix this!", "Start cooking", "Download", "Done" in the step editor, and the keep button in a confirm box. "Start cooking" and Placido's box both belong to the page, so while the box is showing "Start cooking" is secondary |
 | Secondary | `.btn.secondary` | 2 px ink outline, ink text | Every other button |
-| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add. "Add its plans" is secondary: it carries out the paste box and the file above it |
+| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add, with one exception: "Add the Christmas example" on Back up is a quiet link inside a sentence ("No file to hand? Add the Christmas example."). `views/controls.test.js` names it |
 | Quiet | `.quiet` | Bold ink text, 2 px pink underline | Links and low-stakes actions; every removal, as "✕ Remove …" |
 | Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles and the theme switch |
 | Row | `.row-btn` | A whole row you can press. A › sits at its end on Food | Plan rows, step rows, food cards |
@@ -127,7 +127,8 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 - **Pressed:** the first three and toggles turn ink with `--bg` text; quiet text turns `--pink-text`; rows and ticks take `--pressed`. Hover is never the only sign that something can be pressed.
 - **Disabled:** solid 2 px `--line` outline, `--soft` text, no fill. Dashed always means add, so a disabled add keeps its dashes, in `--line`.
 - **Focus:** a 3 px `--ok` ring.
-- **Not one of the six:** ticks, nav links, a food's tabs, fields, checkboxes, the rehearsal slider and the GitHub mark.
+- **Not one of the six:** ticks, the header's tabs, a food's tabs, the first visit's numbered rows, fields, checkboxes, the rehearsal slider and the GitHub mark.
+- **A file chooser** is a label in one of the six styles ("Choose a file" secondary, "Swap everything for a file" quiet) with the real file field inside it, unseen, so a tap opens the chooser with no script between. The label takes the focus ring.
 - **A bare "✕"** is a quiet removal with no words beside it, in a row whose own words say what goes: a course, a reminder, a table job. Its words are spoken.
 - **A button that is off but keeps the focus** (an arrow with nowhere to go, "Undo changes" with nothing to undo) is `aria-disabled`, and looks as a disabled one does.
 - **Fields:** `--paper` fill, 2 px `--edge` underline, a small muted label above. Placeholders are muted italic. Selects, checkboxes, number fields (no spinners) and the file button are drawn to match, in both themes. A checkbox is 24 px in a 48 px target.
@@ -161,15 +162,22 @@ Each status looks the same everywhere and is told apart by shape before colour. 
 
 ## The wordmark
 
-Text and Placido only. The name is **Mise en Placid**; Placido is a character beside it, never a letter in it.
+Text and Placido only. The name is **Mise en Placid**; Placido is a character beside it, never a letter in it. It comes in two shapes, both in `--logo-*` tokens.
 
-- **Placido** on the left, 64 px, stroke 1.3, vertically centred on the whole block.
-- To his right, stacked:
-  - **MISE EN** in Anton, uppercase, 36 px, tight (`letter-spacing: -0.01em`), ink
-  - **placid** under it in Atkinson Hyperlegible Next **Light (300)**, lowercase, 28 px, wide (`letter-spacing: 0.18em`), `--ok` blue. Blue is also the colour of "fine", so placid means everything's OK.
-  - the tagline, *When do the potatoes go in?*, in IBM Plex Mono 500, 14 px, `--pink-text`
-- The header is about 105 px tall with this. That's fine: it scrolls away under the plan's sticky strip, and cook mode hides it.
-- No square, dot or other mark before the name. Placido alone is not the logo: anyone without context needs the words.
+**In the header,** on one line:
+
+- **Placido** on the left, 38 px, stroke 1.3.
+- **MISE EN** in Anton, uppercase, 28 px, tight (`letter-spacing: -0.01em`), ink.
+- **placid** beside it on the same baseline, in Atkinson Hyperlegible Next **Light (300)**, lowercase, 27 px, wide (`letter-spacing: 0.18em`), `--ok` blue. Blue is also the colour of "fine", so placid means everything's OK.
+- No tagline.
+
+**On the first visit,** the full logo, centred:
+
+- **Placido** on the left, vertically centred on the two lines of the name.
+- **MISE EN** over **placid**, in the same faces and colours, as big as fits: `--logo-full` runs from 48 to 112 px with the width of the screen, and every other measure of this logo is in proportion to it.
+- the tagline, *When do the potatoes go in?*, under both, centred, in IBM Plex Mono 500, `--pink-text`.
+
+No square, dot or other mark before the name. Placido alone is not the logo: anyone without context needs the words.
 
 ## Placido
 
@@ -183,11 +191,15 @@ This is a placeholder drawn in the prototype. Helen may supply her own: an SVG w
 
 `.bot` is 1.15em square, `vertical-align: -0.2em`. His face is `--pink` and his outline, antenna and ears `--ink`. His eyes and mouth are `--ink-fixed`, so that they show on the pink in both themes. The favicon and the Home Screen icons are the same drawing.
 
-What he proposes is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--radius-card`, with a small tail pointing at his face. Nothing else has a pink outline.
+What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--radius-card`, with a small tail pointing at his face. Nothing else has a pink outline. He says "I" only inside one: a fix he proposes, his verdict on Food, his hello on the first visit (where the tail points up, at his face in the logo over it), and on Back up that he can't read what was saved.
+
+**A quiet panel** (`.aside`) is something worth knowing with nothing to press: `--paper`, `--radius-card`, no outline. The "Laptop to iPad" line on Back up and the Home Screen note on the first visit.
+
+**A block** on Back up is a panel you can't press: `--panel`, a 2 px `--line` outline, `--radius-card`, its heading in the display face. Side by side, the three blocks share their rows, so their headings, words and buttons line up.
 
 ## Header and footer
 
-- **Header:** the wordmark on the left; on the right the nav (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Save and load**, muted). Nav links are `--text-heading`, bold, with a 4 px Rhubarb underline on the current page. No meal picker in the header.
+- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Back up**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Back up is a tab like the others. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 360 px they sit closer, to stay on one line. No meal picker in the header.
 - **Rehearsal bar** under the header on Plan: see SPEC.md.
 - **Footer**, copied from Is It Rhubarb Yet (`_layouts/default.html` and the "Footer" section of `assets/site.css`), minus everything about data: every word small caps, muted, centred; links underlined in Rhubarb.
   - the **Light / Auto / Dark** switch (a toggle made of radios; sun, screen and moon icons)

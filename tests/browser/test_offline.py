@@ -33,13 +33,13 @@ def test_a_hanging_network_does_not_stop_the_app_opening(browser, flaky):
     context = browser.new_context(service_workers='allow')
     try:
         page = context.new_page()
-        page.goto(url + 'index.html')
+        page.goto(url + 'index.html#plan')
         page.evaluate("navigator.serviceWorker.ready.then(() => new Promise((r) => navigator.serviceWorker.controller ? r() : navigator.serviceWorker.addEventListener('controllerchange', r)))")
         page.locator('[data-act=order]').first.wait_for()
         page.reload()
         hang.set()
         start = time.monotonic()
-        page.goto(url + 'index.html?again', wait_until='commit', timeout=15_000)
+        page.goto(url + 'index.html?again#plan', wait_until='commit', timeout=15_000)
         page.wait_for_function("document.querySelector('#dayRows')?.children.length > 3", timeout=15_000)
         took = time.monotonic() - start
         assert took < 8, f'expected one short wait, took {took:.1f}s'
@@ -88,7 +88,8 @@ def test_the_next_opening_after_publishing_is_the_new_version(browser, published
         stamp = page.locator('.site-footer .version')
         stamp.filter(has_text='Version').wait_for()
         assert stamp.inner_text() == 'Version bbbbbbb, 16 December 2026'
-        page.locator('[data-act=data]').first.click()
-        assert page.locator('#modal .version').inner_text() == 'Version bbbbbbb, 16 December 2026'
+        # A first visit, so no header: Back up by the first visit's own link.
+        page.locator('#v-welcome a[href="#backup"]').click()
+        assert page.locator('#v-backup .version').inner_text() == 'Version bbbbbbb, 16 December 2026'
     finally:
         context.close()

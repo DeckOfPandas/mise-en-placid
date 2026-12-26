@@ -183,7 +183,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - One removal style: a quiet "✕ Remove …", never the filled button. At the end of a table row it is a bare "✕" with a spoken label. In a confirm box, "Keep it" is the filled default.
 - One verb: "Remove".
 - Every control has a visible pressed state.
-- Heights: 52px on Plan and 48px elsewhere. In cook mode, “Exit cook mode” and “Key” are 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. Ticks in cook mode are 52px in rows, 56px on cards, 64px on the late card and 44px on bands.
+- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, “Exit cook mode” and “Key” are 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. Ticks in cook mode are 52px in rows, 56px on cards, 64px on the late card and 44px on bands.
 - Native controls (select, checkbox, number and file inputs, placeholders) are themed to match in both themes.
 
 * Two more styles, built in step 2. **Toggle:** joined segments with the chosen one filled in ink, for the view toggles, the theme switch and the kitchen picker. **Row:** a whole row you can press, for Plan rows, step rows and food cards.
@@ -275,10 +275,10 @@ Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotY
 Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanLanesInside) and [Plan by time](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanByTime).
 
 - **Next lines stay across the top.** Only cook mode has the now column. Any-time jobs join “Could do now”.
-- **Order by oven draws the inside of each oven, to scale,** with time running across. Shelves are lines at their real heights and food sits on them, as tall as the food or its tin, whichever is taller. Two foods on one shelf at once are drawn one above the other in that shelf’s space, the first in at the bottom, each at its own height. If they are too tall for that, they share the space equally. The space is pale purple while the oven is on. When the shelves move, the lines stop, a gap says “Move the shelves”, and they start again at their new heights under the new setup’s name. A caption above each oven says what changes and when: “Two shelves · 200°C”, “grill”, “off”. While the oven heats up, the top edge of its space is thick. A shelf that stays put runs straight through the gap, and so does food on it.
+- **Order by oven draws the inside of each oven, to scale,** with time running across. Shelves are lines at their real heights and food sits on them, as tall as the food or its tin, whichever is taller. Two foods on one shelf at once are drawn one above the other in that shelf’s space, the first in at the bottom, each at its own height. If they are too tall for that, they share the space equally. The space is pale purple while the oven is on, and the shelf lines are drawn from when it comes on. When the shelves move, the lines stop, a gap says “Move the shelves”, and they start again at their new heights under the new setup’s name. A caption above each oven says what changes and when: “Two shelves · 200°C”, “grill”, “off”. While the oven heats up, the top edge of its space is thick. A shelf that stays put runs straight through the gap, and so does food on it.
 - **An oven with one setup of one shelf** is not to scale: its lane is as tall as what goes in it.
 - **Below the ovens** come one lane for each hob zone, with bridged zones side by side and one bar across both, and then “By hand”, with as many lines as there are jobs at once. Table jobs and wash-ups are in By hand. Resting steps have lines of their own under it. A step with nowhere to go is listed above the ovens as an ordinary row.
-- **Food is named inside its bar,** or beside it when the bar is too short. Every bar opens a sheet for its step or job. A sheet starts with its row as Order by time draws it: tick, time, name and detail. Lanes have no ticks of their own. Tapping an oven’s lane anywhere else opens a sheet of that oven’s shelf and heat jobs, each with its tick.
+- **Food is named inside its bar,** or beside it when the bar is too short. Every bar opens a sheet for its step or job. A sheet starts with its row as Order by time draws it: tick, time, name and detail. Lanes have no ticks of their own. A bar that is late, broken or worth a look always shows its badge, with its name or alone. A bar is drawn to scale, and its tap area is never under 44px tall. Tapping an oven’s lane anywhere else opens a sheet of that oven’s shelf and heat jobs, each with its tick.
 - **The Key docks** as a column on the right and the timeline narrows to make room.
 - **The rehearsal bar** has a 34px thumb, the start and end times at its ends, and buttons to go 5 minutes back or on.
 - **“Start cooking” is secondary until the plan has a date,** with “Give it a date” beside the plan’s name. The date is edited in place, like a name.
@@ -288,12 +288,12 @@ Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/Jy
 
 Decided on 23 December. References: [First visit](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FirstRun) and [Back up and restore](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BackUp).
 
-- **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first.
-- **“Save and load” becomes “Back up and restore”,** a page of its own, called “Back up” in the menu. It has three blocks: Keep a copy, Bring a copy back, Start over.
+- **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first. It shows when the app is opened and nothing has been touched: there is only the starter plan and kitchen. “Look at an example” adds the Christmas example and opens its plan.
+- **“Save and load” becomes “Back up and restore”,** a page of its own, called “Back up” in the menu. It has three blocks: Keep a copy, Bring a copy back, Start over. Keep a copy says when the last copy was made and which plans have changed since. Choosing a file brings its plans in straight away, because nothing already here changes. The Christmas example can be added from Bring a copy back. Both ways of starting over ask first.
 
 ### Header
 
-Decided on 23 December. One line, 60px tall: his face, then MISE EN and placid side by side, with no tagline. The tagline belongs to the first visit. Reference: [the middle one here](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-HeaderOptions).
+Decided on 23 December. One line, 60px tall: his face, then MISE EN and placid side by side, with no tagline. The tagline belongs to the first visit. Under 600px wide the tabs go on a line of their own. Reference: [the middle one here](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-HeaderOptions).
 
 ### Unchanged from the brief
 

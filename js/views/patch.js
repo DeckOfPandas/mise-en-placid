@@ -32,6 +32,8 @@ function patchNode(old, next, settled) {
   if (old.nodeType !== 1) { if (old.data !== next.data) old.data = next.data; return; }
   // The field someone is in is theirs, unless its own change is being drawn and was stored as something else.
   if (old === old.ownerDocument.activeElement && isField(old) && !(old === settled && old.value !== next.value)) return;
+  // A textarea's text is its children, and patching those moves them out of `next`: read it first.
+  const text = old.nodeName === 'TEXTAREA' ? next.value : null;
   for (const { name } of [...old.attributes]) if (!next.hasAttribute(name)) old.removeAttribute(name);
   for (const { name, value } of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
   patchChildren(old, next, settled);
@@ -39,7 +41,7 @@ function patchNode(old, next, settled) {
   else if (old.nodeName === 'INPUT') {
     if (old.checked !== next.checked) old.checked = next.checked;
     if (old.value !== next.value) old.value = next.value;
-  } else if (old.nodeName === 'TEXTAREA' && old.value !== next.value) old.value = next.value;
+  } else if (text != null && old.value !== text) old.value = text;
 }
 
 function patchChildren(old, next, settled) {

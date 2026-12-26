@@ -24,6 +24,15 @@ test('the manifest names only icons that exist', () => {
   for (const icon of manifest.icons) assert.ok(statSync(icon.src).isFile(), `expected ${icon.src}`);
 });
 
+test('the Home Screen app starts at the app\'s folder with no page, which the service worker keeps', () => {
+  const manifest = JSON.parse(readFileSync('manifest.webmanifest', 'utf8'));
+  // No page in the address: a fresh app opens on the first visit, wherever it was added from.
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+  const shell = JSON.parse(readFileSync('sw.js', 'utf8').match(/const SHELL = (\[[^\]]*\]);/)[1]);
+  assert.ok(shell.includes(manifest.start_url));
+});
+
 // sw.js run on its own, with a network and a cache to play with. `wait` fires every timer at once.
 function worker(network) {
   const kept = new Map(), handlers = {}, asked = [], timers = new Set();

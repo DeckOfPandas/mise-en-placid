@@ -127,6 +127,18 @@ An explicit `notStarted` matters: with no entry at all, a step whose time has pa
 
 The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
 
+**The last copy's fingerprints** are a per-browser record too, in localStorage under `mise-en-placid.last-copy`, never in the plan document or the downloaded file:
+
+```js
+{
+  at: "2026-12-18T16:40",          // the document's lastDownloaded when they were taken
+  plans: { "p_x1": "9f3a…" },      // a fingerprint of each plan, by its id
+  kitchen: "07c2…"                 // one of the kitchens and kit together
+}
+```
+
+They are written at each download and compared with the document as it is now, to say what has changed since (`js/model/copy.js`). They count only for the copy they were taken at: where `at` isn't the document's `lastDownloaded`, or the record is missing or isn't this shape, nothing is said beyond the date. A plan's fingerprint leaves out `progress`, `rehearsalProgress`, `rehearsalTime`, `undo`, `undoAll` and `lastPlacement`; the kitchens' and kit's leaves out `onlyFor`. "Empty the lot" removes the record.
+
 "auto" means the planner chooses. Any other id means Helen has pinned it.
 
 `kitId: "previous"` is for an oven or grill step that stays in the dish it's already in ("Same dish as step 3"):
@@ -197,4 +209,4 @@ The prototype (`prototype-v0.10.html`) saves `{ v: 4, … }` under the localStor
 
 Empty strings for numbers (`hold: ''`) become `0`, except `heightCm` and `everyMins`, where blank means "none".
 
-Keep one real prototype export as a test fixture: the examples, from "Save and load → Load the Christmas example", then copy the text. It holds four plans: *a calm day* (early windows, a squeezed window), *mid-rehearsal* (ticks, a started turkey, a late job), *it's all gone wrong* (late, with a fix) and *Christmas Day away* (two cooks, not today).
+Keep one real prototype export as a test fixture: the examples, from its "Save and load → Load the Christmas example", then copy the text. It holds four plans: *a calm day* (early windows, a squeezed window), *mid-rehearsal* (ticks, a started turkey, a late job), *it's all gone wrong* (late, with a fix) and *Christmas Day away* (two cooks, not today).

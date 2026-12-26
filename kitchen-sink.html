@@ -56,7 +56,9 @@ import { applyPicks, compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
 import { confirmAll, untick } from './js/model/progress.js';
 import { dayHTML, mealHTML, nextHTML, planRows, badge, bandHTML, clashHTML, issueHTML, keyHTML, lineHTML, nextStrip, stepName, tickPicture, esc, removal, timeHTML } from './js/views/plan.js';
-import { answerHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, saveLoadHTML, tickedHTML, stepSheetHTML, undoHTML, addedHTML } from './js/views/sheet.js';
+import { answerHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, tickedHTML, stepSheetHTML, undoHTML } from './js/views/sheet.js';
+import { addedHTML, backupHTML, refusedHTML } from './js/views/backup.js';
+import { welcomeHTML } from './js/views/welcome.js';
 import { columnHTML, cookDayHTML, fitColumn } from './js/views/cook.js';
 import { foodHTML } from './js/views/food.js';
 import { kitchenHTML } from './js/views/kitchen.js';
@@ -350,11 +352,16 @@ const turkey = P('mid').blocks.find((b) => b.step.kind === 'oven');
 html += section('Boxes', 'The detail sheet, the tick “done” box, the same for something with no length, and the confirm-removal box, as they sit over the page.',
   box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(tickedHTML('x', 'Turn the Double oven off', true)) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
-html += section('What a load did', 'Under the buttons in Save and load.',
-  box(`<div class="status">${addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] })}</div>`));
+const brought = addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] });
+const backupPage = (state) => `<section id="v-backup" class="view sink-page"><h2>${esc(t('backup.title'))}</h2><div>${backupHTML({ plans: 2, kitchens: 2, ...state })}</div></section>`;
+html += section('Back up and restore', 'The page with no copy yet; with a last copy, one plan changed since, the paste box open and what a load did; and with saved data that can’t be read, a file refused, and a date with nothing kept to compare.',
+  backupPage({}) + backupPage({ last: '2026-12-18T16:40', changed: { plans: ['Christmas dinner'], kitchen: true }, pasting: true, text: '{ "app": "mise-en-placid" }', said: brought })
+  + backupPage({ plans: 1, kitchens: 1, last: '2026-12-18T16:40', unread: true, said: refusedHTML('That file isn’t a saved plan.') }));
+html += section('The first visit', 'The full logo, Placido’s hello and the three places to start; then as an iPad in a browser tab sees it.',
+  `<section id="v-welcome" class="view sink-page">${welcomeHTML()}</section><section id="v-welcome" class="view sink-page">${welcomeHTML({ homeScreen: true })}</section>`);
 
-html += section('Save and load', 'The box, and the two questions that can replace something.',
-  box(saveLoadHTML()) + '<br>' + box(saveLoadHTML('2026-12-16T14:05')) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)));
+html += section('Questions asked first', 'Before a file takes the place of everything, naming its plans; before everything is emptied; and before a rehearsal’s ticks go.',
+  box(replaceHTML(3, ['Christmas dinner', 'Boxing Day'])) + '<br>' + box(replaceHTML(3)) + '<br>' + box(realTimeHTML(3)));
 
 const kitchenDoc = structuredClone(doc);
 kitchenDoc.kit[0].onlyFor = [kitchenDoc.plans[1].id];
