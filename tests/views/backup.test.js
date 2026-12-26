@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STRINGS } from '../../js/strings.js';
+import { STRINGS, t } from '../../js/strings.js';
 import { backupHTML, lastCopyText, refusedHTML, sinceText } from '../../js/views/backup.js';
 import { welcomeHTML } from '../../js/views/welcome.js';
 import { noticeHTML, replaceHTML } from '../../js/views/sheet.js';
@@ -90,10 +90,17 @@ test('Start over: two links that say they ask first, the file one a real file in
   assert.match(html, /<button class="quiet" type="button" data-act="reset">Empty the lot<\/button>/);
 });
 
-test('the box that asks before a file replaces everything names the file’s plans; emptying names none', () => {
-  assert.match(text(replaceHTML(3, ['Christmas dinner', 'Boxing Day'])), /The file has 2 plans: Christmas dinner, Boxing Day\./);
+test('two questions: swapping asks about the file and names its plans; emptying asks about the lot and names none', () => {
+  const swap = text(replaceHTML(3, ['Christmas dinner', 'Boxing Day'])), empty = text(replaceHTML(3));
+  const note = text(`<p>${t('replace.note', { n: 3 })}</p>`);
+  assert.equal(swap, `Swap everything here for this file? The file has 2 plans: Christmas dinner, Boxing Day. ${note} Keep what’s here Swap`);
+  assert.equal(empty, `Empty the lot? ${note} Keep what’s here Empty it`);
   assert.match(replaceHTML(3, ['Lunch <1>']), /The file has 1 plan: Lunch &lt;1&gt;\./);
-  assert.doesNotMatch(text(replaceHTML(3)), /The file has/);
+  // One act behind both, and neither says "replace": emptying replaces nothing.
+  for (const html of [replaceHTML(3, ['Lunch']), replaceHTML(3)]) {
+    assert.match(html, /<button class="btn secondary" type="button" data-act="replace">/);
+    assert.doesNotMatch(text(html), /replace/i);
+  }
 });
 
 /* ---------- saved data that can't be read ---------- */

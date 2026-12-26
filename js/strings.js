@@ -300,10 +300,12 @@ export const STRINGS = {
   'realTime.title': 'Go back to real time?', // temporary
   'realTime.note': { one: 'The 1 tick you made in this rehearsal goes. Ticks made on the day aren’t touched.', other: 'The {n} ticks you made in this rehearsal go. Ticks made on the day aren’t touched.' }, // temporary
   'realTime.no': 'Keep rehearsing', // temporary
-  'replace.title': 'Replace everything in this browser?', // temporary
+  'replace.swapTitle': 'Swap everything here for this file?', // temporary
+  'replace.emptyTitle': 'Empty the lot?', // temporary
   'replace.file': { one: 'The file has 1 plan: {names}.', other: 'The file has {n} plans: {names}.' }, // temporary
   'replace.note': { one: 'Your 1 plan here goes, and there’s no undo, so download a copy first if you might want it back.', other: 'Your {n} plans here go, and there’s no undo, so download a copy first if you might want them back.' }, // temporary
-  'replace.yes': 'Replace', // temporary
+  'replace.swap': 'Swap', // temporary
+  'replace.empty': 'Empty it', // temporary
   'replace.no': 'Keep what’s here', // temporary
   'data.nothing': 'Paste a saved plan first.', // temporary
 

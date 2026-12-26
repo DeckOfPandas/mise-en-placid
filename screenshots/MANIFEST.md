@@ -41,7 +41,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
 - The tick "done" box: Keep it done / Still going / Not started, or Keep it done / Not done for something with no length.
 - The answer box, from a dotted tick: Yes, it’s started / Not started / It’s finished; Yes, it’s done / Still going / Not started; or Yes, it’s done / Not done for something with no length.
-- Replace everything in this browser? (before "Swap everything for a file", which names the file’s plans, and before "Empty the lot").
+- Swap everything here for this file? (before "Swap everything for a file": it names the file’s plans) and Empty the lot? (before "Empty the lot").
 - Remove … ? with Keep it / Remove (Keep it pink, first and focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 
 **Food** (`js/views/food.js`)

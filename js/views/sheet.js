@@ -152,14 +152,14 @@ export function realTimeHTML(ticks) {
       <button class="btn secondary" type="button" data-act="realyes">${esc(t('clock.useReal'))}</button></div>`;
 }
 
-// Asked before a file or a fresh start replaces the plans in this browser. plans: how many are here. names: the
-// plans in the file that would take their place, where it's a file.
+// Two questions: asked before a file takes the place of the plans in this browser, and before they're emptied out.
+// plans: how many are here. names: the plans in the file that would take their place, where it's a file.
 export function replaceHTML(plans, names = null) {
-  return `<h3 id="modalTitle">${esc(t('replace.title'))}</h3>
+  return `<h3 id="modalTitle">${esc(t(names ? 'replace.swapTitle' : 'replace.emptyTitle'))}</h3>
     ${names ? `<p>${esc(t('replace.file', { n: names.length, names: names.join(', ') }))}</p>` : ''}
     <p>${esc(t('replace.note', { n: plans }))}</p>
     <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('replace.no'))}</button>
-      <button class="btn secondary" type="button" data-act="replace">${esc(t('replace.yes'))}</button></div>`;
+      <button class="btn secondary" type="button" data-act="replace">${esc(t(names ? 'replace.swap' : 'replace.empty'))}</button></div>`;
 }
 
 // Asked before anything is removed. showSheet focuses Keep it.

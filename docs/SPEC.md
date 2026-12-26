@@ -361,8 +361,8 @@ A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do 
 **Start over**
 
 - "Both of these take away every plan, kitchen and piece of kit here. They ask first."
-- **Swap everything for a file** is a link, with a real file field behind it. It opens the chooser, then asks first, naming the file's plans. Afterwards Plan opens. A file that can't be read is refused in Bring a copy back, and nothing is asked.
-- **Empty the lot** is a link. It asks first. Afterwards the app is as on a first visit: the starter plan and kitchen, the first visit showing, and nothing kept of the last copy.
+- **Swap everything for a file** is a link, with a real file field behind it. It opens the chooser, then asks "Swap everything here for this file?", naming the file's plans, with **Keep what's here** and **Swap**. Afterwards Plan opens. A file that can't be read is refused in Bring a copy back, and nothing is asked.
+- **Empty the lot** is a link. It asks "Empty the lot?", with **Keep what's here** and **Empty it**. Afterwards the app is as on a first visit: the starter plan and kitchen, the first visit showing, and nothing kept of the last copy.
 
 **Under the blocks,** a quiet panel: "**Laptop to iPad:** download a copy here, open the app from the iPad's Home Screen, and bring the copy back there."
 

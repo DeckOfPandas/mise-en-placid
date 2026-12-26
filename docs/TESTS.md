@@ -224,7 +224,7 @@ Drawn (`views/backup.test.js`):
 - Keep a copy counts what goes in the file, and one of a thing is singular.
 - The page is three blocks, each a section named by its heading, then the laptop note; "Download a copy" is its one primary button in every state.
 - Bring a copy back: a chooser that is a real file field inside its label, the link to paste, the status region, the example as a link in its sentence, and no second button. The paste box keeps what was typed. A refusal is said in the status, with the badge.
-- Start over: two links, the file one a real file field. The box that asks before a file replaces everything names the file's plans; emptying names none.
+- Start over: two links, the file one a real file field. They ask two questions: swapping asks about the file and names its plans, with "Swap"; emptying asks about the lot and names none, with "Empty it". Both say the same note and offer "Keep what's here" first.
 - Saved data that can't be read: on Back up, Placido's bubble with the broken badge, his words and the unreadable copy; on other pages the notice's sentence, with "Back up" a link and no button.
 - The first visit: the logo and its tagline are the one `h1`; Placido's hello; three numbered rows, each a link, in order; two secondary buttons and no primary one; the Home Screen note only when asked for.
 - The header: the face, the name with no tagline, and four tabs that are links, Back up among them.
