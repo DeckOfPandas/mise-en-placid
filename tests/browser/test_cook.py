@@ -289,7 +289,7 @@ def test_a_second_tick_keeps_the_first_in_its_place(state):
 def test_show_opens_the_fold_in_time_order_and_hide_shuts_it(state):
     page = state('rehearsal')
     fold, shut = page.locator('.ckfold'), page.locator('.ckrow').count()
-    folded = int(fold.inner_text().split(' done')[0].split()[-1])
+    folded = int(fold.inner_text().split(' finished')[0].split()[-1])
     fold.click()
     assert page.locator('.ckrow').count() == shut + folded and 'Hide' in fold.inner_text()
     assert page.evaluate(DUES) == sorted(page.evaluate(DUES))

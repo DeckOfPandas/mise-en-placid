@@ -59,7 +59,7 @@ test('what a row says about its status', () => {
   const day = realDay(), id = day.block(day.at('13:20'), 'Roast potatoes', 'Parboil').step.id;
   assert.deepEqual([...new Set(says(day.at('13:20'), day.plan, 'unconfirmed'))].sort(), ['Not confirmed · assumed finished', 'Not confirmed · assumed started']);
   untick(day.plan, day.at('13:06'), id, 'started');
-  assert.ok(says(day.at('13:06'), day.plan, 'late').includes('Started 12:55 · should be done by 13:05'), 'late, though the meal is fine');
+  assert.ok(says(day.at('13:06'), day.plan, 'late').includes('Started 12:55 · should be finished by 13:05'), 'late, though the meal is fine');
   assert.deepEqual(day.at('13:06').late, []);
 });
 
@@ -102,7 +102,7 @@ test('the answer box offers what fits the kind of job, with the likely answer fi
     .map(([, look, act, data, words]) => `${look} ${act}${data.replace(/ data-/g, ' ').replace(/"/g, '')}: ${words}`);
   assert.deepEqual(answers({ state: 'started', due: 795 }), ['primary tick yes=1: Yes, it’s started', 'secondary untick to=notStarted: Not started', 'secondary tick finish=1: It’s finished']);
   assert.deepEqual(answers({ state: 'done', due: 795 }), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=started: Still going', 'secondary untick to=notStarted: Not started']);
-  assert.deepEqual(answers({ state: 'done', at: 795 }, true), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=notStarted: Not done']);
+  assert.deepEqual(answers({ state: 'done', at: 795 }, true), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=notStarted: Not finished']);
   assert.match(answerHTML({ state: 'started', due: 795 }, 'x', 'Turkey: roast', false), /Due at 13:15\. Assumed started\./);
 });
 

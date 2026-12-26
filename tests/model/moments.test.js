@@ -85,7 +85,7 @@ test('a moment someone says was not done is late, like any other job', () => {
   assert.equal(on.unconfirmed, true);
   untick(plan, at('13:20'), on.id, 'notStarted');
   const P = at('13:20'), row = planRows(plan, P).find((r) => r.tick === on.id);
-  assert.equal(`${row.late} ${row.unconfirmed} ${row.stat}`, 'true false Should have been done at 10:10');
+  assert.equal(`${row.late} ${row.unconfirmed} ${row.stat}`, 'true false Should have been finished at 10:10');
   assert.equal(nextStrip(plan, P).late[0].text, on.text);
   assert.deepEqual(P.issues.filter((i) => i.lvl === 'bad'), []);
 });
@@ -130,7 +130,7 @@ test('every row but a course being served has a tick, and so does each Next line
   assert.doesNotMatch(dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows.split('class="lanes"')[1], /class="tick/);
 });
 
-test('a done moment offers "Not done", not "Still going"', () => {
+test('a done moment offers "Not finished", not "Still going"', () => {
   assert.doesNotMatch(tickedHTML('x', 'Oven on', true), /data-to="started"/);
   assert.match(tickedHTML('x', 'Peel', false), /data-to="started"/);
 });

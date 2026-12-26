@@ -173,7 +173,7 @@ def test_a_bar_opens_its_sheet_and_its_tick_asks_before_it_confirms(app, example
     assert sheet.locator('.shead .srow .tick').count() == 1
     assert sheet.locator('[data-act=close]').count() == 1
     assert sheet.locator('[data-act=nudge]').count() == 4
-    # Nothing is ticked, so by 13:20 the turkey is taken as started: its tick is dotted, and one tap only asks.
+    # Nothing is ticked, so by 13:20 the turkey is assumed started: its tick is dotted, and one tap only asks.
     tick = sheet.locator('.srow .tick')
     assert 'imp' in tick.get_attribute('class')
     tick.click()

@@ -325,11 +325,11 @@ const badges = (big) => ['broken', 'ask', 'fine'].map((k) => badge(k, { big })).
 html += section('Status', 'Each status has one look, told apart by its shape before its colour. A row shows one: the worst.',
   '<h3 class="sink-sub">Badges</h3>' + `<div class="sink-row"><span class="sink-on">${badges(false)}${badges(true)}</span><span class="sink-on band">${badge('ask')}${badge('ask', { big: true })}</span>
     <span class="sink-on lateband">${badge('ask')}${badge('ask', { big: true })}</span></div>`
-  + '<h3 class="sink-sub">Ticks</h3>' + `<div class="sink-row">${[['not started', 'notStarted'], ['under way', 'started'], ['done', 'done'], ['taken as under way', 'started', { assumed: true }], ['taken as done', 'done', { assumed: true }], ['off', 'notStarted', { off: true }]]
+  + '<h3 class="sink-sub">Ticks</h3>' + `<div class="sink-row">${[['not started', 'notStarted'], ['under way', 'started'], ['finished', 'done'], ['assumed under way', 'started', { assumed: true }], ['assumed finished', 'done', { assumed: true }], ['off', 'notStarted', { off: true }]]
     .map(([label, ...x]) => `<span>${tickPicture(...x)}<br><small class="sink-lbl">${label}</small></span>`).join('')}</div>`
   + '<h3 class="sink-sub">Rows</h3>' + [['broken', '.s-broken', wrong], ['broken, and running past serving', '.s-broken:has(.over)', wrong], ['late: a job someone says hasn’t started', '.s-late.k-job', mid], ['late: a step still going', '.s-late:has(.t-started)', going],
     ['not confirmed, assumed started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, assumed finished', '.s-unconfirmed:has(.t-done)', onDay], ['Check this', '.s-worth', calm],
-    ['under way', '.s-underway:has(.tick:not(.imp))', mid], ['done', '.s-done:has(.tick:not(.imp))', mid], ['taken as done, in a rehearsal', '.s-done:has(.tick.imp)', mid]]
+    ['under way', '.s-underway:has(.tick:not(.imp))', mid], ['finished', '.s-done:has(.tick:not(.imp))', mid], ['assumed finished, in a rehearsal', '.s-done:has(.tick.imp)', mid]]
     .map(([label, sel, d]) => cap(label) + plan$(row('.drow' + sel, d.rows), d.tickWidth)).join('')
   + '<h3 class="sink-sub">Broken, and Placido</h3>' + fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') })
   + clashHTML(pWrong)
