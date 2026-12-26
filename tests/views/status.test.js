@@ -25,7 +25,7 @@ function scenes() {
   return out;
 }
 
-test('a row has one status: broken, then late, then not confirmed, then done, then worth a look, then under way', () => {
+test('a row has one status: broken, then late, then not confirmed, then done, then "Check this", then under way', () => {
   const all = { broken: {}, late: true, unconfirmed: true, worth: true, state: 'started' };
   const order = [['broken', {}], ['late', { broken: null }], ['unconfirmed', { late: false }], ['worth', { unconfirmed: false }], ['underway', { worth: false }], ['', { state: 'notStarted' }]];
   let row = all;

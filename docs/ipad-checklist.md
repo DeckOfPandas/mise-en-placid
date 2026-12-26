@@ -58,7 +58,7 @@ This makes it the plan's own day, about an hour before the main is served and wi
 2. Set the Main's **Serving time** to 70 minutes from now, and the Pudding's to 2 hours after that. Do this before the date: on the day, what's already past stays where it was.
 3. Set the **Date** to today.
 4. On Plan, press **Use real time**. The bar should say "today's the day".
-5. Press **ENTER COOKING MODE**.
+5. Press **Start cooking**.
 
 | # | Question | Answer |
 |---|---|---|
@@ -101,7 +101,7 @@ On Kitchen, with **Home** chosen, find the **Double oven**. Leave the calm day's
 | 22d | Press **+ Add a shelf setup**. Does a second set of shelves appear under the first, with **Shelf setup** and **How to set it** fields over each, without the page jumping? | |
 | 22e | Name the first one "Two shelves" and give its Lower shelf 22 cm of headroom. Name the second "One shelf", type "Upper rack out" in **How to set it**, remove its Upper shelf and give its Lower shelf 56. Does the keyboard cover the field you're typing in at any point? | |
 | 22e2 | On Food, open **Sprouts**, then its **Roast** step, and under **Which oven?** choose the Double oven. Does Placido still say everything fits? | |
-| 22f | Press **ENTER COOKING MODE**. Is there a row "Double oven: set the shelves to one shelf" before the turkey, and "Double oven: move the shelves to two shelves" after it, each with a thin purple line and a circle to tick? | |
+| 22f | Press **Start cooking**. Is there a row "Double oven: set the shelves to one shelf" before the turkey, and "Double oven: move the shelves to two shelves" after it, each with a thin purple line and a circle to tick? | |
 | 22g | Tap the "Move" row's words. Does the sheet say what it's for, then how to set it, and list the shelves with their headroom? | |
 | 22h | On Kitchen, press **✕ Remove setup** on the second one, then **Remove**. Is the oven back to how it looked, with no setup fields? The turkey now has nowhere to go, because the Lower shelf is 22 cm: set it back to 34, and the sprouts' oven back to Placido's choice. | |
 
@@ -117,7 +117,7 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 | 22l | Open **Christmas pudding**, then its **Steam** step. Change **Type of action** to **Microwave** and the time to 5. Is **Which oven?** the only field left about where it goes, and does it list "Single oven (900 W)" and the Microwave combi? | |
 | 22m | On Plan, choose **Show whole day**. Is the "Pigs in blankets" grill bar a purple outline with its top half filled, and the pudding's microwave bar a single upright purple pulse? Can you tell both from the solid oven bars at arm's length? | |
 | 22n | Open **Key**. Are "Under the grill" and "In the microwave" there, the second a row of whole pulses rising and falling, none cut off at the end? | |
-| 22o | Press **ENTER COOKING MODE**. Is there a row "Single oven: turn the grill on" with a circle to tick, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? Is its bar three thin upright pulses, the middle one a little lower, none cut off? | |
+| 22o | Press **Start cooking**. Is there a row "Single oven: turn the grill on" with a circle to tick, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? Is its bar three thin upright pulses, the middle one a little lower, none cut off? | |
 | 22p | Tap the words of the "Pigs in blankets: grill" row. Does the sheet say it's under the grill, with its shelf and tin and no temperature? | |
 | 22q | Put it back: on Food, set the two steps to **Oven** (30 mins, 200°C, wants crisping) and **Hob** (120 mins); on Kitchen, untick **Grills** and **Microwaves**. Does Placido say everything fits? | |
 

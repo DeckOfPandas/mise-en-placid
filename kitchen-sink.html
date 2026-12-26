@@ -328,7 +328,7 @@ html += section('Status', 'Each status has one look, told apart by its shape bef
   + '<h3 class="sink-sub">Ticks</h3>' + `<div class="sink-row">${[['not started', 'notStarted'], ['under way', 'started'], ['done', 'done'], ['taken as under way', 'started', { assumed: true }], ['taken as done', 'done', { assumed: true }], ['off', 'notStarted', { off: true }]]
     .map(([label, ...x]) => `<span>${tickPicture(...x)}<br><small class="sink-lbl">${label}</small></span>`).join('')}</div>`
   + '<h3 class="sink-sub">Rows</h3>' + [['broken', '.s-broken', wrong], ['broken, and running past serving', '.s-broken:has(.over)', wrong], ['late: a job someone says hasn’t started', '.s-late.k-job', mid], ['late: a step still going', '.s-late:has(.t-started)', going],
-    ['not confirmed, taken as started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, taken as done', '.s-unconfirmed:has(.t-done)', onDay], ['worth a look', '.s-worth', calm],
+    ['not confirmed, assumed started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, assumed finished', '.s-unconfirmed:has(.t-done)', onDay], ['Check this', '.s-worth', calm],
     ['under way', '.s-underway:has(.tick:not(.imp))', mid], ['done', '.s-done:has(.tick:not(.imp))', mid], ['taken as done, in a rehearsal', '.s-done:has(.tick.imp)', mid]]
     .map(([label, sel, d]) => cap(label) + plan$(row('.drow' + sel, d.rows), d.tickWidth)).join('')
   + '<h3 class="sink-sub">Broken, and Placido</h3>' + fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') })
@@ -354,7 +354,7 @@ html += section('Boxes', 'The detail sheet, the tick “done” box, the same fo
 
 const brought = addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] });
 const backupPage = (state) => `<section id="v-backup" class="view sink-page"><h2>${esc(t('backup.title'))}</h2><div>${backupHTML({ plans: 2, kitchens: 2, ...state })}</div></section>`;
-html += section('Back up and restore', 'The page with no copy yet; with a last copy, one plan changed since, the paste box open and what a load did; and with saved data that can’t be read, a file refused, and a date with nothing kept to compare.',
+html += section('Save', 'The page with no copy yet; with a last copy, one plan changed since, the paste box open and what a load did; and with saved data that can’t be read, a file refused, and a date with nothing kept to compare.',
   backupPage({}) + backupPage({ last: '2026-12-18T16:40', changed: { plans: ['Christmas dinner'], kitchen: true }, pasting: true, text: '{ "app": "mise-en-placid" }', said: brought })
   + backupPage({ plans: 1, kitchens: 1, last: '2026-12-18T16:40', unread: true, said: refusedHTML('That file isn’t a saved plan.') }));
 html += section('The first visit', 'The full logo, Placido’s hello and the three places to start; then as an iPad in a browser tab sees it.',

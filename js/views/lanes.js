@@ -27,7 +27,7 @@ export function lanesHTML(plan, P, rows, { lo, hi, px, measure, above = 0 }) {
   const now = P.now, span = hi - lo;
   const left = (m) => `${((m - lo) / span * 100).toFixed(3)}%`, wide = (from, to) => `${(Math.max(0, to - from) / span * 100).toFixed(3)}%`;
   const within = (x) => ({ from: Math.max(x.from, lo), to: Math.min(x.to, hi) }), shown = (x) => x.to > lo && x.from < hi;
-  // Every status with a badge has it before its name. Late, broken and worth a look show it with no name, too.
+  // Every status with a badge has it before its name. Late, broken and "Check this" show it with no name, too.
   const L = lanesOf(P, rows, { lo, hi, px, measure, above, badged: (r) => !!rowBadge(rowStatus(r, now)), flagged: (r) => ['broken', 'late', 'worth'].includes(rowStatus(r, now)) });
 
   // One bar: a button the size of the bar, with its fill, its marks and its name. named: what it's called.

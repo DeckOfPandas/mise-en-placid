@@ -79,7 +79,7 @@ const isCook = () => location.hash === '#cook';
 // can't be read. Any page in the address opens that page.
 const firstVisit = () => location.hash.length < 2 && isStarter(doc) && saved.original() == null;
 const view = () => { const h = location.hash.slice(1); return h === 'cook' || VIEWS.includes(h) ? h : firstVisit() ? 'welcome' : 'plan'; };
-// Back up's page state, kept only while the page is open: whether the paste box is open, what's typed in it, and
+// Save's page state, kept only while the page is open: whether the paste box is open, what's typed in it, and
 // what the last load did or why it was refused, as HTML. welcomeSaid: the same, for the first visit's example.
 const NO_LOADS = { pasting: false, text: '', said: '' };
 let backup = { ...NO_LOADS }, welcomeSaid = '';
@@ -488,7 +488,7 @@ function backOrClose() {
   ({ key: sheetKey, lane: laneSheet } = sheetBack);
   sheetBack = null;
 }
-// What a load did, or why it was refused, as HTML: said on Back up, or on the first visit when it's asked there.
+// What a load did, or why it was refused, as HTML: said on Save, or on the first visit when it's asked there.
 function say(html) {
   if (view() === 'welcome') welcomeSaid = html; else backup.said = html;
   rerender();

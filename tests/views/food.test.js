@@ -96,7 +96,7 @@ test('the plan panel: name, date, cooks and kitchen, then the courses, and every
   const panel = html.slice(html.indexOf('<div class="planbox">'), html.indexOf('<div class="menuhead">'));
   assert.deepEqual([...panel.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Showing', 'Plan', 'Date', 'Cooks to count on', 'Kitchen', 'Course', 'Served at', 'Course', 'Served at']);
   assert.deepEqual([...panel.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['del', 'del', 'addcourse', 'newplan', 'copyplan', 'del']);
-  // Plans from a file come in on Back up.
+  // Plans from a file come in on Save.
   assert.match(panel, /<a class="btn add" href="#backup">\+ Add plans from a file<\/a>/);
   // A course's removal is a bare "✕", with its words spoken.
   assert.match(panel, /<button type="button" class="quiet bare" data-act="del" data-kind="course" data-id="main" aria-label="Remove the Main course"><span aria-hidden="true">✕<\/span><\/button>/);
@@ -146,7 +146,7 @@ test('the chosen tab: the one asked for, or the one with the open step in it; it
   assert.equal(count(card(day, CABBAGE, { naming: third.id }), 'class="tnamein"'), 0, 'expected only the chosen tab to be renamed');
 });
 
-test('a tab says when its part is broken or worth a look, before its name', () => {
+test('a tab says when its part is broken or has a "Check this", before its name', () => {
   const { doc, plan } = calm(), cabbage = itemOf(plan, CABBAGE);
   cabbage.parts[0].heightCm = 60;
   const html = card({ doc, plan, P: compute(doc, plan, OFF_DAY) }, CABBAGE);

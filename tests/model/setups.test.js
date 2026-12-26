@@ -256,7 +256,7 @@ test('a rushed move (9) costs more than a crisping miss (8): with 2 minutes he l
   const rushed = planned([...GOOSE_AND_TART, ['Potatoes', '12:02', '13:30', { cm: 6, crisp: true }]]);
   assert.equal(moves(rushed), 0);
   assert.equal(shelfOf(rushed, 'Potatoes'), 'Tall below, lower, big2');
-  assert.equal(worth(rushed).filter((m) => /Potatoes/.test(m) && /crisp/.test(m)).length, 1, 'expected the crisping miss to be worth a look');
+  assert.equal(worth(rushed).filter((m) => /Potatoes/.test(m) && /crisp/.test(m)).length, 1, 'expected the crisping miss to be a "Check this"');
   const inTime = planned([...GOOSE_AND_TART, ['Potatoes', '12:05', '13:30', { cm: 6, crisp: true }]]);
   assert.equal(moves(inTime), 1);
   assert.equal(shelfOf(inTime, 'Potatoes'), 'Two shelves, upper, big2');
@@ -270,7 +270,7 @@ test('a move with less than 5 minutes costs 4 more: where food can go in first a
   assert.deepEqual(shelfRows(P).slice(1), ['12:02 Move the Bottom oven shelves to two shelves']);
   assert.deepEqual(worth(P), []);
 
-  // With nothing to go in first, the move is rushed, and that's worth a look.
+  // With nothing to go in first, the move is rushed, and that's a "Check this".
   const rushed = planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Potatoes', '12:02', '13:30', { cm: 6 }], ['Parsnips', '12:02', '13:30', { cm: 6 }]]);
   assert.deepEqual(shelfRows(rushed).slice(1), ['12:00 Move the Bottom oven shelves to two shelves']);
   assert.deepEqual(worth(rushed), ['Only 2 mins to move the Bottom oven shelves between Turkey and Potatoes']);

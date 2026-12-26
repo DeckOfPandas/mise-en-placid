@@ -1,4 +1,4 @@
-// Heat, off, shelf and wash rows; clashes (bad) and things worth a look (warn); the Next strip's moments.
+// Heat, off, shelf and wash rows; clashes (bad) and "Check this" items (warn); the Next strip's moments.
 import { overlap, toMin } from './time.js';
 import { fits } from './geometry.js';
 import { can, candidates, canStay, dishBefore, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, HEAT, PREVIOUS, SHORT_MOVE } from './planner.js';

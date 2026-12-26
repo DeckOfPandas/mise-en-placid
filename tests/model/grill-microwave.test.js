@@ -203,7 +203,7 @@ test('a microwave that has just roasted costs 2: he uses it all the same when th
   assert.deepEqual(worth(next), []);
 });
 
-test('8. a roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is worth a look', () => {
+test('8. a roast after a grill or microwave step gets its turn-on row no earlier than that step ends, and too little time to heat is a "Check this"', () => {
   const afterGrill = (pieIn) => planned([['Toast', '12:00', '12:10', TOAST], ['Pie', pieIn, '13:30', { cm: 9 }]], [top()]);
   const soon = afterGrill('12:15');
   assert.deepEqual(heat(soon), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven on to 180°C fan', '13:30 Turn the Top oven off']);

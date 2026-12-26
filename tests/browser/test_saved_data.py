@@ -57,7 +57,7 @@ def to(page, hash):
 
 
 def paste(page, text):
-    """On Back up: "Paste JSON instead", the text, "Bring it in"."""
+    """On Save: "Paste JSON instead", the text, "Bring it in"."""
     if page.locator('#importBox').count() == 0:
         page.locator('[data-act=paste]').click()
     page.locator('#importBox').fill(text)
@@ -72,7 +72,7 @@ def test_unreadable_plans_are_kept_and_the_page_says_so(app, calm, spoil, hash):
     page = a.open(hash)
     notice = page.locator('.trouble').first
     assert 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and Save has it.' in notice.inner_text()
-    assert page.locator(UNREAD).count() == 0, 'expected the copy to be offered on Back up alone'
+    assert page.locator(UNREAD).count() == 0, 'expected the copy to be offered on Save alone'
     assert page.locator('main > section:not([hidden])').inner_text().strip(), 'expected a page, not a blank'
     page.clock.run_for(65_000)
     assert a.saved(page) == original, 'expected looking at the page to leave the originals where they are'
@@ -80,7 +80,7 @@ def test_unreadable_plans_are_kept_and_the_page_says_so(app, calm, spoil, hash):
     says = page.locator('#v-backup .unreadable')
     says.wait_for()
     assert 'I can’t read what was saved here.' in says.inner_text() and says.locator('.badge.b-broken').count() == 1
-    assert 'can’t be read' not in page.locator('#notice').inner_text(), 'expected Back up to say it once, in the bubble'
+    assert 'can’t be read' not in page.locator('#notice').inner_text(), 'expected Save to say it once, in the bubble'
     text, name = downloaded(page, UNREAD)
     assert text == original and 'original' in name
     assert a.saved(page) == original

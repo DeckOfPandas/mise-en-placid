@@ -21,5 +21,5 @@ test('the stamp reads as a commit and a date, and a copy that was never publishe
   assert.equal(versionText({ commit: 'a3dd1e7', date: '2026-12-16' }), 'Version a3dd1e7, 16 December 2026');
   assert.equal(VERSION, null, 'only publishing fills this in');
   assert.equal(versionText(), 'Not a published version');
-  assert.doesNotMatch(backupHTML({ plans: 1, kitchens: 1 }), /class="version"|published version/, 'the stamp is in the footer, not on Back up');
+  assert.doesNotMatch(backupHTML({ plans: 1, kitchens: 1 }), /class="version"|published version/, 'the stamp is in the footer, not on Save');
 });

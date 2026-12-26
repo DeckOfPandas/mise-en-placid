@@ -49,9 +49,9 @@ The prototype went through several rounds of naming. Use these words in the inte
 
 ## Pages
 
-There are four pages (Plan, Food, Kitchen and Back up), the **first visit**, and **cook mode**. **Plan is the home page.** Food, Kitchen and Back up are smaller links in the header. The open page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
+There are four pages (Plan, Food, Kitchen and Save), the **first visit**, and **cook mode**. **Plan is the home page.** Food, Kitchen and Save are smaller links in the header. The open page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
 
-**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen and Save. Save is the tab of the Back up page. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
+**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen and Save. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
 
 ### The first visit
 
@@ -65,7 +65,7 @@ It shows when the app is opened **with no page in its address and nothing has be
   1. **Describe the kitchen**: "Ovens, shelves and tins. Only needed once." Opens Kitchen.
   2. **Write the menu**: "Each food, and the steps to cook it". Opens Food.
   3. **See the plan**: "Rehearse it, then cook from it". Opens Plan.
-- Under the bubble, two secondary buttons and no primary one: **Load a saved plan** opens Back up; **Look at an example** adds the Christmas example and opens Plan with it open.
+- Under the bubble, two secondary buttons and no primary one: **Load a saved plan** opens Save; **Look at an example** adds the Christmas example and opens Plan with it open.
 - **On an iPad or iPhone in a browser tab**, and nowhere else, a quiet panel under the buttons: "**On an iPad? Put this on the Home Screen first.**" and "Share, then Add to Home Screen. Plans made in a browser tab stay in that tab." Never in the Home Screen app, never on a laptop.
 - One column at every width. At 390 px the logo scales to fit and nothing scrolls sideways.
 - The starter plan and kitchen stay as they are.
@@ -114,7 +114,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
     - the **meal's name**, edited in place: a field with the solid underline Food's names have, and no pen. A new or copied plan selects its name, ready to type over
     - its **date**, edited in place: "Fri 25 Dec" until it's tapped, then a date field, and words again once the field is left. A plan with no date says **Date**, a quiet link that turns into the field
     - with two or more plans, the **Switch meal** picker, after the date
-    - **ENTER COOKING MODE**, which opens cook mode. It's the pink button once the plan has a date, unless Placido's box is showing: then the box's own button is. Until then it's an ordinary button
+    - **Start cooking**, which opens cook mode. It's the pink button once the plan has a date, unless Placido's box is showing: then the box's own button is. Until then it's an ordinary button
     - a "2 clashes: details are in Food" button with the "!" badge, only when there are clashes
   - On the right, how it's looked at:
     - **Show next 4 hours** (default) or **Show whole day**. A whole day on one axis makes 5-minute bars invisible.
@@ -127,7 +127,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - **late:** a yellow tint and the "?" badge. Someone said so, or a change pushed the job into the past. A job someone says is still going is late even when the meal is fine: "Started 12:45 · should be done by 13:05"
   - **not confirmed:** a dotted tick and the "?" badge, with no tint and no button: "Not confirmed · assumed started"
   - **done:** a muted title, and a pale bar
-  - **worth a look:** the "?" badge, spoken as "Check this"
+  - **Check this:** the "?" badge, with those words spoken
   - **under way:** a blue left edge and a half-filled tick
 - Every row can be ticked except a course being served, which counts as done once its time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
 - **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one in "could do", and so does each thing in the Next lines. "Order by oven" has no ticks in its lanes: each is in the sheet its bar or its oven opens.
@@ -152,7 +152,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
   - **By hand:** hands-on steps, table jobs and wash-ups, packed onto as few 32px lines as hold them.
   - **Resting:** resting steps, packed the same way, and shown only when there are some.
   - **Names:** an oven's or a hob's bar is named with its food; a By hand or Resting bar with its step, "Roast potatoes: peel and cut". The name is inside the bar where it fits, clear of the bar's reminder dots and of the now line, with the temperature under it in an oven bar 40px tall or more. Otherwise it's on a chip to the right of the bar; failing that to its left, or in an oven over or under the bar; and where nothing has room it's left out. In By hand and Resting a bar and its name take their line together: the next bar joins that line only if it starts after the name ends.
-  - **Status:** a bar shows its row's one status. A broken, late, not confirmed or worth-a-look bar has its badge before its name, on the name's line; nothing is said by colour alone. A broken, late or worth-a-look bar always shows its badge: where its name has no room the badge is alone, inside the bar or beside it by the rules for a name, and failing those at the start of the bar. A broken bar has a 2px outline in the page's colour, so that two bars that overlap read as two. "Not confirmed" is a status of the day itself: a rehearsal has none.
+  - **Status:** a bar shows its row's one status. A broken, late, not confirmed or "Check this" bar has its badge before its name, on the name's line; nothing is said by colour alone. A broken, late or "Check this" bar always shows its badge: where its name has no room the badge is alone, inside the bar or beside it by the rules for a name, and failing those at the start of the bar. A broken bar has a 2px outline in the page's colour, so that two bars that overlap read as two. "Not confirmed" is a status of the day itself: a rehearsal has none.
   - **Nowhere to go:** an oven, grill or microwave step with no place is listed above Ovens as an ordinary by-time row, with its tick and its "!" badge. It has no bar, having no lane to be in, and the lines of the axis stop for it. Where a placed step says where it is, on Plan, in Food's step rows and in cook mode, it says what it is short of: "No shelf fits yet" for a roast, "Nowhere to grill yet" for a grill step, "No microwave yet" for a microwave step.
   - **Tapping:** every bar is a button and opens its sheet: a step's sheet, or for a table job or a wash-up a sheet of its row alone. A bar is drawn at its own size, and its tap area is at least 44px tall and 44px wide: it grows evenly around a smaller bar, unseen, and never covers another bar, so the bar under the finger wins. The rest of an oven's lane, and its name, open **the oven's sheet**: the oven's name, then its shelf and heat rows in time order, each with its tick, its time, what to do ("Move the shelves to two shelves") and its detail ("Before Roast potatoes go in at 13:35").
   - **Read aloud**, a bar says everything the lane shows: "Roast potatoes: roast in hot fat, 13:35 to 14:30, Bottom oven, middle shelf", then its status. Shelf lines, tints and captions are hidden from screen readers.
@@ -161,7 +161,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04", whether it's this plan's day, the slider and **Rehearse**
   - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
-  - rehearsing: "REHEARSAL 13:20", **−5 min**, the slider, **>> 5 min** and **Use real time**. The two 5-minute buttons are there only in a rehearsal, are 48px tall, and stop at the slider's ends
+  - rehearsing: "REHEARSAL 13:20", **−5 min**, the slider, **+ 5 min** and **Use real time**. The two 5-minute buttons are there only in a rehearsal, are 48px tall, and stop at the slider's ends
   - the slider runs from the plan's first time to its last, each to the 5 minutes, with those two times at its ends. Its thumb is 34px with an ink edge, and its 8px track is filled up to the thumb
   - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
   - going back to real time clears the rehearsal's ticks, and asks first if there are any
@@ -171,7 +171,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 
 Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13-inch iPad in landscape, by someone with full hands. Its own address, so it can be a home-screen icon. It draws the same plan as the Plan page, with the same rows, bars, badges, ticks and answer box.
 
-- **Two columns** on a screen at least 1100 px wide and 800 px tall, and only if the now column's contents fit its height. A Chrome tab on a 13-inch iPad, about 887 px tall, has two. The column is measured as one of two, whichever way cook mode is opened: by its address or by **ENTER COOKING MODE**. The **now column** is 440 px, on the left, the height of the screen: it never scrolls and never grows. The **timeline** takes the rest and scrolls on its own.
+- **Two columns** on a screen at least 1100 px wide and 800 px tall, and only if the now column's contents fit its height. A Chrome tab on a 13-inch iPad, about 887 px tall, has two. The column is measured as one of two, whichever way cook mode is opened: by its address or by **Start cooking**. The **now column** is 440 px, on the left, the height of the screen: it never scrolls and never grows. The **timeline** takes the rest and scrolls on its own.
 - **One column** on anything smaller, and wherever the column's contents can't fit after everything has given way (at 800 px tall, with something broken, late and not confirmed at once). An 11-inch iPad in landscape has two as an app, 834 px tall, and one in a browser tab: the now column's contents, then the timeline, and the page scrolls. Below 600 px wide each row's bar is under its title and the axis isn't pinned.
 - **Nothing floats,** so nothing ever covers a row or a tick.
 - **Not in cook mode:** the header, nav, rehearsal bar and footer, Kit used, the view toggles, and any link to another page but **Exit cook mode** (Esc does the same). The plan's name can't be edited. A recipe's address is shown, not linked.
@@ -231,14 +231,14 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - "I chose an oven, shelf and kit for 6 steps, and nothing clashes." or "… but 2 things clash." He counts oven and grill steps where he chose the oven, the kit, or both; a microwave step has no shelf or kit to choose.
 - Then the pinned steps by name, each a quiet link that opens that step: "One is pinned: Cauliflower cheese, bake is staying in LC 33 deep." Up to three are named, then "and 2 more". A step is pinned when its oven or its kit is kept to one; a step in the same dish as the one before isn't.
 - **Unpin it and let me choose**, or "Unpin all 3 and let me choose".
-- Under the bubble: the **broken box**, like Plan's, when something is broken, then the list of clashes ("!") and things worth a look ("?"). Nothing is listed when there's nothing to say.
+- Under the bubble: the **broken box**, like Plan's, when something is broken, then the list of clashes ("!") and "Check this" items ("?"). Nothing is listed when there's nothing to say.
 - If nothing fits, the fix box offers a **suggestion** with a **Make it so** button, as on Plan.
 
 **The plan's panel:**
 
 - One row: **Showing** (the plan picker, only with two or more plans), **Plan** (its name), **Date**, **Cooks to count on** (default 1), **Kitchen**.
 - The next row: the courses, each a name and **Served at**, with a bare "✕" to remove it, then **+ Add a new course**. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
-- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (a link to Back up), **✕ Remove this plan** (only with two or more).
+- **+ New plan**, **Copy this plan**, **+ Add plans from a file** (a link to Save), **✕ Remove this plan** (only with two or more).
 
 **On the menu**, with **+ Add a food** beside it and **Open all food / Close all food** at the right. A new food opens with its name ready to type.
 
@@ -247,7 +247,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 
 **Parts are tabs,** joined to the panel under them. One thing is open at a time across the whole page: a step, or a part's "About".
 
-- Each tab has the part's number, its name, its start and ready times, and a small mark for each step. A "!" or "?" comes before the name when the part is broken or worth a look. The chosen tab's name is edited in place: press the tab again, or F2.
+- Each tab has the part's number, its name, its start and ready times, and a small mark for each step. A "!" or "?" comes before the name when the part is broken or has a "Check this". The chosen tab's name is edited in place: press the tab again, or F2.
 - Finishing steps are the last tab: **LAST**, then "Finish and serve". It has no name to change and never moves.
 - **+ Add a part** follows the tabs. With no finishing steps, **+ Add a finishing step** follows it.
 - A food with one part and no finishing steps has no tabs, only the panel, with **+ Split into parts** and **+ Add a finishing step** under it. Splitting adds a second part and opens the first part's About with its name ready to type.
@@ -318,13 +318,13 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **Autosave** to localStorage on every change, and only on a change.
 - **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
 - **Nothing saved is lost in silence.** Each of these shows a notice on every page, cook mode included, for as long as it's true:
-  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The notice says "What was saved here can't be read, so this is a fresh start. The unreadable copy is safe, and Save has it.", where "Back up" is a link to that page. Back up doesn't repeat it: it has Placido's bubble (below).
+  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The notice says "What was saved here can't be read, so this is a fresh start. The unreadable copy is safe, and Save has it.", where "Save" is a link to that page. Save doesn't repeat it: it has Placido's bubble (below).
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
 
-### Back up and restore
+### Save
 
-A page of its own, at `#backup`: the header's "Save" tab opens it, and so do the first visit's "Load a saved plan", Food's "+ Add plans from a file" and the notice about plans that can't be read. Its heading is "Back up and restore". Under it are three blocks, side by side from 900 px wide and one under another below that, each a panel with its heading in the display face. A 48 px page.
+A page of its own, at `#backup`: the header's "Save" tab opens it, and so do the first visit's "Load a saved plan", Food's "+ Add plans from a file" and the notice about plans that can't be read. Its heading is "Save". Under it are three blocks, side by side from 900 px wide and one under another below that, each a panel with its heading in the display face. A 48 px page.
 
 **Keep a copy**
 
@@ -421,7 +421,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - **Clashes:** "The Top oven can't grill Toast while Ham roasts"; "The Top oven can't microwave Peas while Ham is in it"; a step pinned to an oven that can't grill, or can't microwave; no oven that can; no top shelf with room.
 - **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 900 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
 - **The grill's own row:** "Top oven: turn the grill on", 5 minutes before the first grill step of a run, worded and ticked like the other oven rows; on Plan, under the oven's name, "Turn the grill on"; in Plan's Next lines, "Turn the Top oven grill on". Then "turn off", or the next roast's turn-on row (PLANNER.md, section 4, has the rules). A microwave step has no rows of its own.
-- **Too little time to heat:** a roast less than 15 minutes after a grill or microwave step in its oven is worth a look: "Only 5 mins to heat the Top oven after Toast".
+- **Too little time to heat:** a roast less than 15 minutes after a grill or microwave step in its oven is a "Check this": "Only 5 mins to heat the Top oven after Toast".
 - **Next lines:** "Toast under the Top oven grill" and "Peas into the Top oven to microwave", then for each "… out of the Top oven". In cook mode a step under way has a card to take it out: "Toast: out from under the grill", "Peas: out of the microwave".
 - Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Unpin it and let me choose".
 - The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 900 W, 5 mins") and offers **Keep it here**.
@@ -440,7 +440,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
   - At one time, for one oven: the food comes out, then the shelves row, then turn up or down.
   - They behave like oven-on moments: a tick; due for 5 minutes, then not confirmed and taken as done on the day; settled by **Everything up to now went to plan**; a late one moves nothing.
   - They're on Plan in both orders, in cook mode's timeline and Next cards, and have a step sheet, which lists the setup's shelves and headrooms.
-- **Clash:** "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10". **Worth a look:** under 5 minutes to move the shelves.
+- **Clash:** "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10". **Check this:** under 5 minutes to move the shelves.
 
 ### Started and done
 

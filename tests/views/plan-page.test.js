@@ -41,7 +41,7 @@ test('by oven: a bar says its status in words, with its badge before its name', 
     assert.match(label, /, Broken, /);
     if (/class="l(name|chip)/.test(inner)) assert.match(inner, /class="l(?:word|chip)[^"]*"[^>]*><span class="badge[^"]*b-broken/);
   }
-  // On a track too narrow for its name, a broken, late or worth-a-look bar still has its badge, alone.
+  // On a track too narrow for its name, a broken, late or "Check this" bar still has its badge, alone.
   const narrow = dayHTML(wrong, W, { ...BY_OVEN, trackPx: 150 }).rows;
   const flagged = [...narrow.matchAll(/<button type="button" class="lbar row-btn k-\w+ s-(?:broken|late|worth)[^"]*"[^>]*>(.*?)<\/button>/g)];
   assert.ok(flagged.length > 0);

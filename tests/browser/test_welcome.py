@@ -1,4 +1,4 @@
-"""The first visit, the one-line header and the Back up tab, in a real browser."""
+"""The first visit, the one-line header and the Save tab, in a real browser."""
 import copy
 import json
 
@@ -217,7 +217,7 @@ def test_back_up_is_a_tab_like_the_others_and_opens_a_page_not_a_sheet(app, calm
     tab.click()
     page.locator('#v-backup:not([hidden])').wait_for()
     assert page.locator('#modal').is_hidden()
-    assert page.locator('#v-backup h2').inner_text() == 'Back up and restore'
+    assert page.locator('#v-backup h2').inner_text() == 'Save'
     assert page.locator('#clockBar').is_hidden()
 
 

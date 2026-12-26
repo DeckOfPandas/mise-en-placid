@@ -13,7 +13,7 @@ test('pigs in blankets\' wrapping, from 09:00, is fitted to start at 13:00, clea
   assert.equal(hm(wrap.from), '09:00');
 });
 
-test('the sprouts\' trimming, from 13:30, is squeezed to start at 13:30 exactly: critical, with a worth-a-look naming it', () => {
+test('the sprouts\' trimming, from 13:30, is squeezed to start at 13:30 exactly: critical, with a "Check this" naming it', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const P = compute(doc, plan, OFF_DAY);
   const trim = at(plan, 'Sprouts', 'Trim and halve')(P);
@@ -22,7 +22,7 @@ test('the sprouts\' trimming, from 13:30, is squeezed to start at 13:30 exactly:
   assert.ok(P.issues.some((i) => i.lvl === 'warn' && i.msg === 'Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs.'));
 });
 
-test('two fixed hands-on steps overlapping give one worth-a-look with one cook, and none with two', () => {
+test('two fixed hands-on steps overlapping give one "Check this" with one cook, and none with two', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   // Stuffing ready just in time: mixing runs 13:15–13:55, over the carrots' peeling at 13:45.
   itemOf(plan, 'Stuffing balls').parts[0].readyEarlyMins = 0;
@@ -30,7 +30,7 @@ test('two fixed hands-on steps overlapping give one worth-a-look with one cook, 
   const one = crowded(compute(doc, plan, OFF_DAY));
   assert.deepEqual(one.map((i) => i.msg), ['More hands-on jobs at 13:45 than the 1 cook can do: Stuffing balls, Honey-roast carrots']);
   plan.cooks = 2;
-  assert.equal(crowded(compute(doc, plan, OFF_DAY)).length, 0, 'expected no worth-a-look with two cooks');
+  assert.equal(crowded(compute(doc, plan, OFF_DAY)).length, 0, 'expected no "Check this" with two cooks');
 });
 
 test('a step moved earlier pulls its part\'s earlier steps back with it', () => {

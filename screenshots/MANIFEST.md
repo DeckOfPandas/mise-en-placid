@@ -6,7 +6,7 @@ Every shot is taken twice, light and dark, from the Christmas example (`js/data/
 
 | Plan | Id | Rehearsal time | What it shows |
 |---|---|---|---|
-| Example: a calm day | `calm` | 11:00 | could do, early windows, the squeezed sprouts (worth a look) |
+| Example: a calm day | `calm` | 11:00 | could do, early windows, the squeezed sprouts ("Check this") |
 | Example: mid-rehearsal | `mid` | 13:20 | started, done by the cook, assumed done, a late job (Lay the table, marked as not started); at 13:35 an overdue turkey |
 | Example: it’s all gone wrong | `wrong` | 13:40 | the turkey will be late: a clash and Placido’s fix box |
 | Christmas Day away | `xmas-away` | none, 27 Dec | another kitchen, two cooks; off its day, so ticks are off |
@@ -19,18 +19,18 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 **Pages** (routes in `js/app.js`): `#plan`, `#cook`, `#food`, `#kitchen`, `#backup`. With no page in the address: the first visit while nothing has been touched, and Plan after that. Old addresses `#menu` and `#dishes` go to `#food`, and `#setup` to `#kitchen`.
 
-**Every page** but cook mode and the first visit: a header of one line, 60px tall, with Placido’s face, "MISE EN" and "placid" on one baseline, and the tabs at the right (Plan, Food, Kitchen, Back up; the open page underlined in pink). Under 600px the tabs take a line of their own. **Every page** but cook mode: the footer with the Light / Auto / Dark switch, the GitHub link, the licence line and the hearts.
+**Every page** but cook mode and the first visit: a header of one line, 60px tall, with Placido’s face, "MISE EN" and "placid" on one baseline, and the tabs at the right (Plan, Food, Kitchen, Save; the open page underlined in pink). Under 600px the tabs take a line of their own. **Every page** but cook mode: the footer with the Light / Auto / Dark switch, the GitHub link, the licence line and the hearts.
 
 **Plan** (`js/views/plan.js`)
-- The clock bar: "Real time" or the REHEARSAL tag, the time, "−5 min" and ">> 5 min" (in a rehearsal only), the slider between the plan’s first and last times (a 34px thumb, the track filled up to it; off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
+- The clock bar: "Real time" or the REHEARSAL tag, the time, "−5 min" and "+ 5 min" (in a rehearsal only), the slider between the plan’s first and last times (a 34px thumb, the track filled up to it; off on the plan’s own day until Rehearse is pressed), Rehearse / Use real time.
 - The broken box (ink-and-pink hazard band across the top, "!", the first problem, "+ n more", Placido, please fix this!); Placido’s proposal in a pink-outlined speech bubble (Make it so / Not now; in cook mode Do it / Not now), or that no single change fixes it (OK); gone once pressed.
 - The Next strip, in this order: up to two late bands (yellow, "LATE") and how many more; the band ("n not confirmed" and "Everything up to now went to plan", or "All to plan" when a broken box and a late band show too); the Next line, the one job not confirmed that has just come due or that the meal depends on; then the next two moments; then could do, which ends with the any-time jobs, each with its tick and "any time".
-- The day bar, in two halves. Left: the meal-name input (tinted, underlined; pink underline on focus), the plan’s date (words, a field while edited, or the link "Date"), Switch meal (only with two or more plans), ENTER COOKING MODE (pink once the plan has a date, unless the fix box shows), "n clashes" (a button with "!", a link to Food). Right: Show next 4 hours / Show whole day, Order by time / Order by oven, Key (ink while the Key is open).
+- The day bar, in two halves. Left: the meal-name input (tinted, underlined; pink underline on focus), the plan’s date (words, a field while edited, or the link "Date"), Switch meal (only with two or more plans), Start cooking (pink once the plan has a date, unless the fix box shows), "n clashes" (a button with "!", a link to Food). Right: Show next 4 hours / Show whole day, Order by time / Order by oven, Key (ink while the Key is open).
 - The axis: a label each half-hour, and the "now" and "serve" flags, which go right of their lines, or left, or up a row, and never overlap.
 - Rows, by time: bars for oven, hob, hands-on, rest, heat, off, wash, job and serve; in and out markers on oven and hob; reminder dots; early-window lines (capped, or cut off at the view’s edge); the now line and the served line.
 - Lanes, by oven: Ovens (each oven’s space to scale, pale purple while on, with shelf lines, a thick top edge while heating, a gap where the shelves move, captions above, and bars named inside or beside); Hob (a lane a zone); By hand and Resting (packed onto lines, named with their steps). No ticks: a bar opens its sheet, and an oven’s name or the rest of its lane opens the oven’s sheet.
 - Sheets from Plan: a step’s starts with its row and tick; an oven’s has its shelf and heat rows; a table job’s or wash-up’s is its row alone.
-- Row states, one a row, the worst winning: broken (hazard-stripe edge, "!"), late (yellow tint, "?"), not confirmed (dotted tick, "?"), done (muted title, pale bar), worth a look ("?"), under way (blue edge). A bar that runs past its course’s serving time turns to hazard stripe there.
+- Row states, one a row, the worst winning: broken (hazard-stripe edge, "!"), late (yellow tint, "?"), not confirmed (dotted tick, "?"), done (muted title, pale bar), "Check this" ("?"), under way (blue edge). A bar that runs past its course’s serving time turns to hazard stripe there.
 - Tick circles, on every row but a course being served: not started (ink ring), under way (blue, left half filled), done (pink, ✓); taken as under way or as done (dotted); off, with a line above the list saying why, off the plan’s day.
 - The Undo line, docked across the foot of the page (on every page): after a tick for 8 seconds, after "Everything up to now went to plan" until the next tick or change, after a fix until the next change.
 - Kit used; the Key, docked as a column on the right at 1100px and over, and as a block above the axis below that.
@@ -47,7 +47,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 **Food** (`js/views/food.js`)
 - Placido’s verdict, in his bubble: how many steps he chose for and whether anything clashes; each pinned step by name, as a link that opens it (three, then "and n more"); "Unpin it and let me choose". The broken box and the issue list under it, with the three badges. While he proposes a fix, that is the bubble.
 - The plan’s panel: Showing (only with two or more), name, date, cooks to count on, kitchen; then the courses with serving times and a bare "✕" each, + Add a new course; + New plan, Copy, Add plans from a file, Remove (only with two or more).
-- "On the menu", + Add a food, Open all food / Close all food. Foods, folded or open (the hazard edge and "!" when something’s broken, "?" when it’s worth a look); the open food’s header pins at the top, with its name edited in place and ↑ ↓ to move it.
+- "On the menu", + Add a food, Open all food / Close all food. Foods, folded or open (the hazard edge and "!" when something’s broken, "?" when it’s a "Check this"); the open food’s header pins at the top, with its name edited in place and ↑ ↓ to move it.
 - Parts as tabs joined to their panel: a number, the name, start and ready times, a mark for each step; finishing steps are the last tab, "LAST"; + Add a part. A food of one part has no tabs: + Split into parts and + Add a finishing step under its rows.
 - Rows: "About the …" first, then each step with its time, mark, name and details; + Add a step and when it’s ready. One thing open at a time: the rows become a column with the editor beside them, or under its row below 900px.
 - Editors, by kind, in groups: WHAT; OVEN or HOB; KIT ("Cooks in": the same dish as the step before, Placido decides, or a piece of kit); reminders; "Goes in" or why nowhere fits; Done, + Add a reminder, Undo changes, Remove; ↑ ↓ to move the step. About the part: its details, ← → to move it.
@@ -55,11 +55,11 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 **Kitchen** (`js/views/kitchen.js`): kitchens as tabs with the plans that cook there, + Add a kitchen; the name typed in place, Copy, Remove; ovens as cards that fold (folded: one line and a small picture of each shelf setup; open: its fields, its setups' pictures as tabs, the chosen setup's shelves as a table, and the question a new setup starts with; a microwave-only oven's note replaces its shelves); the hob's zones as a table; the kit as one table grouped by type, and the band that asks about the same tin twice.
 
-**Back up and restore** (`#backup`, `js/views/backup.js`): three blocks, side by side from 900px wide. Keep a copy: what goes in the file, when the last copy was and what has changed since in one sentence, and "Download a copy", the page’s one primary button. Bring a copy back: "Choose a file" (its plans come in at once), the link "Paste JSON instead" (a text box and "Bring it in"), what the load did (each plan added, with Switch to this plan) or why it was refused, and "No file to hand? Add the built-in Christmas example." Start again: the links "Swap everything for a file" and "Empty the lot", which ask first. Under the blocks, the "Laptop to iPad" panel. With saved data that can’t be read, Placido’s bubble above the blocks: the "!" badge, what he says, "Download the unreadable copy" and "✕ Remove the unreadable copy".
+**Save** (`#backup`, `js/views/backup.js`): three blocks, side by side from 900px wide. Keep a copy: what goes in the file, when the last copy was and what has changed since in one sentence, and "Download a copy", the page’s one primary button. Bring a copy back: "Choose a file" (its plans come in at once), the link "Paste JSON instead" (a text box and "Bring it in"), what the load did (each plan added, with Switch to this plan) or why it was refused, and "No file to hand? Add the built-in Christmas example." Start again: the links "Swap everything for a file" and "Empty the lot", which ask first. Under the blocks, the "Laptop to iPad" panel. With saved data that can’t be read, Placido’s bubble above the blocks: the "!" badge, what he says, "Download the unreadable copy" and "✕ Remove the unreadable copy".
 
 **The first visit** (`js/views/welcome.js`): no header and no rehearsal bar. The full logo with its tagline (the `h1`), Placido’s bubble with its tail pointing up at his face, three numbered rows that are each one link (Kitchen, Food, Plan), two secondary buttons ("Load a saved plan", "Look at an example"), and on an iPad or iPhone in a browser tab a panel saying to put the app on the Home Screen first.
 
-**Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a notice saying so and pointing at Back up, and a browser that can’t save says that too: both notices are in the kitchen sink, in its Status section.
+**Empty and fresh states:** no saved data gives the starter plan (Roast potatoes, one course, one job). Saved data that can’t be read gives the starter plan with a notice saying so and pointing at Save, and a browser that can’t save says that too: both notices are in the kitchen sink, in its Status section.
 
 **Not shot:** wake lock and offline (nothing visible); dragging the rehearsal slider (the rehearsal shots show its result); the iPad’s own pickers for time, date and select.
 
@@ -99,7 +99,7 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-christmas-away-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
 | `plan-calm-day-could-now-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day at 11:00: the Next strip with "could do". |
 | `plan-calm-day-early-windows-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day, Show whole day: early-window lines, with and without their caps. |
-| `plan-calm-day-sprouts-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day: the squeezed sprouts row (worth a look). |
+| `plan-calm-day-sprouts-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Calm day: the squeezed sprouts row ("Check this"). |
 | `plan-mid-rehearsal-started-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal at 13:20: a started row. |
 | `plan-mid-rehearsal-late-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal at 13:20: a late row (Lay the table, a job). |
 | `plan-mid-rehearsal-done-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal: a row the cook ticked done. |
@@ -136,12 +136,12 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-grill-microwave-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven: grill and microwave bars in their oven’s lane. |
 | `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit, one table grouped by type. |
 | `kitchen-kit-twice-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the same tin twice, asked about above the kit. |
-| `backup-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up and restore, with no copy yet. |
-| `backup-copied-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, just after "Download a copy": when the last copy was, and that nothing has changed since. |
-| `backup-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, after adding the example to a browser that already has a changed copy of it. |
-| `backup-paste-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, with "Paste JSON instead" open and something refused. |
-| `backup-unreadable-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Back up, with saved data that can’t be read: Placido’s bubble above the blocks. |
-| `notice-unreadable-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food, with saved data that can’t be read: the notice, which points at Back up. |
+| `backup-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, with no copy yet. |
+| `backup-copied-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, just after "Download a copy": when the last copy was, and that nothing has changed since. |
+| `backup-added-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, after adding the example to a browser that already has a changed copy of it. |
+| `backup-paste-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, with "Paste JSON instead" open and something refused. |
+| `backup-unreadable-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, with saved data that can’t be read: Placido’s bubble above the blocks. |
+| `notice-unreadable-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food, with saved data that can’t be read: the notice, which points at Save. |
 | `first-visit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser with no page in its address: the first visit. |
 | `fresh-plan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Plan. |
 | `fresh-food-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Food. |

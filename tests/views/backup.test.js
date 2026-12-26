@@ -1,4 +1,4 @@
-// Back up and restore, the first visit, and the notice that points at Back up: what they say and what they offer.
+// Save, the first visit, and the notice that points at Save: what they say and what they offer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -49,7 +49,7 @@ test('the page is three blocks, each a section named by its heading, then the la
   assert.match(text(html), /Laptop to iPad: download a copy here, open the app from the iPad’s Home Screen, and bring the copy back there\.$/);
   assert.match(html, /<p class="aside"><b>Laptop to iPad:<\/b> /);
   assert.match(readFileSync('index.html', 'utf8'), /<section id="v-backup" class="view wrap" hidden>\s*<h2 data-t="backup.title"><\/h2>/);
-  assert.equal(STRINGS['backup.title'], 'Back up and restore');
+  assert.equal(STRINGS['backup.title'], 'Save');
 });
 
 test('"Download a copy" is the page’s one primary button, whatever the page is showing', () => {
@@ -105,7 +105,7 @@ test('two questions: swapping asks about the file and names its plans; emptying 
 
 /* ---------- saved data that can't be read ---------- */
 
-test('on Back up, Placido says he can’t read what was saved, with the "!" badge, and offers the unreadable copy', () => {
+test('on Save, Placido says he can’t read what was saved, with the "!" badge, and offers the unreadable copy', () => {
   const html = page({ unread: true }), bubble = html.slice(0, html.indexOf('<div class="blocks">'));
   assert.match(bubble, /^<div class="says unreadable" role="alert"><svg class="bot"/);
   assert.match(text(bubble), /I can’t read what was saved here\. It’s still here and I haven’t touched it\. Keep the unreadable copy before anything else\. Download the unreadable copy/);

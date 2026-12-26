@@ -117,9 +117,9 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 
 | Style | Class | Look | Used for |
 |---|---|---|---|
-| Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | One per container: the page itself, and each box, sheet or editor. "Make it so", "Placido, please fix this!", "ENTER COOKING MODE", "Download", "Done" in the step editor, and the keep button in a confirm box. "ENTER COOKING MODE" and Placido's box both belong to the page, so while the box is showing "ENTER COOKING MODE" is secondary |
+| Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | One per container: the page itself, and each box, sheet or editor. "Make it so", "Placido, please fix this!", "Start cooking", "Download", "Done" in the step editor, and the keep button in a confirm box. "Start cooking" and Placido's box both belong to the page, so while the box is showing "Start cooking" is secondary |
 | Secondary | `.btn.secondary` | 2 px ink outline, ink text | Every other button |
-| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add, with one exception: "Add the built-in Christmas example" on Back up is a quiet link inside a sentence ("No file to hand? Add the built-in Christmas example."). `views/controls.test.js` names it |
+| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add, with one exception: "Add the built-in Christmas example" on Save is a quiet link inside a sentence ("No file to hand? Add the built-in Christmas example."). `views/controls.test.js` names it |
 | Quiet | `.quiet` | Bold ink text, 2 px pink underline | Links and low-stakes actions; every removal, as "✕ Remove …" |
 | Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles and the theme switch |
 | Row | `.row-btn` | A whole row you can press. A › sits at its end on Food | Plan rows, step rows, food cards |
@@ -143,10 +143,10 @@ Each status looks the same everywhere and is told apart by shape before colour. 
 | Late | "?" | `--late-tint` behind the label | The late band |
 | Not confirmed | "?" | A dotted tick, no tint | The band, the Next line, the answer box |
 | Done | none | Title in `--done-text`, detail muted, bar faded. The row itself never fades: its label must hide the now line behind it | |
-| Worth a look | "?" | The badge alone | The issue list and food cards |
+| Check this | "?" | The badge alone | The issue list and food cards |
 | Under way | none | 5 px `--ok` left edge, half-filled tick, status line in `--ok` | |
 
-- **Colours have one job each.** Yellow: late, not confirmed, or worth a look. Blue: fine, under way and now. Purple: ovens. Pink: the brand, primary actions, serving, Placido and a done tick. Ink carries "broken", and the patterns for resting, washing up and table jobs.
+- **Colours have one job each.** Yellow: late, not confirmed, or "Check this". Blue: fine, under way and now. Purple: ovens. Pink: the brand, primary actions, serving, Placido and a done tick. Ink carries "broken", and the patterns for resting, washing up and table jobs.
 - **Badges** come from `badge()` in `js/views/plan.js`, and their symbols are written nowhere else. 24 px in rows and lines, 36 px in boxes and bands.
   - "!" is a solid `--ink` square with rounded corners. Solid ink means broken and nothing else. (Pressed buttons and chosen toggles aren't status.)
   - "?" is a circle with a 2 px `--ink` edge, never solid: `--late` on custard, `--panel` on anything yellow.
@@ -191,15 +191,15 @@ This is a placeholder drawn in the prototype. Helen may supply her own: an SVG w
 
 `.bot` is 1.15em square, `vertical-align: -0.2em`. His face is `--pink` and his outline, antenna and ears `--ink`. His eyes and mouth are `--ink-fixed`, so that they show on the pink in both themes. The favicon and the Home Screen icons are the same drawing.
 
-What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--radius-card`, with a small tail pointing at his face. Nothing else has a pink outline. He says "I" only inside one: a fix he proposes, his verdict on Food, his hello on the first visit (where the tail points up, at his face in the logo over it), and on Back up that he can't read what was saved.
+What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--radius-card`, with a small tail pointing at his face. Nothing else has a pink outline. He says "I" only inside one: a fix he proposes, his verdict on Food, his hello on the first visit (where the tail points up, at his face in the logo over it), and on Save that he can't read what was saved.
 
-**A quiet panel** (`.aside`) is something worth knowing with nothing to press: `--paper`, `--radius-card`, no outline. The "Laptop to iPad" line on Back up and the Home Screen note on the first visit.
+**A quiet panel** (`.aside`) is something worth knowing with nothing to press: `--paper`, `--radius-card`, no outline. The "Laptop to iPad" line on Save and the Home Screen note on the first visit.
 
-**A block** on Back up is a panel you can't press: `--panel`, a 2 px `--line` outline, `--radius-card`, its heading in the display face. Side by side, the three blocks share their rows, so their headings, words and buttons line up.
+**A block** on Save is a panel you can't press: `--panel`, a 2 px `--line` outline, `--radius-card`, its heading in the display face. Side by side, the three blocks share their rows, so their headings, words and buttons line up.
 
 ## Header and footer
 
-- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Save**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Save, the Back up page's tab, is a tab like the others. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 360 px they sit closer, to stay on one line. No meal picker in the header.
+- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Save**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Save is a tab like the others. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 360 px they sit closer, to stay on one line. No meal picker in the header.
 - **Rehearsal bar** under the header on Plan: see SPEC.md.
 - **Footer**, copied from Is It Rhubarb Yet (`_layouts/default.html` and the "Footer" section of `assets/site.css`), minus everything about data: every word small caps, muted, centred; links underlined in Rhubarb.
   - the **Light / Auto / Dark** switch (a toggle made of radios; sun, screen and moon icons)
@@ -212,9 +212,9 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 ## Plan page
 
 - Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), 52 px apart where they have ticks so that no two can be tapped at once; then the day bar and the axis.
-- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Switch meal, ENTER COOKING MODE and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
+- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Switch meal, Start cooking and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
 - **Meal name:** a field like any other, in `--text-heading`, with the solid underline every field has and a 3 px Rhubarb underline while editing. No pen.
-- **The plan's date:** "Fri 25 Dec" in body text, `--soft`, and a button; tapped, a date field. With no date, **Date**, a quiet link. **ENTER COOKING MODE** is primary once there's a date and Placido has nothing to fix, and secondary until then.
+- **The plan's date:** "Fri 25 Dec" in body text, `--soft`, and a button; tapped, a date field. With no date, **Date**, a quiet link. **Start cooking** is primary once there's a date and Placido has nothing to fix, and secondary until then.
 - Rows: label column on the left, bars on the right, hairline rules. Every row keeps the tick's place, a course being served included, so the times make one straight edge and so do the titles. How each status looks is under "Status".
 - Bars (22 px tall, `--radius-bar`, no text on them in "Order by time"):
   - oven: solid `--oven` (Damson purple)
@@ -246,7 +246,7 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 - **Trouble with saving:** the same border and badge, without the stripes.
 - **Flags:** on the axis, above its times, at the head of their lines: "now" in `--ok` and "serve 14:30" in `--pink` with `--ink-fixed` text. Each flies to the right of its line, or to the left where it would run off the end or into another, or one row higher (`--flag-step`, 22 px) where neither side is free: the axis grows a row for it. `axisHTML()` places them from the axis's width in px. An hour's label that a flag's line would cross is left out; the last label is drawn inside the end of the axis, and the first too where the lane labels are above their lanes.
 - **Key:** open, a column `--key-dock` (270 px) wide on the right, on `--paper` with a 2 px ink left edge, from the axis down to the foot of the screen: the axis, the rows and Kit used are that much narrower. Below 1100 px, a full-width block on `--paper` above the axis, and the top strip stops following the screen. A heading and four groups: bars, marks on bars, ticks and rows, lines, in one column docked and in as many as fit as a block. Every mark is drawn at its real size, by the same code and styles as the timeline. No close button: its button on the day bar closes it.
-- **Rehearsal bar,** on `--paper`, its buttons and slider 48 px tall on every page, Plan included, like the header above it: REHEARSAL (or "Real time"), the time, **−5 min**, the plan's first time, the slider, its last time, **>> 5 min**, then **Use real time** (or **Rehearse**). The two times are mono, small, `--soft`. The slider's thumb is `--thumb` (34 px), `--pink` with a 3 px ink edge; its track is `--track` (8 px), ink up to the thumb and `--panel` after it, with a hairline ink edge. Off, on the plan's own day, the thumb is `--paper` with a `--soft` edge.
+- **Rehearsal bar,** on `--paper`, its buttons and slider 48 px tall on every page, Plan included, like the header above it: REHEARSAL (or "Real time"), the time, **−5 min**, the plan's first time, the slider, its last time, **+ 5 min**, then **Use real time** (or **Rehearse**). The two times are mono, small, `--soft`. The slider's thumb is `--thumb` (34 px), `--pink` with a 3 px ink edge; its track is `--track` (8 px), ink up to the thumb and `--panel` after it, with a hairline ink edge. Off, on the plan's own day, the thumb is `--paper` with a `--soft` edge.
 
 ### Order by oven: lanes
 
@@ -300,7 +300,7 @@ This page was the hardest. The pattern that works:
 
 - **Placido's verdict** is his bubble (see "Placido"): the sentence in bold, then the pinned steps as quiet links and the unpin button. The broken box and the issue list, with the three badges, sit under it. It's the only pink outline on the page.
 - **The plan's panel** and **the jobs table** are quiet boxes: 2 px `--line` border, `--radius-card`, `--panel`. Headings beside an add button ("On the menu", "Table and drinks jobs") are `--text-heading`.
-- **Foods** are cards (2 px `--edge` border, `--radius-card`, `--panel`). One with something broken has the hazard edge down its left and the "!" badge before its name; one worth a look has the "?" badge and nothing else. The open food's border is 3 px ink.
+- **Foods** are cards (2 px `--edge` border, `--radius-card`, `--panel`). One with something broken has the hazard edge down its left and the "!" badge before its name; one with a "Check this" has the "?" badge and nothing else. The open food's border is 3 px ink.
 - **Food names are loud:** `--text-title` in Anton, folded and open, after a small triangle that turns down when it's open. The open food's header stays pinned at the top while its card scrolls, with ↑ ↓ at its right.
 - **A name typed where it's read** (a food's, and the chosen tab's) has a solid 2 px `--edge` underline, never a dashed one: dashes mean add. Its field is in the same place at the same size, as wide as what's in it, and a food's wraps as its name does.
 - **Tabs,** one per part, joined to the panel: the chosen tab and the panel share `--paper` and one continuous 3 px ink outline; the others are `--panel` with a 2 px `--edge` outline. Each has an outlined number (32 px, 2 px ink), the part's name in `--text-heading`, its times in mono, and a small mark for each step. The finishing tab has **LAST** in Anton where the number would be. Tabs are `--tab` wide and give way together, to no narrower than `--tab-min`, before the strip scrolls: "+ Add a part" never gives way and is never cut off while they can. A chosen tab that is partly out of the strip is brought into it.
