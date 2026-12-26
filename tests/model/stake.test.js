@@ -127,7 +127,7 @@ test('a job with nothing hanging on it keeps the line for 15 minutes and no long
   assert.equal(line(due + 1).stake, undefined);
 });
 
-test('prep holds the line only while it\'s taken as under way, and never from before a later oven or hob step', () => {
+test('prep holds the line only while it\'s assumed under way, and never from before a later oven or hob step', () => {
   const { at, plan } = realDay();
   for (let m = 600; m < 870; m += 5) {
     const P = at(m), x = atStake(plan, P);

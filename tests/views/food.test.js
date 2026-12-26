@@ -298,15 +298,15 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
 
 /* ---------- table and drinks jobs ---------- */
 
-test('table and drinks jobs are a table: job, for, done by, takes and note, and a bare "✕" to remove each', () => {
+test('table and drinks jobs are a table: job, for, finished by, takes and note, and a bare "✕" to remove each', () => {
   const { doc, plan } = calm(), [lay] = plan.jobs;
   plan.jobs[1].courseId = 'pud';
   const html = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null), table = html.slice(html.indexOf('<table class="tbl jobs">'));
   assert.match(text(html.slice(html.lastIndexOf('<div class="menuhead">'), html.indexOf('<table class="tbl jobs">'))), /^Table and drinks jobs \+ Add a job$/);
-  assert.deepEqual([...table.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((m) => text(m[1])), ['Job', 'For', 'Done by', 'Takes (mins)', 'Note', 'Remove']);
+  assert.deepEqual([...table.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((m) => text(m[1])), ['Job', 'For', 'Finished by', 'Takes (mins)', 'Note', 'Remove']);
   assert.equal(count(table, '<tr>'), plan.jobs.length + 1);
   const first = table.slice(table.indexOf('<tbody>'), table.indexOf('</tr>', table.indexOf('<tbody>')));
-  assert.deepEqual([...first.matchAll(/data-field="(\w+)" aria-label="([^"]+)"/g)].map((m) => m.slice(1)), [['name', 'Job'], ['courseId', 'For'], ['doneBy', 'Done by'], ['mins', 'Takes (mins)'], ['note', 'Note']]);
+  assert.deepEqual([...first.matchAll(/data-field="(\w+)" aria-label="([^"]+)"/g)].map((m) => m.slice(1)), [['name', 'Job'], ['courseId', 'For'], ['doneBy', 'Finished by'], ['mins', 'Takes (mins)'], ['note', 'Note']]);
   assert.match(first, new RegExp(`<td class="x"><button type="button" class="quiet bare" data-act="del" data-kind="job" data-id="${lay.id}" aria-label="Remove “Lay the table”"><span aria-hidden="true">✕</span></button></td>`));
   // "For": the course a job is for. Left at the first choice, it has none of its own.
   const picks = [...table.matchAll(/data-field="courseId"[^>]*>(.*?)<\/select>/gs)].map((m) => [...m[1].matchAll(/<option value="(\w*)"( selected)?>([^<]*)/g)].map((o) => o[3] + (o[2] ? '*' : '')));

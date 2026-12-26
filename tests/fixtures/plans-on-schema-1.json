@@ -146,7 +146,7 @@
     "title": "Open the red so it can breathe",
     "sub": "",
     "name": "Open the red so it can breathe",
-    "detail": "Done by 13:00",
+    "detail": "Finished by 13:00",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -482,7 +482,7 @@
     "title": "Fill the water jugs",
     "sub": "",
     "name": "Fill the water jugs",
-    "detail": "Done by 14:20",
+    "detail": "Finished by 14:20",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -510,7 +510,7 @@
     "title": "Light the candles",
     "sub": "",
     "name": "Light the candles",
-    "detail": "Done by 14:25",
+    "detail": "Finished by 14:25",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -678,7 +678,7 @@
     "detail": "Hands-on",
     "lane": "prep",
     "state": "done",
-    "stat": "Done 11:40"
+    "stat": "Finished 11:40"
    },
    {
     "kind": "handsOn",
@@ -692,7 +692,7 @@
     "detail": "Hands-on",
     "lane": "prep",
     "state": "done",
-    "stat": "Done 12:05"
+    "stat": "Finished 12:05"
    },
    {
     "kind": "handsOn",
@@ -762,7 +762,7 @@
     "detail": "Until 13:45",
     "lane": "prep",
     "state": "started",
-    "stat": "Started 12:45 · done at 13:45"
+    "stat": "Started 12:45 · finished at 13:45"
    },
    {
     "kind": "job",
@@ -773,7 +773,7 @@
     "title": "Open the red so it can breathe",
     "sub": "",
     "name": "Open the red so it can breathe",
-    "detail": "Done by 13:00",
+    "detail": "Finished by 13:00",
     "lane": "prep",
     "state": "done",
     "stat": ""
@@ -1095,7 +1095,7 @@
     "title": "Fill the water jugs",
     "sub": "",
     "name": "Fill the water jugs",
-    "detail": "Done by 14:20",
+    "detail": "Finished by 14:20",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -1137,7 +1137,7 @@
     "title": "Light the candles",
     "sub": "",
     "name": "Light the candles",
-    "detail": "Done by 14:25",
+    "detail": "Finished by 14:25",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -1270,7 +1270,7 @@
     "detail": "Hands-on",
     "lane": "prep",
     "state": "done",
-    "stat": "Done 10:45"
+    "stat": "Finished 10:45"
    },
    {
     "kind": "heat",
@@ -1382,7 +1382,7 @@
     "detail": "Until 13:45",
     "lane": "prep",
     "state": "started",
-    "stat": "Started 12:45 · done at 13:45"
+    "stat": "Started 12:45 · finished at 13:45"
    },
    {
     "kind": "job",
@@ -1393,7 +1393,7 @@
     "title": "Open the red so it can breathe",
     "sub": "",
     "name": "Open the red so it can breathe",
-    "detail": "Done by 13:00",
+    "detail": "Finished by 13:00",
     "lane": "prep",
     "state": "done",
     "stat": ""
@@ -1522,7 +1522,7 @@
     "detail": "Hands-on",
     "lane": "prep",
     "state": "started",
-    "stat": "Started 13:30 · done at 13:45"
+    "stat": "Started 13:30 · finished at 13:45"
    },
    {
     "kind": "oven",
@@ -1729,7 +1729,7 @@
     "title": "Fill the water jugs",
     "sub": "",
     "name": "Fill the water jugs",
-    "detail": "Done by 14:20",
+    "detail": "Finished by 14:20",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -1757,7 +1757,7 @@
     "title": "Light the candles",
     "sub": "",
     "name": "Light the candles",
-    "detail": "Done by 14:25",
+    "detail": "Finished by 14:25",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""
@@ -2023,7 +2023,7 @@
     "title": "Lay the table",
     "sub": "",
     "name": "Lay the table",
-    "detail": "Done by 13:00",
+    "detail": "Finished by 13:00",
     "lane": "prep",
     "state": "notStarted",
     "stat": ""

@@ -33,7 +33,7 @@ test('a started oven step keeps its oven, shelf and kit when placing runs again'
   assert.equal(`${p.oven.id}|${p.shelf.id}|${p.kit.id}`, 'single|low|small');
 });
 
-test('on real time, a plan dated another day has no now: nothing is late and nothing is assumed done', () => {
+test('on real time, a plan dated another day has no now: nothing is late and nothing is assumed finished', () => {
   const doc = christmas(), plan = planOf(doc, 'xmas-away');
   const P = compute(doc, plan, OFF_DAY);
   assert.equal(P.now, null);

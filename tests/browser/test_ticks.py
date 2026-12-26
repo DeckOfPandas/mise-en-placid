@@ -103,8 +103,8 @@ def test_still_going_is_an_answer_and_makes_it_late(day):
     page.clock.run_for(40 * 60_000)
     answer(page, 'Still going', '#dayRows .drow.s-unconfirmed:has-text("Trim and halve") .tick')
     row = page.locator('#dayRows .drow:has-text("Trim and halve")')
-    assert 's-late' in row.get_attribute('class') and 'should be done by' in row.inner_text()
-    assert 'should be done by' in page.locator('#nextUp .lateband').inner_text()
+    assert 's-late' in row.get_attribute('class') and 'should be finished by' in row.inner_text()
+    assert 'should be finished by' in page.locator('#nextUp .lateband').inner_text()
 
 
 def test_a_serving_time_typed_by_hand_moves_its_jobs_once(app, calm):

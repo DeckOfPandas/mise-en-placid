@@ -115,7 +115,7 @@ test('every removal looks the same, and nothing is "deleted"', () => {
 test('a standalone time is drawn by one function, hours and minutes only', () => {
   assert.equal(timeHTML(845), '<time class="time">14:05</time>');
   assert.equal(timeHTML(845, 'colon'), '<time class="time">14<span class="colon">:</span>05</time>');
-  assert.equal(timed('moment.job', { by: 780 }), 'done by <time class="time">13:00</time>');
+  assert.equal(timed('moment.job', { by: 780 }), 'finished by <time class="time">13:00</time>');
 });
 
 test('rows, Next, Kit used, sheets and food headers draw their times that way', () => {
