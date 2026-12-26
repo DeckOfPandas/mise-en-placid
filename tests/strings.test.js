@@ -1,13 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { t, within } from '../js/strings.js';
+import { STRINGS, t, within } from '../js/strings.js';
 
 // In an object literal the later of two keys wins, in silence.
 test('no string is defined twice', () => {
   const keys = [...readFileSync(new URL('../js/strings.js', import.meta.url), 'utf8').matchAll(/^  '([^']+)':/gm)].map((m) => m[1]);
   assert.ok(keys.length > 200);
   assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
+});
+
+// The interface names the thing, or Placido says "I": it never addresses whoever is reading.
+test('no interface string says "you" or "your"', () => {
+  const YOU = /\byou(r|rs|rself)?\b/i;
+  assert.deepEqual(['you have 24 mins', 'Your kitchen', 'if you’re late', 'the youth of today', 'a layout'].map((s) => YOU.test(s)), [true, true, true, false, false]);
+  const texts = Object.entries(STRINGS).flatMap(([key, s]) => (typeof s === 'string' ? [[key, s]] : Object.entries(s).map(([form, x]) => [`${key}.${form}`, x])));
+  assert.ok(texts.length > 200, `expected every string, got ${texts.length}`);
+  assert.deepEqual(texts.filter(([, s]) => YOU.test(s)).map(([key, s]) => `${key}: ${s}`), []);
 });
 
 test('a kit, shelf or setup name inside a line loses its first capital, unless its first word is in capitals', () => {
