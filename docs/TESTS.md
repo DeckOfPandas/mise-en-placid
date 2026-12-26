@@ -213,8 +213,8 @@ Use the fixture's *calm day* plan (one cook):
 ## Which version this is (`version.test.js`)
 
 - What publishing writes is the short commit and its date, and the app can read it. A copy that wasn't published says so.
-- The stamp is the last line of Back up.
-- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file, in the footer and at the foot of Back up.
+- Back up doesn't show the stamp.
+- In a browser (`browser/test_offline.py`): the first opening after publishing is the new version, even within the 10 minutes GitHub Pages lets a browser reuse a file, in the footer, and Back up has no stamp of its own.
 
 ## The first visit, the header and Back up (`views/backup.test.js`, `model/device.test.js`, `browser/test_welcome.py`, `browser/test_saved_data.py`)
 
@@ -222,7 +222,7 @@ Drawn (`views/backup.test.js`):
 
 - Each sentence for what has changed since the last copy: one plan, two, three, more, only the kitchen and kit, both (the plans' sentence alone), nothing. The last copy's time and day, the date line alone, and "No copy yet."
 - Keep a copy counts what goes in the file, and one of a thing is singular.
-- The page is three blocks, each a section named by its heading, then the laptop note and the version; "Download a copy" is its one primary button in every state.
+- The page is three blocks, each a section named by its heading, then the laptop note; "Download a copy" is its one primary button in every state.
 - Bring a copy back: a chooser that is a real file field inside its label, the link to paste, the status region, the example as a link in its sentence, and no second button. The paste box keeps what was typed. A refusal is said in the status, with the badge.
 - Start over: two links, the file one a real file field. The box that asks before a file replaces everything names the file's plans; emptying names none.
 - Saved data that can't be read: on Back up, Placido's bubble with the broken badge, his words and the unreadable copy; on other pages the notice's sentence, with "Back up" a link and no button.

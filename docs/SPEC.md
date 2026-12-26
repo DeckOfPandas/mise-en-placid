@@ -364,7 +364,7 @@ A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do 
 - **Swap everything for a file** is a link, with a real file field behind it. It opens the chooser, then asks first, naming the file's plans. Afterwards Plan opens. A file that can't be read is refused in Bring a copy back, and nothing is asked.
 - **Empty the lot** is a link. It asks first. Afterwards the app is as on a first visit: the starter plan and kitchen, the first visit showing, and nothing kept of the last copy.
 
-**Under the blocks,** a quiet panel: "**Laptop to iPad:** download a copy here, open the app from the iPad's Home Screen, and bring the copy back there." Then the version line.
+**Under the blocks,** a quiet panel: "**Laptop to iPad:** download a copy here, open the app from the iPad's Home Screen, and bring the copy back there."
 
 **When what was saved can't be read,** Placido's bubble sits above the blocks, told by its "!" badge and its words, not by a colour: "I can't read what was saved here." and "It's still here and I haven't touched it. Keep the unreadable copy before anything else." Its secondary button **Download the unreadable copy** downloads the original, and **✕ Remove the unreadable copy** asks first.
 
@@ -372,7 +372,7 @@ A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do 
 
 Once it has loaded, the app opens with no network. Online, it looks for a newer version first, but waits at most 3 seconds: then the whole of that opening comes from the copy kept on the device, and the next opening tries again.
 
-**Which version this is** shows at the foot of Back up, in the footer, and as the last line of cook mode's Key: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
+**Which version this is** shows in the footer, and as the last line of the Key in cook mode, which has no footer: the short commit it was published from, and that commit's date. Publishing writes it (`js/version.js`). A copy that wasn't published says so.
 
 ### Removing things
 

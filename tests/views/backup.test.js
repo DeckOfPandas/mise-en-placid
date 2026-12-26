@@ -43,10 +43,10 @@ test('Keep a copy counts what goes in the file, and one of a thing is singular',
 
 /* ---------- the page ---------- */
 
-test('the page is three blocks, each a section named by its heading, then the laptop note and the version', () => {
+test('the page is three blocks, each a section named by its heading, then the laptop note', () => {
   const html = page();
   assert.deepEqual([...html.matchAll(/<section class="block" aria-labelledby="(\w+)"><h3 id="\1">([^<]+)<\/h3>/g)].map((m) => m[2]), ['Keep a copy', 'Bring a copy back', 'Start over']);
-  assert.match(text(html), /Laptop to iPad: download a copy here, open the app from the iPad’s Home Screen, and bring the copy back there\. Not a published version$/);
+  assert.match(text(html), /Laptop to iPad: download a copy here, open the app from the iPad’s Home Screen, and bring the copy back there\.$/);
   assert.match(html, /<p class="aside"><b>Laptop to iPad:<\/b> /);
   assert.match(readFileSync('index.html', 'utf8'), /<section id="v-backup" class="view wrap" hidden>\s*<h2 data-t="backup.title"><\/h2>/);
   assert.equal(STRINGS['backup.title'], 'Back up and restore');

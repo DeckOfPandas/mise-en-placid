@@ -88,8 +88,9 @@ def test_the_next_opening_after_publishing_is_the_new_version(browser, published
         stamp = page.locator('.site-footer .version')
         stamp.filter(has_text='Version').wait_for()
         assert stamp.inner_text() == 'Version bbbbbbb, 16 December 2026'
-        # A first visit, so no header: Back up by the first visit's own link.
+        # The footer is its one place outside cook mode: Back up, by the first visit's own link, has none.
         page.locator('#v-welcome a[href="#backup"]').click()
-        assert page.locator('#v-backup .version').inner_text() == 'Version bbbbbbb, 16 December 2026'
+        page.locator('#v-backup h2').wait_for()
+        assert page.locator('#v-backup .version').count() == 0
     finally:
         context.close()
