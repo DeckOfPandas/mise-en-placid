@@ -12,7 +12,7 @@ Pink is the brand, not the problem colour. Each colour has one job.
 | --- | --- | --- |
 | Rhubarb pink | Brand, primary actions, serving moments, Placido | `#ff2d78` for fills, lines and outlines |
 | Deeper pink | Pink text at small sizes (section labels, link hover) | `#c2185b` |
-| Yellow | Late, or worth a look. Nothing else | `#ffd84d` card, `#ffe27a` row tint |
+| Yellow | Late, or “Check this”. Nothing else | `#ffd84d` card, `#ffe27a` row tint |
 | Blue | Fine, under way, the now line, and the word "placid" | `#1f5fbf`, fill `#dde8fb` |
 | Purple | Ovens only: oven, grill and microwave bars, the oven heating line, oven cards on Kitchen | `#6d49d2` |
 | Orange | Hob bars | `#c86000` with `#e7a468` stripes |
@@ -53,11 +53,11 @@ Three statuses, each with its own shape so they differ without colour.
 | Status | Symbol | Colour | Where it shows |
 | --- | --- | --- | --- |
 | Broken | "!" in an ink square | Ink, with the hazard stripe | The hazard box, the row's striped edge, a badge before the row title |
-| Late, or worth a look | "?" in a yellow circle with an ink edge | Yellow | The late card or band, a yellow row tint |
+| Late, or “Check this” | "?" in a yellow circle with an ink edge | Yellow | The late card or band, a yellow row tint |
 | Fine, under way | "✓" in a blue pill; half-filled blue tick while under way | Blue | Row edge and tick |
 
 - **Broken box:** cream box, 4px ink border, a 20px band of ink-and-pink diagonal stripes across the top, the "!" badge, the sentence, and a pink "Placido, please fix this!" button. Reference: [A · Gone wrong, hazard stripe](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-GoneWrong) (superseded by the Final boards; see Cook mode).
-- **Late card:** solid yellow, 3px ink border, "? LATE" in Anton, the job title, one line of detail, and its own tick.
+- **Late card:** solid yellow, 3px ink border, "? LATE" in Anton, the job title, one line of detail, and its own three stops.
 - **One status per row.** The worst wins. An overdue step that breaks the plan is "!" only, and its status line says how overdue.
 - **Broken and late together:** the broken box sits on top at full size. Late jobs shrink to a one-line yellow band beneath it.
 - **Finished rows** keep readable titles (at least 4.5:1). A step the app assumed is done gets a dotted ring with no fill, so it differs from one somebody ticked.
@@ -65,17 +65,19 @@ Three statuses, each with its own shape so they differ without colour.
 
 ### Not confirmed
 
-A job whose time has passed with no tick is “not confirmed”. The app takes it as started or done, so nothing moves. It is quieter than “late”, because ticks always lag in a busy kitchen. References: [Final · Not confirmed](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedB) and [Final · Ticks, the answer box and Undo](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedDetail).
+A job whose time has passed with no tick is “not confirmed”. The app assumes it has started or finished, so nothing moves. It is quieter than “late”, because ticks always lag in a busy kitchen. References: [Final · Not confirmed](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedB) and [Final · Ticks, the answer box and Undo](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedDetail).
 
 - **The band.** A pale yellow band with no border carries the count (“7 not confirmed”) and the button “Everything up to now went to plan”. It sits below the broken box and the late band, and shrinks to one line when all three show.
-- **Rows.** No tint and no button. A row taken as under way stays in the list with a dotted tick and a “?” badge before its title. Rows taken as done fold away with the finished rows: “8 done · 4 not confirmed”.
-- **Answering.** Tapping a dotted tick opens a box that asks: “Yes, it’s started”, “Not started” or “It’s finished”. It never confirms in one tap. A job taken as done is offered “Yes, it’s done”, “Still going” and “Not started”. One with no length is offered “Yes, it’s done” and “Not done”.
-- **The job that has just passed** stays as the first Next card for 15 minutes, with “Not started” on the card. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed. For each part it asks about the most recent oven or hob step, so it asks “is the turkey in?” and not “did you butter it?”. Prep and resting steps hold the card only while they are under way. The minutes late are what the meal would lose, after any time to spare, so a turkey 16 minutes overdue in a plan with 5 minutes spare reads “11 mins late”. When the meal is already late for another reason, a job counts only if it would make a course later still.
-- **Five ticks, told apart by shape.** Not started: an ink ring. Under way: a blue ring, half filled. Done: a pink disc with an ink tick. Taken as under way: a dotted blue ring, half filled. Taken as done: a dotted ink ring with an ink tick and no fill.
+- **Rows.** Jobs not confirmed sit together at the top of the list as a “To confirm” group, in time order, with a pale yellow tint and dotted stops. Every one of them stays in view there until someone confirms or answers it, whether it is assumed started or assumed finished. Nothing that is not confirmed folds away. The group’s header reads “To confirm: 4 jobs since 13:22”. Its button is “All 4 went to plan”. The now column says only “4 to confirm in the list”, with no button.
+- **Answering.** A dotted stop is answered on the control itself, with no box. A tap on the dotted stop confirms the job at its planned times. A tap on another stop says what really happened: for a job assumed started, To do means “not started” and Finished means it has finished. For a job assumed finished, Going means “still going” and To do means “not started”. For one with no length, To do means “not done”.
+- **The job that has just passed** stays as the first Next card for 15 minutes, with its three stops on the card and the dotted one chosen. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed. For each part it asks about the most recent oven or hob step, so it asks “is the turkey in?” and not “did you butter it?”. Prep and resting steps hold the card only while they are under way. The minutes late are what the meal would lose, after any time to spare, so a turkey 16 minutes overdue in a plan with 5 minutes spare reads “11 mins late”. When the meal is already late for another reason, a job counts only if it would make a course later still.
+- **Three stops, and five looks told apart by shape.** Every job is ticked with one control of three stops: To do, Going and Finished, in that order from left to right. A tap on a stop puts the job in that state, and nothing cycles. The chosen stop is drawn as the tick always was. To do: an ink ring. Going: a blue ring, half filled. Finished: a pink disc with an ink tick. Assumed started: a dotted blue ring, half filled. Assumed finished: a dotted ink ring with an ink tick and no fill. The two stops not chosen are small and pale. A job with no length has two stops, To do and Finished, at the two ends of the same control. Rows show the shapes only. Next cards, the late card, late bands and sheets show the words too.
 - **Solid ink shapes mean “broken” and nothing else.** The “!” square and the hazard stripe are the only ones. The “?” badge is always an outlined circle: yellow on cream, cream on yellow.
-- **Undo** shows in the last line of the timeline, in place of “14 to go before the main goes out”: a pale blue line with a blue tick pill, the words and an “Undo” button. It covers nothing.
+- **Undo** shows in the last line of the timeline, in place of “14 to go before the main goes out”: a pale blue line with a blue tick pill, the words and an “Undo” button. It covers nothing. After a tap on Going or Finished the line also says when (“Started 13:40. Earlier?”) and offers earlier times: the planned time (“13:10, as planned”, shown only when it is earlier than the tap), “5 mins earlier” and “15 mins earlier”. Each “earlier” tap moves the time back again, and the time in the line changes with it. Afterwards the time on the row is a link that brings the line back.
 
-* **No quiet gap for cooking steps.** An oven or hob step that is not confirmed keeps the first Next card from the minute after it is due, whether or not the plan has time to spare. With time to spare it reads “If it hasn’t started, you have 24 mins before the main is late.” With none left: “start it now or the main will be late.” After that: “the main will be 11 mins late.” The card is pale yellow throughout.
+**Ticking is three stops, decided 26 December 2026** (issues 43, 44 and 45). One control does every tick: rows, Next cards, the late card, late bands and sheets, in cook mode and on Plan. Where these decisions say “tick” for the control, they mean the three stops. A job’s start and finish can be set earlier than the tap, which also settles the first note from Christmas Day. References: [Final · Three stops in cook mode](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-TickB) and [Final · Three stops, in detail](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-TickStops).
+
+- **No quiet gap for cooking steps.** An oven or hob step that is not confirmed keeps the first Next card from the minute after it is due, whether or not the plan has time to spare. With time to spare it reads “If it hasn’t started, you have 24 mins before the main is late.” With none left: “start it now or the main will be late.” After that: “the main will be 11 mins late.” The card is pale yellow throughout.
 
 ## Cook mode
 
@@ -87,24 +89,24 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 1. **Wordmark and clock.** "MISE EN" over "placid" (blue) on the left; the clock on the right at about 60px mono with a pink colon.
 2. **Controls.** A solid pink "REHEARSAL" tag when the time is simulated, then "Exit cook mode" and "Key". On a day that is not the plan's day, a banner says so.
-3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day. "Could do now" is the first thing to give way when the column is tight.
-4. **Next.** As many whole job cards as fit, from one to three: cream, 3px ink outline, time in 30px mono, title in 30px bold, one line of reason, and a 56px tick on the card.
-5. **Could do now.** One line at 24px.
+3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day. "Could do" is the first thing to give way when the column is tight.
+4. **Next.** As many whole job cards as fit, from one to three: cream, 3px ink outline, time in 30px mono, title in 30px bold, one line of reason, and the three stops with their words across the foot of the card.
+5. **Could do.** One line at 24px.
 6. **Serving.** A pink block at the foot: "Main on the table 14:30".
 
 ### The timeline
 
 - A header with the plan name and the time axis, with "now" and "serve" flags on the axis.
 - Finished rows fold into one line ("9 done", tap to show), with a pink tick badge.
-- Rows are 72px: a 52px tick, the time in 21px mono, a 21px bold title that may wrap to two lines, and one line of 16px detail.
-- Every row has a tick, including oven on, oven off and wash-up.
+- Rows are 72px: the three stops, the time in 21px mono, a 21px bold title that may wrap to two lines, and one line of 16px detail.
+- Every row has its stops, including oven on, oven off and wash-up.
 - Titles read food first, then action: "Roast potatoes: roast in hot fat". Inside a line, the names of kit, shelves and setups lose their first capital, unless the name starts with a word in capitals: “large roasting tin”, but “MC 42 deep”.
-- Finished rows and rows taken as done fold into the top line, so the list starts with what is under way. A last line says how many jobs are still to go: “14 to go before the main goes out”.
+- Finished rows fold into the top line. Rows not confirmed sit in the “To confirm” group at the top of the list, and what is under way follows. A last line says how many jobs are still to go: “14 to go before the main goes out”.
 - The window is fixed at "now": about 20 minutes back and two hours ahead in the mock-up.
 
 ### Not in cook mode
 
-- No "Next 4 hours / Whole day" or "Order by" toggles; those stay on Plan.
+- No "Show next 4 hours / Show whole day" or "Order by" toggles; those stay on Plan.
 - No floating buttons. Exit and Key live in the column, so nothing covers a tick.
 - The plan name is not editable here.
 - No link that leaves cook mode for an editing page; an issue opens in a sheet.
@@ -116,7 +118,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 ### Decided on 17 December
 
-- **When the now column is full,** things give way in a fixed order. The status slot comes first: the broken box or Placido’s bubble, then late, then not confirmed. Next cards fill what is left, as many whole cards as fit, from one to three. “Could do now” shows only if there is still room. One late job alone is the full late card; two or more are one-line bands, and a third and beyond read “and 2 more late”.
+- **When the now column is full,** things give way in a fixed order. The status slot comes first: the broken box or Placido’s bubble, then late, then not confirmed. Next cards fill what is left, as many whole cards as fit, from one to three. “Could do” shows only if there is still room. One late job alone is the full late card; two or more are one-line bands, and a third and beyond read “and 2 more late”.
 - **After “Do it”,** moved rows keep saying “Was 13:45” for as long as the Undo line is showing.
 - **A light and dark switch** sits inside the Key.
 - **Below about 1100px wide,** the now column sits above the timeline. A 13-inch iPad in landscape gets the two-column layout.
@@ -129,7 +131,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 * **When the column is tight, words are trimmed before anything is dropped,** in this order: card reasons, then Next titles, then late band titles. The broken sentence, the line about what is at stake and every time of day are never trimmed. Screens under 800px tall use the one-column layout, so a Chrome tab on a 13-inch iPad, about 887px tall, gets two columns.
 
 - **Anything ticked holds for 8 seconds:** rows, Next cards, the late card and late bands. Nothing moves under a finger while an Undo is showing.
-- **The step sheet in cook mode cannot change the plan.** It shows the step’s details and, for a dotted tick, its question and answers. A step with a plain tick is ticked on its row or card.
+- **The step sheet in cook mode cannot change the plan.** It shows the step’s details and the same three stops with their words, so a job is ticked there exactly as on its row or card.
 
 ## Placido
 
@@ -175,7 +177,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 
 | Style | Look | Used for |
 | --- | --- | --- |
-| Primary | Pink fill, ink text, ink border | The one main action in view: "Do it", "Placido, please fix this!", "Start cooking" |
+| Primary | Pink fill, ink text, ink border | The one main action in view: "Make it so" (in cook mode, "Do it"), "Placido, please fix this!", "Start cooking" |
 | Secondary | Ink outline, ink text | Everything else that is a button |
 | Add | Dashed ink outline, "+" | Every "add", with no exceptions |
 | Quiet | Bold ink text with a pink underline | Links and low-stakes actions |
@@ -183,7 +185,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - One removal style: a quiet "✕ Remove …", never the filled button. At the end of a table row it is a bare "✕" with a spoken label. In a confirm box, "Keep it" is the filled default.
 - One verb: "Remove".
 - Every control has a visible pressed state.
-- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, “Exit cook mode” and “Key” are 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. Ticks in cook mode are 52px in rows, 56px on cards, 64px on the late card and 44px on bands.
+- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, “Exit cook mode” and “Key” are 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. The three stops are 52px tall wherever they appear, and each stop is at least 44px wide.
 - Native controls (select, checkbox, number and file inputs, placeholders) are themed to match in both themes.
 
 * Two more styles, built in step 2. **Toggle:** joined segments with the chosen one filled in ink, for the view toggles, the theme switch and the kitchen picker. **Row:** a whole row you can press, for Plan rows, step rows and food cards.
@@ -219,9 +221,9 @@ Decided on 18 December. Shelves can move during a cook.
 - **The same shelf in two setups.** Within one oven, a shelf with the same name in two setups is in the same place in both. Food on it stays in while the other shelves move, if it fits the headroom in both. A shelf that moves must be empty first.
 - **Placido chooses the setup** and may change it during the plan. He moves shelves when the plan is clearly better for it: to avoid a clash, a compromise temperature, a crisping miss, or food crowded onto shared shelves twice over. He prefers plans with fewer moves, and plans that leave at least 5 minutes for each move.
 - **Rows.** Before an oven with more than one setup is first turned on, a row says how to set it: “Bottom oven: set the shelves to tall below”. A later change reads “Bottom oven: move the shelves to two shelves”, due when the last food that can’t stay comes out. The detail says what it is for, then gives the setup’s own line: “Before Roast potatoes go in at 13:10. Upper rack on the middle runner.” At the same time as a temperature change in the same oven, the shelves row comes first.
-- **Ticks.** Each of these rows has a tick. Left unticked, it is not confirmed and taken as done, like turning an oven on. If Placido re-plans to a different setup, the new row comes back unticked.
+- **Ticks.** Each of these rows has a tick. Left unticked, it is not confirmed and assumed finished, like turning an oven on. If Placido re-plans to a different setup, the new row comes back unticked.
 - **Mark.** Drawn like a temperature change: the thin purple line.
-- **Less than 5 minutes to move the shelves** between one food coming out and the next going in is worth a look.
+- **Less than 5 minutes to move the shelves** between one food coming out and the next going in is flagged “Check this”.
 - **Kitchen** gets a plain way to edit setups for now. Its layout is drawn with the rest of the Kitchen step, which must also make it plain which shelves stay put between setups: for now that rests on shelves sharing a name.
 - **Maximum temperature.** Each oven can have a maximum, as its own dial reads. Placido never puts a hotter step in it.
 
@@ -234,7 +236,7 @@ Decided on 18 December. Grill and microwave are two more kinds of step, both in 
 - **While an oven grills,** nothing in it roasts or microwaves. Two grill steps can share a shelf if their trays fit.
 - **A microwave step** takes the whole oven for its length and uses no tin.
 - **Which microwave.** Placido picks whichever is free and prefers one that has not just been roasting. A step can be pinned to one when the power matters. The row shows the power: “Top oven · 900 W”.
-- **Rows.** “Top oven: turn the grill on” comes 5 minutes before. After a grill or microwave step the oven counts as off for roasting, so the next roast gets its usual turn-on row, no earlier than that step ends. Too little time to heat is worth a look. An oven that has been roasting is turned off as usual before a microwave step; before a grill step, turning the grill on is the switch.
+- **Rows.** “Top oven: turn the grill on” comes 5 minutes before. After a grill or microwave step the oven counts as off for roasting, so the next roast gets its usual turn-on row, no earlier than that step ends. Too little time to heat is flagged “Check this”. An oven that has been roasting is turned off as usual before a microwave step; before a grill step, turning the grill on is the switch.
 - **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. A bar too short for three of those uses pulses half as wide and half as far apart, so a 5-minute step still shows a wave. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
 - **Not included:** microwave and oven heat together on one dish.
 
@@ -274,22 +276,22 @@ Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotY
 
 Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanLanesInside) and [Plan by time](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-PlanByTime).
 
-- **Next lines stay across the top.** Only cook mode has the now column. Any-time jobs join “Could do now”.
+- **Next lines stay across the top.** Only cook mode has the now column. Any-time jobs join “Could do”.
 - **Order by oven draws the inside of each oven, to scale,** with time running across. Shelves are lines at their real heights and food sits on them, as tall as the food or its tin, whichever is taller. Two foods on one shelf at once are drawn one above the other in that shelf’s space, the first in at the bottom, each at its own height. If they are too tall for that, they share the space equally. The space is pale purple while the oven is on, and the shelf lines are drawn from when it comes on. When the shelves move, the lines stop, a gap says “Move the shelves”, and they start again at their new heights under the new setup’s name. A caption above each oven says what changes and when: “Two shelves · 200°C”, “grill”, “off”. While the oven heats up, the top edge of its space is thick. A shelf that stays put runs straight through the gap, and so does food on it.
 - **An oven with one setup of one shelf** is not to scale: its lane is as tall as what goes in it.
 - **Below the ovens** come one lane for each hob zone, with bridged zones side by side and one bar across both, and then “By hand”, with as many lines as there are jobs at once. Table jobs and wash-ups are in By hand. Resting steps have lines of their own under it. A step with nowhere to go is listed above the ovens as an ordinary row.
-- **Food is named inside its bar,** or beside it when the bar is too short. Every bar opens a sheet for its step or job. A sheet starts with its row as Order by time draws it: tick, time, name and detail. Lanes have no ticks of their own. A bar that is late, broken or worth a look always shows its badge, with its name or alone. A bar is drawn to scale, and its tap area is never under 44px tall. Tapping an oven’s lane anywhere else opens a sheet of that oven’s shelf and heat jobs, each with its tick.
+- **Food is named inside its bar,** or beside it when the bar is too short. Every bar opens a sheet for its step or job. A sheet starts with its row as Order by time draws it: tick, time, name and detail. Lanes have no ticks of their own. A bar that is late, broken or flagged “Check this” always shows its badge, with its name or alone. A bar is drawn to scale, and its tap area is never under 44px tall. Tapping an oven’s lane anywhere else opens a sheet of that oven’s shelf and heat jobs, each with its tick.
 - **The Key docks** as a column on the right and the timeline narrows to make room.
 - **The rehearsal bar** has a 34px thumb, the start and end times at its ends, and buttons to go 5 minutes back or on.
-- **“Start cooking” is secondary until the plan has a date,** with “Give it a date” beside the plan’s name. The date is edited in place, like a name.
+- **“Start cooking” is secondary until the plan has a date,** with “Date” beside the plan’s name. The date is edited in place, like a name.
 - **Axis labels and flags** never overlap or run off the edge.
 
-### First visit, and Back up and restore
+### First visit, and Save
 
 Decided on 23 December. References: [First visit](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FirstRun) and [Back up and restore](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BackUp).
 
 - **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first. It shows when the app is opened and nothing has been touched: there is only the starter plan and kitchen. “Look at an example” adds the Christmas example and opens its plan.
-- **“Save and load” becomes “Back up and restore”,** a page of its own, called “Back up” in the menu. It has three blocks: Keep a copy, Bring a copy back, Start over. Keep a copy says when the last copy was made and which plans have changed since. Choosing a file brings its plans in straight away, because nothing already here changes. The Christmas example can be added from Bring a copy back, by a link in a sentence: the one add that is not a dashed button. Saved data that can’t be read can be downloaded from Back up, and removed there after asking. The version is in the footer only. Both ways of starting over ask first.
+- **“Save and load” becomes “Save”,** a page of its own, with the same name in the menu. It has three blocks: Keep a copy, Bring a copy back, Start again. Keep a copy says when the last copy was made and which plans have changed since. Choosing a file brings its plans in straight away, because nothing already here changes. The Christmas example can be added from Bring a copy back, by a link in a sentence: the one add that is not a dashed button. Saved data that can’t be read can be downloaded from Save, and removed there after asking. The version is in the footer only. Both ways of starting over ask first.
 
 ### Header
 
@@ -305,14 +307,14 @@ Decided on 23 December. One line, 60px tall: his face, then MISE EN and placid s
 
 Answered from the code (docs/review-answers.md):
 
-- One tap on a tick means started; a second means done.
+- A tap on a stop puts the job in that state: To do, Going or Finished. Nothing cycles.
 - Placido's fix already leaves ticked steps alone. What moved in the review's example was assumed, not ticked.
 - There is one bold typeface. The "second face" was an artefact of single-density screenshots.
 
 Raised by the code, and decided on 16 December:
 
 - **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not confirmed". The plan is not rebuilt around it until someone says "Not started".
-- **Catching up.** One button says "Everything up to now went to plan". Ticking a step also settles the earlier steps of the same part.
+- **Catching up.** The “To confirm” group’s button, “All 4 went to plan”, confirms every job in the group at its planned times. Ticking a step also settles the earlier steps of the same part.
 - **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad. Checked on the iPad on 17 December: the app was added from Chrome, which is the only browser used there, it started with its own empty storage as expected, and a file downloaded in Chrome loaded into it. The app keeps the screen awake, ticks are easy to hit and feel instant, and time fields show no seconds.
 - **Times in sentences.** Standalone times are mono now; times inside sentences follow in the Plan details step.
 - **Build order.** Small fixes, tick and fix logic, tokens, status and cook mode were all built by 18 December. Work carries on before Christmas with shelves that can move mid-cook, then Food, Kitchen and Plan details. The freeze is the end of Wednesday 23 December: after it, only fixes from rehearsals.
@@ -334,7 +336,7 @@ For later phases:
 - [x] Kitchen: tables in place of one-line cards, pictures of the shelf setups, and a read-back of what fits each shelf. Agreed on 23 December.
 - [x] Dark-theme values for every role above.
 
-* [x] Cook mode, where the list starts: settled on 16 December. Finished rows and rows taken as done fold into the top line wherever they sit, and the list starts with what is under way.
+* [x] Cook mode, where the list starts: settled on 16 December. Finished rows fold into the top line wherever they sit. Changed on 26 December: rows not confirmed no longer fold, and sit in the “To confirm” group at the top of the list.
 
 ### Boards on the canvas that are superseded
 
