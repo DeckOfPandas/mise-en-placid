@@ -47,7 +47,7 @@ A screenshot of each is the best answer.
 | 12 | **Switch meal** on Plan, beside the meal name: does it look like part of the page? | |
 | 13 | The cooks and minutes fields: any little up and down arrows? Does a number pad come up? | |
 | 14 | **Choose file** in Save and load: how does it look, and can it find a file that Chrome downloaded? | |
-| 14a | Press and hold each of these, then slide off before letting go: a button, an underlined "✕ Remove …", a food on Food, a row on Plan, a tick. Does each one change colour while your finger is down? | |
+| 14a | Press and hold each of these, then slide off before letting go: a button, an underlined "✕ Remove …", a food on Food, a row on Plan, one of a row's three stops. Does each one change colour while your finger is down? | |
 | 14b | Time fields, such as **Serving time**: hours and minutes only, in the same typewriter-like face as the clock? | |
 
 ## 4. Cook mode, with nothing ticked
@@ -63,17 +63,19 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | # | Question | Answer |
 |---|---|---|
 | 15 | With the iPad on its side, does the screen come in two parts: a tinted column on the left, about a third of the width, with a pink line down its right edge, and the day on the right? Is anything cut off at any edge? | |
-| 15a | In the left column: can you see the clock, the yellow "not confirmed" band, at least one card under NEXT, and "Main on the table" at the foot, all without scrolling? | |
+| 15a | In the left column: can you see the clock, the yellow "to confirm in the list" band, at least one card under NEXT, and "Main on the table" at the foot, all without scrolling? | |
 | 15b | Try to scroll the left column. It should not move. Does it? | |
 | 15b2 | Scroll the day on the right. The left column should stay still, and so should the line at the top of the day with the plan's name and the times. Do they? | |
-| 15c | Tap an empty circle in the day. How long until it fills: at once, a beat, or about how many seconds? | |
-| 15d | The row you ticked should stay exactly where it is for 8 seconds, with "Undo" on the bottom line, then slide away. Did anything else move while Undo was showing? | |
-| 15e | Tap the time beside a circle, not the circle. Does that tick it too? | |
+| 15c | Every row in the day starts with three stops in one pill: To do, Going, Finished. Under the "To confirm" rows, find a row whose big circle is at the left (To do) and tap its middle stop. How long until the big circle moves there, half blue: at once, a beat, or about how many seconds? | |
+| 15d | The row you tapped should stay exactly where it is for 8 seconds. The bottom line should say its name and "Started 13:40. Earlier?", with **5 mins earlier**, **15 mins earlier** and **Undo**. Did anything move while that line was showing? | |
+| 15d2 | Tap the middle stop of another To do row, then **5 mins earlier** twice. Does the time on the bottom line, and in the row, go back 5 minutes each time? Is there time to press it before the line goes? | |
+| 15d3 | When the line has gone, tap the underlined time in that row ("Started **13:30**"). Does the line come back? Is the time easy to hit? | |
+| 15e | Tap just beside a row's pill, between it and the time. Nothing should happen. Then tap the time: the row's sheet should open. Is that what happens? Close it. | |
 | 15f | Tap a row's title. A sheet should open over the day, with the left column still showing. It should have no "Keep it here" and no earlier or later buttons. Close it. | |
-| 15g | Tap the circle on the first card under NEXT. The card should stay where it is for 8 seconds, with its circle changed, then go, and the cards below should slide up. Does anything jump before that? | |
-| 15h | Make one job late: in the day, find **Lay the table**, tap its dotted circle and press **Not started**. A yellow **LATE** card should appear in the left column, with the job's name, one line under it and a circle of its own. Does it? | |
-| 15i | Wait until the bottom line no longer says "Undo", then tap the circle on the LATE card. The card should stay where it is for 8 seconds, the same size, with its circle half blue, then go, and what's under it should slide up. Does anything jump before that? | |
-| 16 | At the top of the day, press **Show**. Find **Roast potatoes: parboil**, tap its dotted circle and press **Not started**. A box with a striped top appears in the left column. Press **Placido, please fix this!** How long until he answers? | |
+| 15g | The first card under NEXT has its stops across its foot, with their words. Tap one that isn't chosen. The card should stay where it is for 8 seconds, with the stop you tapped now chosen and the stops where they were, then go, and the cards below should slide up. Does anything jump before that? | |
+| 15h | Make one job late: under "To confirm" at the top of the day, find **Lay the table** and tap its left stop (To do). A yellow **LATE** card should appear in the left column, with the job's name, one line under it and its own stops, with their words. Does it? | |
+| 15i | Wait until the bottom line no longer says "Undo", then tap **Going** on the LATE card. The card should stay where it is for 8 seconds, the same size, with Going chosen, then go, and what's under it should slide up. Does anything jump before that? | |
+| 16 | Under "To confirm" at the top of the day, find **Roast potatoes: parboil** and tap its left stop (To do). A box with a striped top appears in the left column. Press **Placido, please fix this!** How long until he answers? | |
 | 16a | His bubble should say a new serving time and how many steps move. In the day, do the bars that would move show a faint copy where they were, and do their rows say "Was" and a time? | |
 | 16b | Press **Do it**. Does the bottom line say "Placido's fix is in", and do the moved rows still say "Was"? Then press **Undo**. | |
 | 16c | With the striped box showing, is there still at least one card under NEXT, whole? If anything in the column ends in "…", which line? | |
@@ -81,13 +83,13 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 18 | Switch away and back, then wait again. Does it still stay on? | |
 | 19 | Is anything hidden behind the status bar at the top or the bar at the bottom? Is the clock clear of the status bar? | |
 | 20 | Prop it where it will stand. From where you'd be cooking, which can you read: the clock, the titles under NEXT, "LATE", the sentence in the striped box, the titles in the day? | |
-| 21 | With a wet or floury finger, do the circles work first time? | |
+| 21 | With a wet or floury finger, do the stops work first time? Do you ever hit the one beside the one you meant? | |
 | 21a | Scroll the day down, then leave it alone for a minute. Does it go back to the top by itself? | |
 | 21b | Press **Key**. Does it open over the day, with Light / Auto / Dark beside **Close** at the top and the version as its last line, all on screen without scrolling? Is that version the same as the one in Save and load? | |
 | 21c | Turn the iPad upright. The column's contents should sit above the day, and the page should scroll. Is anything cut off or on top of anything else? Turn it back: do the two parts come back side by side? | |
 | 22 | Press **Exit cook mode**. Try to drag the slider on Plan: does it stay put? | |
-| 22a | Before 15h there should be no LATE card and no striped box, only a yellow "not confirmed" band and dotted circles. Is that what you saw? | |
-| 22b | Press **Everything up to now went to plan**, then **Undo** on the bottom line. It should wait for you. Then tick one thing: is 8 seconds long enough to find that Undo? | |
+| 22a | Before 15h there should be no LATE card and no striped box. The day should start with a yellow header, "To confirm: … jobs since …", and under it every job nobody has confirmed, each with a dotted circle. Is that what you saw? Can you tell a dotted circle from a solid one at arm's length? | |
+| 22b | Press **All … went to plan** at the right of that header, then **Undo** on the bottom line. It should wait for you. Then tap one dotted circle: that job alone should be confirmed, and leave the group after 8 seconds. Is 8 seconds long enough to find that Undo? | |
 | 22c | Scroll the hours in a **Serving time** picker, then go back to the time it had and leave it. Are the table jobs' times the same as before? | |
 
 Set the date back when you've finished.
@@ -117,7 +119,7 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 | 22l | Open **Christmas pudding**, then its **Steam** step. Change **Type of action** to **Microwave** and the time to 5. Is **Which oven?** the only field left about where it goes, and does it list "Single oven (900 W)" and the Microwave combi? | |
 | 22m | On Plan, choose **Show whole day**. Is the "Pigs in blankets" grill bar a purple outline with its top half filled, and the pudding's microwave bar a single upright purple pulse? Can you tell both from the solid oven bars at arm's length? | |
 | 22n | Open **Key**. Are "Under the grill" and "In the microwave" there, the second a row of whole pulses rising and falling, none cut off at the end? | |
-| 22o | Press **Start cooking**. Is there a row "Single oven: turn the grill on" with a circle to tick, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? Is its bar three thin upright pulses, the middle one a little lower, none cut off? | |
+| 22o | Press **Start cooking**. Is there a row "Single oven: turn the grill on" with two stops, To do and Finished, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? Is its bar two or three thin upright pulses, none cut off? | |
 | 22p | Tap the words of the "Pigs in blankets: grill" row. Does the sheet say it's under the grill, with its shelf and tin and no temperature? | |
 | 22q | Put it back: on Food, set the two steps to **Oven** (30 mins, 200°C, wants crisping) and **Hob** (120 mins); on Kitchen, untick **Grills** and **Microwaves**. Does Placido say everything fits? | |
 
