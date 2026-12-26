@@ -289,7 +289,7 @@ Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/Jy
 Decided on 23 December. References: [First visit](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FirstRun) and [Back up and restore](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BackUp).
 
 - **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first. It shows when the app is opened and nothing has been touched: there is only the starter plan and kitchen. “Look at an example” adds the Christmas example and opens its plan.
-- **“Save and load” becomes “Back up and restore”,** a page of its own, called “Back up” in the menu. It has three blocks: Keep a copy, Bring a copy back, Start over. Keep a copy says when the last copy was made and which plans have changed since. Choosing a file brings its plans in straight away, because nothing already here changes. The Christmas example can be added from Bring a copy back. Both ways of starting over ask first.
+- **“Save and load” becomes “Back up and restore”,** a page of its own, called “Back up” in the menu. It has three blocks: Keep a copy, Bring a copy back, Start over. Keep a copy says when the last copy was made and which plans have changed since. Choosing a file brings its plans in straight away, because nothing already here changes. The Christmas example can be added from Bring a copy back, by a link in a sentence: the one add that is not a dashed button. Saved data that can’t be read can be downloaded from Back up, and removed there after asking. The version is in the footer only. Both ways of starting over ask first.
 
 ### Header
 
@@ -339,3 +339,13 @@ For later phases:
 ### Boards on the canvas that are superseded
 
 Kept for reference only: A · Now column, B · Top band, the left half of C, Broken: three treatments (treatment 2 was chosen), Pink 1 to 3 (Pink 1 was chosen, then reworked as Jobs first), Jobs first: pink cards, all of C, Food cards A to C and the first drawings of D, Plan by oven B and C, and Kitchen B.
+
+## Notes from cooking on Christmas Day 2026
+
+Helen’s notes from using the app for the real meal. None of these is a decision yet. Each needs options drawn before anything is built.
+
+- **A step that was started before the app knew.** A step was already under way when it was added to its food mid-cook. There was no way to say it had started half an hour earlier, so the plan counted it from now and pushed serving back. Wanted: a way to say when a step really started.
+- **Moving to the iPad mid-cook.** Not possible in a way that works during a cook. Helen raised keeping state somewhere and a login as worth considering, which reopens “no accounts, no share link”. Her family is keener to use the app than she expected.
+- **Jobs that can be done at any time, in cook mode.** They should be easy to see while cooking, so there is something to hand to a helper who is in the way.
+
+* **What happened with the iPad move, as far as Helen could tell mid-cook.** Loading the file into Chrome on the iPad seemed to work. Deleting the Home Screen app and adding it again did not bring the plan into it. Not tested carefully. It fits what is already known: the Home Screen app keeps its own plans, apart from the Chrome tab’s, so a file has to be loaded inside the app itself.
