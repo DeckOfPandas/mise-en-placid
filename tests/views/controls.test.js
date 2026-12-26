@@ -7,7 +7,7 @@ import { foodHTML } from '../../js/views/food.js';
 import { kitchenHTML } from '../../js/views/kitchen.js';
 import { dayHTML, kitUsedHTML, mealHTML, nextHTML, planRows, timed, timeHTML } from '../../js/views/plan.js';
 import { ovenSheetHTML, laneRowSheetHTML } from '../../js/views/lanes.js';
-import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, stepSheetHTML, tickedHTML, undoHTML } from '../../js/views/sheet.js';
+import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, stepSheetHTML, undoHTML, whenHTML } from '../../js/views/sheet.js';
 import { addedHTML, backupHTML, refusedHTML } from '../../js/views/backup.js';
 import { welcomeHTML } from '../../js/views/welcome.js';
 import { christmas, OFF_DAY } from '../helpers.js';
@@ -17,7 +17,7 @@ const boxes = (doc) => ({
   'first visit': welcomeHTML({ homeScreen: true }),
   notices: noticeHTML({ unread: true, paused: false, cantSave: false }) + noticeHTML({ unread: false, paused: true, cantSave: true }),
   added: addedHTML({ added: doc.plans, already: [], kitchens: [], kit: [] }),
-  ticked: tickedHTML('x', 'Roast potatoes'),
+  when: whenHTML('Roast potatoes', { state: 'started', at: 820, planned: 790 }),
   undo: undoHTML('undo.ticked'),
   'real time': realTimeHTML(3),
   replace: replaceHTML(2),
@@ -58,8 +58,8 @@ const classes = (attrs) => (attrs.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s
 const tags = (html) => [...html.matchAll(/<(button|a|label)\b([^>]*)>/g)].map(([tag, name, attrs]) => ({ tag, name, cls: classes(attrs) }));
 // Every button inside a toggle.
 const segments = (html) => new Set([...html.matchAll(/<(span|div|fieldset)\b[^>]*class="[^"]*\btoggle\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)].flatMap((m) => tags(m[2]).map((x) => x.tag)));
-// The ticks and a food's tabs have looks of their own.
-const OWN = ['tick', 'ptab'];
+// The three stops and a food's tabs have looks of their own.
+const OWN = ['stop', 'ptab'];
 // A label that stands for a file chooser is a control too.
 const FILE = 'filebtn';
 
@@ -91,7 +91,7 @@ test('everything that adds looks the same; "Add the built-in Christmas example" 
 
 test('a confirm box offers to keep things first, in pink, and the other way second', () => {
   const all = boxes(christmas());
-  for (const name of ['ticked', 'real time', 'replace', 'replace with a file', 'remove']) {
+  for (const name of ['real time', 'replace', 'replace with a file', 'remove']) {
     const said = [...all[name].matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)/g)].map((m) => [m[1], m[2]]);
     assert.ok(said.length > 1, name);
     assert.match(said[0][1], /^Keep /, `${name}: expected the first button to keep`);

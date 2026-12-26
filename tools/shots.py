@@ -28,7 +28,8 @@ STAGE = ROOT / 'tmp' / 'shots-site'
 LONDON = ZoneInfo('Europe/London')
 ON_THE_DAY = datetime(2026, 12, 25, 13, 20, tzinfo=LONDON)
 ANOTHER_DAY = datetime(2026, 12, 14, 19, 0, tzinfo=LONDON)
-SIZES = {'1366': (1366, 1024), '1024': (1024, 1366), '390': (390, 844)}
+SIZES = {'1366': (1366, 1024), '1180': (1180, 820), '1024': (1024, 1366), '820': (820, 1180), '390': (390, 844)}
+USUAL = ('1366', '1024', '390')
 SCHEMES = ('light', 'dark')
 DENSITY = 2
 TALLEST = 8000  # short enough for Chromium to redraw in colour-blind colours: a taller page comes in parts, -part1, -part2 and so on
@@ -45,7 +46,7 @@ STILL = '*, *::before, *::after { animation: none !important; transition: none !
 
 class Shot:
     def __init__(self, name, why, hash='plan', plan='calm', at=ANOTHER_DAY, setup=None, act=None,
-                 sizes=tuple(SIZES), full=True, seed=True, page='index.html', force=None, opened=False, unreadable=False):
+                 sizes=USUAL, full=True, seed=True, page='index.html', force=None, opened=False, unreadable=False):
         self.name, self.why, self.hash, self.plan, self.at = name, why, hash, plan, at
         self.setup, self.act, self.sizes, self.full, self.seed, self.page, self.force = setup, act, sizes, full, seed, page, force
         self.opened, self.unreadable = opened, unreadable
@@ -56,6 +57,14 @@ def click(sel, then=None):
         page.locator(sel).first.click()
         page.wait_for_timeout(150)
         if then: then(page)
+    return run
+
+
+def tap(sel):
+    """A click sent straight to a control, which the pinned top of Plan can cover."""
+    def run(page):
+        page.locator(sel).first.dispatch_event('click')
+        page.wait_for_timeout(150)
     return run
 
 
@@ -208,15 +217,11 @@ def rehearse_at(minutes):
 
 
 def tick_a_few(page):
-    """The cook's own ticks: two steps done, one started. Steps, because anything with no length takes one tap.
+    """The cook's own taps: two steps finished, one going.
 
-    The clicks are sent straight to the ticks, because the pinned top of Plan can cover a row."""
-    steps = '#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) '
-    for taps in (2, 1, 2):
-        page.locator(steps + '.tick.t-notStarted:not([disabled])').first.dispatch_event('click')
-        if taps == 2:
-            page.wait_for_timeout(100)
-            page.locator(steps + '.tick.t-started:not(.imp):not([disabled])').last.dispatch_event('click')
+    The clicks are sent straight to the stops, because the pinned top of Plan can cover a row."""
+    for to in ('done', 'started', 'done'):
+        page.locator(f'#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) {TO_DO} .stop[data-to={to}]:not([disabled])').first.dispatch_event('click')
         page.wait_for_timeout(100)
 
 
@@ -225,6 +230,16 @@ CABBAGE = 'Cabbage with pancetta and chestnuts'
 
 TABLE, PIGS, PARBOIL = 'Lay the table', ('Pigs in blankets', 'Wrap in bacon'), ('Roast potatoes', 'Parboil')
 WHERE = '25 Dec 13:20'
+
+# The three stops of something that's to do or going, and a row of cook mode's list that's in neither the "To confirm"
+# group nor late.
+TO_DO, GOING = '.stops:has(.stop[data-to=notStarted][aria-pressed=true])', '.stops:has(.stop[data-to=started][aria-pressed=true])'
+A_ROW = '.cklist:not(.toconfirm) .ckrow:not(.s-late)'
+# The day the stops are shown on: ticked as planned until 12:45 and not since, so six jobs are not confirmed, four of
+# them assumed finished; the table, said to be not started, is late. Then one job is set going (the first that's
+# assumed started, by a tap on its dotted stop, so it's in view with the group), or one that's going is finished.
+STOPS_DAY = dict(setup=the_day(TABLE, until=NOW - 35), at=ON_THE_DAY)
+SET_GOING, SET_FINISHED = click('.cklist.toconfirm .ckrow .stop[data-to=started][aria-pressed=true]'), click(f'{A_ROW} {GOING} .stop[data-to=done]')
 
 # Cook mode in each state of its now column. tests/browser/test_cook.py opens them too.
 COOK = {
@@ -257,11 +272,11 @@ def shots():
             Shot(f'plan-{slug}-whole-day', 'Plan: Show whole day.', plan=plan, act=click('[data-act=zoom][data-v=all]')),
             Shot(f'plan-{slug}-by-oven', 'Plan: Order by oven, as lanes.', plan=plan, act=click('[data-act=order][data-v=oven]')),
             Shot(f'plan-{slug}-key', 'Plan: the Key open, beside the timeline or above the axis.', plan=plan, act=click('[data-act=key]'), full=False),
-            Shot(f'plan-{slug}-sheet', 'Plan: the first oven step\'s detail sheet.', plan=plan, act=click('#dayRows .drow.k-oven .dmain'), full=False),
+            Shot(f'plan-{slug}-sheet', 'Plan: the first oven step\'s detail sheet.', plan=plan, act=tap('#dayRows .drow.k-oven .dmain'), full=False),
         ]
         if ticks:
-            out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the "This is finished." box, from tapping a finished step.', plan=plan,
-                            act=click('#dayRows .tick.t-done:not([disabled])'), full=False))
+            out.append(Shot(f'plan-{slug}-when', 'Plan: the "when" line, after a tap on a step\'s Finished stop.', plan=plan,
+                            act=tap(f'#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) :is({TO_DO}, {GOING}) .stop[data-to=done]:not([disabled])'), full=False))
     out += [
         Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "could do".', full=False),
         Shot('plan-calm-day-early-windows', 'Calm day, Show whole day: early-window lines, with and without their caps.',
@@ -269,13 +284,13 @@ def shots():
         Shot('plan-calm-day-sprouts', 'Calm day: the squeezed sprouts row ("Check this").', act=scroll_to('#dayRows .drow.s-worth'), full=False),
         Shot('plan-mid-rehearsal-started', 'Mid-rehearsal at 13:20: a started row.', plan='mid', act=scroll_to('#dayRows .drow.s-underway'), full=False),
         Shot('plan-mid-rehearsal-late', 'Mid-rehearsal at 13:20: a late row (Lay the table, a job).', plan='mid', act=scroll_to('#dayRows .drow.s-late'), full=False),
-        Shot('plan-mid-rehearsal-done', 'Mid-rehearsal: a row the cook ticked done.', plan='mid', act=scroll_to('#dayRows .drow:has(.t-done:not(.imp))'), full=False),
-        Shot('plan-mid-rehearsal-assumed', 'Mid-rehearsal: rows assumed finished (dotted ticks, faded).', plan='mid', act=scroll_to('#dayRows .drow:has(.tick.imp)'), full=False),
-        Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it\'s broken.', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.s-broken:has(.t-started)'), full=False),
+        Shot('plan-mid-rehearsal-done', 'Mid-rehearsal: a row the cook ticked done.', plan='mid', act=scroll_to('#dayRows .drow:has(.mark.m-done.on:not(.imp))'), full=False),
+        Shot('plan-mid-rehearsal-assumed', 'Mid-rehearsal: rows assumed finished (dotted stops, faded).', plan='mid', act=scroll_to('#dayRows .drow:has(.mark.m-done.imp)'), full=False),
+        Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it\'s broken.', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.s-broken:has(.mark.m-started.on)'), full=False),
         Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the broken box.', plan='wrong', full=False),
         Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s proposal, in his speech bubble.', plan='wrong', act=click('[data-act=fixme]'), full=False),
         Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Make it so, with the Undo line.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
-        Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three real ticks, the rest not confirmed.', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
+        Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three stops set by hand, the rest not confirmed.', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
         Shot('plan-real-time-another-day', 'Calm day in real time on 14 Dec 19:00: not this plan\'s day, ticks off.', setup=real_time),
         Shot('food-folded', 'Food: every item folded.', hash='food', setup=open_items()),
         Shot('food-single-part', 'Food: Roast potatoes open (one part: no tabs, only its rows).', hash='food', setup=open_items('Roast potatoes'),
@@ -305,9 +320,9 @@ def shots():
         Shot('kitchen-add-setup', 'Kitchen: the question a new shelf setup starts with.', hash='kitchen', setup=moving_shelves(), at=ON_THE_DAY,
              act=both(click('[data-act=oventoggle][data-id=double]'), click('.oven.open [data-act=asksetup]'), scroll_to('.oven.open')), full=False),
         Shot('plan-shelves-by-oven', 'Plan, ordered by oven, with a double oven whose shelves move.', setup=moving_shelves(), at=ON_THE_DAY, act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
-        Shot('plan-oven-sheet', 'Plan, ordered by oven: an oven\'s sheet, with its shelf and heat rows.', setup=moving_shelves(), at=ON_THE_DAY,
+        Shot('plan-oven-sheet', 'Plan, ordered by oven: an oven\'s sheet, with its shelf and heat rows, each with its stops.', setup=moving_shelves(), at=ON_THE_DAY,
              act=both(click('[data-act=order][data-v=oven]'), click('.lanes button.llabel')), full=False),
-        Shot('plan-step-sheet', 'Plan, ordered by oven: a step\'s sheet, which starts with its row and tick.', setup=moving_shelves(), at=ON_THE_DAY,
+        Shot('plan-step-sheet', 'Plan, ordered by oven: a step\'s sheet, which starts with its row and its stops, with their words.', setup=moving_shelves(), at=ON_THE_DAY,
              act=both(click('[data-act=order][data-v=oven]'), click('.lanes .lbar.k-oven')), full=False),
         Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 900 W.', hash='kitchen', setup=grilling(ticked=False),
              act=both(click('[data-act=oventoggle][data-id=single]'), scroll_to('.oven.open')), full=False),
@@ -337,17 +352,39 @@ def shots():
         cook('gone-wrong', 'it\'s all gone wrong at 13:40, the board\'s own example', plan='wrong'),
         cook('gone-wrong-placido', 'the same, with Placido\'s fix previewed', plan='wrong', act=click('[data-act=fixme]')),
         cook('gone-wrong-fixed', 'the same, after Do it: the Undo line, and "Was" on what moved', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
-        cook('caught-up', 'after "Everything up to now went to plan", with Undo', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]')),
-        cook('undo', 'the Undo line after a tick, the ticked row still in its place', sizes=('1366', '390'), setup=the_day(), at=ON_THE_DAY, act=click('.ckrow .t-notStarted')),
+        cook('caught-up', 'after "All 18 went to plan": the group holds still while its Undo shows', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]')),
+        cook('stops', 'the three stops: six jobs to confirm, four of them assumed finished, one late, and one just set going, with the "when" line',
+             sizes=('1366', '1180', '1024', '820', '390'), **STOPS_DAY, act=SET_GOING),
+        cook('to-confirm', 'the "To confirm" group as cook mode opens, with nothing tapped', sizes=('1366', '390'), **STOPS_DAY),
+        cook('to-confirm-ten', 'the "To confirm" group with ten jobs in it', sizes=('1366', '390'), setup=the_day(TABLE, until=NOW - 50), at=ON_THE_DAY),
+        cook('when-finished', 'the "when" line after a tap on Finished', sizes=('1366', '390'), **STOPS_DAY, act=SET_FINISHED),
+        cook('when-link', 'the "when" line again, from the time in a row that\'s going', sizes=('1366', '390'), **STOPS_DAY, act=click(f'{A_ROW} .whenlink')),
+        cook('when-earlier', 'the "when" line after "15 mins earlier": no "as planned" once the time is before the plan\'s', **STOPS_DAY,
+             act=both(SET_GOING, click('#cookLast [data-act=whenback][data-d="15"]'))),
+        cook('card-going', 'a Next card just set going, held in its place', setup=the_day(), at=ON_THE_DAY, act=click(f'.ckcard {TO_DO}:not(.two) .stop[data-to=started]')),
+        cook('card-no-length', 'a Next card for a job with no length, just set finished: two stops', setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27),
+             act=click('.ckcard .stops.two .stop[data-to=done]')),
+        cook('stops-step-sheet', 'the sheet of a step that\'s not confirmed: its stops, with their words, under its title', sizes=('1366', '390'), **STOPS_DAY,
+             act=click('.cklist.toconfirm .ckrow:is(.k-oven, .k-hob) .ckopen')),
+        cook('stops-job-sheet', 'the sheet of a table or drinks job that\'s not confirmed, with the same stops', **STOPS_DAY, act=click('.cklist.toconfirm .ckrow.k-job .ckopen')),
+        cook('any-time-sheet', 'the sheet of a job for any time: its stops in place of a button', setup=the_day(), at=ON_THE_DAY, act=click('.ckcould button')),
         cook('fold-open', 'the fold opened in place', plan='mid', act=click('[data-act=fold]')),
-        cook('step-sheet', 'a step\'s sheet over the timeline, the column still in view', plan='mid', act=click('.ckrow.k-oven .ckmain')),
+        cook('step-sheet', 'a step\'s sheet over the timeline, the column still in view', plan='mid', act=click('.ckrow.k-oven .ckopen')),
         cook('clash-sheet', 'the sheet that lists what\'s broken', plan='wrong', act=click('[data-act=clashes]')),
-        cook('shelves-sheet', 'the sheet for a row that moves an oven\'s shelves', setup=moving_shelves(), at=ON_THE_DAY, act=click('.ckrow.k-setup .ckmain')),
+        cook('shelves-sheet', 'the sheet for a row that moves an oven\'s shelves', setup=moving_shelves(), at=ON_THE_DAY, act=click('.ckrow.k-setup .ckopen')),
         cook('key', 'the Key, as a sheet over the timeline', plan='mid', sizes=('1366', '390'), act=click('[data-act=cookkey]')),
     ]
-    for kind, row in (('started', '.s-unconfirmed .t-started'), ('done', '.k-handsOn .t-done.imp'), ('moment', '.k-heat .t-done.imp')):
-        out.append(cook(f'answer-{kind}', f'the box a dotted tick opens, for something taken as {kind if kind != "moment" else "done that has no length"}',
-                        sizes=('1366', '390') if kind == 'started' else ('1366',), setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=fold]', click('.ckrow' + row if row.startswith('.s') else row))))
+    out += [
+        Shot('plan-stops', 'Plan, ordered by time, on the same day as cook-stops: the stops on each row and in the Next strip, and the late band.', sizes=('1366', '820', '390'), **STOPS_DAY),
+        Shot('plan-stops-when', 'Plan: the "when" line after a tap on a row\'s Going stop.', sizes=('1366', '390'), **STOPS_DAY, full=False,
+             act=tap(f'#dayRows .drow:is(.k-handsOn, .k-oven, .k-hob, .k-rest) {TO_DO} .stop[data-to=started]')),
+        Shot('plan-stops-step-sheet', 'Plan: the sheet of a step that\'s not confirmed, its stops with their words.', sizes=('1366', '390'), **STOPS_DAY, full=False,
+             act=tap('#dayRows .drow:is(.k-oven, .k-hob):has(.mark.imp) .dmain')),
+        Shot('plan-stops-job-sheet', 'Plan: the sheet of a table or drinks job, its stops with their words.', sizes=('1366', '390'), **STOPS_DAY, full=False, act=tap('#dayRows .drow.k-job .dmain')),
+        Shot('plan-stops-oven-sheet', 'Plan, ordered by oven: an oven\'s sheet on the day, each row with its stops, some dotted.', sizes=('1366', '390'), **STOPS_DAY, full=False,
+             act=both(click('[data-act=order][data-v=oven]'), click('.lanes button.llabel'))),
+        Shot('plan-stops-key', 'Plan: the Key, with the three stops in each look.', sizes=('1366', '390'), **STOPS_DAY, full=False, act=click('[data-act=key]')),
+    ]
     out += [Shot('plan-late-step', 'Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes).', plan='mid',
                  setup=forgotten_step('Roast potatoes', 'oven'), act=scroll_to('#dayRows .drow.s-late.k-oven'), full=False)]
     for state in ('hover', 'focus-visible'):
@@ -439,6 +476,8 @@ def take(browser, base, doc, shot, size, scheme):
     if shot.act: shot.act(page)
     if shot.force: force(ctx, page, shot.force)
     page.evaluate('document.fonts.ready')
+    # The kitchen sink is laid out for 1366 px and runs off the side of anything narrower: only the app is held to this.
+    if shot.page == 'index.html' and page.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth'): errors.append('the page scrolls sideways')
     if shot.full:
         # A full-page capture of a scrolled page draws the sticky strip part-way down, over a blank top.
         page.evaluate('window.scrollTo(0, 0)')

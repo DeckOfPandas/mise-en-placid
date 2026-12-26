@@ -16,6 +16,23 @@ WAKE = """globalThis.asked = 0; Object.defineProperty(navigator, 'wakeLock', { c
     globalThis.asked++; globalThis.lock = Object.assign(new EventTarget(), { release: async () => {} }); return lock; } } });"""
 NO_WAKE = "Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { throw new Error('low battery'); } } });"
 UNDO = '#cookLast [data-act=undo]'
+# The stop a job is at, and the next one along for a job that's still to do.
+AT = '.stop[aria-pressed=true]'
+GO = '.stop[aria-pressed=true][data-to=notStarted] + .stop'
+
+
+def at(stops):
+    """Where a job's stops say it is, and whether that is only assumed: ('started', True)."""
+    on = stops.locator(AT)
+    return on.get_attribute('data-to'), on.locator('.mark.imp').count() == 1
+
+
+def tap_on(stops):
+    """One tap that takes a job on: a dotted stop confirmed, To do to the next stop, Going to Finished. False if it has finished."""
+    to, dotted = at(stops)
+    if not dotted and to == 'done': return False
+    stops.locator(AT if dotted else GO if to == 'notStarted' else '.stop[data-to=done]').click()
+    return True
 
 
 @pytest.fixture(scope='module')
@@ -57,14 +74,19 @@ COVERED = """() => {
     const named = (e) => (e.ariaLabel || e.textContent).trim().slice(0, 50), out = [];
     const owner = (x, y, sel) => document.elementFromPoint(x, y)?.closest(sel);
     const inset = (b, n) => [[b.left + n, b.top + n], [b.right - n, b.top + n], [b.left + n, b.bottom - n], [b.right - n, b.bottom - n], [b.left + b.width / 2, b.top + b.height / 2]];
-    let ticks = 0, rows = 0;
-    for (const e of document.querySelectorAll('#v-cook button.tick')) {
+    let stops = 0, rows = 0;
+    for (const e of document.querySelectorAll('#v-cook button.stop')) {
         if (!e.checkVisibility()) continue;
-        ticks++;
+        stops++;
         e.scrollIntoView({ block: 'center' });
-        // A round thing: the points are those of the square inside it.
+        // Its ends are round: the points are those of a box well inside it.
         const b = e.getBoundingClientRect();
-        if (!inset(b, b.width * .16).every(([x, y]) => owner(x, y, '.tick') === e)) out.push('tick ' + named(e));
+        if (!inset(b, Math.min(b.width, b.height) * .3).every(([x, y]) => owner(x, y, '.stop') === e)) out.push('stop ' + named(e));
+    }
+    for (const e of document.querySelectorAll('#v-cook .whenlink, #v-cook .ckgroup .btn')) {
+        e.scrollIntoView({ block: 'center' });
+        const b = e.getBoundingClientRect();
+        if (!inset(b, Math.min(b.width, b.height) * .3).every(([x, y]) => owner(x, y, 'button') === e)) out.push('button ' + named(e));
     }
     for (const e of document.querySelectorAll('.ckrow')) {
         rows++;
@@ -77,7 +99,7 @@ COVERED = """() => {
     const head = box(document.querySelector('#cookHead'));
     for (const f of document.querySelectorAll('#cookHead .flag')) if (box(f).bottom > head.bottom + .5) out.push('flag ' + named(f));
     if (document.documentElement.scrollWidth > innerWidth) out.push('wider than the screen');
-    return [ticks, rows, out];
+    return [stops, rows, out];
 }"""
 
 
@@ -87,21 +109,23 @@ NEARLY_OVER = {'microwave-next'}
 
 @pytest.mark.parametrize('size', SIZES)
 @pytest.mark.parametrize('name', list(shots.COOK))
-def test_nothing_covers_a_tick_or_a_row(state, name, size):
+def test_nothing_covers_a_stop_or_a_row(state, name, size):
     page = state(name, size)
     assert page.evaluate("document.body.classList.contains('two')") == (size[0] >= 1100)
-    ticks, rows, covered = page.evaluate(COVERED)
-    assert ticks > rows > (0 if name in NEARLY_OVER else 8) and covered == []
+    stops, rows, covered = page.evaluate(COVERED)
+    assert stops > 2 * rows and rows > (0 if name in NEARLY_OVER else 8) and covered == []
 
 
 @pytest.mark.parametrize('name', ['placido', 'broken-late-unconfirmed'])
-def test_nothing_covers_a_tick_while_undo_shows(state, name):
+def test_nothing_covers_a_stop_while_the_when_line_shows(state, name):
     for size in SIZES:
         page = state(name, size, act=False)
-        page.locator('.ckrow .t-notStarted').nth(2).click()
-        assert page.locator(UNDO).is_visible()
+        page.locator(f'.ckrow {GO}').nth(2).click()
+        assert page.locator(UNDO).is_visible() and page.locator('#cookLast [data-act=whenback]').count() == 2
         assert page.evaluate(COVERED)[2] == []
-        assert round(page.locator('#cookLast').bounding_box()['height']) == 68
+        # On one line it's the height the last line always is. Where its buttons wrap it grows, and the list ends above it.
+        tall = round(page.locator('#cookLast').bounding_box()['height'])
+        assert tall == 68 if size[0] >= 1024 else tall > 68, size
 
 
 MIXES = """async ([text, long]) => {
@@ -144,7 +168,9 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     assert [m for m in mixes if m['over'] or m['past'] or not 1 <= m['cards'] <= 3 or m['cut']] == []
     trims = {m['trims'] for m in mixes}
     assert trims <= {'', 'trim-reason', 'trim-reason trim-title', 'trim-reason trim-title trim-late'}, 'words give way in this order'
-    assert (len(trims) > 1) == bool(long)
+    # Ordinary words are cut only when the slot is at its fullest: something broken with two jobs late, or three late.
+    full = lambda m: (lambda n: n['late'] >= 2 and (bool(n['broken']) or n['late'] == 3))(json.loads(m['name']))
+    assert len(trims) > 1 if long else all(full(m) for m in mixes if m['trims'])
 
 
 @pytest.mark.parametrize('size, two', [((1366, 800), True), ((1366, 799), False), ((1100, 1000), True), ((1099, 1000), False), ((1194, 834), True), ((1194, 715), False)])
@@ -212,48 +238,50 @@ def test_start_cooking_with_the_slot_full(state, name, height, slot, two):
 
 def test_cook_mode_uses_its_six_sizes_and_no_others(state):
     page = state('broken-late-unconfirmed')
-    sizes = """() => [...new Set([...document.querySelectorAll('#v-cook *, .modal:not([hidden]) *')].filter((e) => e.checkVisibility() && !e.closest('.ckwm, .badge, .tick') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize)))]"""
+    sizes = """() => [...new Set([...document.querySelectorAll('#v-cook *, .modal:not([hidden]) *')].filter((e) => e.checkVisibility() && !e.closest('.ckwm, .badge, .mark') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize)))]"""
     six = {60, 34, 30, 24, 21, 16}
     seen = set(page.evaluate(sizes))
     for act in ('cookkey', 'clashes'):
         page.locator(f'[data-act={act}]').click()
         seen |= set(page.evaluate(sizes))
         page.locator('.modal [data-act=close]').click()
-    page.locator('.ckrow.k-oven .ckmain').first.click()
+    page.locator('.ckrow.k-oven .ckopen').first.click()
+    seen |= set(page.evaluate(sizes))
+    page.locator('#modalBox .stop[data-to=done]').click()
     seen |= set(page.evaluate(sizes))
     seen |= set(state('one-late').evaluate(sizes))
     assert seen == six
 
 
-# ---------- ticks, and what they move ----------
+# ---------- the stops, and what a tap on one moves ----------
 
 # Where each row is in the list, wherever that is scrolled to.
 TOPS = "() => Object.fromEntries([...document.querySelectorAll('.ckrow')].map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().top - document.querySelector('.cklist').getBoundingClientRect().top)]))"
-DUES = "() => [...document.querySelectorAll('.ckrow')].map((e) => +e.dataset.due)"
+# When each row is due: the "To confirm" group's, then the rest's.
+DUES = "() => [...document.querySelectorAll('.cklist')].map((l) => [...l.querySelectorAll('.ckrow')].map((e) => +e.dataset.due))"
 SLIDING = "() => [...document.querySelectorAll('.ckrow')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
 
 
 @pytest.mark.parametrize('name', ['calm', 'at-stake', 'two-late', 'rehearsal'])
-def test_no_row_moves_for_the_eight_seconds_a_tick_can_be_undone(state, name):
+def test_no_row_moves_for_the_eight_seconds_a_tap_can_be_undone(state, name):
     page = state(name)
+    minute = lambda: page.locator('#v-cook .cc').inner_text()
     for n in range(page.locator('.ckrow').count()):
-        before = page.evaluate(TOPS)
+        before, when = page.evaluate(TOPS), minute()
         id = list(before)[n]
-        tick = page.locator(f'.ckrow[data-id="{id}"] .tick')
-        if 'imp' in tick.get_attribute('class'):
-            tick.click()
-            page.locator('.modal .answers .btn.primary').click()
-        elif 't-done' in tick.get_attribute('class'):
-            continue
-        else:
-            tick.click()
+        if not tap_on(page.locator(f'.ckrow[data-id="{id}"] .stops')): continue
+        assert page.locator('#modal').is_hidden(), 'no tap on a stop opens a box'
         now = page.evaluate(TOPS)
         assert {k: now.get(k) for k in before} == before, f'at once, after ticking {id}'
         page.clock.run_for(7_000)
         assert page.evaluate(TOPS) == now, f'just before Undo goes, after ticking {id}'
         page.locator(UNDO).click()
-        assert page.evaluate(TOPS) == before, f'after undoing {id}'
-        assert page.evaluate(DUES) == sorted(page.evaluate(DUES))
+        # A minute that came round in those seconds may have made a job due, which joins the group once the hold is over.
+        if minute() == when: assert page.evaluate(TOPS) == before, f'after undoing {id}'
+        else:
+            assert set(before) <= set(page.evaluate(TOPS)), 'time passing drops no row'
+            page.evaluate(END_SLIDES)
+        assert all(dues == sorted(dues) for dues in page.evaluate(DUES))
 
 
 @pytest.mark.parametrize('still', [False, True])
@@ -262,8 +290,8 @@ def test_then_the_row_slides_into_the_fold(state, still):
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
     first = page.locator('.ckrow').first
     id, folded = first.get_attribute('data-id'), page.locator('.ckfold').inner_text()
-    first.locator('.tick').click()
-    assert 't-done' in first.locator('.tick').get_attribute('class')
+    first.locator('.stop[data-to=done]').click()
+    assert at(first.locator('.stops')) == ('done', False)
     page.clock.run_for(7_000)
     assert page.locator(f'.ckrow[data-id="{id}"]').count() == 1
     assert page.locator('.ckfold').inner_text() == folded
@@ -274,12 +302,12 @@ def test_then_the_row_slides_into_the_fold(state, still):
     assert page.locator('.togo').is_visible()
 
 
-def test_a_second_tick_keeps_the_first_in_its_place(state):
+def test_a_second_tap_keeps_the_first_row_in_its_place(state):
     page = state('calm')
     before = page.evaluate(TOPS)
-    page.locator('.ckrow .tick').nth(0).click()
+    page.locator('.ckrow').nth(0).locator('.stop[data-to=done]').click()
     page.clock.run_for(5_000)
-    page.locator('.ckrow .tick').nth(1).click()
+    page.locator('.ckrow').nth(1).locator('.stop[data-to=done]').click()
     page.clock.run_for(5_000)
     assert page.evaluate(TOPS) == before
     page.clock.run_for(4_000)
@@ -292,16 +320,20 @@ def test_show_opens_the_fold_in_time_order_and_hide_shuts_it(state):
     folded = int(fold.inner_text().split(' finished')[0].split()[-1])
     fold.click()
     assert page.locator('.ckrow').count() == shut + folded and 'Hide' in fold.inner_text()
-    assert page.evaluate(DUES) == sorted(page.evaluate(DUES))
+    assert all(dues == sorted(dues) for dues in page.evaluate(DUES))
     fold.click()
     assert page.locator('.ckrow').count() == shut and 'Show' in fold.inner_text()
 
 
-def test_the_tick_and_the_time_are_one_target(state):
+def test_a_tap_that_just_misses_a_stop_does_nothing_and_the_rest_of_the_row_opens_its_sheet(state):
     page = state('calm')
-    time = page.locator('.ckrow:has(.t-notStarted) > .time').first.bounding_box()
+    row = page.locator('.ckrow').nth(3)
+    stops, time, was = row.locator('.stops').bounding_box(), row.locator('> .time').bounding_box(), at(row.locator('.stops'))
+    for x, y in ((stops['x'] + stops['width'] + 4, stops['y'] + stops['height'] / 2), (stops['x'] + stops['width'] / 2, stops['y'] - 4), (stops['x'] - 4, stops['y'] + stops['height'] / 2)):
+        page.mouse.click(x, y)
+        assert page.locator(UNDO).count() == 0 and page.locator('#modal').is_hidden() and at(row.locator('.stops')) == was, (x, y)
     page.mouse.click(time['x'] + time['width'] / 2, time['y'] + time['height'] / 2)
-    assert page.locator(UNDO).count() == 1 and page.locator('#modal').is_hidden()
+    assert page.locator('#modal').is_visible() and page.locator(UNDO).count() == 0
 
 
 def test_a_minute_without_a_touch_takes_the_list_to_its_top(state):
@@ -353,8 +385,10 @@ def test_nothing_in_cook_mode_leaves_the_page_or_edits_the_plan(state):
     fields = "() => [...document.querySelectorAll('input, select, textarea, [contenteditable]')].filter((e) => e.checkVisibility() && e.name !== 'themeInKey').map((e) => e.outerHTML)"
     assert page.evaluate(ways_out) == ['#plan']
     assert page.locator('header, .site-footer, .undobar, [data-act=zoom], [data-act=order]').locator('visible=true').count() == 0
-    sheets = ['[data-act=cookkey]', '[data-act=clashes]'] + [f'.ckrow.k-{k} .ckmain' for k in ('oven', 'hob', 'handsOn', 'rest', 'heat', 'job')] + ['.ckcould button']
+    sheets = ['[data-act=cookkey]', '[data-act=clashes]'] + [f'.ckrow.k-{k} .ckopen' for k in ('oven', 'hob', 'handsOn', 'rest', 'heat', 'job')] + ['.ckcould button']
     for opens in sheets:
+        # With this much in the column there's no room for a job for any time: the calm day has one.
+        if opens == '.ckcould button': page = state('calm')
         page.locator(opens).first.click()
         assert page.evaluate(ways_out) == ['#plan'] and page.evaluate(fields) == [], opens
         sheet = page.locator('.modal').bounding_box()
@@ -379,10 +413,10 @@ def test_the_key_has_the_theme_and_the_version(state):
 def test_not_the_plans_day_offers_a_rehearsal(state):
     page = state('not-today')
     assert 'Not today. This plan is for 27 Dec.' in page.locator('.notday').inner_text()
-    assert page.locator('#v-cook .tick:not([disabled]):not(i)').count() == 0
+    assert page.locator('#v-cook .stop').count() > 24 and page.locator('#v-cook .stop:not([disabled])').count() == 0
     page.locator('.notday .btn').click()
     assert page.locator('.notday').count() == 0 and page.locator('#nowCol .rehearsal').is_visible()
-    assert page.locator('#v-cook .tick:not([disabled]):not(i)').count() > 8
+    assert page.locator('#v-cook .stop:not([disabled])').count() > 24
 
 
 def test_it_asks_to_keep_the_screen_awake_and_again_on_coming_back(state):
@@ -412,7 +446,7 @@ def test_each_tap_works_the_plan_out_once(app, calm):
     a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
         body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
     page = a.open('#cook', WAKE)
-    for what in ('.ckrow .t-notStarted', '.ckcard [data-to=notStarted]', '[data-act=confirmall]', UNDO, '.ckfold'):
+    for what in (f'.ckrow {GO}', '#cookLast [data-act=whenback]', '.ckcard [data-to=notStarted]', f'.ckrow.toconfirm {AT}', '[data-act=confirmall]', UNDO):
         page.evaluate('globalThis.worked = 0')
         page.locator(what).first.click()
         assert page.evaluate('globalThis.worked') == 1, what
@@ -425,19 +459,20 @@ CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard')].filter((e) => e
 
 
 @pytest.mark.parametrize('name, still', [('calm', False), ('calm', True), ('rehearsal', False), ('at-stake', False)])
-def test_a_ticked_card_stays_with_its_new_tick_for_eight_seconds_then_the_rest_move_up(state, name, still):
+def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_move_up(state, name, still):
     page = state(name)
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
     before = page.evaluate(CARDS)
     assert len(before) >= 2
     first = page.locator('.ckcard').first
-    was = first.locator('.tick').get_attribute('class')
-    first.locator('.tick').click()
-    if page.locator('.modal .answers .btn.primary').count():
-        page.locator('.modal .answers .btn.primary').click()
+    stops = first.locator('.stops.worded')
+    was = at(stops)
+    assert was[1] is (name == 'at-stake'), 'the card at stake has its dotted stop chosen'
+    box = stops.bounding_box()
+    assert tap_on(stops) and page.locator('#modal').is_hidden()
     assert page.evaluate(CARDS) == before, 'at once'
-    assert first.locator('.tick').get_attribute('class') != was, 'expected its new tick'
-    assert first.locator('[data-act=untick]').count() == 0, 'it asks nothing more'
+    assert at(stops) != was and not at(stops)[1], 'expected its new stop, no longer dotted'
+    assert stops.bounding_box() == box, 'the stops are where they were'
     page.clock.run_for(7_000)
     assert page.evaluate(CARDS) == before, 'while Undo shows'
     page.clock.run_for(1_500)
@@ -450,32 +485,37 @@ def test_a_ticked_card_stays_with_its_new_tick_for_eight_seconds_then_the_rest_m
     assert before[1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
 
 
-def test_a_tick_on_a_row_holds_the_cards_too_and_undo_puts_them_back(state):
+def test_a_tap_on_a_row_holds_the_cards_too_and_undo_puts_them_back(state):
     page = state('calm')
     before = page.evaluate(CARDS)
-    tick = page.locator('.ckcard').first.locator('.tick')
-    id, was = tick.get_attribute('data-id'), tick.get_attribute('class')
-    page.locator(f'.ckrow[data-id="{id}"] .tick').click()
+    stops = page.locator('.ckcard').first.locator('.stops')
+    id, was = stops.locator('.stop').first.get_attribute('data-id'), at(stops)
+    assert tap_on(page.locator(f'.ckrow[data-id="{id}"] .stops'))
     assert page.evaluate(CARDS) == before
-    assert tick.get_attribute('class') != was
+    assert at(stops) != was
     page.locator(UNDO).click()
     assert page.evaluate(CARDS) == before
-    assert tick.get_attribute('class') == was
+    assert at(stops) == was
 
 
-def test_the_step_sheet_changes_nothing_in_cook_mode_and_asks_what_its_tick_asks(state):
+def test_the_step_sheet_changes_nothing_in_cook_mode_but_its_stops_and_a_tap_on_one_closes_it(state):
     page = state('at-stake')
-    page.locator('.ckrow.k-oven.s-unconfirmed .ckmain').first.click()
+    row = page.locator('.ckrow[data-id="%s"]' % page.locator('.ckrow.k-oven.s-unconfirmed').first.get_attribute('data-id'))
+    row.locator('.ckopen').click()
     sheet = page.locator('#modalBox')
     assert sheet.locator('h3').inner_text() == 'Turkey: roast'
     assert 'Double oven, lower shelf' in sheet.inner_text() and 'Ready at' in sheet.inner_text()
     assert sheet.locator('[data-act=pin], [data-act=nudge], a').count() == 0
-    assert [b.inner_text() for b in sheet.locator('.answers button').all()] == ['Yes, it’s started', 'Not started', 'It’s finished']
-    sheet.locator('.answers .btn.primary').click()
-    assert page.locator('#modal').is_hidden()
-    assert 'imp' not in page.locator('.ckrow.k-oven .tick').first.get_attribute('class')
-    page.locator('.ckrow.k-oven .ckmain').first.click()
-    assert sheet.locator('button').count() == 1, 'confirmed: only Close'
+    stops = sheet.locator('.stops.worded')
+    assert [b.inner_text().replace('✓', '').strip() for b in stops.locator('.stop').all()] == ['To do', 'Going', 'Finished']
+    assert at(stops) == ('started', True) and stops.bounding_box()['y'] > sheet.locator('h3').bounding_box()['y']
+    stops.locator(AT).click()
+    assert page.locator('#modal').is_hidden(), 'the sheet closes: the row and the line under it show'
+    assert at(row.locator('.stops')) == ('started', False)
+    assert 'Turkey: roast Started 10:25. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
+    row.locator('.ckopen').click()
+    assert [b.get_attribute('data-act') for b in sheet.locator('button').all()] == ['close', 'stop', 'stop', 'stop', 'when'], 'confirmed: its stops, and the time someone gave'
+    page.locator('.modal [data-act=close]').click()
     page.locator('#nowCol a').click()
     page.locator('#dayRows .drow.k-oven .dmain').first.click()
     assert sheet.locator('[data-act=pin]').count() == 1 and sheet.locator('[data-act=nudge]').count() == 4
@@ -494,7 +534,7 @@ def test_everything_in_the_key_can_be_reached(state, size):
     assert page.evaluate("document.querySelector('#modalBox').scrollWidth <= document.querySelector('#modalBox').clientWidth")
     if size == (1366, 1024):
         assert page.evaluate("document.querySelector('#modalBox').scrollHeight <= document.querySelector('#modalBox').clientHeight"), 'on the 13-inch iPad the Key shows whole'
-    assert page.evaluate("""() => [...document.querySelectorAll('#modalBox .keygroups li')].filter((li) => { const [a, b] = [...li.children].map((e) => e.getBoundingClientRect()), f = li.querySelector('.flag')?.getBoundingClientRect();
+    assert page.evaluate("""() => [...document.querySelectorAll('#modalBox .keygroups li:not(.note)')].filter((li) => { const [a, b] = [...li.children].map((e) => e.getBoundingClientRect()), f = li.querySelector('.flag')?.getBoundingClientRect();
         return (f ? f.right : a.right) > b.left; }).length""") == 0, 'no swatch runs into its words'
     page.evaluate("document.querySelector('#modalBox').scrollTo(0, 1e6)")
     seen = lambda sel: page.evaluate("""(sel) => { const e = document.querySelector('#modalBox ' + sel), b = e.getBoundingClientRect(), box = document.querySelector('#modalBox').getBoundingClientRect();
@@ -512,24 +552,27 @@ def test_everything_in_the_key_can_be_reached(state, size):
 COLUMN = """() => [...document.querySelectorAll('.ckslot > *, .ckcard')].filter((e) => e.checkVisibility()).map((e) => { const b = e.getBoundingClientRect();
     return [e.dataset.id, e.className.split(' ')[0], Math.round(b.top), Math.round(b.height)]; })"""
 COLUMN_SLIDING = "() => [...document.querySelectorAll('.ckslot > *, .ckcard, .cknext > h2')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
-END_SLIDES = "for (const e of document.querySelectorAll('#nowCol *, .ckrow')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()"
+END_SLIDES = "for (const e of document.querySelectorAll('#nowCol *, .ckrow, .ckgroup')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()"
 MIDDLE = "(e) => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }"
 
 
 @pytest.mark.parametrize('name, still', [('one-late', False), ('one-late', True), ('two-late', False), ('broken-late-unconfirmed', False), ('rehearsal', False)])
-def test_a_ticked_late_job_stays_where_it_is_for_eight_seconds_then_what_is_under_it_moves_up(state, name, still):
+def test_a_tapped_late_job_stays_where_it_is_for_eight_seconds_then_what_is_under_it_moves_up(state, name, still):
     page = state(name)
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
     before = page.evaluate(COLUMN)
-    tick = page.locator('.ckslot .lateband .tick').first
-    id, was, spot = tick.get_attribute('data-id'), tick.get_attribute('class'), tick.evaluate(MIDDLE)
-    tick.click()
+    stops = page.locator('.ckslot .lateband .stops').first
+    # One late job has the card, and its stops have their words. A band has their shapes only.
+    assert ('worded' in stops.get_attribute('class')) is (before[0][1] == 'latecard')
+    going = stops.locator(GO)
+    id, to, was, spot = going.get_attribute('data-id'), going.get_attribute('data-to'), at(stops), going.evaluate(MIDDLE)
+    going.click()
     for wait in (0, 7_000):
         page.clock.run_for(wait)
         assert page.evaluate(COLUMN) == before, f'{wait} ms on'
-        assert page.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('.tick')?.dataset.id", spot) == id, 'the same tick is under the finger'
-    assert tick.get_attribute('class') != was, 'expected its new tick'
-    assert page.locator(f'.ckrow[data-id="{id}"] .tick').get_attribute('class').split()[1] == tick.get_attribute('class').split()[1], 'the row and the slot agree'
+        assert page.evaluate("([x, y]) => { const s = document.elementFromPoint(x, y).closest('.stop'); return [s?.dataset.id, s?.dataset.to]; }", spot) == [id, to], 'the same stop is under the finger'
+    assert at(stops) == (to, False) != was, 'expected its new stop'
+    assert at(page.locator(f'.ckrow[data-id="{id}"] .stops')) == at(stops), 'the row and the slot agree'
     page.clock.run_for(1_500)
     assert (page.evaluate(COLUMN_SLIDING) > 0) is not still
     page.evaluate(END_SLIDES)
@@ -546,22 +589,23 @@ def test_a_ticked_late_job_stays_where_it_is_for_eight_seconds_then_what_is_unde
 def test_undo_puts_a_held_late_job_back_as_it_was(state):
     page = state('one-late')
     before = page.evaluate(COLUMN)
-    tick = page.locator('.ckslot .lateband .tick').first
-    was = tick.get_attribute('class')
-    tick.click()
+    stops = page.locator('.ckslot .lateband .stops').first
+    was = at(stops)
+    assert tap_on(stops)
     page.locator(UNDO).click()
-    assert page.evaluate(COLUMN) == before and tick.get_attribute('class') == was
+    assert page.evaluate(COLUMN) == before and at(stops) == was
     page.clock.run_for(9_000)
     assert page.evaluate(COLUMN) == before
 
 
-def test_a_tick_on_a_row_holds_the_slot_too(state):
+def test_a_tap_on_a_row_holds_the_slot_too(state):
     page = state('two-late')
     before = page.evaluate(COLUMN)
-    id = page.locator('.ckslot .lateband .tick').nth(1).get_attribute('data-id')
-    page.locator(f'.ckrow[data-id="{id}"] .tick').click()
+    band = page.locator('.ckslot .lateband .stops').nth(1)
+    id = band.locator('.stop').first.get_attribute('data-id')
+    assert tap_on(page.locator(f'.ckrow[data-id="{id}"] .stops'))
     assert page.evaluate(COLUMN) == before
-    assert 't-notStarted' not in page.locator('.ckslot .lateband .tick').nth(1).get_attribute('class')
+    assert at(band)[0] != 'notStarted'
     page.clock.run_for(8_500)
     page.evaluate(END_SLIDES)
     assert [b[1] for b in page.evaluate(COLUMN)][0] == 'latecard', 'let go, the one still late has the card'
@@ -569,7 +613,7 @@ def test_a_tick_on_a_row_holds_the_slot_too(state):
 
 def test_a_held_slot_that_no_longer_fits_is_let_go_and_the_two_columns_stay(state):
     page = state('one-late')
-    page.locator('.ckslot .lateband .tick').first.click()
+    assert tap_on(page.locator('.ckslot .lateband .stops').first)
     assert page.locator('.ckslot .latecard').count() == 1
     redraw = "dispatchEvent(new Event('resize'))"
     page.evaluate(redraw)
@@ -579,3 +623,176 @@ def test_a_held_slot_that_no_longer_fits_is_let_go_and_the_two_columns_stay(stat
     assert page.locator('.ckslot .latecard').count() == 0
     assert page.evaluate("document.body.classList.contains('two')")
     assert page.locator(UNDO).count() == 1, 'its Undo is still offered'
+
+
+# ---------- the "To confirm" group ----------
+
+GROUP = """() => { const head = document.querySelector('.ckgroup'), rows = [...document.querySelectorAll('.cklist.toconfirm .ckrow')];
+    return { says: (head?.innerText ?? '').replace(/\\s+/g, ' ').trim(), rows: rows.length, dotted: rows.filter((r) => r.querySelector('.stop[aria-pressed=true] .mark.imp')).length,
+        badges: rows.filter((r) => r.querySelector('.badge')).length, since: rows[0]?.querySelector('.time').textContent }; }"""
+TOP = "(e) => Math.round(e.getBoundingClientRect().top)"
+
+
+@pytest.mark.parametrize('size', SIZES)
+def test_what_is_not_confirmed_is_one_group_at_the_top_of_the_list_under_the_fold_line(state, size):
+    page = state('broken-late-unconfirmed', size)
+    g = page.evaluate(GROUP)
+    n = g['rows']
+    assert n >= 4 and g['dotted'] == n and g['badges'] == 0, 'ordinary rows with dotted stops, and no "?" badge'
+    assert g['says'] == f'? To confirm: {n} jobs since {g["since"]} All {n} went to plan'
+    fold, head, first, rest = (page.locator(sel).first.evaluate(TOP) for sel in ('.ckfold', '.ckgroup', '.cklist.toconfirm .ckrow', '.cklist:not(.toconfirm) .ckrow'))
+    assert fold < head < first < rest
+    assert page.locator('.ckgroup').bounding_box()['height'] >= 60
+    tint = lambda sel: page.locator(sel).first.evaluate('(e) => getComputedStyle(e).backgroundColor')
+    assert len({tint('.ckgroup'), tint('.cklist.toconfirm .ckrow'), tint('.cklist:not(.toconfirm) .ckrow:not(.s-late)')}) == 3, 'the header, its rows and the other rows are three tints'
+    # The now column says how many, with no button: the button is in the list.
+    band = page.locator('#nowCol .ckslot > .band')
+    assert ' '.join(band.inner_text().split()) == f'? {n} to confirm in the list' and band.locator('button').count() == 0
+    assert page.locator('[data-act=confirmall]').count() == 1
+    # It scrolls with the list.
+    two = size[0] >= 1100
+    page.evaluate("(two) => (two ? document.querySelector('#cookRows') : window).scrollBy(0, 150)", two)
+    assert page.locator('.ckgroup').evaluate(TOP) == head - 150
+
+
+def test_all_n_went_to_plan_confirms_the_group_which_holds_still_then_folds_and_undo_puts_it_back(state):
+    page = state('at-stake')
+    before, n, head = page.evaluate(TOPS), page.locator('.cklist.toconfirm .ckrow').count(), page.locator('.ckgroup').bounding_box()
+    assert n > 10 and page.locator('.ckfold').count() == 0, 'nothing not confirmed is folded'
+    page.locator('.ckgroup [data-act=confirmall]').click()
+    for wait in (0, 7_000):
+        page.clock.run_for(wait)
+        assert page.evaluate(TOPS) == before, f'{wait} ms on'
+        assert page.locator('.ckgroup').bounding_box() == head and page.locator('.ckgroup').inner_text().strip() == ''
+    assert page.locator('.ckrow .mark.imp').count() == 0
+    assert 'Everything up to 13:20 went to plan' in page.locator('#cookLast').inner_text()
+    page.clock.run_for(1_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator('.ckgroup').count() == 0 and page.locator('.cklist.toconfirm').count() == 0
+    assert 'finished' in page.locator('.ckfold').inner_text() and 'not confirmed' not in page.locator('.ckfold').inner_text()
+    assert page.locator('#nowCol .ckslot .band').count() == 0
+    page.locator(UNDO).click()
+    page.evaluate(END_SLIDES)
+    assert page.locator('.cklist.toconfirm .ckrow').count() == n and page.evaluate(TOPS) == before
+    assert page.locator('.ckfold').count() == 0
+
+
+def test_a_tap_on_a_dotted_stop_confirms_that_one_job_and_it_leaves_the_group_after_the_hold(state):
+    page = state('at-stake')
+    was, before = page.evaluate(GROUP), page.evaluate(TOPS)
+    # A reminder that's not confirmed has a row here, with two stops and its dot at its time.
+    row = page.locator('.cklist.toconfirm .ckrow.k-reminder').first
+    id = row.get_attribute('data-id')
+    assert row.locator('.cktitle').inner_text() == 'Turkey: baste' and row.locator('.stop').count() == 2 and row.locator('.dtrack .mk-ck').count() == 1
+    row.locator(AT).click()
+    assert page.locator('#modal').is_hidden() and at(row.locator('.stops')) == ('done', False)
+    assert page.evaluate(TOPS) == before, 'it holds still'
+    assert f'To confirm: {was["rows"] - 1} jobs' in page.evaluate(GROUP)['says'], 'the header counts one fewer at once'
+    assert 'Turkey: baste Finished 11:25. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    now = page.evaluate(GROUP)
+    assert now['rows'] == now['dotted'] == was['rows'] - 1
+    assert page.locator(f'.ckrow[data-id="{id}"]').count() == 0, 'a reminder has no row elsewhere'
+
+
+def test_an_answer_takes_a_job_out_of_the_group_too(state):
+    page = state('at-stake')
+    n = page.locator('.cklist.toconfirm .ckrow').count()
+    row = page.locator('.cklist.toconfirm .ckrow:has-text("Lay the table")')
+    id = row.get_attribute('data-id')
+    row.locator('.stop[data-to=notStarted]').click()
+    assert at(row.locator('.stops')) == ('notStarted', False) and 's-late' in row.get_attribute('class')
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator(f'.cklist.toconfirm .ckrow[data-id="{id}"]').count() == 0 and page.locator(f'.cklist:not(.toconfirm) .ckrow[data-id="{id}"].s-late').count() == 1
+    assert page.locator('.cklist.toconfirm .ckrow').count() == n - 1
+
+
+def test_a_rehearsal_has_no_group(state):
+    page = state('rehearsal')
+    assert page.locator('.ckgroup, .cklist.toconfirm').count() == 0 and page.locator('.cklist .ckrow').count() > 8
+    assert 'to confirm' not in page.locator('#nowCol').inner_text()
+
+
+# ---------- saying when ----------
+
+LAST = "() => document.querySelector('#cookLast').innerText.replace(/\\s+/g, ' ').trim()"
+BUTTONS = "() => [...document.querySelectorAll('#cookLast button')].map((b) => b.innerText.replace(/\\s+/g, ' ').trim())"
+
+
+def test_the_when_line_takes_the_last_lines_place_and_moves_a_start_earlier(state):
+    page = state('one-late')
+    togo = page.evaluate(LAST)
+    stops = page.locator('.ckslot .lateband .stops')
+    id = stops.locator('.stop').first.get_attribute('data-id')
+    row = page.locator(f'.ckrow[data-id="{id}"]')
+    before = page.evaluate(TOPS)
+    stops.locator('.stop[data-to=started]').click()
+    assert page.evaluate(LAST).startswith('✓ Lay the table Started 13:20. Earlier?')
+    assert page.evaluate(BUTTONS) == ['13:10, as planned', '5 mins earlier', '15 mins earlier', 'Undo']
+    assert 's-when' in row.get_attribute('class') and row.locator('.whenlink').inner_text() == '13:20'
+    page.clock.run_for(7_000)
+    page.locator('#cookLast [data-act=whenback][data-d="5"]').click()
+    assert 'Started 13:15. Earlier?' in page.evaluate(LAST) and row.locator('.whenlink').inner_text() == '13:15'
+    page.clock.run_for(7_000)
+    assert page.locator('#cookLast [data-act=whenback]').count() == 2, 'each tap starts the eight seconds again'
+    page.locator('#cookLast [data-act=whenat]').click()
+    assert 'Started 13:10. Earlier?' in page.evaluate(LAST) and page.evaluate(BUTTONS) == ['5 mins earlier', '15 mins earlier', 'Undo']
+    assert page.evaluate(TOPS) == before, 'nothing has moved'
+    page.clock.run_for(9_000)
+    page.evaluate(END_SLIDES)
+    assert page.evaluate(LAST) == togo and page.locator('#cookLast button').count() == 0, 'a job under way is still to go'
+    assert 's-when' not in row.get_attribute('class') and row.locator('.whenlink').inner_text() == '13:10'
+
+
+def test_undo_on_the_when_line_puts_back_everything_from_before_the_tap(state):
+    page = state('one-late')
+    column, rows = page.evaluate(COLUMN), page.evaluate(TOPS)
+    page.locator('.ckslot .lateband .stop[data-to=done]').click()
+    assert 'Lay the table Finished 13:20. Earlier?' in page.evaluate(LAST)
+    page.locator('#cookLast [data-act=whenback][data-d="15"]').click()
+    assert 'Finished 13:05. Earlier?' in page.evaluate(LAST)
+    page.locator(UNDO).click()
+    assert page.evaluate(COLUMN) == column and page.evaluate(TOPS) == rows
+    assert at(page.locator('.ckslot .lateband .stops')) == ('notStarted', False)
+
+
+def test_a_time_someone_gave_is_a_link_to_the_when_line_and_its_undo_puts_that_time_back(state):
+    page = state('calm')
+    row = page.locator('.ckrow:has(.whenlink)').first
+    id, was = row.get_attribute('data-id'), row.locator('.whenlink').inner_text()
+    link = row.locator('.whenlink')
+    assert link.evaluate("(e) => getComputedStyle(e).textDecorationLine") == 'underline', 'in the quiet link style'
+    link.click()
+    assert page.locator('#modal').is_hidden(), 'the link is not the row: no sheet opens'
+    assert f'Started {was}. Earlier?' in page.evaluate(LAST) and 's-when' in row.get_attribute('class')
+    page.locator('#cookLast [data-act=whenback][data-d="5"]').click()
+    assert link.inner_text() != was
+    page.locator(UNDO).click()
+    assert link.inner_text() == was and at(row.locator('.stops')) == ('started', False)
+    # Finished: the row holds, with its finished time as the same link; then it folds, and has it when shown.
+    row.locator('.stop[data-to=done]').click()
+    assert 'Finished 13:20. Earlier?' in page.evaluate(LAST) and link.inner_text() == '13:20'
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator(f'.ckrow[data-id="{id}"]').count() == 0
+    page.locator('.ckfold').click()
+    page.locator(f'.ckrow[data-id="{id}"] .whenlink').click()
+    assert 'Finished 13:20. Earlier?' in page.evaluate(LAST)
+
+
+# ---------- narrow screens ----------
+
+@pytest.mark.parametrize('size, under', [((1366, 1024), False), ((1180, 820), False), ((1024, 1366), False), ((820, 1180), False), ((700, 1000), False), ((699, 1000), True), ((390, 844), True)])
+def test_the_stops_keep_their_size_at_every_width_and_go_under_the_title_where_there_is_no_room(state, size, under):
+    page = state('broken-late-unconfirmed', size)
+    sizes = page.evaluate("""() => [...document.querySelectorAll('#v-cook .stops')].filter((e) => e.checkVisibility()).map((e) => { const b = e.getBoundingClientRect();
+        return [e.className, Math.round(b.height), Math.round(b.width), Math.min(...[...e.querySelectorAll('.stop')].map((s) => s.getBoundingClientRect().width))]; })""")
+    assert len(sizes) > 20
+    assert [x for x in sizes if x[1] != 52 or x[3] < 44 - .01] == [], 'each control is 52 tall, and each stop 44 wide at least'
+    assert {x[2] for x in sizes if 'worded' not in x[0]} == {136}, 'with shapes only, a control is 136 wide, with two stops as with three'
+    where = page.locator('.cklist:not(.toconfirm) .ckrow').first.evaluate("""(row) => { const box = (sel) => row.querySelector(sel).getBoundingClientRect(), stops = box('.stops'), title = box('.cktitle'), time = box(':scope > .time');
+        return { under: stops.top >= title.bottom, beside: stops.right <= time.left && time.right <= title.left && stops.top < title.bottom, inside: stops.left >= 0 && stops.right <= innerWidth }; }""")
+    assert where == {'under': under, 'beside': not under, 'inside': True}
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

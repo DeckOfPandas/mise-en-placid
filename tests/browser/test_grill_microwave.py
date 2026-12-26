@@ -129,6 +129,7 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
     a = on_the_day(a.saved(page))
     page = a.open('#cook')
     page.locator('[data-act=confirmall]').click()
+    page.clock.run_for(8_500)
     for kind, step, words in (('microwave', microwave, 'Christmas pudding: microwave'), ('grill', grill, 'Christmas pudding: grill')):
         row = page.locator(f'.cklist .ckrow.k-{kind}')
         assert row.count() == 1
@@ -141,10 +142,10 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
         }''')
         assert bar['marks'] == 0, 'neither has in and out markers'
         if kind == 'microwave':
-            # Five minutes: too short for three 8px pulses, so three half-size ones, in a bar as wide as its minutes.
-            assert 16 < bar['wide'] < 32, f"expected 5 minutes to come to about 17px, got {bar['wide']}px"
+            # Five minutes: too short for three 8px pulses, so half-size ones, as many as fit whole in a bar as wide as its minutes.
+            assert 12 < bar['wide'] < 32, f"expected 5 minutes to come to about 14px, got {bar['wide']}px"
             assert bar['mask'].startswith('url(') and 'width=%2724%27' in bar['mask'].replace("'", '%27'), f"the half-size tile: {bar['mask'][:90]}"
-            assert bar['pulses'] == 16, f"three pulses 4px wide and 2px apart: {bar['pulses']}px"
+            assert bar['pulses'] == 10, f"two pulses 4px wide and 2px apart: {bar['pulses']}px"
             # The same bar at other widths: whole pulses only, never fewer than one, half-size under 32px.
             widths = [3, 9, 10, 16, 31.5, 32, 43.5, 44, 100]
             drawn = row.locator('.dbar').evaluate('''(e, widths) => widths.map((w) => {
@@ -164,10 +165,10 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
     assert page.locator('.cknext .ckcard h3').first.inner_text() == 'Christmas pudding: microwave'
 
     for kind, step in (('microwave', microwave), ('grill', grill)):
-        page.locator(f'.cklist .ckrow.k-{kind} .tick').click()
+        page.locator(f'.cklist .ckrow.k-{kind} .stop[data-to=started]').click()
         said = plan_of(json.loads(a.saved(page)))['progress'][step['id']]
         assert said['state'] == 'started', kind
-        assert page.locator(f'.cklist .ckrow[data-id="{step["id"]}"] .tick.t-started').count() == 1
+        assert page.locator(f'.cklist .ckrow[data-id="{step["id"]}"] .stop[data-to=started][aria-pressed=true]').count() == 1
     page.locator('#cookLast [data-act=undo]').click()
     assert grill['id'] not in plan_of(json.loads(a.saved(page)))['progress'], 'Undo takes the last tick back'
     assert plan_of(json.loads(a.saved(page)))['progress'][microwave['id']]['state'] == 'started'
@@ -184,7 +185,8 @@ def test_the_grill_row_is_turned_on_and_ticked_like_the_other_oven_rows(browser,
     assert 'Pigs in blankets go in at 14:15' in ' '.join(row.inner_text().split())
     id = row.get_attribute('data-id')
     assert id.startswith('grill:')
-    row.locator('.tick').click()
+    assert row.locator('.stop').count() == 2, 'turning it on takes no time: To do and Finished'
+    row.locator('.stop[data-to=done]').click()
     assert plan_of(json.loads(a.saved(page)))['progress'][id]['state'] == 'done'
     errors = a.errors
     a.context.close()

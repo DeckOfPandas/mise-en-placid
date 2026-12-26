@@ -53,10 +53,11 @@ def test_the_row_that_moves_the_shelves_is_the_first_card_in_cook_mode_and_ticks
     assert id.startswith(f"setup:{oven['id']}:") and id.endswith(':two')
     assert id not in plan_of(json.loads(a.saved(page)))['progress']
 
-    card.locator('.tick').click()
+    assert [b.inner_text().replace('✓', '').strip() for b in card.locator('.stops.worded .stop').all()] == ['To do', 'Finished'], 'moving a shelf takes no time'
+    card.locator('.stop[data-to=done]').click()
     said = plan_of(json.loads(a.saved(page)))['progress'][id]
     assert said['state'] == 'done'
-    assert page.locator(f'.cklist .ckrow[data-id="{id}"] .tick.t-done').count() == 1, 'the row shows the tick while it can be undone'
+    assert page.locator(f'.cklist .ckrow[data-id="{id}"] .stop[data-to=done][aria-pressed=true]').count() == 1, 'the row shows it finished while it can be undone'
     page.locator('#cookLast [data-act=undo]').click()
     assert id not in plan_of(json.loads(a.saved(page)))['progress']
 

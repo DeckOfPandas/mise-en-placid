@@ -119,11 +119,11 @@ test('the Next lines: "Toast under the Top oven grill", "Peas into the Top oven 
   assert.match(text(nextHTML(plan, P)), /Ham into the Main oven, upper/);
 });
 
-test('cook mode: each is a row with its bar and its tick, and a Next card going in and coming out', () => {
+test('cook mode: each is a row with its bar and its stops, and a Next card going in and coming out', () => {
   const before = day(FOODS, [main(), top()], '12:26');
   const html = cookDayHTML(before.plan, before.P).rows;
   for (const kind of ['grill', 'microwave']) assert.equal(count(html, `class="ckrow k-${kind}`), 1, kind);
-  assert.match(html, /data-id="Toast"[^>]*>.*?data-act="tick" data-id="Toast"/s);
+  assert.match(html, /<li class="ckrow k-grill" data-id="Toast"[^>]*><span class="stops" role="group" aria-label="Toast: grill">(<button[^>]*data-act="stop" data-id="Toast"[^>]*>.*?<\/button>){3}<\/span>/);
   assert.match(text(html), /Toast: grill Top oven, upper · grill · small1/);
   assert.match(text(html), /Peas: microwave Top oven · 900 W/);
   // In a kitchen that does neither, each row is broken and says its clash, which is the same reason at length.
@@ -134,19 +134,19 @@ test('cook mode: each is a row with its bar and its tick, and a Next card going 
   const cards = (d) => cookCards(d.plan, d.P).map((c) => `${c.name} | ${text(c.reason)}`);
   assert.ok(cards(before).includes('Toast: grill | Top oven, upper · grill · small1'), cards(before).join('\n'));
 
-  // Under way, each says when it comes out, and its card is for taking it out.
+  // Under way, each says when someone said it started and when it comes out, and its card is for taking it out.
   const { doc, plan } = roasts(FOODS, [main(), top()]), clock = (time) => ({ today: plan.date, minutes: toMin(time) });
   const at = (time) => { const P = compute(doc, plan, clock(time)); applyPicks(plan, P.picks); return P; };
   for (const id of P_IDS(at('11:00'))) tick(plan, at('11:00'), id);
   tick(plan, at('12:00'), 'Ham', { finish: true });
   tick(plan, at('12:30'), 'Toast');
   const grilling = at('12:31');
-  assert.match(text(cookDayHTML(plan, grilling).rows), /Toast: grill Out at 12:40 · Top oven, upper · grill · small1/);
+  assert.match(text(cookDayHTML(plan, grilling).rows), /Toast: grill Started 12:30 · out at 12:40 · Top oven, upper · grill · small1/);
   assert.ok(cookCards(plan, grilling).some((c) => c.name === 'Toast: out from under the grill'));
   tick(plan, at('12:40'), 'Toast', { finish: true });
   tick(plan, at('12:50'), 'Peas');
   const waving = at('12:51');
-  assert.match(text(cookDayHTML(plan, waving).rows), /Peas: microwave Out at 12:55 · Top oven · 900 W/);
+  assert.match(text(cookDayHTML(plan, waving).rows), /Peas: microwave Started 12:50 · out at 12:55 · Top oven · 900 W/);
   assert.ok(cookCards(plan, waving).some((c) => c.name === 'Peas: out of the microwave'));
 });
 // What's due by then: the ham going in, and the oven's row before it.

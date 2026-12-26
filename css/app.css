@@ -154,11 +154,13 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 #v-plan { padding-top: 0; }
 .daytop { position: sticky; top: 0; z-index: 7; background: var(--bg); border-bottom: var(--border-hair) solid var(--line); padding: var(--space-2) var(--gutter) 0; }
 .nextgrid { display: grid; grid-template-columns: var(--next-column) 1fr; gap: 0 var(--space-2); align-items: baseline; }
-.nextgrid:has(.tick) { --next-line: var(--control-big); }
+.nextgrid:has(.stops) { --next-line: var(--control-big); }
 .nextgrid :is(.t, .a) { font: 700 var(--type-heading) var(--font-text); }
 .nextgrid .a { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 var(--space-2); min-height: var(--next-line); }
-/* Its tick is the height of the line, so no two can be tapped at once. */
-.nextgrid .a:has(> .tick) { padding-left: var(--control-big); }
+/* Its stops are the height of the line, so no two lines' can be tapped at once. */
+.nextgrid .a:has(> .stops) { align-items: center; }
+.nextgrid > .t:has(+ .a > .stops) { align-self: center; }
+.nextgrid .a > .stops { margin-block: calc(var(--space-1) / 2); }
 .nextgrid > :is(.lateband, .band, .nextline) { grid-column: 1 / -1; }
 .lateband, .band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-card); font: 700 var(--type-heading) var(--font-text); }
 .lateband { flex-wrap: nowrap; border: var(--border-strong) solid var(--ink); background: var(--late); color: var(--ink-fixed); }
@@ -166,7 +168,7 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 .lateband > * { color-scheme: light; }
 .lateband .a { flex: 1; }
 .nextgrid .lateband .d { color: inherit; }
-.lateband .tick { position: relative; flex: none; left: 0; top: 0; margin: var(--tick-inset); }
+.lateband .stops { margin-block: var(--space-1); }
 .band { background: var(--late-tint); padding-top: var(--space-2); padding-bottom: var(--space-2); }
 .band b { margin-right: var(--space-2); }
 .band.small { flex-wrap: nowrap; padding-top: var(--space-1); padding-bottom: var(--space-1); }
@@ -194,7 +196,7 @@ button.daydate.row-btn { padding: 0 var(--space-1); color: var(--soft); font: 40
 .mealtitle input:focus { outline: none; border-bottom: var(--border-strong) solid var(--pink); background: var(--panel); }
 @supports (field-sizing: content) { .mealtitle input { field-sizing: content; width: auto !important; } }
 select.mealpick { width: 9em; }
-.anyjob { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-big); padding-left: var(--control-big); }
+.anyjob { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-big); }
 /* --tiers, from app.js: how many rows of flags stand over the first. */
 .daytop { --tiers: 0; --axis-height: calc(2 * var(--space-4) + var(--tiers) * var(--flag-step)); }
 .axisrow { display: grid; grid-template-columns: var(--label-column) 1fr; height: var(--axis-height); }
@@ -220,28 +222,49 @@ select.mealpick { width: 9em; }
 .dmain.row-btn:hover { background: none; }
 .dmain.row-btn:hover .dl { background: var(--paper); }
 .drow .dmain.row-btn:active .dl { background: var(--pressed); }
-/* Every row keeps the tick's place, so the times make one straight edge, and so do the titles. */
-.dl { display: grid; grid-template-columns: var(--time-column) 1fr; gap: 0 var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--control-big); align-items: baseline; align-content: start; }
+/* Every row keeps the stops' place, so the times make one straight edge, and so do the titles. */
+.dl { display: grid; grid-template-columns: var(--time-column) 1fr; gap: 0 var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) calc(var(--stops) + var(--space-2)); align-items: baseline; align-content: start; }
+:is(.drow, .srow) > .stops:first-child { position: absolute; left: 0; top: var(--space-1); z-index: 3; }
 .dl .dt { grid-row: 1 / span 4; align-self: baseline; font: 400 var(--type-body) var(--font-text); }
 .dfrom { display: block; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .dtitle { font: 700 var(--type-body) var(--font-text); }
 .dtitle .badge { margin-right: var(--space-2); }
 .dstat { grid-column: 2; font: 700 var(--type-small) var(--font-text); color: var(--ink); }
 .dsub { grid-column: 2; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
-.tick { position: absolute; left: var(--tick-inset); top: var(--tick-inset); z-index: 3; width: var(--tick-size); height: var(--tick-size); border-radius: var(--radius-pill); border: var(--border-strong) solid var(--ink); background: var(--panel); color: var(--ink); font: 800 var(--symbol-tick)/1 var(--font-text); display: grid; place-items: center; padding: 0; }
-/* Its tappable part: --control-big each way. */
-.tick::before { content: ""; position: absolute; inset: calc(-1 * var(--border-strong) - var(--tick-inset)); border-radius: var(--radius-control); z-index: -1; }
-/* A picture of one, in the Key. */
-i.tick { position: relative; left: 0; top: 0; font-style: normal; }
-.tick.t-started { border-color: var(--ok); background: linear-gradient(90deg, var(--ok) 50%, var(--panel) 50%); }
-.tick.t-done { background: var(--pink); color: var(--ink-fixed); }
+/* ---------- the three stops: To do, Going, Finished ---------- */
+/* One control ticks every job, the same height everywhere. --m: the mark of the stop the job is at. */
+.stops { --m: var(--stop-mark); display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: var(--stops); height: var(--control-big); border: var(--border) solid var(--edge); border-radius: var(--radius-pill); background: var(--paper); vertical-align: middle; }
+.stop { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: var(--stop); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--soft); font: 400 var(--type-body) var(--font-text); white-space: nowrap; cursor: pointer; }
+/* With no length there's no Going: the two stops keep the ends of a control of the same width. */
+.stops.two .stop:first-child { justify-content: flex-start; }
+.stops.two .stop:last-child { justify-content: flex-end; }
+.stop:active:not(:disabled) { background: var(--pressed); }
+/* A stop's mark: a ring, a ring half filled, a ring with a tick. Small and pale, unless the job is there (.on). */
+.mark { --size: var(--stop-mark-small); display: grid; place-items: center; flex: none; width: var(--size); height: var(--size); margin: 0 calc((var(--stop) - var(--size)) / 2); border: var(--border) solid var(--edge); border-radius: var(--radius-pill); color: var(--edge); font: 800 calc(var(--size) * .5)/1 var(--font-text); }
+.mark.m-started { background: linear-gradient(90deg, var(--edge) 50%, transparent 50%); }
+.mark.on { --size: var(--m); border: var(--border-strong) solid var(--ink); background: var(--panel); color: var(--ink); }
+.mark.on.m-started { border-color: var(--ok); background: linear-gradient(90deg, var(--ok) 50%, var(--panel) 50%); }
+.mark.on.m-done { background: var(--pink); color: var(--ink-fixed); }
 /* Only assumed: dotted, and nobody's pink. */
-.tick.imp { border-style: dotted; background-clip: padding-box; }
-.tick.t-done.imp { background: none; color: var(--ink); }
-button.tick:active:not(:disabled) { background: var(--pressed); color: var(--ink); }
-.tick:is(:disabled, .off) { border-color: var(--line); background: none; color: var(--soft); cursor: default; }
+.mark.on.imp { border-style: dotted; background-clip: padding-box; }
+.mark.on.m-done.imp { background: none; color: var(--ink); }
+/* Off: there's no now to tick at. */
+.stops:is(.off, :has(:disabled)) { border-color: var(--line); background: none; }
+.stops:is(.off, :has(:disabled)) .mark { border-color: var(--line); background: none; color: var(--soft); }
+.stop:disabled { cursor: default; }
+/* With words: each stop as wide as its word needs. The one the job is at has an outline, over the control's edge. */
+.stops.worded { --m: var(--stop-mark-word); display: flex; width: min(100%, var(--stops-words)); }
+.worded .stop { flex: 1 1 auto; padding: 0 var(--space-2); }
+.worded .mark { margin: 0; }
+.worded .stop.on { margin: calc(-1 * var(--border)); border: var(--border) solid var(--ink); background: var(--panel); color: var(--ink); font-weight: 700; }
+.worded .stop.on:has(.imp) { border-style: dotted; }
+.worded .stop.on:active:not(:disabled) { background: var(--pressed); }
+.worded:has(:disabled) .stop.on { border-color: var(--line); background: none; color: var(--soft); }
+/* A time someone gave: the way back to the "when" line. */
+.saidat { margin: var(--space-1) 0 0; }
+.sheetbox .stops.worded { margin-top: var(--space-2); }
 /* One status a row: rowStatus(). */
-/* Out in the gutter, or it would run into the tick. */
+/* Out in the gutter, or it would run into the stops. */
 .s-broken .dl::before { content: ""; position: absolute; left: calc(-1 * var(--space-2)); top: 0; bottom: 0; width: var(--hazard-edge); background: var(--hazard); }
 .s-late .dl { background: var(--late-tint); }
 .s-underway .dl { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
@@ -379,6 +402,8 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .shead > :first-child { flex: 1 1 auto; min-width: 0; margin: 0; }
 .shead .close { float: none; flex: none; margin: 0; }
 .srow { position: relative; min-height: var(--row, calc(var(--control-big) + var(--space-2))); }
+/* The row that heads a sheet: its stops come under it, with their words. */
+.srow.top .dl { padding-left: 0; }
 .srows .srow + .srow { border-top: var(--border-hair) solid var(--line); }
 
 /* ---------- undo, docked along the foot of the page: --dock is its height, from app.js ---------- */
@@ -387,6 +412,11 @@ button.llabel { align-self: stretch; cursor: pointer; }
 body { padding-bottom: var(--dock); }
 .undobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--gutter); border-top: var(--border-hair) solid var(--line); background: var(--okbg); }
 .undobar b { flex: 1; }
+/* The "when" line: the job and when, then earlier times to say instead. */
+.undobar:has(.whenacts) { flex-wrap: wrap; }
+.whensays { flex: 1 1 0; display: grid; min-width: min(100%, var(--field)); }
+:is(.undobar, .cklast) .whensays b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.whenacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .undobar:empty { display: none; }
 
 /* ---------- broken, saving trouble, and Placido's proposal ---------- */
@@ -406,9 +436,21 @@ body { padding-bottom: var(--dock); }
 @media (max-width: 700px) {
   #v-plan { --label-column: 0px; }
   .dmain { grid-template-columns: 1fr; }
-  .drow { z-index: 3; }
-  .dl { background: var(--bg); }
+  /* The lines run the whole width here. A row's words are over all of them but the now line, and its stops are
+     over that too: nothing covers a stop. */
+  .dl { position: relative; z-index: 3; background: var(--bg); padding-left: 0; }
   .dtrack { min-height: 32px; }
+  /* No room for the stops beside the time and the title: they take a line of their own under them, over the bar. */
+  :is(.drow, .srow):has(> .stops:first-child) .dl { padding-bottom: calc(var(--control-big) + 2 * var(--space-1)); }
+  :is(.drow, .srow) > .stops:first-child { left: calc(var(--time-column) + var(--space-2)); top: auto; bottom: var(--space-1); z-index: 6; }
+  .drow > .stops:first-child { bottom: calc(32px + var(--space-1)); }
+  /* The same in Next and on a late band: the words first, then the stops on a line to themselves. */
+  .nextgrid :is(.a, .anyjob) > .stops { order: 9; margin-right: calc(100% - var(--stops)); }
+  .nextgrid > .t:has(+ .a > .stops), .nextgrid:has(.anyjob) .cdl { align-self: baseline; }
+  .nextgrid .a:has(> .stops) { align-items: baseline; padding-top: var(--space-2); }
+  .anyjob { flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+  .nextgrid .lateband { flex-wrap: wrap; padding-block: var(--space-1); }
+  .nextgrid .lateband .a { flex: 1 1 50%; }
   .axisrow .ax .half { display: none; }
 }
 
@@ -445,6 +487,9 @@ body { padding-bottom: var(--dock); }
 .keygroups h4 { margin: 0 0 var(--space-2); font: 700 var(--type-body) var(--font-text); }
 .keygroups ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font: 400 var(--type-small) var(--font-text); }
 .keygroups li { display: grid; grid-template-columns: var(--swatch) 1fr; align-items: center; gap: var(--space-2); }
+/* A picture of the three stops, small enough for the swatch column: the Key shows whole on the 13-inch iPad. */
+.keygroups .stops { zoom: var(--key-stops); }
+.keygroups li.note { display: block; }
 /* Cook mode's type is bigger, and so is its widest flag. */
 .cook .keygroups li { grid-template-columns: calc(var(--swatch) + var(--space-3)) 1fr; }
 .swatch { display: grid; justify-items: center; }
@@ -467,12 +512,11 @@ body { padding-bottom: var(--dock); }
 body.cook {
   --type-small: var(--type-cook-detail); --type-body: var(--type-cook-detail); --type-heading: var(--type-cook-row); --type-title: var(--type-cook-could);
   --text-small: var(--cook-detail); --text-body: var(--cook-detail); --text-heading: var(--cook-row); --text-title: var(--cook-could);
-  --bar-height: var(--ck-bar); --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); --symbol-tick: var(--cook-could); --dock: 0px;
+  --bar-height: var(--ck-bar); --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); --dock: 0px;
   font: 400 var(--type-cook-detail) var(--font-text);
 }
 body.cook > :is(header, #clockBar, .site-footer, .undobar) { display: none; }
 #v-cook .d { margin: 0; font: 400 var(--type-cook-detail) var(--font-text); color: var(--soft); }
-#v-cook .tick { position: relative; left: 0; top: 0; flex: none; --tick-inset: 0px; }
 .ckcaps { font: 400 var(--type-cook-row) var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
 body.cook .rehearsal { font: 400 var(--type-cook-row) var(--font-display); letter-spacing: .04em; }
 body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
@@ -498,18 +542,13 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 
 .ckslot { display: grid; gap: var(--space-2); }
 .ckslot > * { margin: 0; }
-.ckslot .band { --control-height: var(--control); padding: var(--space-2) var(--space-3); font: 700 var(--type-cook-row) var(--font-text); }
-.ckslot .band .btn { flex: 1 0 100%; }
-.ckslot .band.small { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); }
-.ckslot .band.small b { flex: 1; }
-.ckslot .band.small .btn { flex: none; }
+.ckslot .band { --control-height: var(--control); padding: var(--space-1) var(--space-3); font: 700 var(--type-cook-row) var(--font-text); }
 .ckband { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); min-height: var(--control-big); font: 700 var(--type-cook-row) var(--font-text); }
-#v-cook .ckband .tick { --tick-size: var(--ck-tick-band); --tick-inset: 4px; margin: 0; }
-.latecard { align-items: center; justify-content: space-between; padding: var(--space-3); }
+.ckband .stops { margin-block: 0; }
+.latecard { flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3); }
 .latehead { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); }
 .latecard h3 { font: 700 var(--type-cook-late) var(--font-text); }
 #v-cook .latecard .d { color: inherit; }
-#v-cook .latecard .tick { --tick-size: var(--ck-tick-late); margin: 0; }
 .ckslot .fixbox { align-items: start; gap: var(--space-2) var(--space-3); padding: calc(var(--hazard-band) + var(--space-3)) var(--space-3) var(--space-3); }
 .ckslot .fixbox .fixbtn { grid-column: 1 / -1; width: 100%; }
 .problem { padding: 0; font: 700 var(--type-cook-could) var(--font-text); }
@@ -525,7 +564,7 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 
 .cknext { display: grid; gap: var(--space-2); }
 :is(.cknext, .ckcould) h2 { color: var(--pink-text); }
-.ckcard { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+.ckcard { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
 .ckcard.stake { background: var(--late-tint); }
 #v-cook .ckcard.stake .d { color: var(--ink); }
 .ckcard .time { font-size: var(--cook-next); line-height: 1.2; }
@@ -536,9 +575,9 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .keep { flex: none; white-space: pre; }
 /* It takes only the room the words before it leave, so they lose nothing until it has gone. */
 .cut.spare { flex: 1 1 0; }
-#v-cook .ckcard .why { display: flex; margin: var(--space-1) 0; }
-.ckcard .btn { --control-height: var(--control); background: var(--panel); }
-#v-cook .ckcard .tick { --tick-size: var(--ck-tick-card); }
+#v-cook .ckcard .why { display: flex; margin: 0; }
+/* Across the foot of a card, the whole width: a card held at its height keeps them there when its reason goes. */
+:is(.ckcard, .latecard) .stops { display: flex; width: 100%; margin-top: auto; }
 .ckdone { margin: 0; font: 700 var(--type-cook-could) var(--font-text); }
 .ckcould .row-btn { padding: 0; min-height: var(--control); color: var(--soft); font: 400 var(--type-cook-could) var(--font-text); }
 .ckcould b { color: var(--ink); }
@@ -546,7 +585,7 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .ckserve .time { font-size: var(--cook-next); }
 
 /* ---- the day: --label is the part before the bars */
-.ckday { container-type: inline-size; --label: clamp(380px, 48cqi, var(--ck-label)); display: grid; grid-template-rows: auto var(--ck-head) minmax(0, 1fr) var(--ck-last); }
+.ckday { container-type: inline-size; --stops-more: calc(var(--stops) - var(--control-big)); --label: clamp(calc(380px + var(--stops-more)), calc(48cqi + var(--stops-more)), var(--ck-label)); display: grid; grid-template-rows: auto var(--ck-head) minmax(0, 1fr) minmax(var(--ck-last), auto); }
 #cookNotice { padding: 0 var(--space-3); }
 .ckhead { position: relative; display: grid; grid-template-columns: var(--label) 1fr; align-items: center; background: var(--bg); border-bottom: var(--border-strong) solid var(--ink); }
 .ckplan { padding: 0 var(--space-3); font: 700 var(--type-cook-detail) var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -560,16 +599,26 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .ckrows { position: relative; overflow-y: auto; overscroll-behavior: contain; }
 .cklist { list-style: none; margin: 0; padding: 0; }
 .ckfold { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ck-fold); padding: 0 var(--space-3); border-bottom: var(--border-hair) solid var(--line); background: var(--paper); }
-#v-cook .ckfold .tick { --tick-size: var(--ck-tick-fold); --symbol-tick: var(--cook-detail); }
+.ckfold .mark { --m: var(--ck-fold-mark); margin: 0; }
 .ckfold > span:last-child { color: var(--soft); text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
-.ckrow { position: relative; display: grid; grid-template-columns: var(--ck-tick-row) var(--ck-time) 1fr; align-items: center; gap: 0 var(--ck-gap); min-height: var(--ck-row); padding-left: var(--space-3); border-bottom: var(--border-hair) solid var(--line); }
-#v-cook .ckrow .tick { --tick-size: var(--ck-tick-row); }
-/* The tick's target takes in the time beside it. */
-#v-cook .ckrow .tick::before { inset: -10px calc(-1 * var(--ck-time) - 1.5 * var(--ck-gap)) -10px calc(-1 * var(--space-3)); }
+/* The header of the "To confirm" group: over the day's lines, which its button would otherwise sit under. */
+.ckgroup { position: relative; z-index: 5; display: flex; align-items: center; gap: var(--space-2); min-height: var(--ck-group); padding: var(--space-1) var(--space-3); background: var(--late-tint); font: 700 var(--type-cook-row) var(--font-text); }
+.ckgroup b { flex: 1; }
+.ckgroup .btn { --control-height: var(--control); flex: none; }
+.ckrow { position: relative; display: grid; grid-template-columns: var(--stops) var(--ck-time) 1fr; align-items: center; gap: 0 var(--ck-gap); min-height: var(--ck-row); padding-left: var(--space-3); border-bottom: var(--border-hair) solid var(--line); }
+/* The title opens the row's sheet from anywhere on the row. The stops and a time link sit over that, and a tap that
+   just misses a stop lands on the control, which does nothing. */
+.ckopen { display: block; padding: 0; }
+.ckopen::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.ckopen:hover { background: none; }
+.ckopen:hover .cktitle { text-decoration: underline; }
+.ckrow:has(.ckopen:active) { background: var(--pressed); }
+.ckrow > .stops { position: relative; z-index: 2; }
+.ckrow > .stops::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2)); z-index: -1; }
+.quiet.whenlink { position: relative; z-index: 2; display: inline; min-height: 0; min-width: 0; padding: 0; font: inherit; font-weight: 700; }
+.whenlink::before { content: ""; position: absolute; inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); }
 .ckrow > .time { font-size: var(--cook-row); }
-.ckmain { display: grid; grid-template-columns: calc(var(--label) - var(--ck-tick-row) - var(--ck-time) - 2 * var(--ck-gap) - var(--space-3)) 1fr; align-items: stretch; align-self: stretch; padding: 0; }
-.ckmain:hover { background: none; }
-.ckmain:hover .cktitle { text-decoration: underline; }
+.ckmain { display: grid; grid-template-columns: calc(var(--label) - var(--stops) - var(--ck-time) - 2 * var(--ck-gap) - var(--space-3)) 1fr; align-items: stretch; align-self: stretch; }
 .cklabel { align-self: center; padding: var(--space-1) var(--space-2) var(--space-1) 0; }
 .cktitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-row) var(--font-text); }
 .cktitle .badge { margin-right: var(--space-2); }
@@ -580,12 +629,15 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .dtrack.cut-l.cut-r { mask-image: linear-gradient(90deg, transparent, var(--ink-fixed) var(--fade), var(--ink-fixed) calc(100% - var(--fade)), transparent); }
 .dbar.ghost { opacity: .3; }
 .ckday .vlines { left: var(--label); right: 0; }
+.ckrow.toconfirm { background: var(--confirm-tint); }
 .ckrow.s-late { background: var(--late-tint); }
+/* The row the "when" line is about. */
+.ckrow.s-when { background: var(--okbg); }
 #v-cook .ckrow:is(.s-late, .s-broken) .d { color: var(--ink); }
 .ckrow.s-broken::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--hazard-edge); background: var(--hazard); }
 .ckrow.s-underway { box-shadow: inset var(--row-edge) 0 0 var(--ok); }
 #v-cook .ckrow.s-done :is(.cktitle, .time, .d) { color: var(--done-text); }
-.cklast { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-top: var(--border-hair) solid var(--line); background: var(--bg); }
+.cklast { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-top: var(--border-hair) solid var(--line); background: var(--bg); }
 .cklast:has(.btn) { background: var(--okbg); }
 .cklast b { flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-row) var(--font-text); }
 .cklast .btn { --control-height: var(--control); }
@@ -608,22 +660,27 @@ body.cook:not(.two) {
   .ckrows { overflow: visible; }
   .cklast { position: sticky; bottom: 0; z-index: 5; }
 }
-/* A phone: each row's label above its bar, and the axis not pinned. */
-@media (width < 600px) {
-  body.cook:not(.two) .ckday { --label: 0px; grid-template-rows: auto auto auto var(--ck-last); }
+/* A phone: each row's label above its bar, and the axis not pinned. There's no room for the stops beside the time
+   and the title, so they take a line of their own under the title, and the row grows. */
+@media (width < 700px) {
+  body.cook:not(.two) .ckday { --label: 0px; grid-template-rows: auto auto auto minmax(var(--ck-last), auto); }
   .nowcol { padding: var(--space-3) var(--space-3) var(--space-4); }
   body.cook:not(.two) .ckhead { position: static; grid-template-columns: 1fr; }
   .ckplan { padding: var(--space-2) var(--space-3); }
   .ckhead .ax { height: var(--ck-head); }
-  .ckrow { align-items: start; padding-top: var(--space-2); }
-  .ckrow > .time { line-height: var(--ck-tick-row); }
-  /* The lines run the whole width here, so behind everything but the bars. */
-  #v-cook :is(.ckrow > .tick, .ckrow > .time, .ckfold) { position: relative; z-index: 3; }
-  .ckmain { grid-template-columns: 1fr; }
-  .ckmain .dtrack { min-height: calc(var(--ck-bar) + var(--space-2)); margin-left: calc(-1 * (var(--ck-tick-row) + var(--ck-time) + 2 * var(--ck-gap) + var(--space-3))); }
-  .cklabel { background: var(--bg); min-height: var(--ck-tick-row); align-content: center; z-index: 3; }
+  .ckrow { grid-template-columns: var(--ck-time) 1fr; grid-template-areas: "time label" ". stops" "track track"; align-items: start; padding-top: var(--space-2); }
+  .ckrow > .time { grid-area: time; }
+  .ckmain { display: contents; }
+  .cklabel { grid-area: label; align-self: start; padding-top: 0; background: var(--bg); z-index: 3; }
+  .ckmain .dtrack { grid-area: track; min-height: calc(var(--ck-bar) + var(--space-2)); margin-left: calc(-1 * var(--space-3)); }
+  /* The lines run the whole width here, so behind everything but the bars. The stops stay over the row's own tap. */
+  #v-cook :is(.ckrow > .time, .ckfold) { position: relative; z-index: 3; }
+  .ckrow > .stops { grid-area: stops; z-index: 4; margin: var(--space-1) 0; }
+  .toconfirm .cklabel { background: var(--confirm-tint); }
   .s-late .cklabel { background: var(--late-tint); }
+  .s-when .cklabel { background: var(--okbg); }
   .cklabel :is(.d, .cut) { display: inline; white-space: normal; }
+  .ckgroup { flex-wrap: wrap; }
 }
 
 /* ---------- sheets ---------- */
@@ -648,7 +705,6 @@ body.cook:not(.two) {
 .det dt { color: var(--soft); }
 .det dd { margin: 0; overflow-wrap: anywhere; }
 .status .why { margin: 0; font-weight: 700; }
-.answers { display: grid; gap: var(--space-2); }
 .added li { margin: var(--space-2) 0; }
 .added .btn { margin-left: var(--space-1); }
 

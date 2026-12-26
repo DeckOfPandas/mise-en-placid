@@ -30,7 +30,6 @@
   .sink-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); align-items: end; }
   .sink-plan { position: relative; }
   .sink-plan .drow { margin-bottom: var(--space-1); }
-  .sink-ticks .tick { position: relative; left: 0; top: 0; }
   .sink-on { display: inline-flex; gap: var(--space-2); align-items: center; padding: var(--space-2); }
   .sink-modal { position: relative; display: block; inset: auto; background: var(--scrim); padding: var(--space-4); border-radius: var(--radius-sheet); }
   .sink-modal .sheetbox { margin: 0 auto; max-height: none; }
@@ -38,8 +37,6 @@
   .sink-lanes { --label-column: var(--lane-label); }
   .sink-undo { display: grid; gap: var(--space-2); }
   .sink-undo .undobar { position: static; }
-  .sink-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--space-3); }
-  .sink-answers .sheetbox { margin: 0; }
   .sink-header header { position: static; }
   .sink-clockbars .clock { margin-bottom: var(--space-3); }
   .sink-cooks { display: flex; flex-wrap: wrap; gap: var(--space-4); overflow-x: auto; }
@@ -55,8 +52,8 @@ import { load } from './js/model/store.js';
 import { applyPicks, compute } from './js/model/compute.js';
 import { proposeFix } from './js/model/fix.js';
 import { confirmAll, untick } from './js/model/progress.js';
-import { dayHTML, mealHTML, nextHTML, planRows, badge, bandHTML, clashHTML, issueHTML, keyHTML, lineHTML, nextStrip, stepName, tickPicture, esc, removal, timeHTML } from './js/views/plan.js';
-import { answerHTML, fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, tickedHTML, stepSheetHTML, undoHTML } from './js/views/sheet.js';
+import { dayHTML, mealHTML, nextHTML, planRows, badge, bandHTML, clashHTML, issueHTML, keyHTML, lineHTML, nextStrip, stopsHTML, esc, removal, timeHTML } from './js/views/plan.js';
+import { fixHTML, noticeHTML, realTimeHTML, removeHTML, replaceHTML, rowSheetHTML, stepSheetHTML, undoHTML, whenHTML } from './js/views/sheet.js';
 import { addedHTML, backupHTML, refusedHTML } from './js/views/backup.js';
 import { welcomeHTML } from './js/views/welcome.js';
 import { columnHTML, cookDayHTML, fitColumn } from './js/views/cook.js';
@@ -181,7 +178,7 @@ html += section('Controls: six styles', 'Every control in the app is one of thes
   ['quiet', (s, d) => removal(d, t('part.remove')).replace('class="quiet"', `class="quiet ${s}"`)],
   ['toggle', (s, d) => `<span class="toggle"><button type="button" aria-pressed="true"${d}>${esc(t('nav.plan'))}</button><button class="${s}" type="button" aria-pressed="false"${d}>${esc(t('nav.food'))}</button></span>`],
   ['row', (s, d) => step.replace('class="row-btn prow"', `class="row-btn prow ${s}"${d}`)],
-  ['tick (not one of the six)', (s, d) => `<span class="sink-ticks"><button class="tick t-notStarted ${s}" type="button" aria-label="tick"${d}></button></span>`],
+  ['the three stops (not one of the six)', (s, d) => stopsHTML({ id: 'x', state: 'started' }, 'Stops', d ? null : 0).replace('class="stop"', `class="stop ${s}"`)],
 ]));
 
 const field = (label, inner) => `<label class="f">${esc(label)}${inner}</label>`;
@@ -200,7 +197,7 @@ html = html.replace('href="#food" data-t="nav.food"', 'href="#food" class="is-ho
 
 html += section('Bars, one row of each kind', 'Real rows from the calm day (whole day): oven and hob bars carry in and out markers; reminder dots sit on the bar.',
   plan$(['oven', 'hob', 'handsOn', 'rest', 'heat', 'off', 'wash', 'job', 'serve'].map((k) => `<p class="sink-cap">k-${k}</p>` + row(`.drow.k-${k}`, calm.rows)).join('')
-  + '<p class="sink-cap">k-setup (an oven with two shelf setups)</p>' + row('.drow.k-setup:has(.t-notStarted)', shelves.rows)
+  + '<p class="sink-cap">k-setup (an oven with two shelf setups)</p>' + row('.drow.k-setup:has(.mark.m-notStarted.on)', shelves.rows)
   + '<p class="sink-cap">k-grill (under the grill: no in and out markers)</p>' + row('.drow.k-grill', grilling.rows)
   + '<p class="sink-cap">k-microwave (in the microwave: whole pulses only)</p>' + row('.drow.k-microwave', grilling.rows)
   + [[17, 'too short for three pulses, so three half-size ones'], [28, 'the longest half-size bar'], [34, 'three full-size pulses'], [70, 'with a reminder dot', '<i class="mk-ck" style="left:50%"></i>']]
@@ -246,7 +243,7 @@ const laneDay = (() => {
 })();
 html += section('Order by oven: lanes', 'Ovens to scale with their shelves, tint, heat, move gaps, bars and captions; a hob lane for each zone; By hand and Resting packed onto lines. Laid out for this page’s width when it loaded.',
   `<div id="v-plan" class="sink-plan sink-lanes" style="--tick:${laneDay.day.tickWidth}"><div class="axisrow"><div></div><div class="ax">${laneDay.day.axis}</div></div><div class="rows">${laneDay.day.rows}</div></div>`);
-html += section('Sheets from the lanes', 'A step’s sheet starts with its row and tick. An oven’s sheet has its shelf and heat rows. A table job’s is its row alone.',
+html += section('Sheets from the lanes', 'A step’s sheet starts with its row, then its stops with their words. An oven’s sheet has its shelf and heat rows, each with its stops. A table job’s is its row and its stops.',
   (() => {
     const { rows, P: LP, p } = laneDay, step = rows.find((r) => r.kind === 'oven' && r.key), job = rows.find((r) => r.kind === 'job'), oven = LP.kitchen.ovens.find((o) => rows.some((r) => r.lane === 'temp:' + o.id));
     const box = (inner) => `<div class="sink-modal"><div class="sheetbox">${inner}</div></div>`;
@@ -318,26 +315,28 @@ const potatoes = real.P.blocks.find((b) => b.unit.item.name === 'Roast potatoes'
 const allThree = scene('calm', (p) => { realDay(p); p.progress = { [potatoes.step.id]: { state: 'notStarted', saidAt: 800 } }; }, CHRISTMAS);
 const goingOn = scene('calm', (p) => { realDay(p); p.progress = { [potatoes.step.id]: { state: 'started', startedAt: potatoes.start, doneAt: null, saidAt: 800 } }; }, CHRISTMAS);
 const going = dayHTML(goingOn.p, goingOn.P, { planOrder: 'time', planWindow: 'near' });
-const under = real.P.blocks.find((b) => b.unconfirmed && b.state === 'started'), over = real.P.blocks.find((b) => b.unconfirmed && b.state === 'done');
-const noLength = real.P.extras.find((x) => x.unconfirmed);
 const pWrong = P('wrong');
+// Every look of the three stops. The last is off: there's no now to tick at.
+const STOP_LOOKS = [['to do', { state: 'notStarted' }], ['going', { state: 'started' }], ['finished', { state: 'done' }], ['assumed started', { state: 'started', implicit: true }], ['assumed finished', { state: 'done', implicit: true }],
+  ['no length: to do', { state: 'notStarted', moment: true }], ['no length: finished', { state: 'done', moment: true }], ['no length: assumed finished', { state: 'done', implicit: true, moment: true }], ['off', { state: 'started' }, null]];
 const badges = (big) => ['broken', 'ask', 'fine'].map((k) => badge(k, { big })).join('');
 html += section('Status', 'Each status has one look, told apart by its shape before its colour. A row shows one: the worst.',
   '<h3 class="sink-sub">Badges</h3>' + `<div class="sink-row"><span class="sink-on">${badges(false)}${badges(true)}</span><span class="sink-on band">${badge('ask')}${badge('ask', { big: true })}</span>
     <span class="sink-on lateband">${badge('ask')}${badge('ask', { big: true })}</span></div>`
-  + '<h3 class="sink-sub">Ticks</h3>' + `<div class="sink-row">${[['not started', 'notStarted'], ['under way', 'started'], ['finished', 'done'], ['assumed under way', 'started', { assumed: true }], ['assumed finished', 'done', { assumed: true }], ['off', 'notStarted', { off: true }]]
-    .map(([label, ...x]) => `<span>${tickPicture(...x)}<br><small class="sink-lbl">${label}</small></span>`).join('')}</div>`
-  + '<h3 class="sink-sub">Rows</h3>' + [['broken', '.s-broken', wrong], ['broken, and running past serving', '.s-broken:has(.over)', wrong], ['late: a job someone says hasn’t started', '.s-late.k-job', mid], ['late: a step still going', '.s-late:has(.t-started)', going],
-    ['not confirmed, assumed started', '.s-unconfirmed:has(.t-started)', onDay], ['not confirmed, assumed finished', '.s-unconfirmed:has(.t-done)', onDay], ['Check this', '.s-worth', calm],
-    ['under way', '.s-underway:has(.tick:not(.imp))', mid], ['finished', '.s-done:has(.tick:not(.imp))', mid], ['assumed finished, in a rehearsal', '.s-done:has(.tick.imp)', mid]]
+  + '<h3 class="sink-sub">The three stops</h3>' + [['shapes only: rows, late bands and rows inside sheets', false], ['with words: Next cards, the late card and the top of a sheet', true]].map(([label, words]) => cap(label)
+    + `<div class="sink-row">${STOP_LOOKS.map(([name, x, now = 0]) => `<span>${stopsHTML({ id: 'x', ...x }, name, now, { words })}<br><small class="sink-lbl">${name}</small></span>`).join('')}</div>`).join('')
+  + '<h3 class="sink-sub">Rows</h3>' + [['broken', '.s-broken', wrong], ['broken, and running past serving', '.s-broken:has(.over)', wrong], ['late: a job someone says hasn’t started', '.s-late.k-job', mid], ['late: a step still going', '.s-late:has(.stop.on > .m-started)', going],
+    ['not confirmed, assumed started', '.s-unconfirmed:has(.stop.on > .m-started)', onDay], ['not confirmed, assumed finished', '.s-unconfirmed:has(.stop.on > .m-done)', onDay], ['Check this', '.s-worth', calm],
+    ['under way', '.s-underway:has(.mark.on:not(.imp))', mid], ['finished', '.s-done:has(.mark.on:not(.imp))', mid], ['assumed finished, in a rehearsal', '.s-done:has(.mark.on.imp)', mid]]
     .map(([label, sel, d]) => cap(label) + plan$(row('.drow' + sel, d.rows), d.tickWidth)).join('')
   + '<h3 class="sink-sub">Broken, and Placido</h3>' + fixHTML(pWrong, null) + fixHTML(pWrong, proposeFix(doc, plan('wrong'), OFF)) + fixHTML(pWrong, { kind: 'none', text: t('fix.none') })
   + clashHTML(pWrong)
   + '<h3 class="sink-sub">In Next</h3>' + cap('the band, then a Next line with something at stake') + next(bandHTML(strip.unticked.length, false) + lineHTML(strip.line, 800))
   + cap('the same with time to spare') + next(lineHTML(early.line, 628)) + cap('a Next line for something that has just come due') + next(lineHTML({ ...strip.unticked.find((u) => !u.moment && u.id !== strip.line.id), stake: null }, 800))
   + cap('all three at once: broken, late, not confirmed') + fixHTML(allThree.P, null) + next(nextHTML(allThree.p, allThree.P))
-  + '<h3 class="sink-sub">The answer box, for each kind</h3>' + `<div class="sink-answers">${[[under, stepName(under)], [over, stepName(over)], [noLength, noLength.text, true], [{ ...over, unfinished: true }, stepName(over)]]
-    .map(([x, name, moment = false]) => `<div class="sheetbox">${answerHTML(x, 'x', name, moment)}</div>`).join('')}</div>`
+  + '<h3 class="sink-sub">The “when” line</h3>' + cap('after Going, with the plan’s time earlier; after Finished; and with no earlier time planned')
+  + `<div class="sink-undo">${[['Gravy: simmer', { state: 'started', at: 820, planned: 790 }], ['Gravy: simmer', { state: 'done', at: 820, planned: 805 }], ['Empty the dishwasher', { state: 'started', at: 820, planned: null }]]
+    .map(([name, when]) => `<div class="undobar">${whenHTML(name, when)}</div>`).join('')}</div>`
   + '<h3 class="sink-sub">Undo</h3><div class="sink-undo">' + [t('undo.ticked', { title: 'Wash the small roasting tin' }), t('undo.all', { at: 800 }), t('undo.fixedAt', { course: 'Main', at: '14:50' })].map((said) => `<div class="undobar">${undoHTML(said)}</div>`).join('') + '</div>'
   + '<h3 class="sink-sub">On Food</h3>' + `<ul class="issuelist">${pWrong.issues.filter((i) => i.lvl === 'bad').slice(0, 1).concat(pWrong.issues.filter((i) => i.lvl !== 'bad').slice(0, 1)).map((i) => `<li>${issueHTML(i)}</li>`).join('')}<li>${badge('fine')}<span><b>${esc(t('step.goesIn'))}</b> Double oven, upper shelf, enamel tray</span></li></ul>
     <div id="v-food">${['.dish.is-broken', '.dish:not(.is-broken):has(.b-ask)'].map((sel) => pick(foodHTML(doc, plan('wrong'), pWrong, { openItems: {} }, null), sel)).join('')}</div>`
@@ -349,8 +348,9 @@ html += section('Next strip', 'What’s next, with could do; a late job; the rea
 
 const box = (inner) => `<div class="sink-modal"><div class="sheetbox">${inner}</div></div>`;
 const turkey = P('mid').blocks.find((b) => b.step.kind === 'oven');
-html += section('Boxes', 'The detail sheet, the tick “done” box, the same for something with no length, and the confirm-removal box, as they sit over the page.',
-  box(stepSheetHTML(P('mid'), turkey.key)) + '<br>' + box(tickedHTML(turkey.step.id, 'Turkey: roast')) + '<br>' + box(tickedHTML('x', 'Turn the Double oven off', true)) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
+const turkeyRow = planRows(plan('mid'), P('mid')).find((r) => r.key === turkey.key), anyTime = P('mid').jobs.find((j) => j.any);
+html += section('Boxes', 'A step’s sheet in cook mode, with its stops under its title; the sheet of a job for any time; and the confirm-removal box, as they sit over the page.',
+  box(stepSheetHTML(P('mid'), turkey.key, { cook: true, row: turkeyRow })) + '<br>' + box(rowSheetHTML({ job: anyTime.job }, P('mid'))) + '<br>' + box(removeHTML({ what: 'step 2 (“Roast”) from Turkey', note: '' })));
 
 const brought = addedHTML({ added: [{ id: 'x', name: 'Christmas lunch (loaded 16 Dec 18:40)' }], already: ['Boxing Day'], kitchens: [], kit: ['Large roasting tin (loaded)'] });
 const backupPage = (state) => `<section id="v-backup" class="view sink-page"><h2>${esc(t('backup.title'))}</h2><div>${backupHTML({ plans: 2, kitchens: 2, ...state })}</div></section>`;

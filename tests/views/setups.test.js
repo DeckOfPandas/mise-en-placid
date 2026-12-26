@@ -90,16 +90,17 @@ test('a shelf row is a row on Plan by time and in its oven\'s sheet by oven, wit
   assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00 \. Upper rack on the (top|bottom) runner\./);
 });
 
-test('in cook mode a shelf row is a Next card and a row in the list, each with a tick', () => {
+test('in cook mode a shelf row is a Next card and a row in the list, each with its two stops', () => {
   const { plan, P } = turkeyOut(), [first] = cookCards(plan, P);
   assert.equal(first.name, 'Bottom oven: move the shelves to two shelves');
   assert.equal(first.id, 'setup:bottom:Roast potatoes:two');
   assert.equal(text(first.reason), 'Before Roast potatoes go in at 13:10. Upper rack on the middle runner.');
   assert.match(first.reason, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at 13:10\. <\/span><span class="cut spare">Upper rack on the middle runner\.<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
-  assert.match(first.tick, /data-act="tick" data-id="setup:bottom:Roast potatoes:two"/);
+  assert.deepEqual([...first.stops.matchAll(/data-act="stop" data-id="setup:bottom:Roast potatoes:two" data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
+  assert.match(first.stops, /^<span class="stops worded two"/);
   const row = cookDayHTML(plan, P).rows.split('<li class="ckrow').find((h) => h.includes('data-id="setup:bottom:Roast potatoes:two"'));
   assert.match(row, /^ k-setup"/);
-  assert.match(row, /data-act="tick"/);
+  assert.match(row, /<span class="stops two" role="group" aria-label="Bottom oven: move the shelves to two shelves">/);
   assert.match(row, /data-act="row" data-id="setup:bottom:Roast potatoes:two"/);
   assert.match(text('<li' + row), /12:58 Bottom oven: move the shelves to two shelves Before Roast potatoes go in at 13:10\. Upper rack on the middle runner\./);
 });
@@ -117,7 +118,7 @@ test('at one time, for one oven: the food comes out, then the shelves move, then
 
 test('the sheet for a shelf row gives how to set it, what it\'s for, and the setup\'s shelves and headrooms', () => {
   const { plan, P } = at('12:58'), row = planRows(plan, P).find((r) => r.tick === 'setup:bottom:Roast potatoes:two');
-  assert.equal(text(rowSheetHTML(row)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 Before Roast potatoes go in at 13:10. Upper rack on the middle runner. Upper: 15cm of headroom, crisps well Lower: 10cm of headroom');
+  assert.equal(text(rowSheetHTML(row, P)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 To do ✓ Finished Before Roast potatoes go in at 13:10. Upper rack on the middle runner. Upper: 15cm of headroom, crisps well Lower: 10cm of headroom');
 });
 
 test('the Key has a line for the shelf rows, drawn like a change of temperature', () => {

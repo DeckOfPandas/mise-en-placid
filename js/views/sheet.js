@@ -1,10 +1,11 @@
-// The sheets that rise from the bottom: a step's details, and what's asked before a tick, a load or a removal.
+// The sheets that rise from the bottom: a step's details, and what's asked before a load or a removal.
 import { VERSION } from '../version.js';
 import { t, within } from '../strings.js';
 import { tempText, wattsText, whereText } from '../model/events.js';
 import { kitIsLeft, usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
-import { badge, esc, issueHTML, keyHTML, mono, sheetRowHTML, stepName, timeHTML, timed } from './plan.js';
+import { whenOf } from '../model/progress.js';
+import { badge, esc, issueHTML, keyHTML, mono, saidHTML, sheetRowHTML, sheetSaid, stepName, stopsHTML, stopsOf, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -33,9 +34,9 @@ const choice = (value, auto) => `${esc(value)} <span class="lead">· ${esc(t(aut
 
 const NUDGES = [[-15, 'sheet.e15'], [-5, 'sheet.e5'], [5, 'sheet.l5'], [15, 'sheet.l15']];
 
-// cook: in cook mode, where nothing leaves the page or changes the plan. There it's the step's details, and the
-// question its tick asks while it's not confirmed.
-// row: its row from planRows(), which Plan's sheet starts with, tick and all. Cook mode's has a heading instead.
+// cook: in cook mode, where nothing leaves the page and only the stops change anything.
+// row: its row from planRows(). Plan's sheet starts with it; cook mode's has a heading. Either way the stops come
+// next, with their words, and then what someone has said of it.
 export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
   const b = P.blocks.find((x) => x.key === key);
   if (!b) return null;
@@ -68,17 +69,17 @@ export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
   if (/^https?:/.test(item.recipeUrl || '')) facts.push([t('sheet.recipe'), !cook ? `<a class="quiet" href="${esc(item.recipeUrl)}">${esc(item.recipeUrl)}</a>` : esc(item.recipeUrl)]);
   const reminders = P.reminders.filter((r) => r.block === b);
   const close = `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>`;
-  const head = row ? `<div class="shead">${sheetRowHTML({ ...row, sub: t('sheet.rowDetail', { what: row.sub, from: b.start, to: b.end }) }, P.now, true)}${close}</div>`
+  const head = row && !cook ? `<div class="shead">${sheetRowHTML({ ...row, sub: t('sheet.rowDetail', { what: row.sub, from: b.start, to: b.end }) }, P.now, true)}${close}</div>`
     : `${close}<h3 id="modalTitle">${esc(cook ? stepName(b) : u.full)}</h3>
-    <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>`;
+    <p class="what">${esc(stepLine(P, s))}<br>${timeHTML(b.start)}–${timeHTML(b.end)}</p>
+    ${row ? stopsHTML({ ...row, id: row.tick }, row.name, P.now, { words: true }) + sheetSaid(row) : ''}`;
   return `${head}
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
     ${!cook && p && (s.ovenId === 'auto' || (usesKit(s) && s.kitId === 'auto')) ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
     <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
     ${cook ? '' : `<div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>`}
     ${reminders.length ? `<p class="remind"><b>${esc(t('sheet.checks'))}</b> ${reminders.map((r) => timed('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', ')}</p>` : ''}
-    <ul class="issuelist">${issues.length ? issues.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('sheet.ok'))}</span></li>`}</ul>
-    ${cook && b.implicit ? askedHTML(b, s.id, !b.dur) : ''}`;
+    <ul class="issuelist">${issues.length ? issues.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('sheet.ok'))}</span></li>`}</ul>`;
 }
 
 // Trouble with saving: in the page rather than a sheet, for as long as it lasts. unread: saved data that can't be
@@ -100,34 +101,20 @@ const longDate = (iso) => {
 // Which version this is: the same words wherever it's shown.
 export const versionText = (v = VERSION) => (v ? t('version.published', { commit: v.commit, date: longDate(v.date) }) : t('version.none'));
 
-// Asked when a dotted tick is tapped: what the plan has assumed is only ever confirmed by an answer. x: the step, job or
-// moment. Each kind has its own answers.
-export const answerHTML = (x, id, name, moment) => `<button class="btn secondary close" type="button" data-act="close">${esc(t('sheet.close'))}</button>
-    <h3 id="modalTitle">${esc(name)}</h3>${askedHTML(x, id, moment)}`;
-
-// What a dotted tick asks, and the answers.
-function askedHTML(x, id, moment) {
-  const act = (what, label, primary = false) => `<button class="btn ${primary ? 'primary' : 'secondary'}" type="button" data-act="${what}" data-id="${esc(id)}"`
-    + `${label}</button>`;
-  const yes = (key) => act('tick', ` data-yes="1">${esc(t(key))}`, true), no = (to, key) => act('untick', ` data-to="${to}">${esc(t(key))}`);
-  const answers = moment ? [yes('ask.yesDone'), no('notStarted', 'tick.notDone')]
-    : x.state === 'started' ? [yes('ask.yesStarted'), no('notStarted', 'tick.todo'), act('tick', ` data-finish="1">${esc(t('ask.finished'))}`)]
-      : [yes('ask.yesDone'), no('started', 'tick.started'), no('notStarted', 'tick.todo')];
-  return `<p class="why">${badge('ask')}<span>${esc(x.unfinished ? t('ask.unfinished', { from: x.start, at: x.end }) : t('ask.' + x.state, { at: x.due ?? x.at }))}</span></p>
-    <div class="answers">${answers.join('')}</div>`;
-}
-
-// Asked when a done circle is tapped: ticks are easy to hit by mistake.
-export function tickedHTML(id, name, moment = false) {
-  return `<h3 id="modalTitle">${esc(name)}</h3><p>${esc(t('tick.done'))}</p>
-    <div class="row"><button class="btn primary" type="button" data-act="close">${esc(t('tick.keep'))}</button>
-      ${moment ? '' : `<button class="btn secondary" type="button" data-act="untick" data-id="${esc(id)}" data-to="started">${esc(t('tick.started'))}</button>`}
-      <button class="btn secondary" type="button" data-act="untick" data-id="${esc(id)}" data-to="notStarted">${esc(t(moment ? 'tick.notDone' : 'tick.todo'))}</button></div>`;
-}
-
 // Along the foot of the page, so that nothing under a finger moves when it comes and goes. said: the words.
 export const undoHTML = (said) => (said
   ? `${badge('fine')}<b>${esc(said)}</b> <button class="btn secondary" type="button" data-act="undo">${esc(t('undo.button'))}</button>` : '');
+
+// The "when" line, in the Undo line's place after a tap on Going or Finished: the job, when it started or finished,
+// and earlier times to say instead. when: { state, at, planned } from whenOf(). The plan's own time is offered only
+// where it's earlier than the one given.
+export function whenHTML(name, when) {
+  const act = (attrs, label) => `<button class="btn secondary" type="button" ${attrs}>${label}</button>`;
+  return `${badge('fine')}<span class="whensays"><b>${esc(name)}</b><span>${timed('when.' + when.state, { at: when.at })}</span></span><span class="whenacts">`
+    + (when.planned != null && when.planned < when.at ? act(`data-act="whenat" data-at="${when.planned}"`, `<span>${timed('when.planned', { at: when.planned })}</span>`) : '')
+    + act('data-act="whenback" data-d="5"', esc(t('when.e5'))) + act('data-act="whenback" data-d="15"', esc(t('when.e15')))
+    + act('data-act="undo"', esc(t('undo.button'))) + '</span>';
+}
 
 // The broken box: the first problem and the button. Or, in its place, Placido and his one proposal.
 export function fixHTML(P, proposal) {
@@ -181,12 +168,12 @@ export const cookKeyHTML = (theme) => `<div class="keytop"><h3 id="modalTitle">$
 export const clashesHTML = (P) => { const bad = problems(P); return `${closeHTML()}<h3 id="modalTitle">${esc(t('cook.clashes', { n: bad.length }))}</h3><ul class="issuelist">${bad.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>`; };
 
 // A row with no step behind it: heating, an oven's shelves, washing up, or a table job. r: from planRows(), or { job }
-// for one to do at any time. A shelf row lists the setup's shelves.
-export function rowSheetHTML(r) {
-  const any = r.job, name = any ? r.job.name : r.name, detail = any ? r.job.note : r.detail;
+// for one to do at any time. Under its title, its stops with their words. A shelf row lists the setup's shelves.
+export function rowSheetHTML(r, P) {
+  const any = r.job, id = any ? r.job.id : r.tick, name = any ? r.job.name : r.name, detail = any ? r.job.note : r.detail, said = whenOf(P.plan, P, id);
   return `${closeHTML()}<h3 id="modalTitle">${esc(name)}</h3>
     <p class="what">${any ? esc(t('day.anytime').replace(':', '')) : timeHTML(r.start) + (r.end > r.start ? '–' + timeHTML(r.end) : '')}</p>
+    ${stopsOf(P, id, name, { words: true })}${said ? `<p class="saidat">${saidHTML(id, said)}</p>` : ''}
     ${detail ? `<p>${esc(detail)}</p>` : ''}
-    ${r.setup ? `<ul class="setupshelves">${r.setup.shelves.map((x) => `<li>${esc(t(x.crisps ? 'setup.shelfCrisps' : 'setup.shelf', { shelf: x.name, cm: +x.headroomCm || 0 }))}</li>`).join('')}</ul>` : ''}
-    ${any ? `<div class="answers"><button class="btn primary" type="button" data-act="tick" data-finish="1" data-id="${esc(r.job.id)}">${esc(t('ask.finished'))}</button></div>` : ''}`;
+    ${r.setup ? `<ul class="setupshelves">${r.setup.shelves.map((x) => `<li>${esc(t(x.crisps ? 'setup.shelfCrisps' : 'setup.shelf', { shelf: x.name, cm: +x.headroomCm || 0 }))}</li>`).join('')}</ul>` : ''}`;
 }

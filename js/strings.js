@@ -247,6 +247,19 @@ export const STRINGS = {
   'undo.notDone': 'Not finished: {title}',
   'tick.todoLabel': '{title}: not started',
   'tick.startedLabel': '{title}: still going',
+  'stop.notStarted': 'To do', // temporary
+  'stop.started': 'Going', // temporary
+  'stop.done': 'Finished', // temporary
+  'stop.assumed': '{stop}: {assumed}', // temporary
+  'when.started': 'Started {at|time}. Earlier?', // temporary
+  'when.done': 'Finished {at|time}. Earlier?', // temporary
+  'when.planned': '{at|time}, as planned', // temporary
+  'when.e5': '5 mins earlier', // temporary
+  'when.e15': '15 mins earlier', // temporary
+  'toConfirm.head': { one: 'To confirm: 1 job since {at|time}', other: 'To confirm: {n} jobs since {at|time}' }, // temporary
+  'toConfirm.all': { one: 'It went to plan', other: 'All {n} went to plan' }, // temporary
+  'toConfirm.column': { one: '1 to confirm in the list', other: '{n} to confirm in the list' }, // temporary
+  'key.stops': 'A tap on a stop puts the job there.', // temporary
   'sheet.lineOven': '{step}{where}, {temp}, {mins} mins, in the {kit|within}',
   'sheet.lineOvenNowhere': '{step}: oven to be decided, {mins} mins',
   'sheet.lineGrill': '{step}: {where}, under the grill, {mins} mins, in the {kit|within}',

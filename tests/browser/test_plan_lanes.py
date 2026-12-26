@@ -162,30 +162,32 @@ def test_the_axis_flags_never_overlap_with_courses_close_together_and_now_near_s
             a.context.close()
 
 
-def test_a_bar_opens_its_sheet_and_its_tick_asks_before_it_confirms(app, example):
+def test_a_bar_opens_its_sheet_and_a_tap_on_its_dotted_stop_confirms_it_and_closes_the_sheet(app, example):
     doc = copy.deepcopy(example)
     doc['currentPlanId'] = 'calm'
     a, page = lanes_at(app, doc, 1366, 13 * 60 + 20, 'all')
-    assert page.locator('.lanes .tick').count() == 0
+    assert page.locator('.lanes .stop').count() == 0
     bar = page.locator('.lanes .lbar[aria-label^="Turkey: roast"]')
     bar.click()
     sheet = page.locator('#modalBox')
-    assert sheet.locator('.shead .srow .tick').count() == 1
+    stops = sheet.locator('.shead .stops.worded')
+    assert stops.count() == 1 and [' '.join(b.inner_text().replace('✓', '').split()) for b in stops.locator('.stop').all()] == ['To do', 'Going', 'Finished']
     assert sheet.locator('[data-act=close]').count() == 1
     assert sheet.locator('[data-act=nudge]').count() == 4
-    # Nothing is ticked, so by 13:20 the turkey is assumed started: its tick is dotted, and one tap only asks.
-    tick = sheet.locator('.srow .tick')
-    assert 'imp' in tick.get_attribute('class')
-    tick.click()
-    page.clock.run_for(50)
+    # Nothing is ticked, so by 13:20 the turkey is assumed started: Going is dotted, and one tap confirms it. No box asks.
+    on = stops.locator('.stop[aria-pressed=true]')
+    id = on.get_attribute('data-id')
+    assert on.get_attribute('data-to') == 'started' and on.locator('.mark.imp').count() == 1
     assert plan_of(json.loads(a.saved(page)))['rehearsalProgress'] == {}
-    assert sheet.locator('.answers button, [data-yes]').count() > 0, 'expected the question, not a confirmed tick'
-    # Answered, it's back on the step's sheet with the tick as answered.
-    sheet.locator('[data-yes], .answers button').first.click()
+    on.click()
     page.clock.run_for(50)
-    assert page.locator('#modal').is_visible()
-    assert sheet.locator('.shead .srow .tick').count() == 1
-    assert plan_of(json.loads(a.saved(page)))['rehearsalProgress'] != {}
+    assert page.locator('#modal').is_hidden(), 'the sheet closes, so the line with its Undo is in view'
+    said = plan_of(json.loads(a.saved(page)))['rehearsalProgress'][id]
+    assert said['state'] == 'started' and not said.get('assumed')
+    assert 'Turkey: roast Started 10:25. Earlier?' in ' '.join(page.locator('#undoBar').inner_text().split())
+    # Its sheet again: Going is chosen, and no longer dotted.
+    bar.click()
+    assert on.get_attribute('data-to') == 'started' and on.locator('.mark.imp').count() == 0
     sheet.locator('[data-act=close]').click()
     assert page.locator('#modal').is_hidden()
     assert a.errors == []
@@ -271,16 +273,15 @@ def test_a_bar_that_lies_over_another_still_shows_its_badge(app, home, width):
     a, page = lanes_at(app, home, width, 11 * 60 + 45, 'near')
     assert page.locator('.lanes .lbar.s-broken').count() == 0
     page.locator('.lanes .lbar[aria-label^="Roast potatoes: roast"]').click()
-    page.locator('#modalBox .srow .tick').click()
+    page.locator('#modalBox .stops.worded .stop[data-to=started]').click()
     page.clock.run_for(50)
-    page.locator('#modalBox [data-act=close]').click()
-    page.clock.run_for(50)
+    assert page.locator('#modal').is_hidden()
     bars = flagged_bars_show(a, page)
     potatoes = next(b for b in bars if b['name'].startswith('Roast potatoes: roast'))
     assert potatoes['broken'] and potatoes['alone']
 
 
-def test_an_ovens_lane_opens_its_sheet_and_a_tick_there_keeps_the_sheet(app, example):
+def test_an_ovens_lane_opens_its_sheet_and_a_tap_on_a_stop_there_keeps_the_sheet(app, example):
     doc = copy.deepcopy(example)
     doc['currentPlanId'] = 'calm'
     a, page = lanes_at(app, doc, 1366, 9 * 60, 'all')
@@ -291,14 +292,16 @@ def test_an_ovens_lane_opens_its_sheet_and_a_tick_there_keeps_the_sheet(app, exa
     assert sheet.locator('h3').text_content() == name
     rows = sheet.locator('.srows .srow')
     assert rows.count() >= 2
-    # At 09:00 nothing has come due: a tick is plain, and one tap ticks it. The sheet stays, showing it.
-    first = rows.first.locator('.tick')
-    assert 'imp' not in first.get_attribute('class')
-    first.click()
+    # At 09:00 nothing has come due: no stop is dotted, and one tap sets one. The sheet stays, showing it.
+    assert sheet.locator('.srows .stops.worded').count() == 0 and sheet.locator('.srows .stops').count() == rows.count(), 'each row has the shapes only'
+    assert sheet.locator('.srows .mark.imp').count() == 0
+    first = rows.first.locator('.stops')
+    assert first.locator('.stop[aria-pressed=true]').get_attribute('data-to') == 'notStarted'
+    first.locator('.stop[data-to=done]').click()
     page.clock.run_for(50)
     assert page.locator('#modal').is_visible()
     assert sheet.locator('h3').text_content() == name
-    assert 't-done' in sheet.locator('.srows .srow').first.locator('.tick').get_attribute('class')
+    assert sheet.locator('.srows .srow').first.locator('.stop[aria-pressed=true]').get_attribute('data-to') == 'done'
     # The rest of the lane opens it too: a tap on the oven's space, off any bar.
     sheet.locator('[data-act=close]').click()
     space = page.locator('.lanes .ovenlane .lspace').first.bounding_box()

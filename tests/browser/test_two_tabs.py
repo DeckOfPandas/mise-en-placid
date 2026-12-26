@@ -1,7 +1,7 @@
 """The app open twice in one browser: neither tab writes over what the other saved."""
 import json
 
-from .conftest import plan_of
+from .conftest import ON_THE_DAY, plan_of
 
 COUNT_WRITES = """() => {
   window.writes = 0;
@@ -81,3 +81,23 @@ def test_two_tabs_can_show_different_plans(app, calm):
     for page in (two, one, two):
         page.clock.run_for(31_000)
     assert (one.locator(pick).input_value(), two.locator(pick).input_value()) == ('calm', 'mid')
+
+
+def test_a_stop_tapped_in_one_tab_shows_in_the_other_and_so_does_its_undo(app, calm):
+    a = app(calm, at=ON_THE_DAY)
+    one, two = a.open('#cook'), a.open('#plan')
+    stops = one.locator('.cklist:not(.toconfirm) .ckrow .stops:not(.two):has(.stop[data-to=notStarted][aria-pressed=true])').first
+    id = stops.locator('.stop').first.get_attribute('data-id')
+    chosen = f'(id) => document.querySelector(`#dayRows .stop[data-id="${{id}}"][aria-pressed=true]`)?.dataset.to'
+    assert two.evaluate(chosen, id) == 'notStarted'
+    one.locator(f'.ckrow[data-id="{id}"] .stop[data-to=started]').click()
+    two.wait_for_function(chosen + " === 'started'", arg=id)
+    assert plan_of(json.loads(a.saved(two)))['progress'][id]['state'] == 'started'
+    # The time is set from the line in the first tab, and the second shows the plan worked out from it.
+    one.locator('#cookLast [data-act=whenback][data-d="5"]').click()
+    one.clock.run_for(50)
+    assert plan_of(json.loads(a.saved(two)))['progress'][id]['startedAt'] == 13 * 60 + 15
+    one.locator('#cookLast [data-act=undo]').click()
+    two.wait_for_function(chosen + " === 'notStarted'", arg=id)
+    assert id not in plan_of(json.loads(a.saved(one)))['progress']
+    assert a.errors == []

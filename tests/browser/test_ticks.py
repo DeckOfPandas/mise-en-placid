@@ -1,4 +1,4 @@
-"""Ticks on the day, as taps: what the model tests can't see."""
+"""The three stops on the day, as taps: what the model tests can't see."""
 import json
 
 import pytest
@@ -7,11 +7,10 @@ from .conftest import ON_THE_DAY, ROOT, plan_of
 
 UNDO = '#undoBar [data-act=undo]'
 OPEN = '.drow.s-unconfirmed'
-
-
-def answer(page, words, tick=f'#dayRows {OPEN} .tick'):
-    page.locator(tick).first.click()
-    page.locator('.modal .answers button', has_text=words).click()
+# The stop a job is at, and the next one along for a job that's still to do.
+AT = '.stop[aria-pressed=true]'
+GO = '.stop[aria-pressed=true][data-to=notStarted] + .stop'
+ANY_TIME = '#nextUp .anyjob .stop'
 
 
 def progress(a, page):
@@ -24,13 +23,13 @@ def day(app, calm):
     return a, a.open('#plan')
 
 
-def test_a_tick_can_be_taken_back_in_one_tap(day):
+def test_a_tap_on_a_dotted_stop_confirms_it_with_no_box_and_one_tap_takes_it_back(day):
     a, page = day
     before = progress(a, page)
-    page.locator(f'#dayRows {OPEN} .tick').first.click()
-    assert progress(a, page) == before, 'a tap on a dotted tick only asks'
-    page.locator('.modal .answers .btn.primary').click()
-    assert page.locator('.modal').is_hidden()
+    stop = page.locator(f'#dayRows {OPEN} {AT}').first
+    assert stop.locator('.mark.imp').count() == 1 and 'not confirmed' in stop.get_attribute('aria-label')
+    stop.click()
+    assert page.locator('.modal').is_hidden(), 'no tap on a stop opens a box'
     assert progress(a, page) != before
     page.locator(UNDO).click()
     assert progress(a, page) == before
@@ -40,12 +39,14 @@ def test_a_tick_can_be_taken_back_in_one_tap(day):
 
 def test_the_offer_to_undo_goes_after_a_few_seconds_and_moves_nothing(day):
     a, page = day
-    tick = page.locator('#dayRows .tick.t-notStarted').first
-    where = tick.bounding_box()
-    tick.click()
+    first = page.locator(f'#dayRows {GO}').first
+    stop = page.locator(f'#dayRows .stop[data-id="{first.get_attribute("data-id")}"][data-to={first.get_attribute("data-to")}]')
+    stop.scroll_into_view_if_needed()
+    where = stop.bounding_box()
+    stop.click()
     assert page.locator(UNDO).count() == 1
     assert page.locator('#undoBar').evaluate("(el) => getComputedStyle(el).position") == 'fixed'
-    assert where['y'] >= 0
+    assert stop.bounding_box() == where and stop.get_attribute('aria-pressed') == 'true', 'the stop is where it was, and chosen'
     page.clock.run_for(5_000)
     assert page.locator(UNDO).count() == 1
     page.clock.run_for(4_000)
@@ -75,14 +76,14 @@ def test_confirming_everything_can_be_undone_until_the_next_tick_and_after_a_rel
     page.clock.run_for(60_000)
     reload(page)
     assert 'Everything up to 13:20 went to plan' in page.locator('#undoBar').inner_text()
-    page.locator('#nextUp .anyjob [data-act=tick]').click()
-    assert 'Ticked: ' in page.locator('#undoBar').inner_text()
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
+    assert 'Started 13:21. Earlier?' in page.locator('#undoBar').inner_text()
     page.locator(UNDO).click()
-    assert 'Everything up to 13:20 went to plan' in page.locator('#undoBar').inner_text(), 'a tick taken back ends nothing'
+    assert 'Everything up to 13:20 went to plan' in page.locator('#undoBar').inner_text(), 'a tap taken back ends nothing'
     page.locator(UNDO).click()
     assert progress(a, page) == before
     page.locator('[data-act=confirmall]').click()
-    page.locator('#nextUp .anyjob [data-act=tick]').click()
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
     page.clock.run_for(9_000)
     assert page.locator(UNDO).count() == 0
 
@@ -97,12 +98,13 @@ def test_changing_the_plan_ends_the_undo_for_everything(day):
     assert page.locator(UNDO).count() == 0
 
 
-def test_still_going_is_an_answer_and_makes_it_late(day):
+def test_going_on_a_job_assumed_finished_says_it_is_still_going_and_makes_it_late(day):
     a, page = day
-    page.locator('#dayRows .drow:has-text("Trim and halve") .tick').first.click()
-    page.clock.run_for(40 * 60_000)
-    answer(page, 'Still going', '#dayRows .drow.s-unconfirmed:has-text("Trim and halve") .tick')
     row = page.locator('#dayRows .drow:has-text("Trim and halve")')
+    row.locator('.stop[data-to=started]').click()
+    page.clock.run_for(40 * 60_000)
+    assert 's-unconfirmed' in row.get_attribute('class') and row.locator(f'{AT}[data-to=done] .mark.imp').count() == 1, 'by now it is assumed finished'
+    row.locator('.stop[data-to=started]').click()
     assert 's-late' in row.get_attribute('class') and 'should be finished by' in row.inner_text()
     assert 'should be finished by' in page.locator('#nextUp .lateband').inner_text()
 
@@ -138,9 +140,9 @@ def test_on_the_day_a_serving_time_changed_by_hand_leaves_what_has_happened(app,
     assert a.errors == []
 
 
-def test_not_started_is_an_answer_and_can_be_undone(day):
+def test_to_do_on_a_job_assumed_finished_says_it_has_not_started_and_can_be_undone(day):
     a, page = day
-    answer(page, 'Not started', '.drow.s-unconfirmed:has-text("Parboil") .tick')
+    page.locator('.drow.s-unconfirmed:has-text("Parboil") .stop[data-to=notStarted]').click()
     late = page.locator('#nextUp .lateband', has_text='Roast potatoes')
     assert late.count() == 1
     assert 'should have started' in late.inner_text()
@@ -148,7 +150,7 @@ def test_not_started_is_an_answer_and_can_be_undone(day):
     assert late.count() == 0
 
 
-def test_the_next_line_takes_not_started_in_one_tap(day):
+def test_the_next_line_takes_to_do_in_one_tap(day):
     a, page = day
     line = page.locator('#nextUp .nextline')
     assert 'Turkey: roast' in line.inner_text() and 'If it hasn’t started' in line.inner_text()
@@ -156,54 +158,60 @@ def test_the_next_line_takes_not_started_in_one_tap(day):
     assert 'Turkey: roast' in page.locator('#nextUp .lateband').inner_text()
 
 
-def test_nothing_covers_a_tick_while_undo_shows(app, calm):
-    """Undo takes the foot of the page: the list ends above it, and nothing is over a tick."""
+def test_nothing_covers_a_stop_while_the_when_line_shows(app, calm):
+    """The line takes the foot of the page, however tall it is: the list ends above it, and nothing is over a stop."""
     for size in ((1366, 1024), (1024, 1366), (390, 844)):
         a = app(calm, at=ON_THE_DAY, size=size)
         page = a.open('#plan')
-        page.locator('#nextUp .anyjob [data-act=tick]').click()
-        assert page.locator(UNDO).count() == 1
+        page.locator(f'{ANY_TIME}[data-to=started]').click()
+        assert page.locator(UNDO).count() == 1 and page.locator('#undoBar [data-act=whenback]').count() == 2
         bar = page.locator('#undoBar').bounding_box()
         assert round(bar['x']) == 0 and round(bar['width']) == size[0] and round(bar['y'] + bar['height']) == size[1], bar
         page.evaluate("scrollBy(0, [...document.querySelectorAll('#dayRows .drow')].at(-1).getBoundingClientRect().bottom - document.querySelector('#undoBar').getBoundingClientRect().top + 1)")
         page.wait_for_timeout(100)
         seen, covered = page.evaluate("""() => {
             const top = document.querySelector('.daytop'), from = getComputedStyle(top).position === 'sticky' ? top.getBoundingClientRect().bottom : 0;
-            const ticks = [...document.querySelectorAll('#dayRows .tick')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.top > from && b.top < innerHeight);
-            const over = ticks.filter(([e, b]) => [[b.left + 1, b.top + 1], [b.right - 1, b.top + 1], [b.left + 1, b.bottom - 1], [b.right - 1, b.bottom - 1], [b.left + b.width / 2, b.top + b.height / 2]]
+            const stops = [...document.querySelectorAll('#dayRows .stop')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.top > from && b.top < innerHeight);
+            const over = stops.filter(([e, b]) => [[b.left + 1, b.top + 1], [b.right - 1, b.top + 1], [b.left + 1, b.bottom - 1], [b.right - 1, b.bottom - 1], [b.left + b.width / 2, b.top + b.height / 2]]
                 .some(([x, y]) => { const at = document.elementFromPoint(x, y); return !at || at.closest('.undobar, .keybox') || (x === b.left + b.width / 2 && !e.contains(at)); }));
-            return [ticks.length, over.map(([e]) => e.ariaLabel)];
+            return [stops.length, over.map(([e]) => e.ariaLabel)];
         }""")
-        assert seen >= 3 and covered == [], size
+        assert seen >= 6 and covered == [], size
         page.evaluate('scrollTo(0, document.documentElement.scrollHeight)')
         page.wait_for_timeout(100)
         last = page.locator('#dayRows .drow').last.bounding_box()
         assert last['y'] + last['height'] <= bar['y'], 'the whole list can be scrolled clear of it'
 
 
-def test_the_next_lines_can_be_ticked_in_one_tap(day):
+def test_a_next_line_for_a_step_coming_out_shows_it_going_and_finished_takes_one_tap(day):
     """Out of the oven, baste and turn have no row of their own."""
     a, page = day
     out = page.locator('#nextUp .a', has_text='Turkey out of the')
-    out.locator('[data-act=tick]').click()
+    assert out.locator(AT).get_attribute('data-to') == 'started'
+    out.locator('.stop[data-to=done]').click()
     assert out.count() == 0
     turkey = next(i for i in plan_of(json.loads(a.saved(page)))['items'] if i['name'] == 'Turkey')
     roast = next(s for s in turkey['parts'][0]['steps'] if s['kind'] == 'oven')
     assert progress(a, page)[roast['id']]['state'] == 'done'
 
 
-def test_an_any_time_job_can_be_ticked(day):
+def test_an_any_time_job_has_the_three_stops_and_any_of_them_takes_one_tap(day):
     a, page = day
-    job = page.locator('#nextUp .anyjob [data-act=tick]')
-    job.click()
-    job.click()
-    assert '✓' in job.inner_text()
+    job = next(j['id'] for j in plan_of(json.loads(a.saved(page)))['jobs'] if not j['doneBy'])
+    at = lambda: page.locator(f'#nextUp .anyjob {AT}').get_attribute('data-to')
+    assert at() == 'notStarted' and page.locator(ANY_TIME).count() == 3
+    page.locator(f'{ANY_TIME}[data-to=done]').click()
+    assert at() == 'done' and progress(a, page)[job] == {'state': 'done', 'startedAt': 800, 'doneAt': 800}, 'finished now, with no length'
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
+    assert at() == 'started' and progress(a, page)[job] == {'state': 'started', 'startedAt': 800, 'doneAt': None}, 'under way again, with its real start'
+    page.locator(f'{ANY_TIME}[data-to=notStarted]').click()
+    assert at() == 'notStarted'
 
 
 def test_undo_goes_when_the_plan_changes_some_other_way(day):
     """Or it would take the other change back with it."""
     a, page = day
-    answer(page, 'Yes')
+    page.locator(f'#dayRows {OPEN} {AT}').first.click()
     page.evaluate("location.hash = '#food'")
     page.locator('[data-field=servedAt]').first.fill('15:00')
     page.keyboard.press('Tab')
@@ -255,7 +263,7 @@ def test_a_tick_does_not_end_the_undo_of_a_fix(wrong):
     a, page = wrong
     page.locator('[data-act=fixme]').click()
     page.locator('[data-act=fixdo]').click()
-    page.locator('#dayRows .tick.t-notStarted').first.click()
+    page.locator(f'#dayRows {GO}').first.click()
     page.clock.run_for(9_000)
     assert 'Placido’s fix is in. Main at 14:50' in page.locator('#undoBar').inner_text()
     made = lambda: [{k: v for k, v in x.items() if k != 'due'} for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
@@ -280,8 +288,8 @@ def test_undoing_a_tick_made_after_a_fix_leaves_the_fix_undoable(wrong):
     a, page = wrong
     page.locator('[data-act=fixme]').click()
     page.locator('[data-act=fixdo]').click()
-    page.locator('#dayRows .tick.t-notStarted').first.click()
-    assert 'Ticked: ' in page.locator('#undoBar').inner_text()
+    page.locator(f'#dayRows {GO}').first.click()
+    assert 'Earlier?' in page.locator('#undoBar').inner_text()
     page.locator(UNDO).click()
     assert 'Placido’s fix is in. Main at 14:50' in page.locator('#undoBar').inner_text()
     page.locator(UNDO).click()
@@ -307,21 +315,19 @@ def test_each_tap_works_the_plan_out_once(app, calm, base):
     a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
         body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
     page = a.open('#plan')
-    for what in ('#dayRows .tick.t-notStarted', '#nextUp [data-to=notStarted]', '.answers .btn.primary', '[data-act=confirmall]', UNDO):
-        if 'answers' in what:
-            page.locator(f'#dayRows {OPEN} .tick').first.click()
+    for what in (f'#dayRows {GO}', '#undoBar [data-act=whenback]', '#nextUp [data-to=notStarted]', f'#dayRows {OPEN} {AT}', '[data-act=confirmall]', UNDO):
         page.evaluate('globalThis.worked = 0')
         page.locator(what).first.click()
         assert page.evaluate('globalThis.worked') == 1, what
 
 
-def test_a_tick_is_made_at_the_time_it_is_not_when_the_page_was_drawn(app, calm):
+def test_a_tap_on_a_stop_is_made_at_the_time_it_is_not_when_the_page_was_drawn(app, calm):
     a = app(calm, at=ON_THE_DAY)
     page = a.open('#plan')
     page.clock.pause_at(ON_THE_DAY.replace(second=50))
-    page.locator('#nextUp .anyjob [data-act=tick]').click()
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
     page.clock.pause_at(ON_THE_DAY.replace(minute=21, second=5))
-    page.locator('#nextUp .anyjob [data-act=tick]').click()
+    page.locator(f'{ANY_TIME}[data-to=done]').click()
     job = next(j['id'] for j in plan_of(calm)['jobs'] if not j['doneBy'])
     assert progress(a, page)[job] == {'state': 'done', 'startedAt': 800, 'doneAt': 801}
 
@@ -335,3 +341,99 @@ def test_clearing_a_serving_time_shows_the_old_one_again(app, calm):
     page.clock.run_for(50)
     assert box.input_value() == '14:30'
     assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'
+
+
+# ---------- saying when ----------
+
+def test_the_when_line_moves_a_start_earlier_and_each_tap_starts_its_eight_seconds_again(day):
+    a, page = day
+    job = next(j['id'] for j in plan_of(json.loads(a.saved(page)))['jobs'] if not j['doneBy'])
+    before = progress(a, page)
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
+    bar = page.locator('#undoBar')
+    says = lambda: ' '.join(bar.locator('.whensays').inner_text().split())
+    assert says() == 'Empty the dishwasher Started 13:20. Earlier?'
+    assert [b.inner_text() for b in bar.locator('button').all()] == ['5 mins earlier', '15 mins earlier', 'Undo'], 'a job for any time has no planned time to offer'
+    page.clock.run_for(7_000)
+    bar.locator('[data-act=whenback][data-d="5"]').click()
+    assert says() == 'Empty the dishwasher Started 13:15. Earlier?' and progress(a, page)[job]['startedAt'] == 795
+    page.clock.run_for(7_000)
+    bar.locator('[data-act=whenback][data-d="15"]').click()
+    assert says() == 'Empty the dishwasher Started 13:00. Earlier?' and progress(a, page)[job]['startedAt'] == 780
+    page.clock.run_for(7_000)
+    assert bar.locator('[data-act=whenback]').count() == 2, 'still there, seven seconds after the last tap'
+    page.locator(UNDO).click()
+    assert progress(a, page) == before, 'Undo puts back everything from before the tap on the stop'
+    assert bar.locator('button').count() == 0
+
+
+def test_the_when_line_offers_the_plans_time_when_it_is_earlier_and_goes_after_eight_seconds(day):
+    a, page = day
+    row = page.locator('#dayRows .drow:has-text("Trim and halve")')
+    id = row.locator('.stop').first.get_attribute('data-id')
+    page.clock.run_for(15 * 60_000)
+    # At 13:35 it's assumed started at 13:30. Said to be still to do, then going: it started now.
+    row.locator('.stop[data-to=notStarted]').click()
+    row.locator('.stop[data-to=started]').click()
+    bar = page.locator('#undoBar')
+    assert [b.inner_text() for b in bar.locator('button').all()] == ['13:30, as planned', '5 mins earlier', '15 mins earlier', 'Undo']
+    assert progress(a, page)[id]['startedAt'] == 815
+    bar.locator('[data-act=whenat]').click()
+    assert progress(a, page)[id]['startedAt'] == 810
+    assert [b.inner_text() for b in bar.locator('button').all()] == ['5 mins earlier', '15 mins earlier', 'Undo'], 'at its planned time, that is no longer offered'
+    page.clock.run_for(9_000)
+    assert bar.locator('button').count() == 0 and progress(a, page)[id]['startedAt'] == 810
+
+
+def test_the_stop_a_job_is_at_changes_nothing_and_shows_when(day):
+    a, page = day
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
+    page.clock.run_for(9_000)
+    was = progress(a, page)
+    assert page.locator('#undoBar button').count() == 0
+    page.locator(f'{ANY_TIME}[data-to=started]').click()
+    assert progress(a, page) == was and page.locator('#undoBar [data-act=whenback]').count() == 2
+    page.clock.run_for(9_000)
+    # To do, for a job that's to do: nothing at all.
+    row = page.locator(f'#dayRows .drow:has({AT}[data-to=notStarted])').first
+    row.locator(AT).click()
+    assert progress(a, page) == was and page.locator('#undoBar button').count() == 0
+
+
+def test_stops_at_the_top_of_a_sheet_have_their_words_and_a_tap_closes_the_sheet(day):
+    a, page = day
+    row = page.locator('#dayRows .drow.k-hob:has-text("Parboil")')
+    row.locator('.dmain').click()
+    sheet = page.locator('#modalBox')
+    stops = sheet.locator('.shead .stops.worded')
+    assert stops.get_attribute('role') == 'group' and stops.get_attribute('aria-label') == 'Roast potatoes: parboil'
+    assert [s.inner_text().replace('✓', '').strip() for s in stops.locator('.stop').all()] == ['To do', 'Going', 'Finished']
+    assert stops.locator(AT).get_attribute('aria-label') == 'Finished: not confirmed, assumed finished'
+    stops.locator('.stop[data-to=done]').click()
+    assert page.locator('#modal').is_hidden(), 'the sheet closes, so the row and the line under it show'
+    assert row.locator(f'{AT}[data-to=done] .mark:not(.imp)').count() == 1
+    assert 'Finished 13:05. Earlier?' in ' '.join(page.locator('#undoBar').inner_text().split())
+    # Open again: the time someone gave is there, as the way to change it.
+    page.clock.run_for(9_000)
+    row.locator('.dmain').click()
+    link = sheet.locator('.saidat .whenlink')
+    assert link.inner_text() == '13:05' and sheet.locator('.saidat').inner_text() == 'Finished 13:05'
+    link.click()
+    assert page.locator('#modal').is_hidden() and page.locator('#undoBar [data-act=whenback]').count() == 2
+    id = row.locator('.stop').first.get_attribute('data-id')
+    page.locator('#undoBar [data-act=whenback][data-d="5"]').click()
+    assert progress(a, page)[id]['doneAt'] == 780 and progress(a, page)[id]['startedAt'] <= 780, 'a finish moved before its start takes the start with it'
+    page.locator(UNDO).click()
+    assert progress(a, page)[id]['doneAt'] == 785, 'Undo puts back the time from before the link was tapped'
+
+
+def test_the_stops_are_buttons_in_a_group_named_for_the_job_and_the_keyboard_works_them(day):
+    a, page = day
+    row = page.locator('#dayRows .drow:has-text("Trim and halve")')
+    stops = row.locator('.stops')
+    assert stops.get_attribute('role') == 'group' and stops.get_attribute('aria-label') == 'Sprouts: trim and halve'
+    assert [(s.get_attribute('aria-label'), s.get_attribute('aria-pressed')) for s in stops.locator('.stop').all()] == [('To do', 'true'), ('Going', 'false'), ('Finished', 'false')]
+    stops.locator('.stop[data-to=started]').focus()
+    page.keyboard.press('Enter')
+    assert [s.get_attribute('aria-pressed') for s in stops.locator('.stop').all()] == ['false', 'true', 'false']
+    assert page.evaluate("document.activeElement.dataset.to") == 'started', 'the stop keeps the focus across the redraw'

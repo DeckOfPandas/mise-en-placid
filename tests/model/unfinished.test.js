@@ -5,7 +5,6 @@ import { tick, untick, confirmAll } from '../../js/model/progress.js';
 import { hm } from '../../js/model/time.js';
 import { load, serialize } from '../../js/model/store.js';
 import { lineHTML, nextStrip, dayHTML } from '../../js/views/plan.js';
-import { answerHTML } from '../../js/views/sheet.js';
 import { realDay } from '../helpers.js';
 
 const say = (x) => `${x.state} ${x.unconfirmed} ${x.overdue} ${hm(x.start)}–${hm(x.end)}`;
@@ -31,7 +30,7 @@ test('it\'s under way until its end, then done at that time and flagged, and not
   }
 });
 
-test('a tap asks, and "Yes, it\'s done" says it finished when it should have', () => {
+test('stepping on asks, and the answer that it went to plan says it finished when it should have', () => {
   const { plan, at, to, from, id, now } = parboiling();
   const before = structuredClone(plan.progress);
   assert.equal(tick(plan, at(to + 5), id), 'ask');
@@ -94,16 +93,14 @@ test('in a rehearsal it still runs over', () => {
   assert.equal(`${block(at(0), 'Roast potatoes', 'Parboil').overdue} ${block(at(0), 'Roast potatoes', 'Parboil').implicit}`, 'true false');
 });
 
-test('its row says "Not confirmed", and the Next line has "Still going" where others have "Not started"', () => {
-  const { plan, at, to, from, id, now } = parboiling();
+test('its row says "Not confirmed", and its Next line has its stops with Finished chosen, dotted', () => {
+  const { plan, at, to, id } = parboiling();
   const P = at(to + 1), line = nextStrip(plan, P).unticked[0];
   assert.equal(`${line.id} ${line.at}`, `${id} ${to}`, 'listed by when it should have finished');
   const row = dayHTML(plan, P, { planOrder: 'time', planWindow: 'all' }).rows.split('<div class="drow').find((r) => r.includes(`data-id="${id}"`));
   const next = lineHTML(line, P.now);
-  assert.match(next, new RegExp(`data-id="${id}" data-to="started"[^>]*>Still going<`));
-  assert.doesNotMatch(next, new RegExp(`data-id="${id}" data-to="notStarted"`));
+  assert.match(next, new RegExp(`data-id="${id}" data-to="done" aria-pressed="true" aria-label="Finished: not confirmed, assumed finished"><i class="mark m-done on imp"`));
+  for (const to2 of ['notStarted', 'started']) assert.match(next, new RegExp(`data-id="${id}" data-to="${to2}" aria-pressed="false"`));
   assert.match(row, /Not confirmed · assumed finished/);
-  assert.doesNotMatch(row, /data-act="untick"/);
-  const asked = answerHTML(now(P), id, 'Parboil', false);
-  assert.ok(asked.includes(hm(from)) && asked.includes(hm(to)), asked);
+  assert.match(row, new RegExp(`data-id="${id}" data-to="done" aria-pressed="true"`));
 });
