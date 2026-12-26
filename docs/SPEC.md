@@ -51,7 +51,7 @@ The prototype went through several rounds of naming. Use these words in the inte
 
 There are four pages (Plan, Food, Kitchen and Back up), the **first visit**, and **cook mode**. **Plan is the home page.** Food, Kitchen and Back up are smaller links in the header. The open page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
 
-**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen, Back up. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
+**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen and Save. Save is the tab of the Back up page. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
 
 ### The first visit
 
@@ -109,15 +109,15 @@ This is the source of truth on the day. It answers "what's happening, and what's
     2. **the band**: "7 not confirmed" and **Everything up to now went to plan**, whenever a job isn't confirmed besides the one on the Next line. When the broken box and a late band are showing too, its button says **All to plan**
     3. **the Next line**: at most one job that isn't confirmed (see "On the day")
     4. the next two things, each with its time, a large instruction and a smaller detail
-    5. **Could do now**: up to three early-able jobs whose window is open, then every any-time job, each with its small tick and "any time".
+    5. **could do**: up to three early-able jobs whose window is open, then every any-time job, each with its small tick and "(any time)".
   - **The day bar**, in one layout. On the left, what the plan is:
     - the **meal's name**, edited in place: a field with the solid underline Food's names have, and no pen. A new or copied plan selects its name, ready to type over
-    - its **date**, edited in place: "Fri 25 Dec" until it's tapped, then a date field, and words again once the field is left. A plan with no date says **Give it a date**, a quiet link that turns into the field
+    - its **date**, edited in place: "Fri 25 Dec" until it's tapped, then a date field, and words again once the field is left. A plan with no date says **Date**, a quiet link that turns into the field
     - with two or more plans, the **Switch meal** picker, after the date
-    - **Start cooking**, which opens cook mode. It's the pink button once the plan has a date, unless Placido's box is showing: then the box's own button is. Until then it's an ordinary button
-    - a "2 clashes: see Food" button with the "!" badge, only when there are clashes
+    - **ENTER COOKING MODE**, which opens cook mode. It's the pink button once the plan has a date, unless Placido's box is showing: then the box's own button is. Until then it's an ordinary button
+    - a "2 clashes: details are in Food" button with the "!" badge, only when there are clashes
   - On the right, how it's looked at:
-    - **Next 4 hours** (default) or **Whole day**. A whole day on one axis makes 5-minute bars invisible.
+    - **Show next 4 hours** (default) or **Show whole day**. A whole day on one axis makes 5-minute bars invisible.
     - **Order by time** (default) or **Order by oven**. The second draws the same day as lanes (see "Order by oven" below).
     - **Key**
   - The time axis, with a label each half-hour.
@@ -125,12 +125,12 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Row states** come from ticks, not the clock (see "On the day" below). A row shows **one status**, the worst of what's true of it:
   - **broken:** a hazard-striped left edge and the "!" badge. It says what's wrong: "Ready 14:50, needed 14:30", or "overdue 5 mins"
   - **late:** a yellow tint and the "?" badge. Someone said so, or a change pushed the job into the past. A job someone says is still going is late even when the meal is fine: "Started 12:45 · should be done by 13:05"
-  - **not confirmed:** a dotted tick and the "?" badge, with no tint and no button: "Not confirmed · taken as started"
+  - **not confirmed:** a dotted tick and the "?" badge, with no tint and no button: "Not confirmed · assumed started"
   - **done:** a muted title, and a pale bar
-  - **worth a look:** the "?" badge
+  - **worth a look:** the "?" badge, spoken as "Check this"
   - **under way:** a blue left edge and a half-filled tick
 - Every row can be ticked except a course being served, which counts as done once its time has passed. Moving the rehearsal slider or changing the order scrolls to the first row that isn't done; opening the page doesn't.
-- **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one in "Could do now", and so does each thing in the Next lines. "Order by oven" has no ticks in its lanes: each is in the sheet its bar or its oven opens.
+- **Every row but a course being served has a tick circle** at the left: steps, timed jobs, oven on, up, down and off, and washing up. Any-time jobs have one in "could do", and so does each thing in the Next lines. "Order by oven" has no ticks in its lanes: each is in the sheet its bar or its oven opens.
 - **Tap a step's row**, or its bar in "Order by oven", to open its sheet. A sheet starts with its row as "Order by time" draws it: its tick, its time, its name and its detail, which says where the step goes, with **Close** on the right. The tick follows its usual rules: from a dotted state one tap only asks. A tick tapped in a sheet leaves the sheet open, and a question it asks gives way to the sheet again once answered. Then:
   - for oven steps: oven, temperature and kit, each "Placido decides" or pinned, with a **Keep it here** button that pins the planner's current choice
   - for hob steps: zone and pan
@@ -161,7 +161,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
 - **Rehearsal bar**, under the header on Plan only. Each plan has its own rehearsal time:
   - on real time: "Real time 19:04", whether it's this plan's day, the slider and **Rehearse**
   - **Rehearse** starts at the first step; with no steps, at the first timed job or serving time
-  - rehearsing: "REHEARSAL 13:20", **−5 min**, the slider, **+5 min** and **Use real time**. The two 5-minute buttons are there only in a rehearsal, are 48px tall, and stop at the slider's ends
+  - rehearsing: "REHEARSAL 13:20", **−5 min**, the slider, **>> 5 min** and **Use real time**. The two 5-minute buttons are there only in a rehearsal, are 48px tall, and stop at the slider's ends
   - the slider runs from the plan's first time to its last, each to the 5 minutes, with those two times at its ends. Its thumb is 34px with an ink edge, and its 8px track is filled up to the thumb
   - moving the slider starts a rehearsal, except on the plan's own day: there it's off until **Rehearse** is pressed, so a brush of it can't hide the real plan
   - going back to real time clears the rehearsal's ticks, and asks first if there are any
@@ -171,11 +171,11 @@ This is the source of truth on the day. It answers "what's happening, and what's
 
 Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13-inch iPad in landscape, by someone with full hands. Its own address, so it can be a home-screen icon. It draws the same plan as the Plan page, with the same rows, bars, badges, ticks and answer box.
 
-- **Two columns** on a screen at least 1100 px wide and 800 px tall, and only if the now column's contents fit its height. A Chrome tab on a 13-inch iPad, about 887 px tall, has two. The column is measured as one of two, whichever way cook mode is opened: by its address or by **Start cooking**. The **now column** is 440 px, on the left, the height of the screen: it never scrolls and never grows. The **timeline** takes the rest and scrolls on its own.
+- **Two columns** on a screen at least 1100 px wide and 800 px tall, and only if the now column's contents fit its height. A Chrome tab on a 13-inch iPad, about 887 px tall, has two. The column is measured as one of two, whichever way cook mode is opened: by its address or by **ENTER COOKING MODE**. The **now column** is 440 px, on the left, the height of the screen: it never scrolls and never grows. The **timeline** takes the rest and scrolls on its own.
 - **One column** on anything smaller, and wherever the column's contents can't fit after everything has given way (at 800 px tall, with something broken, late and not confirmed at once). An 11-inch iPad in landscape has two as an app, 834 px tall, and one in a browser tab: the now column's contents, then the timeline, and the page scrolls. Below 600 px wide each row's bar is under its title and the axis isn't pinned.
 - **Nothing floats,** so nothing ever covers a row or a tick.
 - **Not in cook mode:** the header, nav, rehearsal bar and footer, Kit used, the view toggles, and any link to another page but **Exit cook mode** (Esc does the same). The plan's name can't be edited. A recipe's address is shown, not linked.
-- **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "The screen may go dark. This browser won't keep it on."
+- **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "The screen may go dark."
 - **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. Ticks are off.
 
 **The now column,** from the top:
@@ -187,10 +187,10 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
    - late jobs. Exactly one, with no broken box or bubble showing, has the full **late card**: the title, one line of detail and its own tick. Otherwise each is a one-line band with a tick, at most two, and from a third on the second band reads "and 2 more late";
    - the not-confirmed band: the count, and "Everything up to now went to plan" on a second line. With anything else in the slot it's one line, and the button reads "All to plan".
 4. **Next:** one to three cards, each a time, a title, one or two lines of reason and a tick. The Next rules below still hold: a not-confirmed job with something at stake is the first card, pale yellow, with its line about what's at stake and "Not started". Courses being served aren't cards: the foot of the column says that.
-5. **Could do now:** one job and its deadline ("Cabbage: shred by 14:05"), then any-time jobs. Tapping one opens its sheet.
+5. **could do:** one job and its deadline ("Cabbage: shred by 14:05"), then any-time jobs. Tapping one opens its sheet.
 6. **The next course to be served,** at the foot: "Main on the table 14:30".
 
-**What gives way when the column is full.** The status slot never does. "Could do now" goes first, then the third card, then the second. If one card still doesn't fit, words are cut to one line with "…", in this order and only as far as needed: card reasons, then the card's title, then late bands' titles. The broken sentence, the line about what's at stake and a time of day are never cut. If that isn't enough either, the screen gets the one-column layout. On a 13-inch iPad every mix fits (TESTS.md).
+**What gives way when the column is full.** The status slot never does. "could do" goes first, then the third card, then the second. If one card still doesn't fit, words are cut to one line with "…", in this order and only as far as needed: card reasons, then the card's title, then late bands' titles. The broken sentence, the line about what's at stake and a time of day are never cut. If that isn't enough either, the screen gets the one-column layout. On a 13-inch iPad every mix fits (TESTS.md).
 
 **The timeline:**
 
@@ -212,7 +212,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 - **The Key** opens as a sheet over the timeline. Its title, the Light / Auto / Dark switch and Close are in one row at the top, which stays in view; on a phone the switch has the line under Close. The version is its last line. On a 13-inch iPad it shows whole; on a shorter screen it scrolls inside itself, and the sheet never runs off the screen.
 - **After 60 seconds without a touch** the list goes back to its top.
 
-**Placido's fix is previewed before it's applied.** "Placido, please fix this!" puts his bubble where the broken box was: the headline ("Serve the main at 14:50, not 14:30."), what else moves ("Pudding moves to 16:50. 17 steps move 20 minutes later. 2 table jobs move too."), then **Do it** and **Not now**. The number is of steps and oven moments, and is always given; table jobs have their own sentence. While the bubble shows, the timeline shows the plan as it would be:
+**Placido's fix is previewed before it's applied.** "Placido, please fix this!" puts his bubble where the broken box was: the headline ("Serve the main at 14:50, not 14:30."), what else moves ("Pudding moves to 16:50. 17 steps move 20 minutes later. 2 table jobs move too."), then **Do it** and **Not now** (cook mode's bubble has no room for Plan's "Make it so"). The number is of steps and oven moments, and is always given; table jobs have their own sentence. While the bubble shows, the timeline shows the plan as it would be:
 
 - a bar that would move is drawn at its new time, with a ghost at its old one;
 - its row shows the new time and "Was 13:45";
@@ -232,15 +232,15 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - Then the pinned steps by name, each a quiet link that opens that step: "One is pinned: Cauliflower cheese, bake is staying in LC 33 deep." Up to three are named, then "and 2 more". A step is pinned when its oven or its kit is kept to one; a step in the same dish as the one before isn't.
 - **Unpin it and let me choose**, or "Unpin all 3 and let me choose".
 - Under the bubble: the **broken box**, like Plan's, when something is broken, then the list of clashes ("!") and things worth a look ("?"). Nothing is listed when there's nothing to say.
-- If nothing fits, the fix box offers a **suggestion** with a **Do it** button, as on Plan.
+- If nothing fits, the fix box offers a **suggestion** with a **Make it so** button, as on Plan.
 
 **The plan's panel:**
 
 - One row: **Showing** (the plan picker, only with two or more plans), **Plan** (its name), **Date**, **Cooks to count on** (default 1), **Kitchen**.
-- The next row: the courses, each a name and **Served at**, with a bare "✕" to remove it, then **+ Add a course**. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
+- The next row: the courses, each a name and **Served at**, with a bare "✕" to remove it, then **+ Add a new course**. Clearing a serving time keeps the old one, because a course is always served at some time. **Table jobs move with their course,** by the same amount (see "On the day").
 - **+ New plan**, **Copy this plan**, **+ Add plans from a file** (a link to Back up), **✕ Remove this plan** (only with two or more).
 
-**On the menu**, with **+ Add a food** beside it and **Open all / Close all** at the right. A new food opens with its name ready to type.
+**On the menu**, with **+ Add a food** beside it and **Open all food / Close all food** at the right. A new food opens with its name ready to type.
 
 - **Folded:** the food's name, course, start → served, number of parts, and a "!" or "?" if it has issues. The whole row opens it.
 - **Open:** a header that stays at the top while its card scrolls: the triangle that folds it, the name, edited in place, the course and times, and ↑ ↓ to move the food up and down the menu. Under it one row of details: course, serve in, recipe link, notes. Then the food's issues, and its parts.
@@ -296,12 +296,12 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
   - **The pictures are the tabs:** a setup's name over its picture, the chosen one joined to the panel below, then **+ Add a shelf setup**. Where the tabs and the button don't fit on one line, the button goes under the setup's panel, at its left, so it is never scrolled out of sight; the tabs still scroll sideways by themselves when they alone don't fit. An oven with one setup shows its one picture with no name.
   - **The panel**, with more than one setup: **Name of this setup**, **How to set it** ("Upper rack on the middle runner") and **✕ Remove this setup**, which asks first. Then a table of its shelves, top first: **Order** (↑ ↓), **Shelf**, **Headroom (cm)**, **Crisps well**, **When moving**, **What fits**, and a bare "✕".
   - **When moving**, only with more than one setup: **Stays put** (the place is in every setup), "Same place in Two shelves" (in some), or "↕ Moves".
-  - **What fits** is one sentence about every piece of kit but pans, the shorter list winning: "Everything fits.", "Only MC 42 medium, MC 42 shallow (1) and (2).", "Everything but LC 37 cast iron, which is too big for this oven.", "Everything but LC 36 oval casserole and 2 more, which are too tall.", or "Nothing fits here." with the "?" badge. Up to three pieces are named for each reason. A piece fits when it goes in the oven alone on its width and depth and is no taller than the shelf's headroom (`fitsOn()`).
+  - **What fits** is one sentence about every piece of kit but pans, the shorter list winning: "Everything is fine.", "Only MC 42 medium, MC 42 shallow (1) and (2).", "Everything but LC 37 cast iron, which is too big for this oven.", "Everything but LC 36 oval casserole and 2 more, which are too tall.", or "Nothing fits here." with the "?" badge. Up to three pieces are named for each reason. A piece fits when it goes in the oven alone on its width and depth and is no taller than the shelf's headroom (`fitsOn()`).
   - **↑ ↓** move a shelf one place within its setup; each keeps its own headroom. One with nowhere to go is disabled, and the focus stays on the button.
   - **+ Add a shelf** puts the new shelf first, at the top, with half the headroom of the shelf that was first, which keeps the other half, so the shelves below stay where they were. In an empty setup it gets the whole inside.
   - Under the table, when a shelf stays put: "Base shelf is in every setup, so food on it stays in while the others move." In an oven that grills: "The top shelf is the one under the grill."
-  - **Adding a setup** opens a new tab, "New setup", brought into view at the end of the strip, with a question in its panel: "Which shelves stay exactly where they are?", then "Food on a shelf that stays can keep cooking while the others move." One tick for each shelf name in the oven, those in every setup first and ticked; **Name of the setup** and **How to set it**; **Make this setup** and **Not now**. The new setup starts with the ticked shelves only, each with the headroom that keeps it at its depth; with none ticked, one shelf as tall as the inside. With no name it is "Setup 3"; the first time, the setup already there becomes "Setup 1". Nothing is made until **Make this setup**.
-- **Hob:** a table of **Zone**, **Note**, **Also takes up** and a bare "✕", then **+ Add a zone**. "Also takes up" names the zones a bridged zone covers, and is read only. "Zone" is the only word for a place on the hob.
+  - **Adding a setup** opens a new tab, "New kitchen setup", brought into view at the end of the strip, with a question in its panel: "Which shelves stay where they currently are?", then "Food on a shelf that stays can keep cooking while the others move." One tick for each shelf name in the oven, those in every setup first and ticked; **Name of kitchen setup** and **How to set it**; **Make this setup** and **Not now**. The new setup starts with the ticked shelves only, each with the headroom that keeps it at its depth; with none ticked, one shelf as tall as the inside. With no name it is "Setup 3"; the first time, the setup already there becomes "Setup 1". Nothing is made until **Make this setup**.
+- **Hob:** a table of **Zone**, **Note**, **Also takes up** and a bare "✕", then **+ Add a cooking zone**. "Also takes up" names the zones a bridged zone covers, and is read only. "Zone" is the only word for a place on the hob; a new one is named "New cooking zone".
 - **Kit:** "One list, shared by every kitchen. Outside sizes in cm, handles in." One table, grouped by type in the order of `KIT_KINDS`, each group under its name; a type with no kit has no group. A piece moves group when its type changes, and the focus goes with it.
   - Columns: **Name**, **Type**, **Size**, **Width**, **Depth**, **Height**, **Fits, in this kitchen**, and a bare "✕". A pan has a name, type and size only.
   - A piece that only some plans use, because it was loaded with them, says so under its name: "Only Boxing Day uses this."
@@ -318,13 +318,13 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **Autosave** to localStorage on every change, and only on a change.
 - **Two tabs** of the app share the one saved document. Each takes in what the other has saved before it adds a change of its own, and redraws when the other saves. Which plan is showing, and which foods are open, are each tab's own.
 - **Nothing saved is lost in silence.** Each of these shows a notice on every page, cook mode included, for as long as it's true:
-  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The notice says "What was saved here can't be read, so this is a fresh start. The unreadable copy is safe, and Back up has it.", where "Back up" is a link to that page. Back up doesn't repeat it: it has Placido's bubble (below).
+  - **Saved plans that can't be read**, or are damaged: a new plan shows in their place. The originals stay where they are until that plan is changed, and are then kept separately. The notice says "What was saved here can't be read, so this is a fresh start. The unreadable copy is safe, and Save has it.", where "Back up" is a link to that page. Back up doesn't repeat it: it has Placido's bubble (below).
   - **The browser can't save** (full, or a private window): **Download a copy**.
   - **A newer version has saved in another tab:** this tab stops saving, and says to reload.
 
 ### Back up and restore
 
-A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do the first visit's "Load a saved plan", Food's "+ Add plans from a file" and the notice about plans that can't be read. Its heading is "Back up and restore". Under it are three blocks, side by side from 900 px wide and one under another below that, each a panel with its heading in the display face. A 48 px page.
+A page of its own, at `#backup`: the header's "Save" tab opens it, and so do the first visit's "Load a saved plan", Food's "+ Add plans from a file" and the notice about plans that can't be read. Its heading is "Back up and restore". Under it are three blocks, side by side from 900 px wide and one under another below that, each a panel with its heading in the display face. A 48 px page.
 
 **Keep a copy**
 
@@ -343,11 +343,11 @@ A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do 
 
 **Bring a copy back**
 
-- "Its plans join the ones here, with any kitchen and kit they need. Nothing here changes."
+- "These plans join the ones that are already here, with any kitchen and kit they need. Nothing that is already here changes."
 - **Choose a file** is a secondary button, with a real file field behind it so that an iPad opens its chooser straight from the tap. Once a file is chosen its plans are brought in at once: there is no second button.
-- **Paste one instead** is a link. It opens a text box under the buttons, with the focus in it and a secondary button **Bring it in**; pressed again, it closes the box, which keeps what was typed.
+- **Paste JSON instead** is a link. It opens a text box under the buttons, with the focus in it and a secondary button **Bring it in**; pressed again, it closes the box, which keeps what was typed.
 - What happened is said in the block, in a status region: the plans added, each with **Switch to this plan** (which opens Plan with it), then what was already here, and the kitchens and kit added. A file that can't be read is refused there, with the broken badge, and nothing here changes.
-- Under that, one quiet line: "No file to hand? Add the Christmas example." **Add the Christmas example** is a link in the sentence: it adds the prototype's sample data, kept as a fixture, the same way a file is added.
+- Under that, one quiet line: "No file to hand? Add the built-in Christmas example." **Add the built-in Christmas example** is a link in the sentence: it adds the prototype's sample data, kept as a fixture, the same way a file is added.
 - The open plan stays open. Nothing already here is ever changed by a load, and each loaded plan comes out as it did where it came from: the same times, and the same oven, shelf and tin for every step.
   - **A plan that's already here, the same,** isn't added again. Where Placido last put things, and ticks, real or rehearsed, don't count as differences: the ticks here are kept. A plan that used tins of another size does differ.
   - **A plan that's here but differs** is added beside the one here with when it was loaded: "Christmas 2026 (loaded 16 Dec 18:40)".
@@ -358,7 +358,7 @@ A page of its own, at `#backup`: the header's "Back up" tab opens it, and so do 
   - **A starter plan nobody has touched gives way** to the file, and then so does an untouched starter kitchen, and each untouched piece of starter kit. The plan the file had open is then the one that opens.
 - It must accept **prototype exports** (`v:4`, see DATA_MODEL.md), because Helen's real Christmas plans may start life in the prototype.
 
-**Start over**
+**Start again**
 
 - "Both of these take away every plan, kitchen and piece of kit here. They ask first."
 - **Swap everything for a file** is a link, with a real file field behind it. It opens the chooser, then asks "Swap everything here for this file?", naming the file's plans, with **Keep what's here** and **Swap**. Afterwards Plan opens. A file that can't be read is refused in Bring a copy back, and nothing is asked.
@@ -404,13 +404,13 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 
 - Any step may have **"Can be done early, from [12:00]"**. Its window runs from then to its latest start. Done early, the result simply waits for the next step; where waiting matters, the part's "holds for" already covers it.
 - **On the plan:** a thin line runs back from the bar, through its centre, to the window's start, with a short upright cap there (no cap when the start is off the left edge). The row's time shows the latest start, with "from 12:00" small under it.
-- **Could do now** (in the Next strip): jobs not started, not late, whose window has opened, at most three, soonest deadline first, each "*Food*: *step* by 12:50". Hands-on jobs only appear when fewer hands-on jobs are under way than the cooks you can count on. Nothing already in the Next lines is repeated.
+- **could do** (in the Next strip): jobs not started, not late, whose window has opened, at most three, soonest deadline first, each "*Food*: *step* by 12:50". Hands-on jobs only appear when fewer hands-on jobs are under way than the cooks you can count on. Nothing already in the Next lines is repeated.
 
 ### Cooks you can count on
 
 - Each plan says **how many cooks you can count on** (default 1). It's a guaranteed minimum; extra helpers are a bonus.
 - Placido treats hands-on steps as needing one cook each. Steps without a window are fixed; if more of them overlap than there are cooks, that's a "?" naming them.
-- Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the "?" badge: "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
+- Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the "?" badge: "Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
 - Never "!": helpers often turn up.
 
 ### Grill and microwave steps
@@ -450,11 +450,11 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - A step that's over takes its reminders with it.
 - Rows are muted and drift off the top **because they're done**, never just because their time has passed.
 - **Not confirmed:** on the day, a step or timed job whose time has passed with no tick is taken to have gone to plan: started if its end is still ahead, done if not. Forgetting to tick never rebuilds the plan, makes a clash or moves a serving time.
-  - Its row says "Not confirmed · taken as started" or "… taken as done", with a dotted tick circle.
-  - Tapping the circle never confirms it. It opens a box: "Due at 13:15. Nobody has confirmed it, so the plan takes it as started." The answers are:
+  - Its row says "Not confirmed · assumed started" or "… assumed finished", with a dotted tick circle.
+  - Tapping the circle never confirms it. It opens a box: "Due at 13:15. Assumed started." The answers are:
     - taken as started: **Yes, it's started**, **Not started**, **It's finished**
-    - taken as done: **Yes, it's done**, **Still going**, **Not started**
-    - with no length: **Yes, it's done**, **Not done**
+    - taken as done: **Yes, it's finished**, **Still going**, **Not started**
+    - with no length: **Yes, it's finished**, **Not done**
   - "Yes" confirms what was assumed, at its planned times.
   - Only **Not started** makes it late, and only then does the plan move.
   - **The Next line** asks about one of them, with a **Not started** button (**Not done**, or **Still going**, where that fits). What it asks about, the first that applies:
@@ -462,7 +462,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
       - an oven, grill, microwave or hob step, from the minute after it's due until someone answers it or ticks a later step of the same part, even after its own end. Of each part, only the latest one
       - any other step, while it's taken as under way and a course would be later than it already is if it hadn't started
     - **what came due in the last 15 minutes**, whatever it is
-  - It says what hangs on it: "If it hasn't started, there's 24 mins before the main is late." Once that has run out: "If it hasn't started, the main will be 11 mins late." If the course is late already, it's "before the main is later still". If several qualify, it's the one with the most minutes late or, failing that, the least time to spare.
+  - It says what hangs on it: "If it hasn't started, there's 24 mins before the main is late." Once that has run out: "If it hasn't started, the main will be 11 mins late." If the course is late already, it's "before the main is even later". If several qualify, it's the one with the most minutes late or, failing that, the least time to spare.
   - Those sums leave out the oven search: they go by the times alone.
   - What comes after a step that isn't done waits for it, and isn't assumed.
 - **Started but never finished:** on the day, a step or timed job ticked as started, whose time is up with no second tick, is taken to have finished on time, and is not confirmed in the same way. Only **Still going** makes it late, and what follows then waits for it. A rehearsal has it run over without being told.
@@ -481,14 +481,14 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 ### Placido, please fix this!
 
 - Whenever something is **broken** (a food won't be ready by its serving time, or a clash), the **broken box** appears at the top of Plan, cook mode and Food: hazard stripes across its top, the "!" badge, the problem in one sentence, and a pink **Placido, please fix this!** button.
-- Pressing it swaps the box for Placido, in a speech bubble, with **one proposal, never a list**, and **Do it** / **Not now**:
-  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else fits." It names up to two oven moves for steps not yet started. Cook mode also says how many steps move, and shows the fix on the timeline first (above).
+- Pressing it swaps the box for Placido, in a speech bubble, with **one proposal, never a list**, and **Make it so** / **Not now**:
+  - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else is fine." It names up to two oven moves for steps not yet started. Cook mode also says how many steps move, and shows the fix on the timeline first (above).
   - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6), of something that hasn't started.
   - **No fix:** say so plainly, with an **OK**.
   - He speaks in the first person, wherever he speaks: "I can't find a single change that fixes this".
 - **Only what hasn't started moves.** A ticked step never does, and nor does one nobody has ticked that's taken to have happened: it keeps its times, its oven, its shelf and its tin, and stays "not confirmed". The same in a rehearsal. No step or table job is moved into the past either: a proposal that does hasn't cleared the problem.
 - **Every proposal is tried first**, from the day as it stands: the clock and the ticks. It's offered only if it clears the problem in the box and makes no new one. Any other clash it leaves is said: "That still leaves 1 clash." Left on screen, it's checked again at each redraw, and goes if it would no longer work.
-- **"Placido's fix is in. Main at 14:50":** after **Do it**, the line at the foot of the page says so and offers **Undo** until the plan is edited, a serving time is changed by hand or another fix is made, even after a reload. It puts back the serving times, the table jobs, and the oven, shelf and tin choices, exactly. Ticks don't end it, and ticks made since are kept: what has begun since stays where it is.
+- **"Placido's fix is in. Main at 14:50":** after **Make it so**, the line at the foot of the page says so and offers **Undo** until the plan is edited, a serving time is changed by hand or another fix is made, even after a reload. It puts back the serving times, the table jobs, and the oven, shelf and tin choices, exactly. Ticks don't end it, and ticks made since are kept: what has begun since stays where it is.
 - "Not now" brings back the broken box. Late-but-it-holds (yellow) never gets a button.
 
 ## Visual design

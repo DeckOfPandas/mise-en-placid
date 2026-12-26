@@ -98,12 +98,12 @@ test('a step that is over takes its reminders with it', () => {
   assert.equal(flagged(at('13:20')), 0);
 });
 
-test('any-time jobs are ticked in "Could do now", and catching up leaves them', () => {
+test('any-time jobs are ticked in "could do", and catching up leaves them', () => {
   const { plan, at } = realDay();
   const anyJobs = (P) => nextHTML(plan, P).split('class="anyjob"').slice(1).join('');
   const job = plan.jobs.find((j) => j.name === 'Empty the dishwasher');
   assert.match(anyJobs(at('13:20')), new RegExp(`data-act="tick" data-id="${job.id}"`));
-  assert.match(anyJobs(at('13:20')), /Empty the dishwasher <span class="cdby">any time</);
+  assert.match(anyJobs(at('13:20')), /Empty the dishwasher <span class="cdby">\(any time\)</);
   confirmAll(plan, at('13:20'));
   assert.equal(plan.progress[job.id], undefined, 'expected no time to have passed, so nothing assumed');
   tick(plan, at('13:20'), job.id);

@@ -216,13 +216,13 @@ def test_adding_a_setup_asks_which_shelves_stay_and_makes_it_with_those(kitchen)
     oven, before = page.locator('.oven.open'), oven_of(saved(a, page), 'double')
     oven.locator('[data-act=asksetup]').click()
     ask = oven.locator('.asking')
-    assert ask.locator('.askq').inner_text() == 'Which shelves stay exactly where they are?'
+    assert ask.locator('.askq').inner_text() == 'Which shelves stay where they currently are?'
     assert page.evaluate(ACTIVE)['ask'] == 'stay', 'the question has the focus'
     # One checkbox for each shelf name in the oven; the one in every setup starts ticked, and comes first.
     assert [t.strip() for t in ask.locator('.askstays label').all_inner_texts()] == ['Base shelf', 'Middle shelf', 'Upper shelf', 'Lower shelf']
     assert ask.locator('[data-ask=stay]').evaluate_all('(els) => els.map((e) => e.checked)') == [True, False, False, False]
     # The question is in the panel of a tab of its own, whose picture is what the answer makes.
-    assert [t.split('\n')[0] for t in oven.locator('.stabs .tname').all_inner_texts()] == ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New setup']
+    assert [t.split('\n')[0] for t in oven.locator('.stabs .tname').all_inner_texts()] == ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New kitchen setup']
     assert oven.locator('.stabs [aria-selected=true]').count() == 0 and oven.locator('[data-act=asksetup]').count() == 0
     new = oven.locator('.stabs .is-chosen')
     assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Base 27cm']
@@ -503,7 +503,7 @@ def test_add_a_shelf_setup_is_never_scrolled_out_of_sight(kitchen, size, below, 
     # The question: its tab is in the strip, and in view.
     oven.locator('[data-act=asksetup]').click()
     new, strip = oven.locator('.stabs .is-chosen').evaluate(BOX), oven.locator('.stabs').evaluate(BOX)
-    assert oven.locator('.stabs .tname').last.inner_text() == 'New setup' and oven.locator('[data-act=asksetup]').count() == 0
+    assert oven.locator('.stabs .tname').last.inner_text() == 'New kitchen setup' and oven.locator('[data-act=asksetup]').count() == 0
     assert strip['left'] - 1 <= new['left'] and new['right'] <= strip['right'] + 1, (new, strip)
     # "Not now" gives the button back where it was, with the focus.
     oven.locator('[data-act=asknot]').click()

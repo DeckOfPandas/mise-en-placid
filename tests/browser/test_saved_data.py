@@ -57,7 +57,7 @@ def to(page, hash):
 
 
 def paste(page, text):
-    """On Back up: "Paste one instead", the text, "Bring it in"."""
+    """On Back up: "Paste JSON instead", the text, "Bring it in"."""
     if page.locator('#importBox').count() == 0:
         page.locator('[data-act=paste]').click()
     page.locator('#importBox').fill(text)
@@ -71,7 +71,7 @@ def test_unreadable_plans_are_kept_and_the_page_says_so(app, calm, spoil, hash):
     a = app(original, at=ON_THE_DAY)
     page = a.open(hash)
     notice = page.locator('.trouble').first
-    assert 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and Back up has it.' in notice.inner_text()
+    assert 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and Save has it.' in notice.inner_text()
     assert page.locator(UNREAD).count() == 0, 'expected the copy to be offered on Back up alone'
     assert page.locator('main > section:not([hidden])').inner_text().strip(), 'expected a page, not a blank'
     page.clock.run_for(65_000)
@@ -335,7 +335,7 @@ def test_the_example_is_added_too(app):
     page.clock.run_for(50)
     to(page, '#backup')
     link = page.locator('.nofile [data-act=example]')
-    assert page.locator('.nofile').inner_text().replace('\n', ' ') == 'No file to hand? Add the Christmas example.'
+    assert page.locator('.nofile').inner_text().replace('\n', ' ') == 'No file to hand? Add the built-in Christmas example.'
     link.click()
     page.locator(STATUS + ' .added').wait_for()
     assert page.locator(STATUS).inner_text().startswith('Added 4 plans')

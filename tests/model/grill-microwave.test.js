@@ -430,7 +430,7 @@ test('a grill step uses kit like a roast: in two places at once is a clash, and 
   const twice = planned([['Toast', '12:00', '12:10', { ...TOAST, kitId: 'small1' }], ['Pie', '12:05', '12:30', { cm: 4, kitId: 'small1' }]], [main(), top()]);
   assert.match(bad(twice).join('\n'), /The small1 is needed in two places 12:05–12:10: Toast and Pie/);
   const wash = planned([['Toast', '12:00', '12:10', { ...TOAST, kitId: 'small1' }], ['Pie', '12:30', '13:00', { cm: 4, kitId: 'small1' }]], [main(), top()]);
-  assert.deepEqual(wash.extras.filter((x) => x.type === 'wash').map((x) => `${hm(x.at)} ${x.text} | ${x.detail}`), ['12:10 Wash the small1 | Out of Toast, needed for Pie at 12:30']);
+  assert.deepEqual(wash.extras.filter((x) => x.type === 'wash').map((x) => `${hm(x.at)} ${x.text} | ${x.detail}`), ['12:10 Wash the small1 | (was used for Toast, next needed for Pie at 12:30)']);
   // A microwave step uses none.
   const none = planned([['Peas', '12:00', '12:05', PEAS]], [top()]);
   assert.deepEqual([none.place.get('Peas').kit, none.place.get('Peas').shelf], [undefined, undefined]);

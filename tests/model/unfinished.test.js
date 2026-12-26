@@ -102,7 +102,7 @@ test('its row says "Not confirmed", and the Next line has "Still going" where ot
   const next = lineHTML(line, P.now);
   assert.match(next, new RegExp(`data-id="${id}" data-to="started"[^>]*>Still going<`));
   assert.doesNotMatch(next, new RegExp(`data-id="${id}" data-to="notStarted"`));
-  assert.match(row, /Not confirmed · taken as done/);
+  assert.match(row, /Not confirmed · assumed finished/);
   assert.doesNotMatch(row, /data-act="untick"/);
   const asked = answerHTML(now(P), id, 'Parboil', false);
   assert.ok(asked.includes(hm(from)) && asked.includes(hm(to)), asked);

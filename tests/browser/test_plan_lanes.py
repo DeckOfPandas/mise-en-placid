@@ -384,7 +384,7 @@ def test_the_date_is_given_in_place_and_start_cooking_waits_for_it(app, example)
     start = page.locator('.startcook')
     assert 'secondary' in start.get_attribute('class') and 'primary' not in start.get_attribute('class')
     give = page.locator('button.daydate')
-    assert give.text_content() == 'Give it a date'
+    assert give.text_content() == 'Date'
     give.click()
     page.clock.run_for(50)
     field = page.locator('.daydate input[type=date]')

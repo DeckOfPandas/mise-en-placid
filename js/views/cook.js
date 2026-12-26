@@ -49,7 +49,7 @@ function brokenHTML(P, proposal) {
   }
   const { head, rest } = proposal.said;
   const acts = proposal.kind === 'none' ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
-    : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
+    : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('cook.fixDo'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
   return `<div class="says" role="status">${BOT}<div class="bubble"><p class="head"><b>${esc(head)}</b></p>${rest ? `<p class="d">${esc(rest)}</p>` : ''}<div class="fixacts">${acts}</div></div></div>`;
 }
 
@@ -160,7 +160,7 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
     ${course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : ''}`;
 }
 
-// What gives way when the column is full: cards from the last, never the first, then "Could do now" from its last line.
+// What gives way when the column is full: cards from the last, never the first, then "could do" from its last line.
 // If one card is still too many, words are cut to one line, in this order and only as far as they must be: the card's
 // reason, its title, the late bands'. Returns how many pixels too tall it still is. roomy: nothing has to give way.
 const TRIMS = ['trim-reason', 'trim-title', 'trim-late'];

@@ -13,7 +13,10 @@ const protoPick = (p) => (p ? `${p.o.id}|${p.sh.id}|${p.t.id}` : null);
 // The prototype's combi gives its temperatures bare. Here a combi is a fan oven that also microwaves, so it says "fan".
 const asFan = (s) => (s.includes('Microwave combi') ? s.replace(/(\d+°C)(?! fan)/g, '$1 fan') : s);
 // The prototype lower-cases a whole kit name inside a line. Here a name loses only its first capital.
-const asHere = (s) => asFan(s).replaceAll('blue le creuset', 'blue Le Creuset');
+// And some of the app's words are not the prototype's.
+const WORDS = [['blue le creuset', 'blue Le Creuset'], [' has no slack left.', ' has no wiggle room left.'],
+  [/\| Out of (.*), needed for (.*)$/, '| (was used for $1, next needed for $2)'], [' Everything else fits.', ' Everything else is fine.']];
+const asHere = (s) => WORDS.reduce((x, [was, now]) => (typeof was === 'string' ? x.replaceAll(was, now) : x.replace(was, now)), asFan(s));
 
 for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
   test(`${planId}: blocks, placements, issues and events match the prototype`, () => {
@@ -26,7 +29,7 @@ for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
 
     const blocks = (bs, pl) => Object.fromEntries(bs.map((b) => [b.key, `${b.start}–${b.end} ${pl(b)}`]));
     assert.deepEqual(blocks(got.blocks, (b) => pick(got.place.get(b.step.id))), blocks(want.blocks, (b) => protoPick(want.place[b.s.id])), 'block times or placements differ');
-    assert.deepEqual(got.issues.map((i) => `${i.lvl} ${i.msg}`), plain(want.issues.map((i) => `${i.lvl} ${i.msg}`)), 'issues differ');
+    assert.deepEqual(got.issues.map((i) => `${i.lvl} ${i.msg}`), plain(want.issues.map((i) => asHere(`${i.lvl} ${i.msg}`))), 'issues differ');
     assert.deepEqual(got.extras.map((x) => `${x.at} ${x.text}`), plain(want.extras.map((x) => asHere(`${x.at} ${x.text}`))), 'heat, off and wash events differ');
     // The app names the food first in a reminder; the prototype names it last.
     const asPrototype = (e) => { const r = got.reminders.find((x) => x.id === e.id); return r ? `${r.reminder.label}: ${r.block.unit.title}` : e.text; };
@@ -41,6 +44,6 @@ test('it\'s all gone wrong: Placido\'s fix matches the prototype\'s, but for the
   proto.setMeal('wrong');
   const want = proto.proposeFix(proto.S.meals.find((x) => x.id === 'wrong'));
   const doc = christmas();
-  assert.equal(proposeFix(doc, doc.plans.find((p) => p.id === 'wrong'), OFF_DAY).text.replace(' 2 table jobs move too.', ''), want.text.replace(' Honey-roast carrots go in the double oven instead.', ''));
+  assert.equal(proposeFix(doc, doc.plans.find((p) => p.id === 'wrong'), OFF_DAY).text.replace(' 2 table jobs move too.', ''), asHere(want.text.replace(' Honey-roast carrots go in the double oven instead.', '')));
   assert.match(want.text, /Honey-roast carrots/);
 });

@@ -19,7 +19,7 @@ test('the sprouts\' trimming, from 13:30, is squeezed to start at 13:30 exactly:
   const trim = at(plan, 'Sprouts', 'Trim and halve')(P);
   assert.equal(hm(trim.latest), '13:30');
   assert.equal(trim.critical, true, 'expected the trimming to have no slack');
-  assert.ok(P.issues.some((i) => i.lvl === 'warn' && i.msg === 'Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs.'));
+  assert.ok(P.issues.some((i) => i.lvl === 'warn' && i.msg === 'Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs.'));
 });
 
 test('two fixed hands-on steps overlapping give one worth-a-look with one cook, and none with two', () => {

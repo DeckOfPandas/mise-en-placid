@@ -238,7 +238,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 
 ## 6c. Placido, please fix this
 
-- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven, grill or microwave steps whose oven changed. "Do it" makes the plan the tried copy.
+- **If anything is late:** take the earliest serving time among the late items. Try moving that course and every later one back by 5, 10, … up to 180 minutes, trying each with a smaller placing budget, 4,000 nodes. Accept the first that passes the checks. Describe it: the first course's new time, the other courses' new times, then up to two not-yet-started oven, grill or microwave steps whose oven changed. "Make it so" makes the plan the tried copy.
 - **Otherwise, if there's a clash:** section 6's single suggestion.
 - **Otherwise:** no fix; say so.
 - **Trying one out:** copy the plan; keep every current placement; write down the times of everything that's assumed (`assumed` in `progress`), because they're worked out from the serving time; make the change; run everything with the same clock. It passes if:
@@ -269,6 +269,6 @@ Rows use projected times (6b). Late rows show their latest start as their time.
 - job starts
 - served times
 
-**Could do now:** see SPEC.md.
+**could do:** see SPEC.md.
 
-**Time window:** "Next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Whole day" shows the plan's full range, rounded out to half hours.
+**Time window:** "Show next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Show whole day" shows the plan's full range, rounded out to half hours.

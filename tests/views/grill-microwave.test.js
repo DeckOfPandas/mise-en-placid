@@ -84,7 +84,7 @@ test('bars: neither has in and out markers; a microwave bar gives its width to t
 
 test('the Key shows both, after "In the oven"', () => {
   const key = keyHTML();
-  assert.match(text(key), /In the oven Under the grill In the microwave Oven heating up/);
+  assert.match(text(key), /In the oven Under the grill In the microwave Oven changing temperature/);
   assert.equal(count(key, 'class="sw k-grill"'), 1);
   assert.equal(count(key, 'class="sw k-microwave"'), 1);
   assert.doesNotMatch(key.match(/<span class="sw k-grill">.*?<\/span><\/span>/)[0], /mk-in/);

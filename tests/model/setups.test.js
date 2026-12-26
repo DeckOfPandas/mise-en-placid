@@ -195,7 +195,7 @@ test('10. maximum temperature: as the dial reads, so a conventional oven\'s is c
   const pinned = planned([['At200', '12:00', '13:00', { tempC: 200, cm: 5, ovenId: 'top' }], ['At210', '13:10', '14:00', { tempC: 210, cm: 5, ovenId: 'top' }]], [top(220, 'conventional')]);
   assert.equal(pinned.place.get('At200').oven.id, 'top');
   assert.equal(pinned.place.get('At210'), null);
-  assert.deepEqual(bad(pinned), ['At210 is pinned to the Top oven, which only goes up to 220°C; it needs 230°C (conventional; recipe says 210°C fan)']);
+  assert.deepEqual(bad(pinned), ['At210 is pinned to the Top oven, which only goes up to 220°C, but it needs 230°C (conventional; recipe says 210°C fan)']);
 
   // The same 210 in a fan oven with the same maximum is fine, and so is any oven with none.
   assert.deepEqual(bad(planned([['At210', '13:10', '14:00', { tempC: 210, cm: 5, ovenId: 'top' }]], [top(220)])), []);

@@ -145,7 +145,7 @@ test('when the course is already late, it asks about how much later, and prep th
   const x = atStake(plan, at('13:20'));
   assert.ok(['oven', 'hob'].includes(x.step.step.kind), x.step.key);
   assert.ok(x.spare > 60 && x.late > 60, JSON.stringify([x.spare, x.late]));
-  assert.match(nextHTML(plan, at('13:20')), /there’s [^<]* before the main is later still\./);
+  assert.match(nextHTML(plan, at('13:20')), /there’s [^<]* before the main is even later\./);
 });
 
 test('nothing is asked in a rehearsal, or on another day', () => {

@@ -242,7 +242,7 @@
     "end": 840,
     "due": 800,
     "title": "Wash the small roasting tin",
-    "sub": "Out of Stuffing balls, needed for Pigs in blankets at 14:00",
+    "sub": "(was used for Stuffing balls, next needed for Pigs in blankets at 14:00)",
     "name": "Wash the small roasting tin",
     "detail": "Needed for Pigs in blankets at 14:00",
     "lane": "prep",
@@ -340,7 +340,7 @@
     "end": 845,
     "due": 835,
     "title": "Wash the enamel tray",
-    "sub": "Out of Chestnuts, needed for Sprouts at 14:05",
+    "sub": "(was used for Chestnuts, next needed for Sprouts at 14:05)",
     "name": "Wash the enamel tray",
     "detail": "Needed for Sprouts at 14:05",
     "lane": "prep",
@@ -605,7 +605,7 @@
   "issues": [
    {
     "lvl": "warn",
-    "msg": "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs.",
+    "msg": "Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs.",
     "ids": [
      "c052fa/s04ofe"
     ]
@@ -855,7 +855,7 @@
     "end": 840,
     "due": 800,
     "title": "Wash the small roasting tin",
-    "sub": "Out of Stuffing balls, needed for Pigs in blankets at 14:00",
+    "sub": "(was used for Stuffing balls, next needed for Pigs in blankets at 14:00)",
     "name": "Wash the small roasting tin",
     "detail": "Needed for Pigs in blankets at 14:00",
     "lane": "prep",
@@ -967,7 +967,7 @@
     "end": 845,
     "due": 835,
     "title": "Wash the enamel tray",
-    "sub": "Out of Chestnuts, needed for Sprouts at 14:05",
+    "sub": "(was used for Chestnuts, next needed for Sprouts at 14:05)",
     "name": "Wash the enamel tray",
     "detail": "Needed for Sprouts at 14:05",
     "lane": "prep",
@@ -1232,7 +1232,7 @@
   "issues": [
    {
     "lvl": "warn",
-    "msg": "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs.",
+    "msg": "Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs.",
     "ids": [
      "c052fa/s04ofe"
     ]
@@ -1489,7 +1489,7 @@
     "end": 840,
     "due": 800,
     "title": "Wash the small roasting tin",
-    "sub": "Out of Stuffing balls, needed for Pigs in blankets at 14:00",
+    "sub": "(was used for Stuffing balls, next needed for Pigs in blankets at 14:00)",
     "name": "Wash the small roasting tin",
     "detail": "Needed for Pigs in blankets at 14:00",
     "lane": "prep",
@@ -1601,7 +1601,7 @@
     "end": 845,
     "due": 835,
     "title": "Wash the enamel tray",
-    "sub": "Out of Chestnuts, needed for Sprouts at 14:05",
+    "sub": "(was used for Chestnuts, next needed for Sprouts at 14:05)",
     "name": "Wash the enamel tray",
     "detail": "Needed for Sprouts at 14:05",
     "lane": "prep",
@@ -1866,7 +1866,7 @@
   "issues": [
    {
     "lvl": "warn",
-    "msg": "Sprouts: trim and halve has no slack left. It has to start at 13:30 to fit around other hands-on jobs.",
+    "msg": "Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs.",
     "ids": [
      "c052fa/s04ofe"
     ]

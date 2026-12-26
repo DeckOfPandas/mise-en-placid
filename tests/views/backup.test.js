@@ -45,7 +45,7 @@ test('Keep a copy counts what goes in the file, and one of a thing is singular',
 
 test('the page is three blocks, each a section named by its heading, then the laptop note', () => {
   const html = page();
-  assert.deepEqual([...html.matchAll(/<section class="block" aria-labelledby="(\w+)"><h3 id="\1">([^<]+)<\/h3>/g)].map((m) => m[2]), ['Keep a copy', 'Bring a copy back', 'Start over']);
+  assert.deepEqual([...html.matchAll(/<section class="block" aria-labelledby="(\w+)"><h3 id="\1">([^<]+)<\/h3>/g)].map((m) => m[2]), ['Keep a copy', 'Bring a copy back', 'Start again']);
   assert.match(text(html), /Laptop to iPad: download a copy here, open the app from the iPad’s Home Screen, and bring the copy back there\.$/);
   assert.match(html, /<p class="aside"><b>Laptop to iPad:<\/b> /);
   assert.match(readFileSync('index.html', 'utf8'), /<section id="v-backup" class="view wrap" hidden>\s*<h2 data-t="backup.title"><\/h2>/);
@@ -61,18 +61,18 @@ test('"Download a copy" is the page’s one primary button, whatever the page is
 
 test('Bring a copy back: a file chooser that is a real file input, a link to paste, the status, and the example as a link in a sentence', () => {
   const html = block(page(), 'Bring a copy back');
-  assert.match(text(html), /^Bring a copy back Its plans join the ones here, with any kitchen and kit they need\. Nothing here changes\. Choose a file Paste one instead No file to hand\? Add the Christmas example \.$/);
+  assert.match(text(html), /^Bring a copy back These plans join the ones that are already here, with any kitchen and kit they need\. Nothing that is already here changes\. Choose a file Paste JSON instead No file to hand\? Add the built-in Christmas example \.$/);
   // The input is inside its label, so a tap opens the chooser with no script between.
   assert.match(html, /<label class="btn secondary filebtn">Choose a file<input type="file" class="vh" id="importFile" accept="[^"]+"><\/label>/);
-  assert.match(html, /<button class="quiet" type="button" data-act="paste" aria-expanded="false" aria-controls="pasteBox">Paste one instead<\/button>/);
+  assert.match(html, /<button class="quiet" type="button" data-act="paste" aria-expanded="false" aria-controls="pasteBox">Paste JSON instead<\/button>/);
   assert.match(html, /<div id="pasteBox" class="pastebox" hidden><\/div>/);
   assert.match(html, /<div id="loadStatus" class="status" role="status"><\/div>/);
-  assert.match(html, /<p class="nofile">No file to hand\? <button class="quiet" type="button" data-act="example">Add the Christmas example<\/button>\.<\/p>/);
+  assert.match(html, /<p class="nofile">No file to hand\? <button class="quiet" type="button" data-act="example">Add the built-in Christmas example<\/button>\.<\/p>/);
   // No second button: nothing here says "add" until a file is chosen.
   assert.doesNotMatch(html, /data-act="import"/);
 });
 
-test('"Paste one instead" opens a text box that keeps what was typed, with "Bring it in" beside it', () => {
+test('"Paste JSON instead" opens a text box that keeps what was typed, with "Bring it in" beside it', () => {
   const html = block(page({ pasting: true, text: '{ "a": "<b>" }' }), 'Bring a copy back');
   assert.match(html, /aria-expanded="true" aria-controls="pasteBox"/);
   assert.match(html, /<div id="pasteBox" class="pastebox"><textarea id="importBox" aria-label="[^"]+">\{ &quot;a&quot;: &quot;&lt;b&gt;&quot; \}<\/textarea>\s*<button class="btn secondary" type="button" data-act="import">Bring it in<\/button><\/div>/);
@@ -83,9 +83,9 @@ test('what a load did, or why it was refused, is said in the block’s status', 
   assert.match(html, /<div id="loadStatus" class="status" role="status"><p class="why"><span class="badge[^>]*>[\s\S]*?<\/span><span>That isn’t a saved plan &lt;1&gt;\.<\/span><\/p><\/div>/);
 });
 
-test('Start over: two links that say they ask first, the file one a real file input', () => {
-  const html = block(page(), 'Start over');
-  assert.match(text(html), /^Start over Both of these take away every plan, kitchen and piece of kit here\. They ask first\. Swap everything for a file Empty the lot/);
+test('Start again: two links that say they ask first, the file one a real file input', () => {
+  const html = block(page(), 'Start again');
+  assert.match(text(html), /^Start again Both of these take away every plan, kitchen and piece of kit here\. They ask first\. Swap everything for a file Empty the lot/);
   assert.match(html, /<label class="quiet filebtn">Swap everything for a file<input type="file" class="vh" id="swapFile" accept="[^"]+"><\/label>/);
   assert.match(html, /<button class="quiet" type="button" data-act="reset">Empty the lot<\/button>/);
 });
@@ -116,10 +116,10 @@ test('on Back up, Placido says he can’t read what was saved, with the "!" badg
   assert.doesNotMatch(page(), /unreadable|downloadoriginal/);
 });
 
-test('on other pages the notice says the unreadable copy is safe, and its "Back up" is a link to the page', () => {
+test('on other pages the notice says the unreadable copy is safe, and its "Save" is a link to the page', () => {
   const html = noticeHTML({ unread: true, paused: false, cantSave: false });
-  assert.equal(text(html).replace(/^\S+ /, ''), 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and Back up has it.');
-  assert.match(html, /and <a class="quiet" href="#backup">Back up<\/a> has it\./);
+  assert.equal(text(html).replace(/^\S+ /, ''), 'What was saved here can’t be read, so this is a fresh start. The unreadable copy is safe, and Save has it.');
+  assert.match(html, /and <a class="quiet" href="#backup">Save<\/a> has it\./);
   assert.doesNotMatch(html, /<button/);
 });
 
@@ -156,13 +156,13 @@ test('the Home Screen note shows only when asked for', () => {
 
 /* ---------- the header, and the words ---------- */
 
-test('the header is the face, then the name on one line with no tagline, and four tabs: Back up is a link like the others', () => {
+test('the header is the face, then the name on one line with no tagline, and four tabs: Save is a link like the others', () => {
   const html = readFileSync('index.html', 'utf8'), header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   assert.equal((header.match(/<h1\b/g) || []).length, 1);
   assert.match(header, /<h1[^>]*>\s*<svg class="bot[\s\S]*?<span class="wm" data-t-aria="app.name">/);
   assert.doesNotMatch(header, /app\.sub|tag-line|<button/);
   assert.deepEqual([...header.matchAll(/<a href="(#\w+)"(?: class="main")? data-t="(nav\.\w+)"><\/a>/g)].map((m) => [m[1], STRINGS[m[2]]]),
-    [['#plan', 'Plan'], ['#food', 'Food'], ['#kitchen', 'Kitchen'], ['#backup', 'Back up']]);
+    [['#plan', 'Plan'], ['#food', 'Food'], ['#kitchen', 'Kitchen'], ['#backup', 'Save']]);
 });
 
 test('nothing on these pages says "you" or "your", and Placido says "I" only in his bubbles', () => {

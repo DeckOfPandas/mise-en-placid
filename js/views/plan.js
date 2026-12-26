@@ -136,7 +136,7 @@ export function rowStatus(r, now) {
 export const statusText = (r, status) => (status === 'broken' ? r.over > 0 ? t('status.overdueBy', { n: r.over }) : r.broken.short || r.broken.msg
   : status === 'unconfirmed' ? t('status.assumed.' + r.state) : r.stat);
 
-// "Next 4 hours" starts at the half hour at or before now − 60, within the plan's range.
+// "Show next 4 hours" starts at the half hour at or before now − 60, within the plan's range.
 export function timeWindow(rows, now, mode) {
   const times = rows.flatMap((r) => [r.start, r.end]);
   if (!times.length) return { lo: 0, hi: 60 };

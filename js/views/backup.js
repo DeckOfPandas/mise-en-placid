@@ -1,4 +1,4 @@
-// Back up and restore: a page of three blocks. Keep a copy, Bring a copy back, Start over.
+// Back up and restore: a page of three blocks. Keep a copy, Bring a copy back, Start again.
 import { t } from '../strings.js';
 import { badge, esc, mono, removal } from './plan.js';
 import { BOT } from './sheet.js';

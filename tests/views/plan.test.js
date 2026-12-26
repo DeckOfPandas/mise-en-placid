@@ -19,7 +19,7 @@ test('every example plan renders its page and every step\'s sheet without errors
   }
 });
 
-test('the calm day at 11:00: Next is the basting and the potatoes, and Could do now does not repeat them', () => {
+test('the calm day at 11:00: Next is the basting and the potatoes, and "could do" does not repeat them', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const { late, next, could } = nextStrip(plan, compute(doc, plan, OFF_DAY));
   assert.deepEqual(late, []);
@@ -28,7 +28,7 @@ test('the calm day at 11:00: Next is the basting and the potatoes, and Could do 
   assert.deepEqual(could.map((b) => `${b.unit.title} by ${hm(b.latest)}`), ['Bread sauce by 12:25', 'Pigs in blankets by 13:00']);
 });
 
-test('rows are sorted by start, and "Next 4 hours" is 240 minutes starting on a half hour', () => {
+test('rows are sorted by start, and "Show next 4 hours" is 240 minutes starting on a half hour', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const P = compute(doc, plan, OFF_DAY), rows = planRows(plan, P);
   for (let i = 1; i < rows.length; i++) assert.ok((rows[i - 1].at ?? rows[i - 1].start) <= (rows[i].at ?? rows[i].start), `row ${i} (${rows[i].title}) is out of order`);

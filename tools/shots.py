@@ -253,8 +253,8 @@ def shots():
     for plan, slug in PLANS.items():
         ticks = plan != 'xmas-away'
         out += [
-            Shot(f'plan-{slug}', f'Plan, {slug}: at rest (Next 4 hours, by time).', plan=plan),
-            Shot(f'plan-{slug}-whole-day', 'Plan: Whole day.', plan=plan, act=click('[data-act=zoom][data-v=all]')),
+            Shot(f'plan-{slug}', f'Plan, {slug}: at rest (Show next 4 hours, by time).', plan=plan),
+            Shot(f'plan-{slug}-whole-day', 'Plan: Show whole day.', plan=plan, act=click('[data-act=zoom][data-v=all]')),
             Shot(f'plan-{slug}-by-oven', 'Plan: Order by oven, as lanes.', plan=plan, act=click('[data-act=order][data-v=oven]')),
             Shot(f'plan-{slug}-key', 'Plan: the Key open, beside the timeline or above the axis.', plan=plan, act=click('[data-act=key]'), full=False),
             Shot(f'plan-{slug}-sheet', 'Plan: the first oven step\'s detail sheet.', plan=plan, act=click('#dayRows .drow.k-oven .dmain'), full=False),
@@ -263,8 +263,8 @@ def shots():
             out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the tick "done" box, from tapping a done step.', plan=plan,
                             act=click('#dayRows .tick.t-done:not([disabled])'), full=False))
     out += [
-        Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "Could do now".', full=False),
-        Shot('plan-calm-day-early-windows', 'Calm day, Whole day: early-window lines, with and without their caps.',
+        Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "could do".', full=False),
+        Shot('plan-calm-day-early-windows', 'Calm day, Show whole day: early-window lines, with and without their caps.',
              act=both(click('[data-act=zoom][data-v=all]'), scroll_to('#dayRows .dwin')), full=False),
         Shot('plan-calm-day-sprouts', 'Calm day: the squeezed sprouts row (worth a look).', act=scroll_to('#dayRows .drow.s-worth'), full=False),
         Shot('plan-mid-rehearsal-started', 'Mid-rehearsal at 13:20: a started row.', plan='mid', act=scroll_to('#dayRows .drow.s-underway'), full=False),
@@ -274,7 +274,7 @@ def shots():
         Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it\'s broken.', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.s-broken:has(.t-started)'), full=False),
         Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the broken box.', plan='wrong', full=False),
         Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s proposal, in his speech bubble.', plan='wrong', act=click('[data-act=fixme]'), full=False),
-        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Do it, with the Undo line.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
+        Shot('plan-gone-wrong-fix-done', 'It\'s all gone wrong: after Make it so, with the Undo line.', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
         Shot('plan-real-time-on-the-day', 'Calm day in real time, 25 Dec 13:20: three real ticks, the rest not confirmed.', setup=real_time, at=ON_THE_DAY, act=tick_a_few),
         Shot('plan-real-time-another-day', 'Calm day in real time on 14 Dec 19:00: not this plan\'s day, ticks off.', setup=real_time),
         Shot('food-folded', 'Food: every item folded.', hash='food', setup=open_items()),
@@ -323,7 +323,7 @@ def shots():
         Shot('backup-copied', 'Back up, just after "Download a copy": when the last copy was, and that nothing has changed since.', hash='backup', act=click('[data-act=download]')),
         Shot('backup-added', 'Back up, after adding the example to a browser that already has a changed copy of it.', hash='backup',
              act=click('[data-act=example]'), setup=lambda d, p: d['plans'][0]['courses'][0].update(servedAt='15:00')),
-        Shot('backup-paste', 'Back up, with "Paste one instead" open and something refused.', hash='backup',
+        Shot('backup-paste', 'Back up, with "Paste JSON instead" open and something refused.', hash='backup',
              act=both(click('[data-act=paste]'), lambda page: page.locator('#importBox').fill('not a saved plan'), click('[data-act=import]'))),
         Shot('backup-unreadable', 'Back up, with saved data that can’t be read: Placido’s bubble above the blocks.', hash='backup', unreadable=True),
         Shot('notice-unreadable', 'Food, with saved data that can’t be read: the notice, which points at Back up.', hash='food', unreadable=True, full=False),

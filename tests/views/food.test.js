@@ -100,7 +100,7 @@ test('the plan panel: name, date, cooks and kitchen, then the courses, and every
   assert.match(panel, /<a class="btn add" href="#backup">\+ Add plans from a file<\/a>/);
   // A course's removal is a bare "✕", with its words spoken.
   assert.match(panel, /<button type="button" class="quiet bare" data-act="del" data-kind="course" data-id="main" aria-label="Remove the Main course"><span aria-hidden="true">✕<\/span><\/button>/);
-  assert.match(text(html), /On the menu \+ Add a food Open all Close all/);
+  assert.match(text(html), /On the menu \+ Add a food Open all food Close all food/);
 });
 
 /* ---------- a card ---------- */
@@ -169,13 +169,13 @@ test('a card opens on its steps: "About the …" first, then a row each with its
   const day = calm(), cabbage = itemOf(day.plan, CABBAGE);
   const html = card(day, CABBAGE, { tabs: { [cabbage.id]: cabbage.parts[2].id } });
   const rows = [...html.matchAll(/<button type="button" class="row-btn prow[^"]*"[^>]*aria-expanded="false">(.*?)<\/button>/gs)].map((m) => text(m[1]));
-  assert.deepEqual(rows, ['About the cabbage Straight to the finish · Veg drawer ›', '14:05 Step 1: Shred 5 mins can start from 12:00 By hand ›', '14:15 Step 2: Steam 10 mins Zone 4 · steamer basket ›']);
+  assert.deepEqual(rows, ['About the cabbage Straight to the finish · Veg drawer ›', '14:05 Step 1: Shred 5 mins can start any time from 12:00 By hand ›', '14:15 Step 2: Steam 10 mins Zone 4 · steamer basket ›']);
   assert.match(html, /<span class="rt"><time class="time">14:05<\/time><\/span><span class="pbox"><span class="sw smark k-handsOn" aria-hidden="true">/);
   // A dot keeps to the words before it: the space before it never breaks, and no space lies between two details.
   const details = [...html.matchAll(/<span class="rds">.*?<\/span><\/span>/gs)].map((m) => m[0]);
   assert.ok(details.some((d) => d.includes('Zone 4\u00a0· steamer basket')) && details.some((d) => d.includes('Straight to the finish\u00a0· Veg drawer')), details.join('\n'));
   for (const d of details) assert.doesNotMatch(d, / ·|<\/span>\s+<span class="rd/, d);
-  assert.match(html, /mins<\/span><span class="rds"><span class="rd">can start from/);
+  assert.match(html, /mins<\/span><span class="rds"><span class="rd">can start any time from/);
   assert.match(text(html.slice(html.indexOf('<div class="pfoot">'), html.indexOf('<div class="itemacts">'))), /^\+ Add a step ready 14:25$/);
   assert.doesNotMatch(html, /class="panel editing/);
   // The first part is ready early and holds; a food of one part says how tall it is and where it is.
@@ -281,7 +281,7 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
   const ed = editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }));
   assert.match(ed, /<h4 id="edTitle">About the chestnuts<\/h4>/);
   assert.deepEqual(fields(ed), ['part.name', 'part.whereToFind', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
-  assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Ready this many mins before it’s needed', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
+  assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Required this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
   assert.deepEqual(arrows(ed), [['part', -1, 'Move the chestnuts part earlier', false], ['part', 1, 'Move the chestnuts part later', true]]);
   assert.match(text(ed), /Done Undo changes ✕ Remove this part$/);
   assert.match(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }), /<div class="panel editing from-top"/);

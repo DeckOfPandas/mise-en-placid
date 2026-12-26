@@ -281,6 +281,9 @@ test('Back up says what was added, with a way to switch to each, and what was sk
 
 test('the box that confirms removing a plan names the kit that goes with it, and only that', () => {
   const doc = mine(), from = christmas();
+  // Tins named as the file's are: the large one is a different tin with the same name, the medium one the same tin.
+  doc.kit.find((x) => x.id === 'large').name = 'Large roasting tin';
+  doc.kit.find((x) => x.id === 'medium').name = 'Medium roasting tin';
   from.plans = [planOf(from, 'calm')];
   from.kit = from.kit.slice(0, 3);
   const [{ id }] = addFrom(doc, file(from)).added, ask = (p) => removalText(doc, doc.plans[0], 'plan', p).note;

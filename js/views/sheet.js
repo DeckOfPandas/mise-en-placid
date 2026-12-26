@@ -82,7 +82,7 @@ export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
 }
 
 // Trouble with saving: in the page rather than a sheet, for as long as it lasts. unread: saved data that can't be
-// read is kept, and Back up has it: that page says so itself, so it isn't told twice there.
+// read is kept, and Save has it: that page says so itself, so it isn't told twice there.
 export function noticeHTML({ unread, paused, cantSave }) {
   const box = (words, ...acts) => `<div class="trouble" role="alert">${badge('broken', { big: true })}<p>${words}</p>
     ${acts.length ? `<div class="fixacts">${acts.map(([act, label]) => `<button class="btn secondary" type="button" data-act="${act}">${esc(t(label))}</button>`).join('')}</div>` : ''}</div>`;

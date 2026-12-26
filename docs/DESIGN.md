@@ -38,7 +38,7 @@ Cook mode uses these six and no others. There, the sizes above are set to them, 
 | `--cook-clock` | 60 | The clock |
 | `--cook-late` | 34 | The late card's title |
 | `--cook-next` | 30 | Next cards' times and titles; the serving time; sheet titles |
-| `--cook-could` | 24 | "Could do now"; the broken sentence; the bubble's headline; "Main on the table" |
+| `--cook-could` | 24 | "could do"; the broken sentence; the bubble's headline; "Main on the table" |
 | `--cook-row` | 21 | Row times and titles; band text; the Anton labels (NEXT, LATE, REHEARSAL); the primary buttons; the Undo line |
 | `--cook-detail` | 16 | Row detail; card reasons; the axis and its flags; the plan's name; the fold and last lines; secondary buttons; everything in a sheet but its title |
 
@@ -117,9 +117,9 @@ Six styles. Every control uses exactly one, and `tests/views/controls.test.js` c
 
 | Style | Class | Look | Used for |
 |---|---|---|---|
-| Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | One per container: the page itself, and each box, sheet or editor. "Do it", "Placido, please fix this!", "Start cooking", "Download", "Done" in the step editor, and the keep button in a confirm box. "Start cooking" and Placido's box both belong to the page, so while the box is showing "Start cooking" is secondary |
+| Primary | `.btn.primary` | Pink fill, `--ink-fixed` text and 2 px border | One per container: the page itself, and each box, sheet or editor. "Make it so", "Placido, please fix this!", "ENTER COOKING MODE", "Download", "Done" in the step editor, and the keep button in a confirm box. "ENTER COOKING MODE" and Placido's box both belong to the page, so while the box is showing "ENTER COOKING MODE" is secondary |
 | Secondary | `.btn.secondary` | 2 px ink outline, ink text | Every other button |
-| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add, with one exception: "Add the Christmas example" on Back up is a quiet link inside a sentence ("No file to hand? Add the Christmas example."). `views/controls.test.js` names it |
+| Add | `.btn.add` | 2 px dashed ink outline, "+" | Every add, with one exception: "Add the built-in Christmas example" on Back up is a quiet link inside a sentence ("No file to hand? Add the built-in Christmas example."). `views/controls.test.js` names it |
 | Quiet | `.quiet` | Bold ink text, 2 px pink underline | Links and low-stakes actions; every removal, as "✕ Remove …" |
 | Toggle | `.toggle` | Joined segments: the chosen one ink with `--bg` text, the rest outlined | The two view toggles and the theme switch |
 | Row | `.row-btn` | A whole row you can press. A › sits at its end on Food | Plan rows, step rows, food cards |
@@ -199,7 +199,7 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 
 ## Header and footer
 
-- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Back up**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Back up is a tab like the others. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 360 px they sit closer, to stay on one line. No meal picker in the header.
+- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Save**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Save, the Back up page's tab, is a tab like the others. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 360 px they sit closer, to stay on one line. No meal picker in the header.
 - **Rehearsal bar** under the header on Plan: see SPEC.md.
 - **Footer**, copied from Is It Rhubarb Yet (`_layouts/default.html` and the "Footer" section of `assets/site.css`), minus everything about data: every word small caps, muted, centred; links underlined in Rhubarb.
   - the **Light / Auto / Dark** switch (a toggle made of radios; sun, screen and moon icons)
@@ -212,9 +212,9 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 ## Plan page
 
 - Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), 52 px apart where they have ticks so that no two can be tapped at once; then the day bar and the axis.
-- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Switch meal, Start cooking and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
+- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Switch meal, ENTER COOKING MODE and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
 - **Meal name:** a field like any other, in `--text-heading`, with the solid underline every field has and a 3 px Rhubarb underline while editing. No pen.
-- **The plan's date:** "Fri 25 Dec" in body text, `--soft`, and a button; tapped, a date field. With no date, **Give it a date**, a quiet link. **Start cooking** is primary once there's a date and Placido has nothing to fix, and secondary until then.
+- **The plan's date:** "Fri 25 Dec" in body text, `--soft`, and a button; tapped, a date field. With no date, **Date**, a quiet link. **ENTER COOKING MODE** is primary once there's a date and Placido has nothing to fix, and secondary until then.
 - Rows: label column on the left, bars on the right, hairline rules. Every row keeps the tick's place, a course being served included, so the times make one straight edge and so do the titles. How each status looks is under "Status".
 - Bars (22 px tall, `--radius-bar`, no text on them in "Order by time"):
   - oven: solid `--oven` (Damson purple)
@@ -241,12 +241,12 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
   - **late band:** `--late`, 3 px ink border, `--radius-card`: the big "?" badge, LATE in Anton, the job in bold, its detail small, and its tick at the right. It's the same bright yellow in both themes, so what's on it keeps its light-theme colours
   - **the band:** `--late-tint`, no border: the big "?" badge, "7 not confirmed" and a secondary button. One line, with a shorter button, when the broken box and a late band show too
   - **the Next line:** a line like the others, with a dotted tick, the "?" badge and a secondary button. With something at stake it's on `--late-tint`, and says what under its title
-  - **Could do now**, at the bottom: a small bold muted label, then items in body text, each with "by 12:50" in `--soft`; then the any-time jobs, each with its tick before it and "any time" in `--soft`
+  - **could do**, at the bottom: a small bold muted label, then items in body text, each with "by 12:50" in `--soft`; then the any-time jobs, each with its tick before it and "(any time)" in `--soft`
 - **Broken box:** full width at the top of the sticky strip: `--panel`, 4 px `--ink` border, `--radius-card`, a 20 px band of `--hazard` across the top, the big "!" badge, one sentence, then the button, primary. Placido's bubble takes its place.
 - **Trouble with saving:** the same border and badge, without the stripes.
 - **Flags:** on the axis, above its times, at the head of their lines: "now" in `--ok` and "serve 14:30" in `--pink` with `--ink-fixed` text. Each flies to the right of its line, or to the left where it would run off the end or into another, or one row higher (`--flag-step`, 22 px) where neither side is free: the axis grows a row for it. `axisHTML()` places them from the axis's width in px. An hour's label that a flag's line would cross is left out; the last label is drawn inside the end of the axis, and the first too where the lane labels are above their lanes.
 - **Key:** open, a column `--key-dock` (270 px) wide on the right, on `--paper` with a 2 px ink left edge, from the axis down to the foot of the screen: the axis, the rows and Kit used are that much narrower. Below 1100 px, a full-width block on `--paper` above the axis, and the top strip stops following the screen. A heading and four groups: bars, marks on bars, ticks and rows, lines, in one column docked and in as many as fit as a block. Every mark is drawn at its real size, by the same code and styles as the timeline. No close button: its button on the day bar closes it.
-- **Rehearsal bar,** on `--paper`, its buttons and slider 48 px tall on every page, Plan included, like the header above it: REHEARSAL (or "Real time"), the time, **−5 min**, the plan's first time, the slider, its last time, **+5 min**, then **Use real time** (or **Rehearse**). The two times are mono, small, `--soft`. The slider's thumb is `--thumb` (34 px), `--pink` with a 3 px ink edge; its track is `--track` (8 px), ink up to the thumb and `--panel` after it, with a hairline ink edge. Off, on the plan's own day, the thumb is `--paper` with a `--soft` edge.
+- **Rehearsal bar,** on `--paper`, its buttons and slider 48 px tall on every page, Plan included, like the header above it: REHEARSAL (or "Real time"), the time, **−5 min**, the plan's first time, the slider, its last time, **>> 5 min**, then **Use real time** (or **Rehearse**). The two times are mono, small, `--soft`. The slider's thumb is `--thumb` (34 px), `--pink` with a 3 px ink edge; its track is `--track` (8 px), ink up to the thumb and `--panel` after it, with a hairline ink edge. Off, on the plan's own day, the thumb is `--paper` with a `--soft` edge.
 
 ### Order by oven: lanes
 
@@ -279,7 +279,7 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 - **A late band:** the same fill and border in one line, text at `--cook-row`, a 44 px tick.
 - **The not-confirmed band:** `--late-tint`, no border, text at `--cook-row`.
 - **Next cards:** "NEXT" in Anton in `--pink-text`; each card `--panel`, 3 px `--ink` border, `--radius-card`; the time in mono and the title bold, both at `--cook-next`; the reason at `--cook-detail` in `--soft`; a 56 px tick on the right. A card for a job at stake is `--late-tint`, its reason in ink behind the "?" badge.
-- **Could do now:** "COULD DO NOW" in Anton, then lines at `--cook-could`, the job in ink and the rest in `--soft`.
+- **could do:** "COULD DO" in Anton, then lines at `--cook-could`, the job in ink and the rest in `--soft`.
 - **Serving,** at the foot: `--pink` fill, `--radius-card`, `--ink-fixed` text, "Main on the table" bold at `--cook-could`, the time in mono at `--cook-next`.
 
 **The timeline:**
@@ -322,7 +322,7 @@ What it does is in SPEC.md. The pictures it was built from are in the design dec
 - **Tables** (a setup's shelves, the hob, the kit, and Food's jobs) are one style, `.tbl`: one header row, small and bold, with a 2 px ink rule under it; rows at least 52 px tall with a hairline between; fields with no label of their own, each taking its column's name as its spoken label; and a bare "✕" in a 48 px target at the end of the row, spoken "Remove Top right". The hob and the kit sit in a quiet box (`.tblbox`: 2 px `--line` border, `--radius-card`, `--panel`). A tick in a table has a 48 px target of its own. Below 900 px wide a row of one of Kitchen's tables is a block of labelled fields, each named by its column, with the "✕" at the end of the block's last line.
 - **Words in a row, where another row has a field,** are plain body text: "Stays put" in bold, "↕ Moves" muted, the sentence under "What fits", the ovens a piece fits. One that says nothing fits has the "?" badge and is bold.
 - **The kit** is one table with a bold row over each type's pieces. A line under a piece's name ("Only Boxing Day uses this.") is small and muted: a label, not a control.
-- **A new setup's question** is in the panel of a tab of its own, "New setup", whose picture shows what the answer makes: the question in bold at `--text-heading`, one line under it, a tick for each shelf, two fields, then **Make this setup** (the page's one primary button) and "Not now".
+- **A new setup's question** is in the panel of a tab of its own, "New kitchen setup", whose picture shows what the answer makes: the question in bold at `--text-heading`, one line under it, a tick for each shelf, two fields, then **Make this setup** (the page's one primary button) and "Not now".
 - **The same tin twice:** a band above the kit, `--late-tint`, `--radius-card`, with the big "?" badge on `--panel`, one sentence and two secondary buttons.
 - **Dashed means add** and nothing else; purple is for ovens only.
 

@@ -57,7 +57,7 @@ test('what a row says about its status', () => {
   const doc = christmas(), wrong = doc.plans.find((p) => p.id === 'wrong');
   assert.ok(says(compute(doc, wrong, OFF_DAY), wrong, 'broken').includes('Ready 14:50, needed 14:30'));
   const day = realDay(), id = day.block(day.at('13:20'), 'Roast potatoes', 'Parboil').step.id;
-  assert.deepEqual([...new Set(says(day.at('13:20'), day.plan, 'unconfirmed'))].sort(), ['Not confirmed · taken as done', 'Not confirmed · taken as started']);
+  assert.deepEqual([...new Set(says(day.at('13:20'), day.plan, 'unconfirmed'))].sort(), ['Not confirmed · assumed finished', 'Not confirmed · assumed started']);
   untick(day.plan, day.at('13:06'), id, 'started');
   assert.ok(says(day.at('13:06'), day.plan, 'late').includes('Started 12:55 · should be done by 13:05'), 'late, though the meal is fine');
   assert.deepEqual(day.at('13:06').late, []);
@@ -101,9 +101,9 @@ test('the answer box offers what fits the kind of job, with the likely answer fi
   const answers = (x, moment = false) => [...answerHTML(x, 'x', 'Turkey: roast', moment).matchAll(/<button class="btn (\w+)" type="button" data-act="(tick|untick)" data-id="x"([^>]*)>([^<]*)</g)]
     .map(([, look, act, data, words]) => `${look} ${act}${data.replace(/ data-/g, ' ').replace(/"/g, '')}: ${words}`);
   assert.deepEqual(answers({ state: 'started', due: 795 }), ['primary tick yes=1: Yes, it’s started', 'secondary untick to=notStarted: Not started', 'secondary tick finish=1: It’s finished']);
-  assert.deepEqual(answers({ state: 'done', due: 795 }), ['primary tick yes=1: Yes, it’s done', 'secondary untick to=started: Still going', 'secondary untick to=notStarted: Not started']);
-  assert.deepEqual(answers({ state: 'done', at: 795 }, true), ['primary tick yes=1: Yes, it’s done', 'secondary untick to=notStarted: Not done']);
-  assert.match(answerHTML({ state: 'started', due: 795 }, 'x', 'Turkey: roast', false), /Due at 13:15\. Nobody has confirmed it, so the plan takes it as started\./);
+  assert.deepEqual(answers({ state: 'done', due: 795 }), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=started: Still going', 'secondary untick to=notStarted: Not started']);
+  assert.deepEqual(answers({ state: 'done', at: 795 }, true), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=notStarted: Not done']);
+  assert.match(answerHTML({ state: 'started', due: 795 }, 'x', 'Turkey: roast', false), /Due at 13:15\. Assumed started\./);
 });
 
 test('the Key has every mark the timeline can draw, in four groups', () => {
