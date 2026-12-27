@@ -130,6 +130,26 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 | 22p | Tap the words of the "Pigs in blankets: grill" row. Does the sheet say it's under the grill, with its shelf and tin and no temperature? | |
 | 22q | Put it back: on Food, set the two steps to **Oven** (30 mins, 200°C, wants crisping) and **Hob** (120 mins); on Kitchen, untick **Grills** and **Microwaves**. Does Placido say everything fits? | |
 
+## 4c. Typing, heating times and the logo
+
+These came with the small fixes. If an oven on Kitchen has no **Heats up from cold in (mins)** field, this version doesn't have them yet: skip this part.
+
+| # | Question | Answer |
+|---|---|---|
+| 22r | Opened from its icon, on Plan: is the logo's top edge sharp, with Placido's antenna whole? A screenshot is the best answer. | |
+| 22r2 | The same in cook mode: are Placido's face and the clock sharp at their top edge? Is there more space above them than you'd like? | |
+| 22s | On Food, tap the logo. Does Plan open? The same from Kitchen and from Save. | |
+| 22t | On Kitchen, tap a tin's name. Is all of it selected, so that typing replaces it? Does a Cut / Copy bubble come up, and is it in the way? | |
+| 22t2 | Tap the same name again. Does the cursor go where you tapped, with nothing selected? | |
+| 22t3 | Tap a tin's width. Is the number selected, so that typing replaces it? | |
+| 22t4 | On Food, tap the meal's name, then a food's name. Is each selected whole? Is that what you want for names, or only for the small fields? | |
+| 22u | Still in a tin's name, press return on the keyboard. Does the cursor go to its width, then depth, then height, each selected? From height, does return add a new tin under it with the cursor in its name? Does the on-screen keyboard stay up throughout? | |
+| 22u2 | The same in a hob zone, a shelf, a step on Food (its name, then its minutes), a reminder, a job and a course. Did return ever do something you didn't expect, or add two rows? | |
+| 22v | On Kitchen, open the **Double oven**. Does **Heats up from cold in (mins)** say 10? Make it 20. On Plan, with **Show whole day**: is "Double oven: turn on" now 20 minutes before the turkey goes in? Put it back to 10. | |
+| 22v2 | Time your own ovens from cold to 180°C once, and put the minutes in. What were they? | |
+| 22w | On Food, clear the **Date**, then press **Start cooking**. Does the box in the left column say "This plan has no date yet." with **It's today** and **Rehearse it** side by side, neither cut off? | |
+| 22w2 | Press **It's today**. Does the box go and cook mode start, with the clock's real time? On Food, is the **Date** today's? | |
+
 ## 5. No wifi, and bad wifi
 
 Open the app once on good wifi first, and wait for the page to finish.

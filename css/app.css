@@ -578,6 +578,8 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .ckq h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-queue) var(--font-text); }
 /* The kitchen jobs that have no card: a quiet line, which opens a sheet of them. */
 .ckmore { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--control-small); padding: var(--space-1) var(--space-3); border: var(--border) solid var(--edge); border-radius: var(--radius-control); }
+/* Held with nothing left to count, the line keeps its place and shows nothing there. */
+.ckgap { visibility: hidden; }
 .ckanybtn { --control-height: var(--control); justify-content: space-between; width: 100%; font: 700 var(--type-cook-row) var(--font-text); }
 body.cook .srows { --time-column: var(--ck-time); }
 body.cook .srows :is(.dt, .dtitle) { font-size: var(--cook-row); }

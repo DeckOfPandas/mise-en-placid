@@ -918,6 +918,22 @@ def test_the_oven_and_wash_up_line_opens_a_sheet_of_its_jobs_which_stays_open_wh
     assert page.locator('#modal').is_hidden() and line.evaluate(SAYS) == left
 
 
+def test_the_line_with_nothing_left_to_count_keeps_its_place_and_shows_nothing(state):
+    page = state('queue')
+    line = page.locator('.ckmore')
+    tall = line.bounding_box()['height']
+    line.click()
+    for stop in page.locator('#modalBox .srow .stop[data-to=done]').all():
+        stop.click()
+    page.locator('.modal [data-act=close]').click()
+    gap = page.locator('.ckgap.ckmore')
+    assert gap.count() == 1 and gap.bounding_box()['height'] == tall
+    assert gap.evaluate('(e) => getComputedStyle(e).visibility') == 'hidden', 'an empty outline is no gap'
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator('.ckgap').count() == 0
+
+
 def test_the_line_counts_the_kitchen_jobs_due_by_the_last_card_that_shows(state):
     """On a shorter screen the queue gives way from its last card, and the line counts up to the one that's left."""
     page = state('queue', (1366, 1024))
