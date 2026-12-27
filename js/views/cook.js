@@ -4,13 +4,17 @@ import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
-import { dueTimes } from '../model/progress.js';
-import { badge, barHTML, esc, flagsHTML, markHTML, momentStatus, nextStrip, planRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
+import { dueTimes, findTickable } from '../model/progress.js';
+import { badge, barHTML, couldDo, esc, flagsHTML, markHTML, momentStatus, nextStrip, planRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
 import { BOT } from './sheet.js';
 
 // The axis: this many minutes back from now, and ahead.
 export const BACK = 20, AHEAD = 120;
-const MOST_CARDS = 3;
+// The Next cards at most: one full card, and a queue of four.
+export const MOST_CARDS = 5;
+// The pages cook mode's toggle leaves for, after Cook itself.
+const PAGES = ['plan', 'food', 'kitchen'];
+const CHEVRON = '<span class="chev" aria-hidden="true">›</span>';
 
 const dayShort = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 // Words that may be cut to one line. A time they end with is kept whole, after the cut, with its full stop if it has
@@ -52,8 +56,20 @@ function brokenHTML(P, proposal) {
   return `<div class="says" role="status">${BOT}<div class="bubble"><p class="head"><b>${esc(head)}</b></p>${rest ? `<p class="d">${esc(rest)}</p>` : ''}<div class="fixacts">${acts}</div></div></div>`;
 }
 
-// A Next card: its time, its name and one line of reason, then its stops with their words across its foot.
-const card = ({ key, at, name, reason, stake, stops, tall }) => `<li class="ckcard${stake ? ' stake' : ''}" data-id="${esc(key)}"${tall ? ` style="height:${tall}px"` : ''}><div>${timeHTML(at)}<h3>${esc(name)}</h3>${reason}</div>${stops}</li>`;
+// Everything timed that's still to come, and what's late or not confirmed.
+const strip = (plan, P) => nextStrip(plan, P, { ahead: Infinity, only: (e) => e.id });
+// What the planner adds for the kitchen: an oven or its grill on, off, up or down, its shelves, and washing up.
+const isKitchen = (P, id) => P.extras.some((x) => x.id === id);
+
+// A Next card. The first is the full card: its time, its name and one line of reason, then its stops with their words
+// across its foot. The rest are the queue: the time over the name, and the stops as shapes on the right.
+// at: its time, which fitColumn() reads to know how far the cards that show reach. tall: the height a held one keeps.
+function cardHTML(c, P, full) {
+  const attrs = `data-id="${esc(c.key)}" data-at="${c.at}"${c.tall ? ` style="height:${c.tall}px"` : ''}`, stops = stopsOf(P, c.id, c.name, { words: full });
+  if (!full) return `<li class="ckq" ${attrs}><div>${timeHTML(c.at)}<h3>${esc(c.name)}</h3></div>${stops}</li>`;
+  const reason = c.why ? `<p class="d why">${badge('ask')}<span>${esc(c.why)}</span></p>` : c.detail ? `<p class="d reason">${cuttable(c.detail)}</p>` : '';
+  return `<li class="ckcard${c.stake ? ' stake' : ''}" ${attrs}><div>${timeHTML(c.at)}<h3>${esc(c.name)}</h3>${reason}</div>${stops}</li>`;
+}
 
 // What the cards and bands say about a thing, by its id: food first, then what to do.
 function wording(plan, P) {
@@ -68,39 +84,72 @@ function wording(plan, P) {
   };
 }
 
-// The Next cards, in order. key: a step may have two, one to start it and one to take it out: that one's stops
-// show it going. The first may be a job that's not confirmed, with its dotted stop chosen.
-export function cookCards(plan, P) {
-  const words = wording(plan, P), { line, next } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id }), cards = [];
-  const stops = (id, name) => stopsOf(P, id, name, { words: true });
+// The Next cards, in order, and the kitchen jobs that have none. Cards go to food jobs: a step to start or to take
+// out, a reminder, a job from the plan's own list. While any food job is coming, a kitchen job has no card: kitchen
+// is those, each { id, at }, for the line under the queue. With no food job coming, kitchen jobs take the cards.
+// The first card may be a job that's not confirmed, with its dotted stop chosen: it keeps that place whatever it is.
+// key: a step may have two cards, one to start it and one to take it out: that one's stops show it going.
+export function cookNext(plan, P) {
+  const words = wording(plan, P), { line, next } = strip(plan, P), cards = [];
   if (line) {
     const w = words(line);
-    cards.push({ key: line.id, id: line.id, at: line.at, name: w.name, stake: !!line.stake, stops: stops(line.id, w.name),
-      reason: `<p class="d why">${badge('ask')}<span>${esc(line.stake ? stakeText(line.stake) : t('status.assumed.' + line.state))}</span></p>` });
+    cards.push({ key: line.id, id: line.id, at: line.at, name: w.name, stake: !!line.stake, why: line.stake ? stakeText(line.stake) : t('status.assumed.' + line.state) });
   }
-  for (const e of next) {
+  const food = next.filter((e) => !isKitchen(P, e.id));
+  for (const e of food.length ? food : next) {
     const w = words(e), key = e.id + (e.finish ? ':out' : '');
-    if (cards.some((c) => c.key === key)) continue;
-    cards.push({ key, id: e.id, at: e.at, name: w.name, reason: w.detail ? `<p class="d reason">${cuttable(w.detail)}</p>` : '', stops: stops(e.id, w.name) });
+    if (cards.length < MOST_CARDS && !cards.some((c) => c.key === key)) cards.push({ key, id: e.id, at: e.at, name: w.name, detail: w.detail });
   }
-  return cards.slice(0, MOST_CARDS);
+  const kitchen = food.length ? next.filter((e) => isKitchen(P, e.id) && !cards.some((c) => c.id === e.id)).map((e) => ({ id: e.id, at: e.at })) : [];
+  return { cards, kitchen };
 }
+export const cookCards = (plan, P) => cookNext(plan, P).cards;
 
 // The cards as they were when something was ticked (held), each as it is now if it's still a card, and otherwise as it
-// was, with the stops it has now.
-function heldCards(held, fresh, P) {
+// was, with nothing at stake. Each is drawn with the stops it has now.
+function heldCards(held, fresh) {
   return held.map((h) => {
     const same = fresh.find((c) => c.key === h.key);
-    if (same && !same.stake === !h.stake) return { ...same, tall: h.tall };
-    return { ...h, stake: false, reason: h.stake ? '' : h.reason, stops: stopsOf(P, h.id, h.name, { words: true }) };
+    return same && !same.stake === !h.stake ? { ...same, tall: h.tall } : { ...h, stake: false, why: h.stake ? '' : h.why };
   });
+}
+
+// The line under the queue, for the kitchen jobs that have no card: how many, and when the first is. It opens a sheet
+// of them. jobs: each { id, at }, soonest first. fitColumn() counts again, up to the last card that shows.
+const kitchenSays = (jobs) => `<span>${timed('cook.kitchenLine', { n: jobs.length, at: jobs[0].at })}</span>${CHEVRON}`;
+// held: { tall }, the height it keeps while it's held. Held with nothing left to count, it's a gap that height.
+function kitchenHTML(jobs, upto, held = null) {
+  const style = held?.tall ? ` style="height:${held.tall}px"` : '', shown = jobs.filter((j) => j.at <= upto);
+  if (!shown.length) return held ? `<div class="ckgap ckmore" aria-hidden="true"${style}></div>` : '';
+  return `<button type="button" class="row-btn ckmore" data-act="kitchensheet" data-jobs="${esc(JSON.stringify(jobs))}" data-upto="${upto}"${style}>${kitchenSays(shown)}</button>`;
+}
+// The jobs the line counts, as it's drawn: those due by the time of the last card that shows.
+export const kitchenShown = (line) => (line?.dataset.jobs ? JSON.parse(line.dataset.jobs).filter((j) => j.at <= +line.dataset.upto) : []);
+
+// The jobs for any time: those on the plan's own list with no time, until they're finished, and every step that
+// could be started now and has no card. Each { key, id, name, mins, from, by, open }. open: what a tap on its name
+// opens. cards: the Next cards.
+export function cookAny(plan, P, cards = cookCards(plan, P)) {
+  if (P.now == null) return [];
+  return [
+    ...P.jobs.filter((j) => j.any && j.state !== 'done').map((j) => ({ key: j.job.id, id: j.job.id, name: j.job.name, mins: +j.job.mins || 0, open: `data-act="row" data-id="${esc(j.job.id)}"` })),
+    ...couldDo(plan, P).filter((b) => !cards.some((c) => c.id === b.step.id))
+      .map((b) => ({ key: b.step.id, id: b.step.id, name: stepName(b), mins: b.dur, from: b.from, by: b.latest + b.dur, open: `data-act="bar" data-k="${esc(b.key)}"` })),
+  ];
+}
+
+// A job for any time, in the panel: its name, which opens its sheet, one line of detail, and its stops with their words.
+function anyHTML(a, P) {
+  const mins = a.mins ? esc(t('next.mins', { n: a.mins })) + ' · ' : '';
+  const when = a.from == null ? esc(t('cook.anytime')) : timed('cook.anyStep', { from: a.from, by: a.by });
+  return `<li class="anycard" data-id="${esc(a.key)}"${a.tall ? ` style="height:${a.tall}px"` : ''}><div><h3><button type="button" class="row-btn anyopen" ${a.open}>${esc(a.name)}</button></h3><p class="d">${mins}${when}</p></div>${stopsOf(P, a.id, a.name, { words: true })}</li>`;
 }
 
 // The status slot's blocks, from the top: the broken box or Placido, the late jobs, the not-confirmed band. One late job
 // with nothing broken has the full card; otherwise each has a band, two at most, and from a third the second band
 // counts the rest. key: which block it is, to hold it by. lates: every late job, shown by itself or not.
 export function cookSlot(plan, P, proposal = null) {
-  const words = wording(plan, P), { late, unticked, line } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
+  const words = wording(plan, P), { late, unticked, line } = strip(plan, P);
   const broken = brokenHTML(P, proposal), blocks = broken ? [{ key: 'broken', html: broken }] : [];
   const lates = late.map((l) => { const w = words(l); return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), note: w.note }; });
   for (const l of lates.slice(0, lates.length > 2 ? 1 : 2)) blocks.push({ key: 'late ' + l.id, late: l, card: !broken && lates.length === 1 });
@@ -137,47 +186,62 @@ function slotHTML(b, P) {
   return html.replace('<div ', `<div data-id="${esc(b.key)}"${b.tall && (b.gone || !b.html) ? ` style="height:${b.tall}px"` : ''} `);
 }
 
-// awake: false once the browser has refused to keep the screen on. held: the slot's blocks and the cards from when
-// something was ticked, each with its height (tall): until they're let go none of them goes, so none moves under a finger.
-export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = true, held = null } = {}) {
-  const now = P.now, { could } = nextStrip(plan, P, { ahead: MOST_CARDS, only: (e) => e.id });
-  const live = cookSlot(plan, P, proposal), slot = (held?.slot ? heldSlot(held.slot, live) : live.blocks).map((b) => slotHTML(b, P)).join('');
-
-  const fresh = cookCards(plan, P), cards = (held?.cards ? heldCards(held.cards, fresh, P) : fresh).map(card);
-
-  const ahead = [...could.map((b) => `<button type="button" class="row-btn" data-act="bar" data-k="${esc(b.key)}"><b>${esc(stepName(b))}</b> ${timed('day.by', { at: b.latest })}</button>`).slice(0, 1),
-    ...P.jobs.filter((j) => j.any && j.state !== 'done' && now != null).map((j) => `<button type="button" class="row-btn" data-act="row" data-id="${esc(j.job.id)}"><b>${esc(j.job.name)}</b> ${esc(t('cook.anytime'))}</button>`)];
-  const course = nextCourse(plan, now);
-
-  return `<div class="cktop"><span class="cklogo">${BOT}<span class="ckwm"><b>${esc(t('app.wordmarkA'))}</b><span>${esc(t('app.wordmarkB'))}</span></span></span><span class="cc">${timeHTML(shown, 'colon')}</span></div>
-    <div class="ckcontrols">${plan.rehearsalTime != null ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<a class="btn secondary" href="#plan">${esc(t('cook.exit'))}</a><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
+// awake: false once the browser has refused to keep the screen on. any: the any-time panel is open, over everything
+// under the pages. held: what was there when something was ticked, each with its height (tall): the slot's blocks,
+// the cards, the kitchen line ({ jobs, tall }, or null for none) and the jobs for any time. Until they're let go
+// none of them comes or goes, so none moves under a finger.
+export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = true, held = null, any = false } = {}) {
+  const now = P.now, course = nextCourse(plan, now);
+  const next = cookNext(plan, P), cards = held?.cards ? heldCards(held.cards, next.cards) : next.cards;
+  const anytime = held?.any ?? cookAny(plan, P, next.cards);
+  const pages = `<a href="#cook" aria-current="page">${esc(t('nav.cook'))}</a>${PAGES.map((p) => `<a href="#${p}">${esc(t('nav.' + p))}</a>`).join('')}`;
+  const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${plan.rehearsalTime != null ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
+    <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
     ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
-    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div>` : ''}
+    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div>` : ''}`;
+  const serve = course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : '';
+  if (any) {
+    return `${top}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
+      <p class="d">${esc(t('cook.anyLead'))}</p>${anytime.length ? `<ol class="ckanylist">${anytime.map((a) => anyHTML(a, P)).join('')}</ol>` : ''}${serve}</section>`;
+  }
+  const live = cookSlot(plan, P, proposal), slot = (held?.slot ? heldSlot(held.slot, live) : live.blocks).map((b) => slotHTML(b, P)).join('');
+  // Held, the line counts those of its jobs that are still to do, and no line comes where there was none.
+  const upto = cards.at(-1)?.at ?? -Infinity, was = held?.cards ? held.kitchen : undefined;
+  const kitchen = was === undefined ? kitchenHTML(next.kitchen, upto)
+    : was ? kitchenHTML(was.jobs.filter((j) => findTickable(P, j.id)?.state === 'notStarted'), Infinity, was) : '';
+  return `${top}
     ${slot ? `<div class="ckslot">${slot}</div>` : ''}
-    <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
-    ${ahead.length ? `<section class="ckcould"><h2 class="ckcaps">${esc(t('day.could'))}</h2>${ahead.join('')}</section>` : ''}
-    ${course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : ''}`;
+    <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.map((c, i) => cardHTML(c, P, !i)).join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
+    ${kitchen}
+    ${anytime.length ? `<button type="button" class="btn secondary ckanybtn" data-act="anytime" aria-expanded="false"><span>${esc(t('cook.anyButton', { n: anytime.length }))}</span>${CHEVRON}</button>` : ''}
+    ${serve}`;
 }
 
-// What gives way when the column is full: cards from the last, never the first, then "could do" from its last line.
-// If one card is still too many, words are cut to one line, in this order and only as far as they must be: the card's
-// reason, its title, the late bands'. Returns how many pixels too tall it still is. roomy: nothing has to give way.
+// What gives way when the column is full: the queue's cards from the last, then the kitchen line. The full card and
+// the "Any time" button never do. If that's not enough, words are cut to one line, in this order and only as far as
+// they must be: the card's reason, its title, the late bands'. Returns how many pixels too tall it still is.
+// The kitchen line counts its jobs up to the last card that shows, and goes when that's none of them.
+// roomy: nothing has to give way. The any-time panel scrolls inside itself, so with it open nothing does either.
 const TRIMS = ['trim-reason', 'trim-title', 'trim-late'];
 export function fitColumn(col, roomy = false) {
   col.classList.remove(...TRIMS);
-  const cards = [...col.querySelectorAll('.ckcard')], could = col.querySelector('.ckcould'), lines = could ? [...could.querySelectorAll('button')] : [];
-  for (const el of [...cards, ...lines, ...(could ? [could] : [])]) el.hidden = false;
-  if (roomy) return 0;
+  const cards = [...col.querySelectorAll('.ckcard, .ckq')], line = col.querySelector('.ckmore');
+  for (const el of [...cards, ...(line ? [line] : [])]) el.hidden = false;
+  const count = () => {
+    if (!line?.dataset.jobs) return;
+    line.dataset.upto = cards.findLast((c) => !c.hidden)?.dataset.at ?? -Infinity;
+    const jobs = kitchenShown(line);
+    line.hidden = !jobs.length;
+    if (jobs.length) line.innerHTML = kitchenSays(jobs);
+  };
+  count();
+  if (roomy || col.querySelector('.ckany')) return 0;
   const foot = parseFloat(getComputedStyle(col).paddingBottom);
-  const over = () => Math.ceil(col.lastElementChild.getBoundingClientRect().bottom - (col.getBoundingClientRect().bottom - foot) - 0.5);
-  if (could) could.hidden = true;
-  for (let n = cards.length - 1; n > 0 && over() > 0; n--) cards[n].hidden = true;
+  const over = () => Math.ceil([...col.children].findLast((e) => !e.hidden).getBoundingClientRect().bottom - (col.getBoundingClientRect().bottom - foot) - 0.5);
+  for (let n = cards.length - 1; n > 0 && over() > 0; n--) { cards[n].hidden = true; count(); }
+  if (line && over() > 0) line.hidden = true;
   for (const trim of TRIMS) if (over() > 0) col.classList.add(trim);
-  const left = over();
-  if (!could || left > 0) return Math.max(0, left);
-  could.hidden = false;
-  for (let n = lines.length - 1; n >= 0 && over() > 0; n--) { if (n) lines[n].hidden = true; else could.hidden = true; }
-  return 0;
+  return Math.max(0, over());
 }
 
 /* ---------- the day ---------- */

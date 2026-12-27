@@ -36,14 +36,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Segments joined edge to edge: buttons with aria-pressed, or radios with labels. */
 .toggle { display: inline-flex; margin: 0; padding: 0 0 0 var(--border); border: 0; position: relative; }
-.toggle > :is(button, label) { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--control-height); min-width: var(--control-height); margin-left: calc(-1 * var(--border)); padding: var(--space-1) var(--space-2); border: var(--border) solid var(--ink); border-radius: 0; background: var(--bg); color: var(--ink); font-weight: 700; cursor: pointer; }
-.toggle > :is(button:first-child, label:first-of-type) { border-radius: var(--radius-control) 0 0 var(--radius-control); }
-.toggle > :is(button:last-child, label:last-of-type) { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.toggle > :is(button, label, a) { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--control-height); min-width: var(--control-height); margin-left: calc(-1 * var(--border)); padding: var(--space-1) var(--space-2); border: var(--border) solid var(--ink); border-radius: 0; background: var(--bg); color: var(--ink); font-weight: 700; text-decoration: none; cursor: pointer; }
+.toggle > :is(button:first-child, label:first-of-type, a:first-child) { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.toggle > :is(button:last-child, label:last-of-type, a:last-child) { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 .toggle > :is(button:only-child) { border-radius: var(--radius-control); }
-.toggle > :is([aria-pressed=true], input:checked + label), .toggle > :is(button, label):active { background: var(--ink); color: var(--bg); }
+.toggle > :is([aria-pressed=true], [aria-current=page], input:checked + label), .toggle > :is(button, label, a):active { background: var(--ink); color: var(--bg); }
 .toggle > button[aria-pressed]:disabled { border: var(--border) solid var(--line); background: none; color: var(--soft); cursor: default; }
 .toggle > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.toggle > button:focus-visible { position: relative; z-index: 1; }
+.toggle > :is(button, a):focus-visible { position: relative; z-index: 1; }
 .toggle > input:focus-visible + label { position: relative; z-index: 1; outline: 3px solid var(--ok); outline-offset: 2px; }
 
 .row-btn { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -85,8 +85,9 @@ input.name { font: 700 var(--type-heading) var(--font-text); }
 
 /* ---------- header and wordmark ---------- */
 header { background: var(--bg); border-bottom: var(--border-hair) solid var(--line); }
-/* One line, --header tall with its rule: at 600px the logo and the tabs only just fit it. Under 600px the tabs
-   take a line of their own, and it is as tall as that; under 360px they sit closer, to stay on one line. */
+/* One line, --header tall with its rule: at 600px the logo and the tabs only just fit it, with the tabs closer.
+   Under 600px the tabs take a line of their own, and it is as tall as that; under 390px they sit closer, and under
+   360px closer still with no divider, to stay on one line. */
 header .top { display: flex; align-items: center; gap: 0 var(--space-2); min-height: calc(var(--header) - var(--border-hair)); padding: 0 var(--gutter); }
 @media (width < 600px) {
   header .top { flex-wrap: wrap; padding-top: var(--space-2); }
@@ -119,8 +120,12 @@ nav.tabs a.main { color: var(--ink); }
 nav.tabs a[aria-current=page] { color: var(--ink); border-bottom-color: var(--pink); }
 nav.tabs a:active { color: var(--pink-text); }
 nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: var(--line); }
+@media (600px <= width < 640px), (width < 390px) {
+  nav.tabs { column-gap: var(--space-2); }
+}
 @media (width < 360px) {
   nav.tabs { column-gap: var(--space-1); }
+  nav.tabs .sep { display: none; }
 }
 
 /* ---------- rehearsal bar ---------- */
@@ -356,9 +361,9 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .lbar:focus-visible { outline: none; }
 .lbar:focus-visible .dbar { outline: 3px solid var(--ok); outline-offset: 2px; }
 .lbar.k-microwave .dbar { width: 100%; min-width: 0; }
-/* A lane's microwave bar is as tall as cook mode's and takes its pulses, at their own size and from the foot:
-   scaled to a bar that shares its space, they would no longer be whole ones. */
-.lbar.k-microwave .dbar::before { --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); -webkit-mask-size: auto; mask-size: auto; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+/* A lane's microwave bar is taller than a row's and has pulses of its own height, at their own size and from the
+   foot: scaled to a bar that shares its space, they would no longer be whole ones. */
+.lbar.k-microwave .dbar::before { --pulses: var(--lane-pulses); --pulses-small: var(--lane-pulses-small); -webkit-mask-size: auto; mask-size: auto; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .lbar.s-done .dbar { opacity: .42; }
 .lname { position: absolute; top: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--lane-pad); white-space: nowrap; }
 /* 700, as measured: a <b> in bold type would be bolder still, and wider. */
@@ -510,9 +515,9 @@ body { padding-bottom: var(--dock); }
 /* ---------- cook mode: its own layout (views/cook.js), in its own six sizes ---------- */
 /* What it shares with other pages takes those sizes too. */
 body.cook {
-  --type-small: var(--type-cook-detail); --type-body: var(--type-cook-detail); --type-heading: var(--type-cook-row); --type-title: var(--type-cook-could);
-  --text-small: var(--cook-detail); --text-body: var(--cook-detail); --text-heading: var(--cook-row); --text-title: var(--cook-could);
-  --bar-height: var(--ck-bar); --pulses: var(--ck-pulses); --pulses-small: var(--ck-pulses-small); --dock: 0px;
+  --type-small: var(--type-cook-detail); --type-body: var(--type-cook-detail); --type-heading: var(--type-cook-row); --type-title: var(--type-cook-queue);
+  --text-small: var(--cook-detail); --text-body: var(--cook-detail); --text-heading: var(--cook-row); --text-title: var(--cook-queue);
+  --bar-height: var(--ck-bar); --dock: 0px;
   font: 400 var(--type-cook-detail) var(--font-text);
 }
 body.cook > :is(header, #clockBar, .site-footer, .undobar) { display: none; }
@@ -525,18 +530,18 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .nowcol { display: flex; flex-direction: column; gap: var(--space-3); background: var(--paper); padding: var(--gutter) var(--ck-pad) var(--space-4); }
 .nowcol > * { flex: none; margin: 0; }
 .nowcol :is(h2, h3, ol) { margin: 0; padding: 0; }
-.nowcol ol { list-style: none; display: grid; gap: var(--space-3); }
+.nowcol ol { list-style: none; display: grid; gap: var(--space-2); }
 .cktop, .ckcontrols, .ckserve { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.cklogo { display: flex; align-items: center; gap: var(--space-2); }
+.cklogo { display: flex; align-items: center; }
 .cklogo .bot { width: var(--ck-face); height: var(--ck-face); }
-.ckwm { display: grid; justify-items: start; gap: var(--logo-line-gap); white-space: nowrap; }
-.ckwm b { font: 400 var(--ck-wordmark)/1 var(--font-display); letter-spacing: -.01em; text-transform: uppercase; }
-.ckwm span { font: 300 var(--ck-wordmark-second)/1 var(--font-text); letter-spacing: .18em; color: var(--ok); }
 .cc { font: 400 var(--type-cook-clock) var(--font-text); letter-spacing: -.02em; }
 .cc .colon { color: var(--pink); animation: ccblink 2s steps(1) infinite; }
 @keyframes ccblink { 50% { opacity: 0; } }
-.ckcontrols { --control-height: var(--control); justify-content: flex-end; }
-.ckcontrols .rehearsal { margin-right: auto; }
+.ckcontrols { --control-height: var(--control); }
+/* The pages: Cook, which is this one, and the three a tap leaves it for. */
+.ckpages { --control-height: var(--control-small); flex: 1; }
+.ckpages > a { flex: 1 1 auto; }
+.chev { flex: none; font: 700 var(--type-cook-row) var(--font-text); }
 .notday { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-card); background: var(--panel); border: var(--border) solid var(--edge); }
 .notday p { margin: 0; font: 700 var(--type-cook-row) var(--font-text); }
 
@@ -551,20 +556,31 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 #v-cook .latecard .d { color: inherit; }
 .ckslot .fixbox { align-items: start; gap: var(--space-2) var(--space-3); padding: calc(var(--hazard-band) + var(--space-3)) var(--space-3) var(--space-3); }
 .ckslot .fixbox .fixbtn { grid-column: 1 / -1; width: 100%; }
-.problem { padding: 0; font: 700 var(--type-cook-could) var(--font-text); }
+.problem { padding: 0; font: 700 var(--type-cook-queue) var(--font-text); }
 .problem:hover { background: none; text-decoration: underline; }
 .problem .more { font: 700 var(--type-cook-detail) var(--font-text); text-decoration: underline var(--pink) 2px; text-underline-offset: .25em; }
 .ckslot .says { align-items: start; }
 .ckslot .says .bot { width: var(--ck-face); height: var(--ck-face); }
 .ckslot .bubble { padding: var(--space-3); }
 .ckslot .bubble::before { top: calc(var(--ck-face) / 2 - var(--tail) / 2); }
-.bubble .head { font: 700 var(--type-cook-could) var(--font-text); }
+.bubble .head { font: 700 var(--type-cook-queue) var(--font-text); }
 #v-cook .bubble .d { color: var(--ink); }
 .ckslot .fixacts { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: var(--ck-act-gap); margin-top: var(--space-1); }
 
 .cknext { display: grid; gap: var(--space-2); }
-:is(.cknext, .ckcould) h2 { color: var(--pink-text); }
+:is(.cknext, .ckany) h2 { color: var(--pink-text); }
 .ckcard { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+/* The queue under the full card, a little closer to each other than to it. */
+.ckcard:not(:last-child) { margin-bottom: var(--space-1); }
+.ckq { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border: var(--border) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+.ckq > div { flex: 1; }
+.ckq .time { display: block; font-size: var(--cook-row); line-height: 1.25; }
+.ckq h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-queue) var(--font-text); }
+/* The kitchen jobs that have no card: a quiet line, which opens a sheet of them. */
+.ckmore { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--control-small); padding: var(--space-1) var(--space-3); border: var(--border) solid var(--edge); border-radius: var(--radius-control); }
+.ckanybtn { --control-height: var(--control); justify-content: space-between; width: 100%; font: 700 var(--type-cook-row) var(--font-text); }
+body.cook .srows { --time-column: var(--ck-time); }
+body.cook .srows :is(.dt, .dtitle) { font-size: var(--cook-row); }
 .ckcard.stake { background: var(--late-tint); }
 #v-cook .ckcard.stake .d { color: var(--ink); }
 .ckcard .time { font-size: var(--cook-next); line-height: 1.2; }
@@ -578,11 +594,23 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 #v-cook .ckcard .why { display: flex; margin: 0; }
 /* Across the foot of a card, the whole width: a card held at its height keeps them there when its reason goes. */
 :is(.ckcard, .latecard) .stops { display: flex; width: 100%; margin-top: auto; }
-.ckdone { margin: 0; font: 700 var(--type-cook-could) var(--font-text); }
-.ckcould .row-btn { padding: 0; min-height: var(--control); color: var(--soft); font: 400 var(--type-cook-could) var(--font-text); }
-.ckcould b { color: var(--ink); }
-.ckserve { margin-top: auto; padding: var(--space-2) var(--space-3); min-height: 64px; border-radius: var(--radius-card); background: var(--pink); color: var(--ink-fixed); font: 400 var(--type-cook-could) var(--font-text); }
+.ckdone { margin: 0; font: 700 var(--type-cook-queue) var(--font-text); }
+.ckserve { margin-top: auto; padding: var(--space-1) var(--space-3); min-height: var(--ck-serve); border-radius: var(--radius-card); background: var(--pink); color: var(--ink-fixed); font: 400 var(--type-cook-queue) var(--font-text); }
 .ckserve .time { font-size: var(--cook-next); }
+/* The any-time panel: over everything under the pages, to the column's edges and its foot, on the page's own
+   background. Its list scrolls inside it, and the serving block keeps its place at the foot. */
+.ckany { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; margin: 0 calc(-1 * var(--ck-pad)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--ck-pad) var(--space-4); border-top: var(--border-strong) solid var(--ink); background: var(--bg); }
+.ckany > * { flex: none; }
+.ckanyhead { --control-height: var(--control); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.nowcol .ckanylist { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.anycard { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+.anycard h3 { font: 700 var(--type-cook-queue) var(--font-text); }
+/* Its name opens its sheet, and so does the line under it: the tap area is both. */
+.anycard > div { position: relative; }
+.anyopen { position: static; padding: 0; font: inherit; }
+.anyopen::after { content: ""; position: absolute; inset: 0; min-height: var(--control-small); }
+.anyopen:hover { background: none; text-decoration: underline; }
+.anycard .stops { display: flex; width: 100%; }
 
 /* ---- the day: --label is the part before the bars */
 .ckday { container-type: inline-size; --stops-more: calc(var(--stops) - var(--control-big)); --label: clamp(calc(380px + var(--stops-more)), calc(48cqi + var(--stops-more)), var(--ck-label)); display: grid; grid-template-rows: auto var(--ck-head) minmax(0, 1fr) minmax(var(--ck-last), auto); }
@@ -619,8 +647,10 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .whenlink::before { content: ""; position: absolute; inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); }
 .ckrow > .time { font-size: var(--cook-row); }
 .ckmain { display: grid; grid-template-columns: calc(var(--label) - var(--stops) - var(--ck-time) - 2 * var(--ck-gap) - var(--space-3)) 1fr; align-items: stretch; align-self: stretch; }
-.cklabel { align-self: center; padding: var(--space-1) var(--space-2) var(--space-1) 0; }
-.cktitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--type-cook-row) var(--font-text); }
+/* Close-set, so that a title on two lines and its detail fit a row of --ck-row. */
+.cklabel { align-self: center; padding: 0 var(--space-2) 0 0; }
+.cktitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--cook-row)/1.1 var(--font-text); }
+#v-cook .cklabel .d { line-height: 1.2; }
 .cktitle .badge { margin-right: var(--space-2); }
 .ckday :is(.dtrack, .vlines) { --fade: var(--ck-fade); }
 .ckday .dtrack { background: none; }
@@ -656,6 +686,7 @@ body.cook:not(.two) {
   .ckday { grid-template-rows: auto var(--ck-head) auto var(--ck-last); }
   .nowcol { border-bottom: var(--ck-edge) solid var(--pink); }
   .nowcol ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .ckcard { grid-column: 1 / -1; }
   .ckhead { position: sticky; top: 0; z-index: 5; }
   .ckrows { overflow: visible; }
   .cklast { position: sticky; bottom: 0; z-index: 5; }
@@ -664,7 +695,7 @@ body.cook:not(.two) {
    and the title, so they take a line of their own under the title, and the row grows. */
 @media (width < 700px) {
   body.cook:not(.two) .ckday { --label: 0px; grid-template-rows: auto auto auto minmax(var(--ck-last), auto); }
-  .nowcol { padding: var(--space-3) var(--space-3) var(--space-4); }
+  .nowcol { --ck-pad: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-4); }
   body.cook:not(.two) .ckhead { position: static; grid-template-columns: 1fr; }
   .ckplan { padding: var(--space-2) var(--space-3); }
   .ckhead .ax { height: var(--ck-head); }

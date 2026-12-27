@@ -53,7 +53,7 @@ Also: an oven turned off before a move has its shelves moved before it's turned 
 
 Drawn (`views/setups.test.js`): Kitchen with one setup (no name, no "how", no remove), with a second one shown, and the maximum field; the shelf rows on Plan in both orders, in Next and in cook mode, each with a tick; at one time, the food out, then the shelves, then the turn up; the row's sheet with its shelves; the Key's line.
 
-In a browser (`browser/test_setups.py`; adding a setup on Kitchen is in `browser/test_kitchen.py`): the row that moves the shelves is cook mode's first Next card, and ticks and un-ticks; on its one-line row the how line is what's cut, with the food and the time whole; its sheet lists the setup's shelves.
+In a browser (`browser/test_setups.py`; adding a setup on Kitchen is in `browser/test_kitchen.py`): the row that moves the shelves is counted in cook mode's oven and wash-up line while food has the cards, and ticks in that line's sheet and un-ticks; on its one-line row the how line is what's cut, with the food and the time whole; its sheet lists the setup's shelves.
 
 ## Grill and microwave steps (`model/grill-microwave.test.js`, `views/grill-microwave.test.js`)
 
@@ -229,7 +229,7 @@ Drawn (`views/backup.test.js`):
 - Start again: two links, the file one a real file field. They ask two questions: swapping asks about the file and names its plans, with "Swap"; emptying asks about the lot and names none, with "Empty it". Both say the same note and offer "Keep what's here" first.
 - Saved data that can't be read: on Save, Placido's bubble with the broken badge, his words and the unreadable copy; on other pages the notice's sentence, with "Save" a link and no button.
 - The first visit: the logo and its tagline are the one `h1`; Placido's hello; three numbered rows, each a link, in order; two secondary buttons and no primary one; the Home Screen note only when asked for.
-- The header: the face, the name with no tagline, and four tabs that are links, Save among them.
+- The header: the face, the name with no tagline, and five tabs that are links, Cook first and Save among them.
 - Nothing on these pages says "you" or "your", and "I" is only in Placido's bubbles.
 
 Which device (`model/device.test.js`): an iPad (which says it is a Mac with a touch screen), an older iPad and an iPhone in a browser tab are told about the Home Screen; the Home Screen app never is, however it says it is one; nor a laptop, a touch laptop or an Android phone.
@@ -240,7 +240,7 @@ In a browser (`browser/test_welcome.py`):
 - **What it offers:** each numbered row is one link to its page, tapped at its far end, and leaves the starter as it was; "Load a saved plan" opens Save; "Look at an example" adds it and opens Plan with it open.
 - **The Home Screen note** shows for an iPad and an iPhone in a tab, under the buttons, and not in the Home Screen app or on a laptop.
 - **How it sits:** one column, centred, nothing scrolling sideways at 1366, 820, 390 and 320 wide, the bubble no wider than 760 px, the logo whole inside the screen; the bubble's tail above it, under his face.
-- **The header:** one line, 60 px tall, on each page, with "MISE EN" and "placid" on one baseline and the tabs on that line at the right; the open page underlined in pink; Save a tab like the others, opening a page and no sheet; under 600 px the tabs on one line of their own, and at 600 px one line; the rehearsal bar straight under it; none in cook mode.
+- **The header:** one line, 60 px tall, on each page, with "MISE EN" and "placid" on one baseline and the tabs on that line at the right; the open page underlined in pink; Save a tab like the others, opening a page and no sheet; under 600 px the five tabs on one line of their own, down to 320 px, and from 600 px one line; the rehearsal bar straight under it; none in cook mode.
 - **Old ways in:** Food's "+ Add plans from a file" is a link to Save, and no control on any page opens a sheet for saving or loading.
 
 In a browser (`browser/test_saved_data.py`), saved data and Save:
@@ -324,6 +324,9 @@ As HTML (`views/cook.test.js`):
 - The status slot: the late card for one late job, bands for more, "and 2 more late" from a third; the not-confirmed band, whole and shrunk. A job at stake is the first card.
 - The next course at the foot; the last line's count; another day's banner, with every tick off.
 - Held cards: none comes or goes, and a ticked one shows its new stop.
+- **Next:** one full card and a queue of four at most, the time over the name and the stops as shapes; the card for a job the meal depends on still first. Cards go to food jobs, and the line under the queue counts the kitchen jobs due by the last card; its sheet has each as a row with its stops. With no food job coming, kitchen jobs take the cards and there's no line. Held, the line counts those of its jobs still to do, or leaves a gap its height.
+- **Any time:** the button counts every job with no time that isn't finished and every step that could start now, a hands-on one only while a cook is free, and isn't there with nothing to count; a step with a card isn't counted again. The panel: its head, its sentence, each job's card with its detail and worded stops, the serving block, and a finished job held in it.
+- The top of the column: the face and the clock, the REHEARSAL tag between them, the pages with Cook chosen, and Key. No wordmark and no "Exit cook mode".
 - The "To confirm" group: its header's count and time, its rows in time order with dotted stops and no badge, a reminder's row with two stops, the fold with only what's finished and confirmed, the group held while its Undo shows, and none in a rehearsal.
 - The held status slot: a ticked late card keeps its shape and height with its new stop; two bands stay two bands whichever is ticked; "and 2 more late" counts what it stands for and leaves a gap when that's nothing; the to-confirm band leaves a gap; a newly late job comes in under the held one, and the broken box at the top.
 - In cook mode no step's sheet has a control that changes the plan but its stops. The Key starts with its title, the theme and Close, and ends with the version.
@@ -331,10 +334,15 @@ As HTML (`views/cook.test.js`):
 Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/shots.py` pictures (`COOK`):
 
 - **Nothing covers a stop or a row,** in every state, at 1366 × 1024, 1024 × 1366 and 390 × 844: each stop, each time that's a link, the group's button and each row is scrolled into view and what's at its corners and middle must be itself. No row lies on another, no block of the column on another, no flag hangs below the header, and the page is no wider than the screen. The same with the "when" line showing.
-- **The column never grows past the screen:** every mix of broken box or bubble, 0 to 3 late jobs, the not-confirmed band, the REHEARSAL tag and the "can't keep the screen on" line, at 1024 and 992 px tall, with the example's words and with very long ones. Each must fit with one to three whole cards, with nothing that mustn't be cut cut, and words given up only in the order in SPEC.md.
+- **The column never grows past the screen:** every mix of broken box or bubble, 0 to 3 late jobs, the not-confirmed band, the REHEARSAL tag and the "can't keep the screen on" line, at 1024 and 992 px tall, with the example's words and with very long ones. Each must fit with one to five whole cards, with nothing that mustn't be cut cut, and with what gives way doing so in the order in SPEC.md: the full card and "Any time" always show, and words are cut only once the queue and the oven and wash-up line have gone.
 - A screen under 1100 px wide or 800 px tall has one column, and the page scrolls.
 - **Opened by tapping Start cooking,** not by its address: at 1366 × 1024, 887 and 800, on the starter plan and on a plan for another day, each with its "Not today" banner, there are two columns, the serving block is whole and inside the column, and a redraw changes nothing. At 1366 × 799 there is one. At 887 tall the late card, two late bands, the broken box with a late band and the not-confirmed band, and that band alone all keep two columns; at 800 the broken box with both has one.
-- Only the six cook sizes are on screen, sheets included.
+- Only the six cook sizes are on screen (52, 34, 26, 20, 19 and 14), sheets and the any-time panel included.
+- **The column at its sizes:** the clock at 52 at the column's right; the pages 44 px tall with Cook chosen, and Key 48; the full card at 26; four queue cards with the time at 19 mono over the title at 20 bold and stops 136 wide; the line at least 44 tall; "Any time" the column's width and 48 tall; serving at 20 and 26. **A row is 64 px** with 52 px stops and a 22 px bar, and a title on two lines fits it with its detail, at 1366, 1180 and 820 px wide.
+- **A tapped queue card holds** everything under the pages for 8 seconds, the same card under the finger, then leaves, and the queue fills from the plan.
+- **The oven and wash-up line** opens a sheet of its jobs at the column's edge, which stays open while they're ticked; the line counts one fewer at once, where it was and as tall. On a shorter screen it counts up to the last card that shows.
+- **The any-time panel,** at 1366 × 1024 and 390 × 844: over the slot, Next and the button and never over the timeline, on the page's background with a 3 px ink line; Close 48 px tall and focused; a job finished from it holds for 8 seconds with its "when" line and Undo in the last line, then goes, and the panel stays; Close, Esc and a page each shut it. A long list scrolls inside it with the serving block at the foot.
+- **Cook is a page:** first in the header on Plan, Food, Kitchen and Save, opening cook mode, on a day with no date too; leaving by each page and coming back by Cook keeps what was ticked and the rehearsal.
 - **A ticked row keeps its place for 8 seconds:** every row in turn has a stop tapped, and no row's place in the list changes, at once or 7 seconds on; Undo puts everything back, but for a job that came due in those seconds, which joins the group. Then the row slides into the fold, without the slide under reduced motion. A second tick holds the first.
 - **A ticked card keeps its place for 8 seconds,** showing its new stop, its stops where they were, in three states, and a tick on a row holds the cards too. Then it leaves and the next card slides to where it was, without the slide under reduced motion.
 - **A ticked late job keeps its place for 8 seconds,** as the card, as a band, with the broken box above it and in rehearsal: nothing in the slot or among the cards moves, the same stops stay under the finger, and the row's stops agree. Then it leaves and the rest slides, without the slide under reduced motion. A tick on the row holds the slot too; Undo puts it back as it was; a held slot that no longer fits is let go and the two columns stay.
@@ -345,6 +353,6 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/sho
 - **Everything in the Key can be reached,** at 1366 × 1024, 1024 × 1366, 390 × 844, 1366 × 700 and 390 × 500: the sheet is all on screen, the switch is beside Close (under it on a phone), the top row stays in view when the Key is scrolled to its end, the version is in view there, no swatch runs into its words, and at 1366 × 1024 nothing needs scrolling.
 - Show and Hide; a tap that just misses a stop does nothing, and the rest of the row opens its sheet; a minute without a touch takes the list to its top, and a touch starts the minute again.
 - The fix: previewed with nothing changed, "Do it" and "Not now" the same size and 14 px apart, done, "Was" still there a minute later, and undone.
-- **No control leaves the page:** the only link is Exit cook mode, with each kind of sheet open too; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
+- **The only ways out are the pages:** the only links are Cook, Plan, Food and Kitchen, with each kind of sheet open too, the oven and wash-up line's and an any-time job's among them; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
 - **A wake lock is requested** on entering, on coming back into view and on coming back from Plan; the line under the controls shows when it's refused.
 - Each tap works the plan out once.

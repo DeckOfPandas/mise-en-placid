@@ -49,9 +49,9 @@ The prototype went through several rounds of naming. Use these words in the inte
 
 ## Pages
 
-There are four pages (Plan, Food, Kitchen and Save), the **first visit**, and **cook mode**. **Plan is the home page.** Food, Kitchen and Save are smaller links in the header. The open page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
+There are four pages (Plan, Food, Kitchen and Save), the **first visit**, and **cook mode**, which the header lists as a fifth page, **Cook**. **Plan is the home page.** Food, Kitchen and Save are smaller links in the header. The open page is underlined in pink. Every page ends with the footer (DESIGN.md), which holds the Light / Auto / Dark switch.
 
-**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen and Save. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
+**The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Cook, Plan, Food, Kitchen and Save. **Cook** is first and opens cook mode, on every day, with a date or without; **Start cooking** stays on Plan. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
 
 ### The first visit
 
@@ -174,23 +174,28 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 - **Two columns** on a screen at least 1100 px wide and 800 px tall, and only if the now column's contents fit its height. A Chrome tab on a 13-inch iPad, about 887 px tall, has two. The column is measured as one of two, whichever way cook mode is opened: by its address or by **Start cooking**. The **now column** is 440 px, on the left, the height of the screen: it never scrolls and never grows. The **timeline** takes the rest and scrolls on its own.
 - **One column** on anything smaller, and wherever the column's contents can't fit after everything has given way (at 800 px tall, with something broken, late and not confirmed at once). An 11-inch iPad in landscape has two as an app, 834 px tall, and one in a browser tab: the now column's contents, then the timeline, and the page scrolls. Below 600 px wide each row's bar is under its title and the axis isn't pinned.
 - **Nothing floats,** so nothing ever covers a row or a stop.
-- **Not in cook mode:** the header, nav, rehearsal bar and footer, Kit used, the view toggles, and any link to another page but **Exit cook mode** (Esc does the same). The plan's name can't be edited. A recipe's address is shown, not linked.
+- **Not in cook mode:** the header, rehearsal bar and footer, Kit used and the view toggles. Its only links are its pages, **Plan**, **Food** and **Kitchen**, in the column. Esc closes a sheet, then the any-time panel, then goes to Plan. Leaving by a page keeps what was ticked, the rehearsal and its time. The plan's name can't be edited. A recipe's address is shown, not linked.
 - **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "The screen may go dark."
 - **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. The stops are off.
 
 **The now column,** from the top:
 
-1. Placido's face and the wordmark, and the **clock**.
-2. The REHEARSAL tag when rehearsing, then **Exit cook mode** and **Key**.
+1. Placido's face on the left and the **clock** on the right, with the REHEARSAL tag between them when rehearsing. No wordmark.
+2. **The pages,** one joined toggle of four: **Cook**, which is chosen, and **Plan**, **Food** and **Kitchen**, each a link to that page. **Key** is beside it.
 3. **The status slot,** in this order:
    - the broken box, or Placido's bubble while he's proposing a fix. The broken sentence is itself a button: it opens a sheet listing everything that's broken, whole;
    - late jobs. Exactly one, with no broken box or bubble showing, has the full **late card**: the title, one line of detail and its stops, with their words. Otherwise each is a one-line band with its stops as shapes, at most two, and from a third on the second band reads "and 2 more late";
    - the to-confirm band, one line: the "?" badge and "4 to confirm in the list". It has no button: that's at the head of the "To confirm" group in the list.
-4. **Next:** one to three cards, each a time, a title, one or two lines of reason and, across its foot, its stops with their words. The Next rules below still hold: a not-confirmed job with something at stake is the first card, pale yellow, with its line about what's at stake and its dotted stop chosen; a tap on any of its stops answers it. A card for a step coming out of the oven shows Going chosen. Courses being served aren't cards: the foot of the column says that.
-5. **could do:** one job and its deadline ("Cabbage: shred by 14:05"), then any-time jobs. Tapping one opens its sheet.
+4. **Next:** one full card, then a queue of up to four.
+   - **The full card:** a time, a title, one line of reason and, across its foot, its stops with their words. The Next rules below still hold: a not-confirmed job with something at stake is the first card, pale yellow, with its line about what's at stake and its dotted stop chosen; a tap on any of its stops answers it. A card for a step coming out of the oven shows Going chosen.
+   - **The queue:** smaller cards, each the time over the title, with its stops as shapes on the right and no reason. A title may wrap to two lines.
+   - **Food jobs first.** A food job is a step to start or to take out, a reminder, or a job from the plan's own list. A kitchen job is anything the planner adds: an oven or its grill to turn on, off, up or down, its shelves to move, and washing up. Cards go to food jobs, in time order. While any food job is coming, a kitchen job has no card. With none coming, kitchen jobs take the cards. A kitchen job keeps its row in the timeline, and its lateness, either way.
+   - **The oven and wash-up line,** under the queue: "Oven and wash-up: 2 jobs, next at 13:39". It counts the kitchen jobs due up to the time of the last card that shows, and isn't there when that's none. A tap opens a sheet of those jobs as rows, each with its stops; the sheet stays open while they're ticked.
+   - Courses being served aren't cards: the foot of the column says that.
+5. **Any time:** one button, "Any time: 2 jobs". It counts every job with no time that isn't finished, and every step that could start now and has no card (as Plan's "could do": its window is open, it's neither started nor late, and a hands-on one counts only while a cook is free). With nothing to count there's no button. It opens **the any-time panel** over everything under the pages: the status slot, Next and the button. The face, the clock, the pages and Key stay, and the timeline is never covered. The panel has "ANY TIME" and **Close**, one sentence, then each job as a card: its title, which opens its sheet, one line of detail ("10 mins · any time", or "30 mins · can start any time from 10:00 · needed by 14:12") and its stops with their words. The serving block is at its foot, and a long list scrolls inside it. It stays open until Close, Esc or a page is chosen. A tap on a stop works as anywhere: the card holds for the 8 seconds, and its "when" line and Undo are in the timeline's last line.
 6. **The next course to be served,** at the foot: "Main on the table 14:30".
 
-**What gives way when the column is full.** The status slot never does. "could do" goes first, then the third card, then the second. If one card still doesn't fit, words are cut to one line with "…", in this order and only as far as needed: card reasons, then the card's title, then late bands' titles. The broken sentence, the line about what's at stake and a time of day are never cut. If that isn't enough either, the screen gets the one-column layout. On a 13-inch iPad every mix fits (TESTS.md).
+**What gives way when the column is full.** The status slot never does, and nor do the full card and the "Any time" button. The queue's cards go first, from the last; then the oven and wash-up line. If that isn't enough, words are cut to one line with "…", in this order and only as far as needed: the full card's reason, then its title, then late bands' titles. The broken sentence, the line about what's at stake and a time of day are never cut. If that isn't enough either, the screen gets the one-column layout. On a 13-inch iPad every mix fits (TESTS.md).
 
 **The timeline:**
 

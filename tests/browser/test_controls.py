@@ -8,8 +8,9 @@ from .conftest import ON_THE_DAY, plan_of
 
 # Each control's tappable box: its own, its label's for a checkbox, a radio or a file chooser, or its ::before's
 # for a bar in a lane or a time that's a link, which are drawn smaller than they can be tapped, or its ::after's
-# for a row in cook mode, where it's the whole row. One of the three stops is 44 wide at least, inside a control 52
-# tall with its edge.
+# for a row in cook mode, where it's the whole row, and a job in the any-time panel, where it's its name and detail.
+# One of the three stops is 44 wide at least, inside a control 52 tall with its edge. Cook mode's pages and its oven
+# and wash-up line are 44 tall.
 SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea')].filter((e) => {
     if (e.matches('.modal *') !== !!document.querySelector('.modal:not([hidden])')) return false;
     return e.checkVisibility({ visibilityProperty: true }) && !e.matches('.toggle > input');
@@ -17,9 +18,9 @@ SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, in
     const target = e.matches('[type=checkbox], [type=file]') ? e.closest('label') : e;
     let { width, height } = target.getBoundingClientRect();
     if (e.matches('.lbar, .whenlink')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
-    if (e.matches('.ckopen')) { const s = getComputedStyle(e, '::after'); width = parseFloat(s.width); height = parseFloat(s.height); }
+    if (e.matches('.ckopen, .anyopen')) { const s = getComputedStyle(e, '::after'); width = parseFloat(s.width); height = parseFloat(s.height); }
     if (e.matches('.stop') && Math.round(e.closest('.stops').getBoundingClientRect().height) !== 52) return [`${e.outerHTML.slice(0, 90)} is in a control that isn't 52 tall`];
-    const need = e.matches('.stop') ? 48 : e.matches('.ckfold, .lbar, .whenlink') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
+    const need = e.matches('.stop') ? 48 : e.matches('.ckfold, .lbar, .whenlink, .ckpages > a, .ckmore, .anyopen') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
     return height >= need - .5 && width >= (e.matches('.lbar, .stop, .whenlink') ? 43.5 : 47.5) ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
 })"""
 LEFT = "(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e); return e.getBoundingClientRect().left + parseFloat(s.paddingLeft); }"
@@ -41,6 +42,9 @@ def test_every_control_is_big_enough_to_tap(app, open_step, hash, least, size):
         page.locator('.prow:not(.pabout)').first.click()
     assert page.evaluate("document.querySelectorAll('button').length") > 20
     assert page.evaluate(SMALL, least) == []
+    if hash == '#cook':
+        page.locator('.ckanybtn').click()
+        assert page.locator('.anycard .anyopen').count() >= 1 and page.evaluate(SMALL, least) == []
 
 
 @pytest.mark.parametrize('size', SIZES)
@@ -89,7 +93,7 @@ def test_every_control_on_the_first_visit_is_big_enough_to_tap(app, size):
 def test_the_header_tabs_keep_their_size(app, calm, hash, size):
     page = app(calm, size=size).open(hash)
     tabs = page.evaluate("[...document.querySelectorAll('nav.tabs a')].map((a) => { const b = a.getBoundingClientRect(); return [a.textContent, b.width, b.height]; })")
-    assert [t[0] for t in tabs] == ['Plan', 'Food', 'Kitchen', 'Save']
+    assert [t[0] for t in tabs] == ['Cook', 'Plan', 'Food', 'Kitchen', 'Save']
     assert all(w >= 47.5 and h >= 47.5 for _, w, h in tabs), tabs
 
 

@@ -1,4 +1,4 @@
-"""Shelf setups, as taps: the row that moves the shelves, seen and ticked in cook mode. Adding one on Kitchen is in
+"""Shelf setups, as taps: the row that moves the shelves, found and ticked in cook mode. Adding one on Kitchen is in
 test_kitchen.py."""
 import copy
 import json
@@ -33,11 +33,16 @@ def moving(browser, base):
     assert errors == []
 
 
-def test_the_row_that_moves_the_shelves_is_the_first_card_in_cook_mode_and_ticks(moving):
+def test_the_row_that_moves_the_shelves_is_in_the_oven_and_wash_up_line_in_cook_mode_and_ticks(moving):
+    """Food has the cards while any is coming, so an oven's job is counted in the line under them and ticked in its sheet."""
     a, page = moving
-    card = page.locator('.cknext .ckcard').first
-    assert card.locator('h3').inner_text() == MOVE
-    assert 'Before Chestnuts go in at 13:35. Upper rack on the middle runner.' in ' '.join(card.inner_text().split())
+    assert MOVE not in page.locator('.cknext ol').inner_text() and page.locator('.cknext .ckcard, .cknext .ckq').count() >= 2
+    line = page.locator('#nowCol .ckmore')
+    assert ' '.join(line.inner_text().split()) == 'Oven and wash-up: 1 job, next at 13:25 ›', 'due since the turkey came out'
+    line.click()
+    card = page.locator('#modalBox .srow').first
+    assert card.locator('.dtitle').inner_text() == MOVE
+    assert 'Before Chestnuts go in at 13:35. Upper rack on the middle runner' in ' '.join(card.inner_text().split())
     row = page.locator('.cklist .ckrow.k-setup')
     assert row.count() == 1, 'the shelves that were set this morning are in the fold'
     assert MOVE in row.inner_text()
@@ -53,11 +58,13 @@ def test_the_row_that_moves_the_shelves_is_the_first_card_in_cook_mode_and_ticks
     assert id.startswith(f"setup:{oven['id']}:") and id.endswith(':two')
     assert id not in plan_of(json.loads(a.saved(page)))['progress']
 
-    assert [b.inner_text().replace('✓', '').strip() for b in card.locator('.stops.worded .stop').all()] == ['To do', 'Finished'], 'moving a shelf takes no time'
+    assert [b.get_attribute('data-to') for b in card.locator('.stops .stop').all()] == ['notStarted', 'done'], 'moving a shelf takes no time'
     card.locator('.stop[data-to=done]').click()
     said = plan_of(json.loads(a.saved(page)))['progress'][id]
     assert said['state'] == 'done'
     assert page.locator(f'.cklist .ckrow[data-id="{id}"] .stop[data-to=done][aria-pressed=true]').count() == 1, 'the row shows it finished while it can be undone'
+    assert page.locator('#modal').is_visible(), 'the sheet stays open while its jobs are ticked'
+    page.locator('.modal [data-act=close]').click()
     page.locator('#cookLast [data-act=undo]').click()
     assert id not in plan_of(json.loads(a.saved(page)))['progress']
 

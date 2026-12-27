@@ -91,5 +91,5 @@ test('a microwave bar takes half-size pulses under the width of three full-size 
   assert.deepEqual(at, [3 * pulse + 2 * gap]);
   // Each tile is four pulses, a whole wave.
   const tile = (name) => +tokens.match(new RegExp(`--${name}: url\\("[^"]*?width='(\\d+)'`))[1];
-  assert.deepEqual(['pulses', 'ck-pulses', 'pulses-small', 'ck-pulses-small'].map(tile), [4 * (pulse + gap), 4 * (pulse + gap), 4 * (small + smallGap), 4 * (small + smallGap)]);
+  assert.deepEqual(['pulses', 'lane-pulses', 'pulses-small', 'lane-pulses-small'].map(tile), [4 * (pulse + gap), 4 * (pulse + gap), 4 * (small + smallGap), 4 * (small + smallGap)]);
 });
