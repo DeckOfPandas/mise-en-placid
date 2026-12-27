@@ -137,6 +137,8 @@ MIXES = """async ([text, long]) => {
     const LATE = [['Roast potatoes', 'Parboil'], ['Lay the table'], ['Pigs in blankets', 'Wrap in bacon'], ['Bread sauce', 'Leave to infuse']];
     for (const broken of [false, true, 'placido']) for (const late of [0, 1, 2, 3]) for (const ticked of [false, true]) for (const awake of [true, false]) for (const tag of [false, true]) {
         if (broken && !late) continue;
+        // A rehearsal has nothing that isn't confirmed, so its column never has that band.
+        if (tag && !ticked) continue;
         const doc = JSON.parse(text), plan = doc.plans.find((p) => p.id === 'calm'), clock = { today: plan.date, minutes: 800 };
         Object.assign(plan, { rehearsalTime: null, progress: {}, rehearsalProgress: {} });
         let P = compute(doc, plan, clock); applyPicks(plan, P.picks);
@@ -167,7 +169,7 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     page = state('calm', (1366, height))
     mixes = page.evaluate(MIXES, [json.dumps(example_doc), long])
     kinds = {k for m in mixes for k in m['slot']}
-    assert len(mixes) > 60 and kinds == {'fixbox', 'says', 'latecard', 'ckband', 'band'}
+    assert len(mixes) >= 60 and kinds == {'fixbox', 'says', 'latecard', 'ckband', 'band'}
     assert [m for m in mixes if m['over'] or m['past'] or not 1 <= m['cards'] <= 5 or m['cut']] == []
     # What gives way: the queue's cards from the last, then the oven and wash-up line, then words. Never the full card
     # or "Any time".
@@ -182,9 +184,9 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     assert len(trims) > 1 if long else all(full(m) for m in mixes if m['trims'])
 
 
-@pytest.mark.parametrize('size, two', [((1366, 800), True), ((1366, 799), False), ((1100, 1000), True), ((1099, 1000), False), ((1194, 834), True), ((1194, 715), False)])
+@pytest.mark.parametrize('size, two', [((1366, 560), True), ((1366, 559), False), ((1100, 1000), True), ((1099, 1000), False), ((1194, 834), True), ((1194, 715), True)])
 def test_a_screen_too_short_or_narrow_has_one_column(state, size, two):
-    """1194 by 834 is an 11-inch iPad as an app, and by 715 about what a Chrome tab on it has."""
+    """1194 by 834 is an 11-inch iPad as an app, and by 715 about what a Chrome tab on it has: both have two."""
     page = state('calm', size)
     assert page.evaluate("document.body.classList.contains('two')") is two
     page.mouse.move(size[0] - 100, size[1] / 2)
@@ -207,7 +209,7 @@ OPENED = """() => {
 }"""
 
 
-@pytest.mark.parametrize('height', [1024, 887, 800])
+@pytest.mark.parametrize('height', [1024, 887, 800, 750, 642])
 @pytest.mark.parametrize('name', [None, 'not-today'])
 def test_start_cooking_opens_a_column_that_fits_with_the_not_today_banner_in_it(state, name, height):
     """887 is a Chrome tab on a 13-inch iPad. The column has its height only once there are two, so it's measured then."""
@@ -219,8 +221,8 @@ def test_start_cooking_opens_a_column_that_fits_with_the_not_today_banner_in_it(
     assert page.evaluate(OPENED) == was, 'a redraw has nothing to put right'
 
 
-def test_start_cooking_on_a_screen_under_800_tall_opens_one_column(state):
-    page = state(None, (1366, 799), tap=True)
+def test_start_cooking_on_a_screen_under_560_tall_opens_one_column(state):
+    page = state(None, (1366, 559), tap=True)
     was = page.evaluate(OPENED)
     assert not was['two'] and was['notday'] and was['serve']
     assert page.evaluate('document.documentElement.scrollHeight > innerHeight'), 'and the page scrolls'
@@ -243,6 +245,44 @@ def test_start_cooking_with_the_slot_full(state, name, height, slot, two):
     if two: assert was['cut'] == [] and not was['scrolls']
     page.evaluate("dispatchEvent(new Event('resize'))")
     assert page.evaluate(OPENED) == was
+
+
+# A laptop window, a short one, and Chrome on an iPad in landscape: each has two columns from 560 px of height.
+LOW = [(1195, 642), (1280, 585), (1180, 750)]
+IN_COLUMN = """() => { const col = document.querySelector('#nowCol'), box = (s) => { const e = col.querySelector(s); if (!e || !e.checkVisibility()) return null;
+    const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= col.getBoundingClientRect().right; };
+    const card = col.querySelector('.ckcard'), stops = card ? [...card.querySelectorAll('.stop')] : [];
+    return { card: box('.ckcard'), serve: box('.ckserve'), pages: box('.ckcontrols'), exit: box('.ckexit'), stops: stops.length, worded: stops.every((s) => s.textContent.trim().length > 0 && s.scrollWidth <= s.clientWidth + 1),
+        page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth }; }"""
+
+
+@pytest.mark.parametrize('size', LOW, ids=lambda s: f'{s[0]}x{s[1]}')
+@pytest.mark.parametrize('name, tap', [('calm', False), ('calm', True), ('queue', False), ('queue', True)], ids=['calm', 'calm by Start cooking', 'queue', 'queue by Start cooking'])
+def test_a_low_wide_screen_has_two_columns_with_the_full_card_and_the_serving_band_in_view(state, name, size, tap):
+    page = state(name, size, tap=tap)
+    was, seen = page.evaluate(OPENED), page.evaluate(IN_COLUMN)
+    assert was['two'] and was['cut'] == [] and not was['scrolls'], 'two columns, and nothing in the column is cut'
+    assert seen['card'] and seen['serve'] and seen['pages'] and seen['exit'], 'the way out, the pages, the full card and the serving band are all in view'
+    assert seen['stops'] >= 2 and seen['worded'], 'the card has its stops, with their words whole'
+    assert seen['page'], 'the page itself does not scroll'
+    page.evaluate("dispatchEvent(new Event('resize'))")
+    assert page.evaluate(OPENED) == was, 'a redraw has nothing to put right'
+
+
+# With more in the column than a low screen can hold, one column is the answer, and never a column that is cut. Chrome
+# on an iPad in landscape, 750 px tall, still holds a late job or a job at stake beside the full card.
+@pytest.mark.parametrize('size', LOW, ids=lambda s: f'{s[0]}x{s[1]}')
+@pytest.mark.parametrize('name', ['one-late', 'two-late', 'at-stake', 'rehearsal', 'placido', 'broken-late-unconfirmed'])
+def test_a_low_wide_screen_with_a_full_column_has_two_columns_or_one_and_never_a_cut_one(state, name, size):
+    page = state(name, size)
+    was, seen = page.evaluate(OPENED), page.evaluate(IN_COLUMN)
+    if size == (1180, 750) and name in ('one-late', 'two-late', 'at-stake'): assert was['two']
+    if was['two']:
+        assert was['cut'] == [] and not was['scrolls'] and seen['card'] and seen['serve'] and seen['page']
+    else:
+        assert not seen['page'], 'one column, and the page scrolls'
+        assert page.locator('.ckcontrols').evaluate("(e) => getComputedStyle(e).position") == 'sticky'
+    assert seen['exit'] and seen['pages'], 'the way out and the pages are in view as it opens, either way'
 
 
 def test_cook_mode_uses_its_six_sizes_and_no_others(state):
@@ -397,13 +437,15 @@ def test_the_fix_is_previewed_then_done_then_undone(state):
 # ---------- staying in cook mode ----------
 
 PAGES = ['#cook', '#plan', '#food', '#kitchen']
+# Every link in cook mode: "Exit cook mode", which goes to Plan, then the pages.
+WAYS_OUT = ['#plan'] + PAGES
 
 
 def test_the_only_ways_out_of_cook_mode_are_its_pages_and_nothing_in_it_edits_the_plan(state):
     page = state('broken-late-unconfirmed')
     ways_out = "() => [...document.querySelectorAll('#v-cook a, .modal:not([hidden]) a')].map((a) => a.getAttribute('href'))"
     fields = "() => [...document.querySelectorAll('input, select, textarea, [contenteditable]')].filter((e) => e.checkVisibility() && e.name !== 'themeInKey').map((e) => e.outerHTML)"
-    assert page.evaluate(ways_out) == PAGES
+    assert page.evaluate(ways_out) == WAYS_OUT
     assert page.locator('header, .site-footer, .undobar, [data-act=zoom], [data-act=order]').locator('visible=true').count() == 0
     sheets = ['[data-act=cookkey]', '[data-act=clashes]'] + [f'.ckrow.k-{k} .ckopen' for k in ('oven', 'hob', 'handsOn', 'rest', 'heat', 'job')] + ['.ckmore', '.anyopen']
     for opens in sheets:
@@ -411,7 +453,7 @@ def test_the_only_ways_out_of_cook_mode_are_its_pages_and_nothing_in_it_edits_th
         if opens == '.ckmore': page = state('queue')
         if opens == '.anyopen': page.locator('.ckanybtn').click()
         page.locator(opens).first.click()
-        assert page.evaluate(ways_out) == PAGES and page.evaluate(fields) == [], opens
+        assert page.evaluate(ways_out) == WAYS_OUT and page.evaluate(fields) == [], opens
         sheet = page.locator('.modal').bounding_box()
         assert round(sheet['x']) == 440, 'the column stays in view'
         page.locator('.modal [data-act=close]').click()
@@ -446,7 +488,7 @@ def test_it_asks_to_keep_the_screen_awake_and_again_on_coming_back(state):
     page.evaluate("() => { lock.dispatchEvent(new Event('release')); document.dispatchEvent(new Event('visibilitychange')); }")
     page.wait_for_function('asked === 2')
     assert page.locator('.asleep').count() == 0
-    page.locator('#nowCol a[href="#plan"]').click()
+    page.locator('#nowCol .ckpages a[href="#plan"]').click()
     page.locator('#v-plan').wait_for()
     page.evaluate("location.hash = '#cook'")
     page.wait_for_function('asked === 3')
@@ -537,7 +579,7 @@ def test_the_step_sheet_changes_nothing_in_cook_mode_but_its_stops_and_a_tap_on_
     row.locator('.ckopen').click()
     assert [b.get_attribute('data-act') for b in sheet.locator('button').all()] == ['close', 'stop', 'stop', 'stop', 'when'], 'confirmed: its stops, and the time someone gave'
     page.locator('.modal [data-act=close]').click()
-    page.locator('#nowCol a[href="#plan"]').click()
+    page.locator('#nowCol .ckpages a[href="#plan"]').click()
     page.locator('#dayRows .drow.k-oven .dmain').first.click()
     assert sheet.locator('[data-act=pin]').count() == 1 and sheet.locator('[data-act=nudge]').count() == 4
 
@@ -832,7 +874,7 @@ SAYS = "(e) => e.innerText.replace(/\\s+/g, ' ').trim()"
 def test_the_column_at_its_new_sizes_the_full_card_the_queue_the_line_and_any_time(state):
     page = state('queue')
     look = lambda sel: page.evaluate(LOOK, sel)
-    assert page.locator('#nowCol .ckwm, #nowCol .ckcould').count() == 0 and 'Exit cook mode' not in page.locator('#nowCol').inner_text()
+    assert page.locator('#nowCol .ckwm, #nowCol .ckcould').count() == 0 and page.locator('#nowCol .cktop .ckexit').inner_text() == 'Exit cook mode'
     # The face on the left and the clock on the right, at 52.
     face, clock = look('.cklogo .bot'), look('.cc .time')
     assert face['left'] < clock['left'] and clock['size'] == 52 and clock['right'] == 440 - 4 - 28

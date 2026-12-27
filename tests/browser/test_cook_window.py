@@ -2,6 +2,7 @@
 keyboard do to the window, what they must not do, and where the pages sit while the one-column page scrolls."""
 import copy
 import json
+import time
 
 import pytest
 
@@ -9,7 +10,9 @@ from .conftest import ON_THE_DAY, ROOT, plan_of
 
 SPAN = 140
 NOW = ON_THE_DAY.hour * 60 + ON_THE_DAY.minute
-ONE, TWO, PHONE = (1366, 768), (1366, 1024), (390, 844)
+ONE, TWO, PHONE = (1024, 768), (1366, 1024), (390, 844)
+# Wide enough for two columns but too short for them: one column, by its height.
+SHORT = (1366, 540)
 # The minute the window starts at, read off the axis: a time on it, and how far along it is.
 LO = """() => { const ax = document.querySelector('#cookAxis'), t = ax.querySelector('.time'), [h, m] = t.textContent.split(':').map(Number);
     const a = ax.getBoundingClientRect(), b = t.getBoundingClientRect(); return h * 60 + m - (b.left + b.width / 2 - a.left) / a.width * 140; }"""
@@ -35,8 +38,9 @@ def cook(app, calm):
         a = app(doc, at=ON_THE_DAY, size=size, **more)
         page = a.open('#cook')
         page.evaluate('document.fonts.ready')
-        assert page.evaluate("document.body.classList.contains('two')") == (size == TWO)
-        if size != TWO:
+        two = size[0] >= 1100 and size[1] >= 560
+        assert page.evaluate("document.body.classList.contains('two')") == two
+        if not two:
             page.evaluate("document.querySelector('#cookRows').scrollIntoView()")
         page.clock.run_for(50)
         return a, page
@@ -126,6 +130,39 @@ def test_a_real_finger_in_chromium_drags_the_window_sideways_and_scrolls_the_pag
     swipe(8, -140)
     assert page.evaluate('scrollY') > top + 80, 'the page scrolls under a finger that starts on a track'
     assert lo(page) == was
+
+
+@pytest.mark.parametrize('size', [TWO, ONE], ids=['two columns', 'one column'])
+@pytest.mark.parametrize('wait', [0.05, 0.3])
+def test_a_tick_tapped_straight_after_a_real_finger_drags_the_window_is_not_lost(cook, browser, size, wait):
+    """A finger that lifts while it's still moving starts a fling in Chromium, and the tap that stops a fling is thrown
+    away. The drag's first move is kept from the browser, so there is none."""
+    if browser.browser_type.name != 'chromium': pytest.skip('only Chromium can be sent a real touch')
+    a, page = cook(size, has_touch=True)
+    cdp = a.context.new_cdp_session(page)
+    send = lambda kind, *at: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': 1} for x, y in at]})
+    # A row's stop that isn't chosen, in view with nothing over it: where it is, whose it is and which it is.
+    stop = """() => { for (const e of document.querySelectorAll('.ckrow .stop[aria-pressed=false]')) { const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+        if (y > 0 && y < innerHeight && e.contains(document.elementFromPoint(x, y))) return [x, y, e.closest('.ckrow').dataset.id, e.dataset.to]; } }"""
+    way = -1
+    for go in range(4):
+        # A minute without a touch has taken the list back to its top.
+        if size != TWO: page.evaluate("document.querySelector('#cookRows').scrollIntoView()")
+        home, saved = lo(page), a.saved(page)
+        x, y, width, _ = page.evaluate(TRACK)
+        send('touchStart', (x, y))
+        for n in range(1, 11): send('touchMove', (x + way * 12 * n, y + n))
+        send('touchEnd')
+        time.sleep(wait)
+        sx, sy, row, to = page.evaluate(stop)
+        send('touchStart', (sx, sy))
+        send('touchEnd')
+        page.wait_for_function(f"document.querySelector('.ckrow[data-id=\"{row}\"] .stop[data-to={to}]').getAttribute('aria-pressed') === 'true'", timeout=2000)
+        assert a.saved(page) != saved, 'the tick is saved'
+        assert abs(lo(page) - (home - way * 120 / width * SPAN)) < 2, 'and the window moved with the finger'
+        # Let the tick's hold end, and the window go home, before the next go.
+        page.clock.run_for(61_000)
+    assert a.errors == []
 
 
 @pytest.mark.parametrize('size', [TWO, ONE], ids=['two columns', 'one column'])
@@ -346,7 +383,7 @@ def test_the_plan_is_not_worked_out_again_while_the_window_moves(app, calm):
 
 # ---- the way out stays in view ----
 
-@pytest.mark.parametrize('size', [(1366, 768), (1024, 768), (820, 1180), PHONE], ids=lambda s: f'{s[0]}x{s[1]}')
+@pytest.mark.parametrize('size', [SHORT, (1024, 768), (820, 1180), PHONE], ids=lambda s: f'{s[0]}x{s[1]}')
 def test_in_one_column_the_pages_and_key_stay_at_the_top_while_the_page_scrolls_and_plan_leaves_cook_mode(cook, size):
     a, page = cook(size)
     page.evaluate('window.scrollTo(0, 0)')
@@ -376,7 +413,7 @@ def test_in_one_column_the_pages_and_key_stay_at_the_top_while_the_page_scrolls_
     assert a.errors == []
 
 
-@pytest.mark.parametrize('size', [(1366, 768), (1024, 768), PHONE], ids=lambda s: f'{s[0]}x{s[1]}')
+@pytest.mark.parametrize('size', [SHORT, (1024, 768), PHONE], ids=lambda s: f'{s[0]}x{s[1]}')
 def test_in_one_column_a_row_brought_into_view_rests_below_the_stuck_row_and_the_axis(cook, size):
     a, page = cook(size)
     clear = "(sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return Math.min(...[...document.querySelectorAll('.ckcontrols, #cookHead')].filter((e) => getComputedStyle(e).position === 'sticky').map((e) => b.top - e.getBoundingClientRect().bottom)); }"
@@ -401,11 +438,74 @@ def test_in_one_column_a_row_brought_into_view_rests_below_the_stuck_row_and_the
     assert a.errors == []
 
 
-def test_two_columns_are_as_they_were_the_row_is_in_the_column_and_nothing_sticks(cook):
-    a, page = cook(TWO)
+@pytest.mark.parametrize('size', [TWO, (1366, 768), (1180, 750), (1195, 642)], ids=lambda s: f'{s[0]}x{s[1]}')
+def test_two_columns_are_as_they_were_the_row_is_in_the_column_and_nothing_sticks(cook, size):
+    a, page = cook(size)
     row, head = page.locator('.ckcontrols'), page.locator('#cookHead')
     assert row.evaluate("(e) => getComputedStyle(e).position") == 'static'
     assert head.evaluate("(e) => getComputedStyle(e).position") == 'relative' and head.evaluate(BOX)['top'] == 0
     col = page.locator('#nowCol').evaluate(BOX)
-    assert col['height'] == 1024 and page.evaluate('document.documentElement.scrollHeight') == 1024
+    assert col['height'] == size[1] and page.evaluate('document.documentElement.scrollHeight') == size[1]
+    # The way out is in the column, in view without a scroll, and Plan leaves cook mode.
+    for control in ('.ckpages a[href="#plan"]', '.ckpages a[href="#food"]', '.ckpages a[href="#kitchen"]', '[data-act=cookkey]'):
+        assert page.locator(control).evaluate(IN_VIEW) and page.locator(control).evaluate(ON_TOP), control
+    page.locator('.ckpages a[href="#plan"]').click()
+    page.wait_for_function("location.hash === '#plan' && !document.body.classList.contains('cook')", timeout=3000)
+    assert a.errors == []
+
+
+# ---- "Exit cook mode", in the top line ----
+
+TOP_LINE = """() => { const top = document.querySelector('.cktop'), line = top.getBoundingClientRect();
+    const kids = [...top.children].map((e) => { const b = e.getBoundingClientRect(); return { name: e.classList[e.classList.length - 1], left: b.left, right: b.right, top: b.top, bottom: b.bottom, cut: e.scrollWidth > e.clientWidth + 1 }; });
+    const over = kids.flatMap((a, i) => kids.slice(i + 1).filter((b) => a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5).map((b) => a.name + ' on ' + b.name));
+    return { kids, over, out: kids.filter((k) => k.left < line.left - .5 || k.right > line.right + .5 || k.top < line.top - .5 || k.bottom > line.bottom + .5).map((k) => k.name),
+        under: top.classList.contains('under'), wide: document.documentElement.scrollWidth > innerWidth }; }"""
+WIDTHS = [(1366, 1024), (1195, 642), (1099, 900), (820, 1180), (700, 900), (699, 900), (430, 900), (390, 844)]
+
+
+@pytest.mark.parametrize('size', WIDTHS, ids=lambda s: f'{s[0]}x{s[1]}')
+@pytest.mark.parametrize('rehearsal', [False, True], ids=['the day', 'rehearsal'])
+def test_the_top_line_holds_the_face_the_way_out_and_the_clock_with_nothing_cut_or_overlapping(cook, size, rehearsal):
+    a, page = cook(size, rehearsal)
+    page.evaluate('window.scrollTo(0, 0)')
+    top = page.evaluate(TOP_LINE)
+    names = [k['name'] for k in top['kids']]
+    assert names == (['cklogo', 'ckexit', 'rehearsal', 'cc'] if rehearsal else ['cklogo', 'ckexit', 'cc'])
+    assert top['over'] == [] and top['out'] == [] and not any(k['cut'] for k in top['kids']) and not top['wide']
+    at = {k['name']: k for k in top['kids']}
+    exit = page.locator('.cktop .ckexit')
+    assert exit.inner_text() == ('Exit' if rehearsal else 'Exit cook mode') and exit.get_attribute('href') == '#plan'
+    assert 0 <= at['ckexit']['left'] - at['cklogo']['right'] <= 8.5, 'straight after the face'
+    assert at['ckexit']['bottom'] - at['ckexit']['top'] >= 44 and at['ckexit']['right'] - at['ckexit']['left'] >= 44
+    # On the day the face, the button and the clock share the line. In a rehearsal the tag is on it too where it fits,
+    # and on a line of its own under it where it doesn't: in the column, and on a phone.
+    same_line = lambda x, y: at[x]['top'] < at[y]['bottom'] and at[y]['top'] < at[x]['bottom']
+    assert same_line('cklogo', 'ckexit') and same_line('ckexit', 'cc') and at['cc']['left'] > at['ckexit']['right']
+    if rehearsal:
+        narrow = size[0] >= 1100 or size[0] <= 390
+        assert top['under'] == narrow
+        if narrow: assert at['rehearsal']['top'] >= at['cc']['bottom'] - 12 and at['rehearsal']['top'] >= at['ckexit']['bottom']
+        else: assert same_line('rehearsal', 'cc') and at['ckexit']['right'] < at['rehearsal']['left'] and at['rehearsal']['right'] < at['cc']['left']
+    else:
+        assert not top['under']
+    assert a.errors == []
+
+
+@pytest.mark.parametrize('size', [TWO, (1195, 642), ONE, PHONE], ids=lambda s: f'{s[0]}x{s[1]}')
+@pytest.mark.parametrize('rehearsal', [False, True], ids=['the day', 'rehearsal'])
+def test_a_tap_on_exit_cook_mode_leaves_cook_mode_for_plan(cook, size, rehearsal):
+    a, page = cook(size, rehearsal)
+    page.evaluate('window.scrollTo(0, 0)')
+    saved = a.saved(page)
+    exit = page.locator('.cktop .ckexit')
+    assert exit.evaluate(IN_VIEW) and exit.evaluate(ON_TOP)
+    exit.click()
+    page.wait_for_function("location.hash === '#plan' && !document.body.classList.contains('cook')", timeout=3000)
+    assert page.locator('#v-plan').is_visible() and page.locator('#v-cook').is_hidden()
+    assert a.saved(page) == saved, 'leaving changes nothing: what was ticked and the rehearsal stay'
+    # And Cook, first in the header, comes back.
+    page.locator('header a[href="#cook"]').click()
+    page.wait_for_function("document.body.classList.contains('cook')", timeout=3000)
+    assert page.locator('.cktop .ckexit').count() == 1
     assert a.errors == []

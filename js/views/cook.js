@@ -197,7 +197,10 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const next = cookNext(plan, P), cards = held?.cards ? heldCards(held.cards, next.cards) : next.cards;
   const anytime = held?.any ?? cookAny(plan, P, next.cards);
   const pages = `<a href="#cook" aria-current="page">${esc(t('nav.cook'))}</a>${PAGES.map((p) => `<a href="#${p}">${esc(t('nav.' + p))}</a>`).join('')}`;
-  const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${plan.rehearsalTime != null ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
+  // The way out, straight after the face. A rehearsal's line holds its tag too, so there the button says less.
+  const rehearsing = plan.rehearsalTime != null;
+  const exit = `<a class="btn secondary ckexit" href="#plan"${rehearsing ? ` aria-label="${esc(t('cook.exit'))}"` : ''}>${esc(t(rehearsing ? 'cook.exitShort' : 'cook.exit'))}</a>`;
+  const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
     ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
     ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
@@ -225,7 +228,15 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
 // The kitchen line counts its jobs up to the last card that shows, and goes when that's none of them.
 // roomy: nothing has to give way. The any-time panel scrolls inside itself, so with it open nothing does either.
 const TRIMS = ['trim-reason', 'trim-title', 'trim-late'];
+// The top line: where it can't hold the face, the way out, the rehearsal's tag and the clock, the tag goes under it.
+export function fitTop(col) {
+  const top = col.querySelector('.cktop');
+  if (!top) return;
+  top.classList.remove('under');
+  top.classList.toggle('under', top.scrollWidth > top.clientWidth);
+}
 export function fitColumn(col, roomy = false) {
+  fitTop(col);
   col.classList.remove(...TRIMS);
   const cards = [...col.querySelectorAll('.ckcard, .ckq')], line = col.querySelector('.ckmore');
   for (const el of [...cards, ...(line ? [line] : [])]) el.hidden = false;
@@ -380,5 +391,5 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
   const course = nextCourse(plan, now), left = planRows(plan, P).filter((r) => r.tick && !isDone(r) && (!course || r.due < toMin(course.servedAt))).length;
   const last = undo || `<span class="togo">${esc(course ? t(left ? 'cook.toGo' : 'cook.noneToGo', { n: left, course: course.name }) : t('cook.toGoEnd', { n: left }))}</span>`;
   // The axis takes the focus, for Left and Right to move the window.
-  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0">${axis.join('')}${flags}</div>`, rows: `${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div>`, last };
+  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${axis.join('')}${flags}</div>`, rows: `${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div>`, last };
 }

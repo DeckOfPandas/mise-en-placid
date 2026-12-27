@@ -22,7 +22,7 @@ import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { ovenSheetHTML, laneRowSheetHTML } from './views/lanes.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, kitchenShown, BACK, AHEAD } from './views/cook.js';
+import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, fitTop, kitchenShown, BACK, AHEAD } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -370,7 +370,7 @@ let homeward = 0, frame = 0;
 // drag: the press that may become one, { id, x, y, lo, top, mouse, way: null | 'x' | 'y' }, with where the window
 // and the list were when it began. dragged: the press moved far enough that the click that ends it is no tap.
 let drag = null, dragged = false;
-const DRAG_PX = 8, STEP = 30, LINE_PX = 16;
+const DRAG_PX = 6, STEP = 30, LINE_PX = 16;
 
 function goHome() {
   clearTimeout(homeward);
@@ -395,6 +395,18 @@ const scroller = () => (document.body.classList.contains('two') ? $('#cookRows')
 
 const ckDay = $('.ckday');
 const endDrag = () => { drag = null; document.body.classList.remove('panning'); };
+// Whether the press has become a drag, once it has moved far enough to say which way. Up and down with a finger is
+// the browser's own scroll, which ends the press itself.
+function turned(dx, dy) {
+  if (drag.way) return true;
+  if (Math.hypot(dx, dy) < DRAG_PX) return false;
+  drag.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  if (drag.way === 'y' && !drag.mouse) { drag = null; return false; }
+  dragged = true;
+  document.body.classList.add('panning');
+  getSelection()?.removeAllRanges();
+  return true;
+}
 addEventListener('pointerdown', () => { dragged = false; }, true);
 ckDay.addEventListener('pointerdown', (e) => {
   if ((e.pointerType === 'mouse' && e.button !== 0) || !onTimeline(e.clientX, e.clientY)) return;
@@ -405,15 +417,7 @@ addEventListener('pointermove', (e) => {
   // A button let go outside the window sends no "up".
   if (drag.mouse && !e.buttons) return endDrag();
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.way) {
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_PX) return;
-    drag.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-    // Up and down with a finger is the browser's own scroll, which ends the press itself.
-    if (drag.way === 'y' && !drag.mouse) { drag = null; return; }
-    dragged = true;
-    document.body.classList.add('panning');
-    getSelection()?.removeAllRanges();
-  }
+  if (!turned(dx, dy)) return;
   if (drag.way === 'x') {
     // Held at an end, the window starts back the moment the drag turns round.
     const want = drag.lo - minutesOf(dx);
@@ -421,6 +425,13 @@ addEventListener('pointermove', (e) => {
   } else scroller().scrollTop = drag.top - dy;
 });
 for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, (e) => { if (e.pointerId === drag?.id) endDrag(); });
+// A finger's sideways drag is kept from the browser from its first move. touch-action alone leaves Chromium a fling
+// to start when the finger lifts while moving, and the tap that follows a fling stops it and is thrown away.
+ckDay.addEventListener('touchmove', (e) => {
+  const at = e.touches[0];
+  if (!drag || drag.mouse || e.touches.length !== 1 || !turned(at.clientX - drag.x, at.clientY - drag.y)) return;
+  if (drag.way === 'x' && e.cancelable) e.preventDefault();
+}, { passive: false });
 // The click that ends a drag opens no sheet and ticks nothing. One from the keyboard is never that.
 addEventListener('click', (e) => {
   if (!dragged || !e.detail) return;
@@ -444,11 +455,11 @@ ckDay.addEventListener('keydown', (e) => {
 
 // Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page
 // scrolls. The column has that height only under .two, so .two goes on before anything is measured.
-const bigEnough = matchMedia('(width >= 1100px) and (height >= 800px)');
+const bigEnough = matchMedia('(width >= 1100px) and (height >= 560px)');
 function fit() {
   if (!isCook()) return false;
   // The any-time panel scrolls inside itself, so it has the columns the screen had when it opened.
-  if (anyOpen && bigEnough.matches) return false;
+  if (anyOpen && bigEnough.matches) { fitTop($('#nowCol')); return false; }
   document.body.classList.toggle('two', bigEnough.matches);
   const over = bigEnough.matches && fitColumn($('#nowCol')) > 0;
   if (over) document.body.classList.remove('two');
@@ -457,7 +468,7 @@ function fit() {
 }
 addEventListener('resize', () => { if (isCook() || view() === 'plan') render(); else placeAdds(); });
 // Words are measured in the page's own faces, which arrive after the first draw: each arrival lays Plan out again.
-const fontsIn = () => { widths.clear(); placeAdds(); if (view() === 'plan') render(); };
+const fontsIn = () => { widths.clear(); placeAdds(); if (view() === 'plan') render(); else if (isCook()) fit(); };
 document.fonts?.ready.then(fontsIn);
 document.fonts?.addEventListener?.('loadingdone', fontsIn);
 

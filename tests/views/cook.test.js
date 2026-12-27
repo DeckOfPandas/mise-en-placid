@@ -321,7 +321,7 @@ test('a step with a card is not counted again under "Any time"', () => {
 
 test('the any-time panel: its head, its sentence, each job a card with its detail and worded stops, and the serving block', () => {
   const d = settled('11:00'), P = d.P, panel = columnHTML(d.plan, P, { any: true });
-  assert.match(text(panel), /^11 : 00 Cook Plan Food Kitchen Key Any time Close Jobs with no fixed time, and steps that can start early\. Good ones to hand to a spare pair of hands\. Empty the dishwasher 10 mins · any time To do Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 To do Going ✓ Finished Main on the table 14:30$/);
+  assert.match(text(panel), /^Exit cook mode 11 : 00 Cook Plan Food Kitchen Key Any time Close Jobs with no fixed time, and steps that can start early\. Good ones to hand to a spare pair of hands\. Empty the dishwasher 10 mins · any time To do Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 To do Going ✓ Finished Main on the table 14:30$/);
   assert.doesNotMatch(panel, /class="cknext|class="ckslot|ckanybtn|ckmore/, 'it stands in for the slot, Next and the button');
   assert.match(panel, /<button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">Close<\/button>/);
   assert.equal(panel.split('<li class="anycard').length - 1, 2);
@@ -339,13 +339,19 @@ test('the any-time panel: its head, its sentence, each job a card with its detai
   assert.equal(columnHTML(d.plan, d.at('11:00'), { any: true }).split('<li class="anycard').length - 1, 1);
 });
 
-test('the top of the column: the face and the clock, then the pages with Cook chosen, and Key', () => {
+test('the top of the column: the face, "Exit cook mode" and the clock, then the pages with Cook chosen, and Key', () => {
   const { plan, P } = fresh('13:20'), column = columnHTML(plan, P);
-  assert.match(column, /^<div class="cktop"><span class="cklogo"><svg class="bot"[\s\S]*?<\/svg><\/span><span class="cc">/);
-  assert.doesNotMatch(column, /ckwm|Exit cook mode|Mise en/);
+  // Straight after the face, the way out: a secondary button that is a link to Plan.
+  assert.match(column, /^<div class="cktop"><span class="cklogo"><svg class="bot"[\s\S]*?<\/svg><\/span><a class="btn secondary ckexit" href="#plan">Exit cook mode<\/a><span class="cc">/);
+  assert.equal(column.match(/ckexit/g).length, 1);
+  assert.doesNotMatch(column, /ckwm|Mise en/);
   assert.match(column, /<nav class="toggle ckpages" aria-label="Views"><a href="#cook" aria-current="page">Cook<\/a><a href="#plan">Plan<\/a><a href="#food">Food<\/a><a href="#kitchen">Kitchen<\/a><\/nav><button type="button" class="btn secondary" data-act="cookkey">Key<\/button>/);
-  // In a rehearsal its tag is between the face and the clock.
-  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
+  // In a rehearsal the line holds its tag too, so the button says "Exit", and is still named in full.
+  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><a class="btn secondary ckexit" href="#plan" aria-label="Exit cook mode">Exit<\/a><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
+  // On another day, and with no date, it is there as on the day.
+  const off = christmas(), other = planOf(off, 'calm');
+  other.rehearsalTime = null;
+  assert.match(columnHTML(other, compute(off, other, OFF_DAY)), /<\/span><a class="btn secondary ckexit" href="#plan">Exit cook mode<\/a><span class="cc">/);
 });
 
 test('in cook mode a step’s sheet changes nothing but its stops, which are under its title with their words', () => {
@@ -645,7 +651,7 @@ test('now out of view: its flag at that edge of the axis, a button that says "Ba
   assert.equal(axisOf(at(now - SPAN).head).away, null);
   assert.equal(axisOf(at(now + 1).head).away[1], 'l');
   // The axis takes the focus, and keeps its place in the page whether or not the button is in it.
-  for (const day of [later, seen]) assert.match(day.head, /<div class="ax" id="cookAxis" tabindex="0">/);
+  for (const day of [later, seen]) assert.match(day.head, /<div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="Timeline\. The left and right arrow keys move it\.">/);
 });
 
 test('the flag goes under a serving flag that is in its way, and the axis has no time there', () => {

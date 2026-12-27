@@ -37,6 +37,7 @@ export const STRINGS = {
 
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
+  'cook.exitShort': 'Exit', // temporary
   'cook.fixDo': 'Do it',
   'cook.rehearsal': 'Rehearsal',
   'cook.next': 'Next',
@@ -62,6 +63,7 @@ export const STRINGS = {
   'cook.was': 'Was {at|time}',
   'cook.wasFlag': 'was {at|time}',
   'cook.backToNow': 'Back to now', // temporary
+  'cook.axisName': 'Timeline. The left and right arrow keys move it.', // temporary
   'cook.stays': 'stays where it is',
   'cook.startedAt': 'Started {at|time}',
   'cook.outAt': 'Out at {at|time}',
