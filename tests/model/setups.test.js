@@ -11,7 +11,7 @@ import { byHand } from '../../js/model/moving.js';
 import { moveCourses } from '../../js/model/schedule.js';
 import { canStay, placesOf } from '../../js/model/planner.js';
 import { toMin, hm } from '../../js/model/time.js';
-import { christmas, planSnapshot, roasts, fourSetups, plainOven, shelfOf, shelfRows, OFF_DAY } from '../helpers.js';
+import { christmas, oldSnapshot, roasts, fourSetups, plainOven, shelfOf, shelfRows, OFF_DAY } from '../helpers.js';
 
 const fixture = (name) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 const planned = (foods, ovens) => { const { doc, plan } = roasts(foods, ovens); return compute(doc, plan, OFF_DAY); };
@@ -35,7 +35,7 @@ const HAM_STAYS = [['Ham', '11:00', '14:00', { cm: 9, minSize: 'small', kitId: '
 test('1. with one setup an oven, the four example plans come out as they did: placements, rows and issues', () => {
   const was = JSON.parse(fixture('plans-on-schema-1.json')), doc = christmas();
   assert.deepEqual(doc.plans.map((p) => p.id), Object.keys(was));
-  for (const plan of doc.plans) assert.deepEqual(JSON.parse(JSON.stringify(planSnapshot(doc, plan))), was[plan.id], plan.name);
+  for (const plan of doc.plans) assert.deepEqual(JSON.parse(JSON.stringify(oldSnapshot(doc, plan))), was[plan.id], plan.name);
   assert.ok(doc.plans.every((plan) => !compute(doc, plan, OFF_DAY).extras.some((x) => x.type === 'setup')), 'expected no shelf rows for ovens with one setup');
 });
 
@@ -44,15 +44,15 @@ test('2. a tall roast until 13:00, then two deep tins from 13:10: a tall setup f
   assert.deepEqual(bad(P), []);
   assert.ok(TALL.includes(shelfOf(P, 'Turkey')), shelfOf(P, 'Turkey'));
   assert.deepEqual([shelfOf(P, 'Roast potatoes'), shelfOf(P, 'Parsnips')].map((x) => x.slice(0, -1)).sort(), ['Two shelves, lower, big', 'Two shelves, upper, big']);
-  assert.deepEqual(shelfRows(P), [`09:40 Set the Bottom oven shelves to ${setupOf(P, 'Turkey').name.toLowerCase()}`, '13:00 Move the Bottom oven shelves to two shelves']);
+  assert.deepEqual(shelfRows(P), [`09:45 Set the Bottom oven shelves to ${setupOf(P, 'Turkey').name.toLowerCase()}`, '13:00 Move the Bottom oven shelves to two shelves']);
   assert.equal(rowOf(P, 'Move').detail, 'Before Roast potatoes go in at 13:10. Upper rack on the middle runner.');
   assert.equal(hm(rowOf(P, 'Move').end), '13:10', 'expected its line to run until the food goes in');
 });
 
 test('3. a plan that fits one setup has the "Set" row, 5 minutes before the oven goes on, and no "Move" row', () => {
   const P = planned([['Potatoes', '12:00', '13:00', { cm: 6 }], ['Parsnips', '12:10', '13:00', { cm: 6 }]]);
-  assert.deepEqual(shelfRows(P), ['11:40 Set the Bottom oven shelves to two shelves']);
-  assert.equal(hm(P.extras.find((x) => x.type === 'on').at), '11:45');
+  assert.deepEqual(shelfRows(P), ['11:45 Set the Bottom oven shelves to two shelves']);
+  assert.equal(hm(P.extras.find((x) => x.type === 'on').at), '11:50');
   assert.equal(rowOf(P, 'Set').detail, 'Before Potatoes go in at 12:00. Upper rack on the middle runner.');
 });
 
@@ -60,7 +60,7 @@ test('4. food on the lower shelf stays in through a move when it fits both headr
   const P = planned(HAM_STAYS);
   assert.deepEqual(bad(P), []);
   assert.deepEqual(['Ham', 'Gratin', 'Goose'].map((n) => shelfOf(P, n)), ['Two shelves, lower, small1', 'Two shelves, upper, big1', 'Tall below, lower, small2']);
-  assert.deepEqual(shelfRows(P), ['10:40 Set the Bottom oven shelves to two shelves', '13:00 Move the Bottom oven shelves to tall below'], 'expected the shelves to move when the gratin is out, with the ham still in');
+  assert.deepEqual(shelfRows(P), ['10:45 Set the Bottom oven shelves to two shelves', '13:00 Move the Bottom oven shelves to tall below'], 'expected the shelves to move when the gratin is out, with the ham still in');
 
   // A taller ham fits under the upper rack only where it's high: it's in when the gratin needs the rack lower.
   const blocked = planned([['Ham', '11:00', '14:00', { cm: 12 }], ['Gratin', '12:00', '13:00', { cm: 12 }]]);
@@ -134,8 +134,8 @@ test('7a. if Placido chooses another setup, its row is another row, not the one 
 test('8. on the day: unticked after its time is not confirmed; the answer works; "Everything up to now went to plan" settles it', () => {
   const { plan, at } = onTheDay(TURKEY_THEN_TINS);
   const id = rowOf(at('09:00'), 'Set').id, row = (time) => at(time).extras.find((x) => x.id === id);
-  assert.equal(`${row('09:44').state} ${row('09:44').unconfirmed}`, 'notStarted false', 'expected it to be due for 5 minutes');
-  assert.equal(`${row('09:45').state} ${row('09:45').unconfirmed}`, 'done true');
+  assert.equal(`${row('09:49').state} ${row('09:49').unconfirmed}`, 'notStarted false', 'expected it to be due for 5 minutes');
+  assert.equal(`${row('09:50').state} ${row('09:50').unconfirmed}`, 'done true');
   const turkey = at('09:50').blocks[0];
   assert.equal(`${turkey.state} ${hm(turkey.start)}`, 'notStarted 10:00');
 
@@ -148,7 +148,7 @@ test('8. on the day: unticked after its time is not confirmed; the answer works;
 
   plan.progress = {};
   assert.equal(tick(plan, at('09:50'), id, { yes: true }), 'ticked');
-  assert.deepEqual(plan.progress[id], { state: 'done', startedAt: toMin('09:40'), doneAt: toMin('09:40') }, 'expected "Yes" to confirm it at its planned time');
+  assert.deepEqual(plan.progress[id], { state: 'done', startedAt: toMin('09:45'), doneAt: toMin('09:45') }, 'expected "Yes" to confirm it at its planned time');
 
   plan.progress = {};
   assert.ok(confirmAll(plan, at('09:50')) >= 1);
@@ -160,7 +160,7 @@ test('9. loading: a document saved before setups loads and plans the same; savin
   assert.equal(JSON.parse(text).schema, 1);
   const doc = load(text);
   assert.equal(doc.schema, SCHEMA);
-  for (const plan of doc.plans) assert.deepEqual(JSON.parse(JSON.stringify(planSnapshot(doc, plan))), was[plan.id], plan.name);
+  for (const plan of doc.plans) assert.deepEqual(JSON.parse(JSON.stringify(oldSnapshot(doc, plan))), was[plan.id], plan.name);
   const oven = doc.kitchens[0].ovens[0], before = JSON.parse(text).kitchens[0].ovens[0];
   assert.deepEqual(oven.setups, [{ id: 's1', name: '', how: '', shelves: before.shelves }]);
   assert.ok(!('shelves' in oven));
@@ -280,7 +280,7 @@ test('a move with less than 5 minutes costs 4 more: where food can go in first a
 test('an oven that goes off before its shelves are needed another way: the move is due 5 minutes before it goes on again', () => {
   const P = planned([['Turkey', '09:00', '11:00', { cm: 20 }], ['Roast potatoes', '13:10', '14:00', { cm: 6 }], ['Parsnips', '13:10', '14:00', { cm: 6 }]]);
   assert.deepEqual(P.extras.filter((x) => x.oven?.id === 'bottom').sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.type}`),
-    ['08:40 setup', '08:45 on', '11:00 off', '12:50 setup', '12:55 on', '14:00 off']);
+    ['08:45 setup', '08:50 on', '11:00 off', '12:55 setup', '13:00 on', '14:00 off']);
 });
 
 test('shelves of one name are one shelf whatever the capitals and spaces; two of one name in a setup pair up in order', () => {

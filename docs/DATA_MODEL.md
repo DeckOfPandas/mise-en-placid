@@ -4,14 +4,14 @@ One JSON document holds everything. It lives in localStorage under `mise-en-plac
 
 **The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
 
-## Schema 4
+## Schema 5
 
 All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
 
 ```js
 {
   app: "mise-en-placid",
-  schema: 4,
+  schema: 5,
   lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
@@ -25,6 +25,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       microwaveWatts: 900 | null,                             // null = not known
       widthCm, depthCm,                                       // inside, wall to wall
       maxDialC: 230 | null,                                   // the most its own dial goes to; null = no limit
+      heatMins: 10 | null,                                    // minutes to heat from cold; null = the usual 10
       setups: [{                                              // shelf setups: at least one
         id, name, how,                                        // how: "Upper rack on the middle runner"
         shelves: [{ id, name, headroomCm, crisps: true|false }]
@@ -157,6 +158,7 @@ They are written at each download and compared with the document as it is now, t
 ## What an oven can do
 
 - `kind` says how an oven roasts: `fan`, `conventional`, or `none` for one that doesn't. `grills` and `microwaves` say what else it does, in any mix. An oven that does none of the three is allowed, and nothing is placed in it.
+- `heatMins` is how long the oven takes to heat from cold, in minutes: its "turn on" row comes that long before its first food. `null`, which an emptied field gives, counts as 10. It's shown only for an oven that roasts, and kept when the oven stops roasting.
 - `microwaveWatts` is kept when `microwaves` is unticked, so ticking it again brings the number back. It's shown only for an oven that microwaves.
 - A grill step goes on the first shelf listed in a setup, so the order of `shelves` means something for an oven that grills: top down.
 - A step that changes kind gets the fields its new kind needs and keeps the rest, unused. If it's pinned to an oven that can't do the new kind, it goes back to "auto". A step whose oven later stops grilling or microwaving stays pinned, and is a clash, until someone changes it.
@@ -170,9 +172,11 @@ They are written at each download and compared with the document as it is now, t
 
 | 3 | 4 | An oven or grill step left to Placido (`kitId: "auto"`) becomes `"previous"` when the nearest dish before it in its part, or its finishing steps, can suit it too: by kind and size where that dish is pinned, or where some piece of the plan's own kit suits both steps if that one is left to him as well. Nothing else changes. A plan made before this stays in one dish through a part where it can, as the planner now prefers, and plans the same except where a dish used to change mid-part. |
 
+| 4 | 5 | Each oven gets `heatMins: 10`, how long it takes to heat from cold. One that already has `heatMins` is left as it is. Nothing else changes. The planner used to allow every oven 15 minutes, so a plan made before this has its ovens turned on 5 minutes later; no food, placement or clash moves. |
+
 A `combi` roasts as a fan oven does, so after the migration its temperatures read "180°C fan", as any fan oven's do.
 
-`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. All three must keep loading and matching.
+`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, `tests/fixtures/saved-by-schema-4.json` as schema 4 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. All four must keep loading and matching. The plans were made when every oven took 15 minutes to heat, 10 to turn up and 5 to turn down, so the tests that match them give the planner those times (`oldSnapshot()` in `tests/helpers.js`); `tests/model/heating.test.js` shows that by today's times only the ovens' own rows move.
 
 ## Importing prototype exports (`v: 4`)
 

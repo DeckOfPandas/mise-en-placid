@@ -62,14 +62,29 @@ export function realDay() {
 }
 
 // What a plan comes to, in plain values: where every oven step went, every row, and every issue.
-export function planSnapshot(doc, plan, clock = OFF_DAY) {
-  const P = compute(doc, plan, clock);
+export function planSnapshot(doc, plan, clock = OFF_DAY, options = {}) {
+  const P = compute(doc, plan, clock, options);
   const pick = (r) => ({ kind: r.kind, tick: r.tick, start: r.start, end: r.end, due: r.due, title: r.title, sub: r.sub, name: r.name, detail: r.detail, lane: r.lane, state: r.state, stat: r.stat });
   return {
     places: Object.fromEntries(P.blocks.filter((b) => b.step.kind === 'oven').map((b) => { const p = P.place.get(b.step.id); return [b.step.id, p ? `${p.oven.id}|${p.shelf.id}|${p.kit.id}` : null]; })),
     rows: planRows(plan, P).map(pick),
     issues: P.issues.map((i) => ({ lvl: i.lvl, msg: i.msg, ids: i.ids })),
   };
+}
+
+// The heating times the prototype plans by, and the plans in tests/fixtures/plans-on-schema-1.json were made with:
+// every oven 15 minutes from cold, 10 to turn up and 5 to turn down. The app's own are an oven's heatMins and TURN
+// in js/model/events.js. oldHeat(): a copy of a document whose every oven takes 15 minutes.
+export const OLD_TURN = { up: 10, down: 5 };
+export function oldHeat(doc) {
+  const copy = structuredClone(doc);
+  for (const k of copy.kitchens) for (const o of k.ovens) o.heatMins = 15;
+  return copy;
+}
+// planSnapshot() by those times.
+export function oldSnapshot(doc, plan, clock = OFF_DAY) {
+  const old = oldHeat(doc);
+  return planSnapshot(old, old.plans.find((p) => p.id === plan.id), clock, { turn: OLD_TURN });
 }
 
 // One oven whose upper rack has three positions and comes out: four shelf setups. The upper shelves crisp.

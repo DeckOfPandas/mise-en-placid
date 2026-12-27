@@ -4,7 +4,7 @@ import { t, within } from '../strings.js';
 import { badge, bareRemoval, esc, removal } from './plan.js';
 import { opt, number, select } from './food.js';
 import { canMoveShelf, sameMeasures, shelvesThatStay, shownKitchen, twiceInKit } from '../model/kitchens.js';
-import { can, setupsOf } from '../model/planner.js';
+import { can, setupsOf, HEAT } from '../model/planner.js';
 import { wattsText } from '../model/events.js';
 import { fitsOn, hasShelves, insideOf, ovensFor, placesOfOven, whenMoving } from '../model/ovens.js';
 
@@ -177,7 +177,8 @@ function ovenHTML(c, o) {
       ${tick('grills', 'oven.grills')}${tick('microwaves', 'oven.microwaves')}
       ${o.microwaves ? number(t('oven.watts'), `${a('microwaveWatts')} placeholder="${esc(t('ph.watts'))}"`, o.microwaveWatts ?? '', '', 50) : ''}
       <span class="osizes">${cm('oven.w', 'widthCm', 'ph.ovenW')}${cm('oven.d', 'depthCm', 'ph.ovenD')}
-      ${roasts ? number(t('oven.max'), `${a('maxDialC')} placeholder="${esc(t('ph.ovenMax'))}"`, o.maxDialC ?? '') : ''}</span></div>
+      ${roasts ? number(t('oven.max'), `${a('maxDialC')} placeholder="${esc(t('ph.ovenMax'))}"`, o.maxDialC ?? '') : ''}
+      ${roasts ? number(t('oven.heat'), `${a('heatMins')} placeholder="${HEAT}"`, o.heatMins ?? '', '', 1) : ''}</span></div>
     ${shelves ? `<div class="menuhead setupshead"><h4>${esc(t('setup.title'))}</h4><p class="sample">${esc(t('setup.lead'))}</p></div>${setupsHTML(c, o)}`
       : `<p class="sample">${esc(t(o.microwaves ? 'oven.micro' : 'oven.nothing'))}</p>`}</div></article>`;
 }

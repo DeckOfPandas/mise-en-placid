@@ -44,13 +44,13 @@ test('an oven is drawn at 5px to a cm: more for a small shelf space, less for a 
 test('an oven lane: tinted from "turn on" to "turn off", heating until the food goes in, with its shelves as lines', () => {
   const { doc, plan } = roasts(TURKEY_THEN_TINS), { L } = lanes(doc, plan, '09:00'), [o] = L.ovens;
   assert.equal(L.ovens.length, 1);
-  assert.deepEqual(o.tint.map(span), ['09:45-14:00']);
-  assert.deepEqual(o.heat.map(span), ['09:45-10:00']);
+  assert.deepEqual(o.tint.map(span), ['09:50-14:00']);
+  assert.deepEqual(o.heat.map(span), ['09:50-10:00']);
   // Lines run from the start of the row that sets them, once the oven is on, until it goes off: here from "turn
   // on", a quarter of an hour before the turkey goes in.
   assert.deepEqual([...new Set(o.lines.map((l) => l.y))].sort((a, b) => a - b), [105, 210]);
-  assert.equal(Math.min(...o.lines.map((l) => l.from)), toMin('09:45'));
-  assert.equal(o.tint[0].from, toMin('09:45'));
+  assert.equal(Math.min(...o.lines.map((l) => l.from)), toMin('09:50'));
+  assert.equal(o.tint[0].from, toMin('09:50'));
   assert.equal(Math.max(...o.lines.map((l) => l.to)), toMin('14:00'));
   assert.deepEqual(o.rows.map((r) => r.sub), ['Set the shelves to tall above', 'Turn on to 180°C', 'Move the shelves to two shelves', 'Turn off']);
 });

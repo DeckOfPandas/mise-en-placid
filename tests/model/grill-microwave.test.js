@@ -12,7 +12,7 @@ import { setField, letPlacidoChoose } from '../../js/model/edit.js';
 import * as kitchens from '../../js/model/kitchens.js';
 import { isWhole } from '../../js/model/damage.js';
 import { overlap, toMin, hm } from '../../js/model/time.js';
-import { christmas, fixtureText, planOf, planSnapshot, roasts, fourSetups, plainOven, shelfRows, OFF_DAY } from '../helpers.js';
+import { christmas, fixtureText, planOf, oldSnapshot, roasts, fourSetups, plainOven, shelfRows, OFF_DAY } from '../helpers.js';
 
 const fixture = (name) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -50,7 +50,7 @@ test('1. a document saved on main loads and plans the same: placements, rows and
   const doc = load(text);
   assert.equal(doc.schema, SCHEMA);
   assert.deepEqual(doc.plans.map((p) => p.id), Object.keys(was));
-  for (const plan of doc.plans) assert.deepEqual(plain(planSnapshot(doc, plan)), was[plan.id], plan.name);
+  for (const plan of doc.plans) assert.deepEqual(plain(oldSnapshot(doc, plan)), was[plan.id], plan.name);
 
   const ids = (d) => d.kitchens.flatMap((k) => k.ovens.flatMap((o) => [o.id, ...o.setups.flatMap((x) => [x.id, ...x.shelves.map((s) => s.id)])]));
   assert.deepEqual(ids(doc), ids(JSON.parse(text)), 'expected every oven, setup and shelf to keep its id');
@@ -67,7 +67,7 @@ test('1. a document saved on main loads and plans the same: placements, rows and
 test('1a. an oven that neither grills nor microwaves gets no new rows and no new issues, and nothing but a roast goes in it', () => {
   const foods = [['Ham', '11:00', '13:00', { cm: 9 }], ['Pie', '13:10', '13:40', { cm: 9, tempC: 200 }]];
   const P = planned(foods, [main()]);
-  assert.deepEqual(heat(P), ['10:45 Turn the Main oven on to 180°C fan', '13:00 Turn the Main oven up to 200°C fan', '13:40 Turn the Main oven off']);
+  assert.deepEqual(heat(P), ['10:50 Turn the Main oven on to 180°C fan', '13:05 Turn the Main oven up to 200°C fan', '13:40 Turn the Main oven off']);
   assert.deepEqual(P.issues, []);
   const others = planned([...foods, ['Toast', '12:00', '12:10', TOAST], ['Peas', '12:00', '12:05', PEAS]], [main(), top()]);
   assert.deepEqual([where(others, 'Toast'), where(others, 'Peas')].map((w) => w.split(':')[0]), ['Top oven', 'Top oven']);
@@ -209,11 +209,14 @@ test('8. a roast after a grill or microwave step gets its turn-on row no earlier
   assert.deepEqual(heat(soon), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven on to 180°C fan', '13:30 Turn the Top oven off']);
   assert.deepEqual(worth(soon), ['Only 5 mins to heat the Top oven after Toast']);
   assert.deepEqual(soon.issues[0].ids, soon.blocks.map((b) => b.key));
-  // With the usual 15 minutes there's nothing to look at, and the turn-on row is where it always is.
+  // With the oven's 10 minutes there's nothing to look at, and the turn-on row is where it always is.
   const later = afterGrill('12:25');
-  assert.deepEqual(heat(later), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven on to 180°C fan', '13:30 Turn the Top oven off']);
+  assert.deepEqual(heat(later), ['11:55 Turn the Top oven grill on', '12:15 Turn the Top oven on to 180°C fan', '13:30 Turn the Top oven off']);
   assert.deepEqual(later.issues, []);
-  assert.deepEqual(worth(afterGrill('12:24')), ['Only 14 mins to heat the Top oven after Toast']);
+  assert.deepEqual(afterGrill('12:20').issues, []);
+  assert.deepEqual(worth(afterGrill('12:19')), ['Only 9 mins to heat the Top oven after Toast']);
+  // An oven that takes longer needs longer.
+  assert.deepEqual(worth(planned([['Toast', '12:00', '12:10', TOAST], ['Pie', '12:24', '13:30', { cm: 9 }]], [top({ heatMins: 15 })])), ['Only 14 mins to heat the Top oven after Toast']);
   assert.deepEqual(worth(afterGrill('12:11')), ['Only 1 min to heat the Top oven after Toast']);
 
   const afterMicrowave = planned([['Peas', '12:00', '12:05', PEAS], ['Pie', '12:10', '13:00', { cm: 9 }]], [top()]);
@@ -221,7 +224,7 @@ test('8. a roast after a grill or microwave step gets its turn-on row no earlier
   assert.deepEqual(worth(afterMicrowave), ['Only 5 mins to heat the Top oven after Peas']);
   // The oven counts as off for roasting after one, even at the temperature it was at before.
   const between = planned([['Ham', '11:00', '12:00', { cm: 9 }], ['Peas', '12:20', '12:22', PEAS], ['Pie', '12:30', '13:00', { cm: 9 }]], [top()]);
-  assert.deepEqual(heat(between), ['10:45 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off', '12:22 Turn the Top oven on to 180°C fan', '13:00 Turn the Top oven off']);
+  assert.deepEqual(heat(between), ['10:50 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off', '12:22 Turn the Top oven on to 180°C fan', '13:00 Turn the Top oven off']);
   assert.deepEqual(worth(between), ['Only 8 mins to heat the Top oven after Peas']);
 });
 
@@ -249,10 +252,10 @@ test('grill closeness is 1 a spare cm: he moves the shelves (5) to bring the foo
   const after = (far, hamOut) => planned([['Ham', '11:00', hamOut, { cm: far }], ['Toast', '12:00', '12:10', TOAST]], [nearAndFar(far)]);
   const six = after(11, '11:50');
   assert.equal(where(six, 'Toast'), 'Top oven: near, upper, small1');
-  assert.deepEqual(shelfRows(six), ['10:40 Set the Top oven shelves to far', '11:50 Move the Top oven shelves to near']);
+  assert.deepEqual(shelfRows(six), ['10:45 Set the Top oven shelves to far', '11:50 Move the Top oven shelves to near']);
   const four = after(9, '11:50');
   assert.equal(where(four, 'Toast'), 'Top oven: far, upper, small1');
-  assert.deepEqual(shelfRows(four), ['10:40 Set the Top oven shelves to far']);
+  assert.deepEqual(shelfRows(four), ['10:45 Set the Top oven shelves to far']);
   const rushed = after(11, '11:58');
   assert.equal(where(rushed, 'Toast'), 'Top oven: far, upper, small1', 'expected 6 cm closer not to be worth a move with 2 minutes to do it in');
   assert.deepEqual(rushed.issues, []);
@@ -411,17 +414,17 @@ test('the grill\'s rows: on 5 minutes before the first of a run, off after the l
 test('switching: no turn-off row before a grill step within 45 minutes of a roast; the usual one before a microwave step, and after a grill', () => {
   const then = (next, at, to) => heat(planned([['Ham', '11:00', '12:00', { cm: 9 }], ['Next', at, to, next]], [top()]));
   // Turning the grill on is the switch.
-  assert.deepEqual(then(TOAST, '12:00', '12:10'), ['10:45 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven grill on', '12:10 Turn the Top oven off']);
-  assert.deepEqual(then(TOAST, '12:45', '12:55'), ['10:45 Turn the Top oven on to 180°C fan', '12:40 Turn the Top oven grill on', '12:55 Turn the Top oven off']);
-  assert.deepEqual(then(TOAST, '12:46', '12:56'), ['10:45 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off', '12:41 Turn the Top oven grill on', '12:56 Turn the Top oven off']);
+  assert.deepEqual(then(TOAST, '12:00', '12:10'), ['10:50 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven grill on', '12:10 Turn the Top oven off']);
+  assert.deepEqual(then(TOAST, '12:45', '12:55'), ['10:50 Turn the Top oven on to 180°C fan', '12:40 Turn the Top oven grill on', '12:55 Turn the Top oven off']);
+  assert.deepEqual(then(TOAST, '12:46', '12:56'), ['10:50 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off', '12:41 Turn the Top oven grill on', '12:56 Turn the Top oven off']);
   // Before a microwave step the roast gets its turn-off row when it ends, and the microwave has no rows of its own.
-  assert.deepEqual(then(PEAS, '12:00', '12:05'), ['10:45 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off']);
-  assert.deepEqual(then(PEAS, '12:30', '12:35'), ['10:45 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off']);
+  assert.deepEqual(then(PEAS, '12:00', '12:05'), ['10:50 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off']);
+  assert.deepEqual(then(PEAS, '12:30', '12:35'), ['10:50 Turn the Top oven on to 180°C fan', '12:00 Turn the Top oven off']);
   assert.deepEqual(heat(planned([['Peas', '12:00', '12:05', PEAS]], [top()])), []);
   // After a grill: the next roast's turn-on row when that comes within 15 minutes, and "turn off" when it doesn't.
   const after = (pieIn) => heat(planned([['Toast', '12:00', '12:10', TOAST], ['Pie', pieIn, '14:00', { cm: 9 }]], [top()]));
-  assert.deepEqual(after('12:40'), ['11:55 Turn the Top oven grill on', '12:25 Turn the Top oven on to 180°C fan', '14:00 Turn the Top oven off']);
-  assert.deepEqual(after('12:41'), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven off', '12:26 Turn the Top oven on to 180°C fan', '14:00 Turn the Top oven off']);
+  assert.deepEqual(after('12:35'), ['11:55 Turn the Top oven grill on', '12:25 Turn the Top oven on to 180°C fan', '14:00 Turn the Top oven off']);
+  assert.deepEqual(after('12:36'), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven off', '12:26 Turn the Top oven on to 180°C fan', '14:00 Turn the Top oven off']);
   // A grill step, then a microwave step: the grill goes off when its food is out.
   assert.deepEqual(heat(planned([['Toast', '12:00', '12:10', TOAST], ['Peas', '12:10', '12:15', PEAS]], [top()])), ['11:55 Turn the Top oven grill on', '12:10 Turn the Top oven off']);
 });

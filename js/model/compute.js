@@ -4,7 +4,7 @@ import { timeBlocks, reminderMoments } from './schedule.js';
 import { fitHands } from './hands.js';
 import { project, nowOf, projectMoments } from './progress.js';
 import { solve, pickOf, inOven, usesKit, kitIsLeft, BUDGET } from './planner.js';
-import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents } from './events.js';
+import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents, TURN } from './events.js';
 
 export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
 
@@ -18,8 +18,9 @@ export function timing(plan, now, issue = () => ({})) {
   return { blocks, units, ...project(plan, blocks, units, now, issue) };
 }
 
-// clock: { today: 'YYYY-MM-DD', minutes }.
-export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
+// clock: { today: 'YYYY-MM-DD', minutes }. turn: how long before its food a hot oven is turned up and down, for a
+// caller that must plan by other numbers than the app's.
+export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {}) {
   const kitchen = kitchenOf(doc, plan), kit = kitOf(doc, plan);
   const byId = (list) => (id) => list.find((x) => x.id === id);
   const oven = byId(kitchen.ovens), hob = byId(kitchen.hobZones), kitById = byId(doc.kit);
@@ -39,7 +40,7 @@ export function compute(doc, plan, clock, { budget = BUDGET } = {}) {
     if (inOven(b.step) && p && (b.step.ovenId === 'auto' || (usesKit(b.step) && kitIsLeft(b.step)) || b.state !== 'notStarted')) picks[b.step.id] = pickOf(p);
   }
 
-  const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, picks, issues };
+  const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, picks, issues, turn };
   placementIssues(P, issue);
   P.reminders = blocks.flatMap(reminderMoments);
   heldTooLong(units, issue);

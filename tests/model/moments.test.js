@@ -25,7 +25,7 @@ test('each oven, wash and reminder moment has one identity, and it survives the 
 test('oven on takes one tap, keeps its real time, and stays ticked when the plan moves', () => {
   const { plan, at } = realDay();
   const on = extra(at('10:08'), 'on', 'Double oven');
-  assert.equal(hm(on.at), '10:10');
+  assert.equal(hm(on.at), '10:15');
   assert.equal(tick(plan, at('10:08'), on.id), 'ticked');
   assert.deepEqual(plan.progress[on.id], { state: 'done', startedAt: 608, doneAt: 608 });
   plan.courses[0].servedAt = '14:45';
@@ -84,7 +84,7 @@ test('a moment someone says was not done is late, like any other job', () => {
   assert.equal(on.unconfirmed, true);
   untick(plan, at('13:20'), on.id, 'notStarted');
   const P = at('13:20'), row = planRows(plan, P).find((r) => r.tick === on.id);
-  assert.equal(`${row.late} ${row.unconfirmed} ${row.stat}`, 'true false Should have been finished at 10:10');
+  assert.equal(`${row.late} ${row.unconfirmed} ${row.stat}`, 'true false Should have been finished at 10:15');
   assert.equal(nextStrip(plan, P).late[0].text, on.text);
   assert.deepEqual(P.issues.filter((i) => i.lvl === 'bad'), []);
 });

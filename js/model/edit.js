@@ -126,7 +126,9 @@ export function addStep(plan, ownerId) {
 
 export function addReminder(plan, stepId) {
   const { step } = findStep(plan, stepId);
-  step?.reminders.push({ id: uid('r'), label: t('reminder.default'), afterMins: 20, everyMins: null });
+  const reminder = { id: uid('r'), label: t('reminder.default'), afterMins: 20, everyMins: null };
+  step?.reminders.push(reminder);
+  return reminder;
 }
 
 export function addPart(plan, itemId) {
@@ -180,11 +182,15 @@ export function putBack(plan, kind, id, was) {
 }
 
 export function addCourse(plan) {
-  plan.courses.push({ id: uid('k'), name: t('course.new'), servedAt: plan.courses.at(-1)?.servedAt || '13:00' });
+  const course = { id: uid('k'), name: t('course.new'), servedAt: plan.courses.at(-1)?.servedAt || '13:00' };
+  plan.courses.push(course);
+  return course;
 }
 
 export function addJob(plan) {
-  plan.jobs.push({ id: uid('j'), name: t('job.new'), doneBy: null, mins: 5, note: '' });
+  const job = { id: uid('j'), name: t('job.new'), doneBy: null, mins: 5, note: '' };
+  plan.jobs.push(job);
+  return job;
 }
 
 // kind: step, reminder (with stepId), part, item, course, job.

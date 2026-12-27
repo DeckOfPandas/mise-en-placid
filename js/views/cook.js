@@ -152,7 +152,7 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   return `<div class="cktop"><span class="cklogo">${BOT}<span class="ckwm"><b>${esc(t('app.wordmarkA'))}</b><span>${esc(t('app.wordmarkB'))}</span></span></span><span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols">${plan.rehearsalTime != null ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<a class="btn secondary" href="#plan">${esc(t('cook.exit'))}</a><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
     ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
-    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div>` : ''}
+    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}
     ${slot ? `<div class="ckslot">${slot}</div>` : ''}
     <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
     ${ahead.length ? `<section class="ckcould"><h2 class="ckcaps">${esc(t('day.could'))}</h2>${ahead.join('')}</section>` : ''}

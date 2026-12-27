@@ -1,7 +1,7 @@
 // Changes made on the Kitchen page. Kitchens hold ovens, each with its shelf setups, and hob zones; kit is shared by
 // every kitchen.
 import { uid } from './time.js';
-import { setupsOf, shelvesOf, usesKit } from './planner.js';
+import { setupsOf, shelvesOf, usesKit, HEAT } from './planner.js';
 import { insideOf, placesOfOven } from './ovens.js';
 import { plainName, unloaded } from './adding.js';
 import { t } from '../strings.js';
@@ -33,17 +33,17 @@ function target(doc, kitchenId, kind, id, ovenId) {
 export function setField(doc, kitchenId, kind, id, field, raw, ovenId = null) {
   const obj = target(doc, kitchenId, kind, id, ovenId);
   if (!obj) return;
-  // A maximum of nothing is no maximum, and a power of nothing isn't known.
+  // A maximum of nothing is no maximum, a power of nothing isn't known, and a heating time of nothing is the usual one.
   // A name is one line, without the spaces around it.
   const value = field === 'name' && typeof raw === 'string' ? raw.replace(/\s*[\r\n]+\s*/g, ' ').trim() : raw;
-  obj[field] = field === 'maxDialC' || field === 'microwaveWatts' ? Math.max(0, +value || 0) || null : NUMBERS.has(field) ? Math.max(0, +value || 0) : value;
+  obj[field] = field === 'maxDialC' || field === 'microwaveWatts' || field === 'heatMins' ? Math.max(0, +value || 0) || null : NUMBERS.has(field) ? Math.max(0, +value || 0) : value;
 }
 
 // A new oven's one shelf, and a shelf with no inside to go by.
 const HEADROOM = 18;
 const shelf = (name, headroomCm) => ({ id: uid('h'), name, headroomCm, crisps: true });
 const oneSetup = (shelves) => [{ id: uid('u'), name: '', how: '', shelves }];
-const fanOven = (name, shelves) => ({ id: uid('o'), name, kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 45, depthCm: 40, maxDialC: null, setups: oneSetup(shelves) });
+const fanOven = (name, shelves) => ({ id: uid('o'), name, kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 45, depthCm: 40, maxDialC: null, heatMins: HEAT, setups: oneSetup(shelves) });
 
 export function newKitchen(doc) {
   const kitchen = {

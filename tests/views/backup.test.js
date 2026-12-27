@@ -159,7 +159,7 @@ test('the Home Screen note shows only when asked for', () => {
 test('the header is the face, then the name on one line with no tagline, and four tabs: Save is a link like the others', () => {
   const html = readFileSync('index.html', 'utf8'), header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   assert.equal((header.match(/<h1\b/g) || []).length, 1);
-  assert.match(header, /<h1[^>]*>\s*<svg class="bot[\s\S]*?<span class="wm" data-t-aria="app.name">/);
+  assert.match(header, /<h1 class="lockup"><a href="#plan" data-t-aria="app.name"><svg class="bot[\s\S]*?<span class="wm" aria-hidden="true">[\s\S]*?<\/span><\/a><\/h1>/, 'expected the logo to be the heading, and a link to Plan named for the app');
   assert.doesNotMatch(header, /app\.sub|tag-line|<button/);
   assert.deepEqual([...header.matchAll(/<a href="(#\w+)"(?: class="main")? data-t="(nav\.\w+)"><\/a>/g)].map((m) => [m[1], STRINGS[m[2]]]),
     [['#plan', 'Plan'], ['#food', 'Food'], ['#kitchen', 'Kitchen'], ['#backup', 'Save']]);

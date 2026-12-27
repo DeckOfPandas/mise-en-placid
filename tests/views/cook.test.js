@@ -170,6 +170,12 @@ test('at the foot: the next course, and nothing once they’re all served', () =
 test('on another day: the plan’s date, a way to rehearse, and every stop off', () => {
   const { doc, plan } = realDay(), P = compute(doc, plan, OFF_DAY), column = columnHTML(plan, P, { shown: OFF_DAY.minutes });
   assert.match(text(column), /Not today\. This plan is for 25 Dec\. Rehearse it/);
+  assert.doesNotMatch(column, /data-act="today"/);
+  // With no date the banner offers "It's today" first, the main action there, and the rehearsal beside it.
+  plan.date = '';
+  const undated = columnHTML(plan, compute(doc, plan, OFF_DAY), { shown: OFF_DAY.minutes });
+  assert.match(undated, /<div class="notday"><p>This plan has no date yet\.<\/p><div class="notdayacts"><button type="button" class="btn primary" data-act="today">It’s today<\/button><button type="button" class="btn secondary" data-act="realtime">Rehearse it<\/button><\/div><\/div>/);
+  plan.date = '2026-12-25';
   const stops = (column + cookDayHTML(plan, P).rows).match(/<button[^>]*class="stop[^>]*>/g);
   assert.ok(stops.length > 60 && stops.every((b) => b.includes(' disabled')));
   assert.doesNotMatch(cookDayHTML(plan, P).rows, /class="ckgroup|toconfirm/);

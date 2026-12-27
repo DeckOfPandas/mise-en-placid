@@ -197,6 +197,8 @@ This is a placeholder drawn in the prototype. Helen may supply her own: an SVG w
 
 `.bot` is 1.15em square, `vertical-align: -0.2em`. His face is `--pink` and his outline, antenna and ears `--ink`. His eyes and mouth are `--ink-fixed`, so that they show on the pink in both themes. The favicon and the Home Screen icons are the same drawing.
 
+In the header the logo is a link to Plan (`.lockup > a`): as tall as a control (`--control`), in the text's own colour, with no underline. **Opened from the Home Screen** (`display-mode: standalone`) the header has `--space-3` more above its content and cook mode's top the same above the face and clock, clear of the status bar; in a browser tab neither moves.
+
 What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--radius-card`, with a small tail pointing at his face. Nothing else has a pink outline. He says "I" only inside one: a fix he proposes, his verdict on Food, his hello on the first visit (where the tail points up, at his face in the logo over it), and on Save that he can't read what was saved.
 
 **A quiet panel** (`.aside`) is something worth knowing with nothing to press: `--paper`, `--radius-card`, no outline. The "Laptop to iPad" line on Save and the Home Screen note on the first visit.

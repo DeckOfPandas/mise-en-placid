@@ -10,7 +10,7 @@ import { addFrom } from '../../js/model/adding.js';
 import { addStep, copyPlan, letPlacidoChoose, move, remove, setField, settleDishes } from '../../js/model/edit.js';
 import { tick } from '../../js/model/progress.js';
 import { toMin } from '../../js/model/time.js';
-import { fixtureText, meal, piece, plainOven, planSnapshot, PANS, TINS, OFF_DAY } from '../helpers.js';
+import { fixtureText, meal, piece, plainOven, oldSnapshot, PANS, TINS, OFF_DAY } from '../helpers.js';
 
 const fixture = (name) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -205,7 +205,7 @@ test('schema 4: a document saved before it loads and plans the same: placements,
   assert.equal(JSON.parse(text).schema, 3);
   const doc = load(text);
   assert.equal(doc.schema, SCHEMA);
-  for (const plan of doc.plans) assert.deepEqual(plain(planSnapshot(doc, plan)), was[plan.id], plan.name);
+  for (const plan of doc.plans) assert.deepEqual(plain(oldSnapshot(doc, plan)), was[plan.id], plan.name);
   // No example plan has two steps with a dish in one part, so the migration changes no step in them.
   const stepsOf = (d) => JSON.stringify(d.plans.map((p) => p.items));
   assert.equal(stepsOf(doc), stepsOf(JSON.parse(text)));

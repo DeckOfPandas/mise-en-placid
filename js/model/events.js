@@ -1,7 +1,7 @@
 // Heat, off, shelf and wash rows; clashes (bad) and "Check this" items (warn); the Next strip's moments.
 import { overlap, toMin } from './time.js';
 import { fits } from './geometry.js';
-import { can, candidates, canStay, dishBefore, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, HEAT, PREVIOUS, SHORT_MOVE } from './planner.js';
+import { can, candidates, canStay, dishBefore, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, heatOf, PREVIOUS, SHORT_MOVE } from './planner.js';
 import { t, within } from '../strings.js';
 
 export const tempText = (oven, tempC) =>
@@ -57,7 +57,10 @@ export function heldTooLong(units, issue) {
 // long before its food an oven's shelves are set, when nothing in the oven decides that: 5 minutes before the oven
 // or its grill is turned on.
 const GRILL_LEAD = 5, GRILL_IDLE = 15;
-const setLead = (mode) => (mode === 'grill' ? GRILL_LEAD : HEAT) + 5;
+const setLead = (oven, mode) => (mode === 'grill' ? GRILL_LEAD : heatOf(oven)) + 5;
+// How long before its food a hot oven is turned up, and turned down. Turned down at the moment the food goes in, an
+// oven is never too cool for what is still in it.
+export const TURN = { up: 5, down: 0 };
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
 // Clashes per oven (temperature, shelf, setup, and doing two things at once), and its heat and shelf events. An oven
@@ -65,7 +68,7 @@ const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 // (or, for off, the last one out), never its time, so that a tick on it survives the plan moving. A shelf event's
 // names its setup too: if Placido chooses another, it's another thing to do.
 export function ovenEvents(P, issue) {
-  const extras = [], places = placesOf(P.kitchen);
+  const extras = [], places = placesOf(P.kitchen), turn = P.turn ?? TURN;
   const placed = P.blocks.filter((b) => P.place.get(b.step.id));
   for (const o of P.kitchen.ovens) {
     const ob = placed.filter((b) => P.place.get(b.step.id).oven === o).sort((a, b) => a.start - b.start);
@@ -122,16 +125,16 @@ export function ovenEvents(P, issue) {
         if (cur != null && b.start > until + 45) { roastOff(); offBefore.add(b); }
         // Turning the oven on to roast is what ends a grill, unless the grill would be left on too long first.
         if (grill) {
-          if (cur != null || b.start - HEAT > grill.until + GRILL_IDLE) { grillOff(); if (cur == null) offBefore.add(b); }
+          if (cur != null || b.start - heatOf(o) > grill.until + GRILL_IDLE) { grillOff(); if (cur == null) offBefore.add(b); }
           else grill = null;
         }
         if (cur !== temp) {
-          const up = cur == null || temp > cur, lead = cur == null ? HEAT : up ? 10 : 5;
+          const up = cur == null || temp > cur, lead = cur == null ? heatOf(o) : up ? turn.up : turn.down;
           const at = cur == null && cold ? Math.max(b.start - lead, Math.min(cold.end, b.start)) : b.start - lead;
           const key = cur == null ? 'event.ovenOn' : up ? 'event.ovenUp' : 'event.ovenDown';
           heat.push({ type: cur == null ? 'on' : 'change', up, oven: o, at, end: b.start, tempC: temp, id: `heat:${o.id}:${b.step.id}`, text: t(key, { oven: o.name, temp: tempText(o, temp) }) });
           // Where the two overlap, the clash says so.
-          if (cur == null && cold && cold.end <= b.start && b.start - cold.end < HEAT) issue('warn', t('issue.heatShort', { n: b.start - cold.end, oven: o.name, a: cold.unit.title }), [cold.key, b.key]);
+          if (cur == null && cold && cold.end <= b.start && b.start - cold.end < heatOf(o)) issue('warn', t('issue.heatShort', { n: b.start - cold.end, oven: o.name, a: cold.unit.title }), [cold.key, b.key]);
           cur = temp;
         }
         cold = null;
@@ -164,16 +167,16 @@ export function ovenEvents(P, issue) {
     // Its shelves: set before it's first turned on, and moved once the last food that can't stay is out, or before
     // it's turned on again.
     const moved = [], shelves = (b, setup, at, move) => moved.push({
-      type: 'setup', move, oven: o, setup, at, end: b.start, id: `setup:${o.id}:${b.step.id}:${setup.id}`, ...(at === b.start - setLead(mode(b)) && { fromStart: b.step.id }),
+      type: 'setup', move, oven: o, setup, at, end: b.start, id: `setup:${o.id}:${b.step.id}:${setup.id}`, ...(at === b.start - setLead(o, mode(b)) && { fromStart: b.step.id }),
       text: t(move ? 'event.setupMove' : 'event.setupSet', { oven: o.name, setup: setup.name }),
       detail: [t(/s$/.test(b.unit.title) ? 'event.setupForPlural' : 'event.setupFor', { unit: b.unit.title, at: b.start }), sentence(String(setup.how ?? '').trim())].filter(Boolean).join(' '),
     });
     const inside = on.map((b) => ({ ...P.place.get(b.step.id), b })).sort((p, q) => (earlier(p.b, q.b) ? -1 : 1));
-    shelves(inside[0].b, inside[0].setup, inside[0].b.start - setLead(inside[0].mode), false);
+    shelves(inside[0].b, inside[0].setup, inside[0].b.start - setLead(o, inside[0].mode), false);
     for (const m of shelfMoves(places, inside)) {
       // While something that can't stay is still in, there's no time to move them: the clash says so.
       const stuck = inside.some((r) => earlier(r.b, m.b) && r.b.end > m.b.start && !canStay(places, r, m.setup));
-      shelves(m.b, m.setup, offBefore.has(m.b) ? m.b.start - setLead(mode(m.b)) : stuck ? m.b.start : Math.max(m.last?.end ?? -1e9, m.prev.start), true);
+      shelves(m.b, m.setup, offBefore.has(m.b) ? m.b.start - setLead(o, mode(m.b)) : stuck ? m.b.start : Math.max(m.last?.end ?? -1e9, m.prev.start), true);
       const gap = m.last ? m.b.start - m.last.end : SHORT_MOVE;
       if (gap < SHORT_MOVE) issue('warn', t('issue.setupShort', { gap, oven: o.name, a: m.last.unit.title, b: m.b.unit.title }), [m.last.key, m.b.key]);
     }

@@ -23,14 +23,14 @@ function oneOvenPlan() {
   return { doc, plan };
 }
 
-test('ovens go on 15 before, up 10 before, down 5 before, off after more than 45 idle mins, and off at the end', () => {
+test('ovens go on 10 before unless they say, up 5 before, off after more than 45 idle mins, and off at the end', () => {
   const { doc, plan } = oneOvenPlan();
   const P = compute(doc, plan, OFF_DAY);
   assert.deepEqual(heat(P, 'double'), [
-    '06:15 Turn the Double oven on to 160°C fan',
-    '07:20 Turn the Double oven up to 200°C fan',
+    '06:20 Turn the Double oven on to 160°C fan',
+    '07:25 Turn the Double oven up to 200°C fan',
     '08:00 Turn the Double oven off',
-    '09:15 Turn the Double oven on to 180°C fan',
+    '09:20 Turn the Double oven on to 180°C fan',
     '11:00 Turn the Double oven off',
   ]);
 });
@@ -39,7 +39,7 @@ test('a conventional oven shows 20°C more in the text, never in the stored data
   const { doc, plan } = oneOvenPlan();
   for (const item of plan.items) item.parts[0].steps[0].ovenId = 'single'; // the away kitchen's single oven is conventional
   const P = compute(doc, plan, OFF_DAY);
-  assert.equal(heat(P, 'single')[0], '06:15 Turn the Single oven on to 180°C (conventional; recipe says 160°C fan)');
+  assert.equal(heat(P, 'single')[0], '06:20 Turn the Single oven on to 180°C (conventional; recipe says 160°C fan)');
   assert.equal(plan.items[0].parts[0].steps[0].tempC, 160, 'expected the stored temperature to stay at 160°C fan');
 });
 

@@ -68,6 +68,7 @@ const twins = (a, b) => `${a.id} ${b.id}`;
 const pageOf = (kitchenId) => (kitchenPage[kitchenId] ||= { open: {}, shown: {} });
 // The name field of something on Kitchen, to give it the focus.
 const named = (kind, id) => `[data-kedit=${kind}][data-id="${CSS.escape(id)}"][data-field=name]`;
+const edited = (kind, id, field) => `[data-edit=${kind}][data-id="${CSS.escape(id)}"][data-field=${field}]`;
 
 /* ---------- routing ---------- */
 
@@ -476,11 +477,17 @@ function holdForUndo(plan) {
 }
 
 // Re-render. A control that had to be replaced hands its focus to the one that took its place.
+// restoring: the focus is being put back after a redraw, which is not the cook entering a field.
+let restoring = false;
 function rerender(settled) {
   const a = document.activeElement;
   const sel = a && a !== document.body ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
   render(settled);
-  if (sel && document.activeElement !== a) document.querySelector(sel)?.focus({ preventScroll: true });
+  if (sel && document.activeElement !== a) {
+    restoring = true;
+    document.querySelector(sel)?.focus({ preventScroll: true });
+    restoring = false;
+  }
 }
 
 /* ---------- sheets ---------- */
@@ -701,6 +708,7 @@ document.addEventListener('click', (e) => {
       undoable = proposal = null;
       scrollToNow = true;
       break;
+    case 'today': plan.date = clock().today; undoable = proposal = null; scrollToNow = true; break;
     case 'realyes': useRealTime(plan); undoable = proposal = null; closeSheet(); scrollToNow = true; break;
     case 'download': return download();
     case 'downloadoriginal': return download(true);
@@ -863,8 +871,8 @@ document.addEventListener('click', (e) => {
       if (first) { openThing('about', first.id); focus = '.editor [data-field=name]'; }
       break;
     }
-    case 'addstep': openThing('step', edit.addStep(plan, b.dataset.owner).id); focus = '.editor [data-field=label]'; break;
-    case 'addreminder': edit.addReminder(plan, b.dataset.id); break;
+    case 'addstep': openThing('step', edit.addStep(plan, b.dataset.owner).id); focus = '.editor [data-field=label]'; select = byEnter; break;
+    case 'addreminder': { const r = edit.addReminder(plan, b.dataset.id); if (byEnter && r) { focus = edited('reminder', r.id, 'label'); select = true; } break; }
     case 'addpart': openThing('about', edit.addPart(plan, b.dataset.id).id); focus = '.editor [data-field=name]'; break;
     case 'additem': {
       const item = edit.addItem(doc, plan);
@@ -873,8 +881,8 @@ document.addEventListener('click', (e) => {
       select = true;
       break;
     }
-    case 'addcourse': edit.addCourse(plan); break;
-    case 'addjob': edit.addJob(plan); break;
+    case 'addcourse': { const k = edit.addCourse(plan); if (byEnter) { focus = edited('course', k.id, 'name'); select = true; } break; }
+    case 'addjob': { const j = edit.addJob(plan); if (byEnter) { focus = edited('job', j.id, 'name'); select = true; } break; }
     case 'autoall': edit.letPlacidoChoose(doc, plan); break;
     case 'newplan': edit.newPlan(doc, plan); break;
     case 'copyplan': edit.copyPlan(doc, plan); break;
@@ -960,6 +968,79 @@ document.addEventListener('input', (e) => {
   if (el.matches('.mealtitle input')) el.style.width = Math.max(8, el.value.length + 1) + 'ch';
   if (el.parentElement?.matches('.autosize')) el.parentElement.dataset.value = el.value || ' ';
 });
+
+// The rows Enter moves along, and the "+ Add" that Enter presses from the last field of each. A step's row is its
+// editor, but for its reminders, which are rows of their own.
+const ROWS = [
+  ['.rem', (row) => row.closest('.editor')?.querySelector('[data-act=addreminder]')],
+  ['.editor', (row) => row.closest('.panel')?.querySelector('.pfoot [data-act=addstep]')],
+  ['.course', () => $('[data-act=addcourse]')],
+  ['.tbl.jobs tbody tr', () => $('[data-act=addjob]')],
+  ['.kittbl tr[data-row]', (row) => $(`[data-act=addkit][data-kind=${row.matches('.pan') ? 'pan' : 'tin'}]`)],
+  ['.hobtbl tr[data-row]', () => $('[data-act=addhob]')],
+  ['.shelftbl tr[data-row]', (row) => row.closest('.spanel')?.querySelector('[data-act=addshelf]')],
+];
+// What Enter moves between: the fields that are typed in. A list or a tick box is passed over, and Tab still stops
+// at it. Enter in a list is the browser's, to choose from it.
+const TYPED = 'input:not([type=checkbox], [type=radio], [type=file], [type=range], [disabled])';
+function fieldRow(el) {
+  if (!el.matches?.(TYPED)) return null;
+  for (const [sel, add] of ROWS) {
+    const row = el.closest(sel);
+    if (!row) continue;
+    // The editor of a part's own details is no row: nothing is added after it.
+    if (sel === '.editor' && el.dataset.edit !== 'step') return null;
+    const fields = [...row.querySelectorAll(TYPED)].filter((x) => (sel !== '.editor' || !x.closest('.rem')) && x.checkVisibility());
+    return { fields, add: () => add(row) };
+  }
+  return null;
+}
+// byEnter: the "+ Add" being pressed is Enter's, so the cursor goes to the new row's first field.
+let byEnter = false;
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  const el = e.target, row = fieldRow(el);
+  if (!row) return;
+  e.preventDefault();
+  // A key held down moves on once, and adds once.
+  if (e.repeat) return;
+  const next = row.fields[row.fields.indexOf(el) + 1];
+  if (next) { next.focus(); next.select(); return; }
+  const add = row.add();
+  if (!add) return;
+  // What was typed is taken in first, as it is when the field is left any other way.
+  el.blur();
+  byEnter = true;
+  try { add.click(); } finally { byEnter = false; }
+});
+
+// Entering a one-line field selects what's in it, so that typing replaces it. It is selected at once, and again
+// once the browser has put its own cursor down: WebKit does that after the focus has moved, and after a click where
+// the text was selected already. A time or a date keeps the browser's own parts, and a note of several lines its
+// cursor. A second click in the field puts the cursor where it lands, and a key ends it.
+const ONE_LINE = 'input:is([type=text], [type=number], [type=search], [type=url], [type=tel], [type=email], :not([type])), .autosize > textarea, .tnamein';
+// entered: { el, clicked } for the field the focus has just gone into, until a key or a second click.
+let entered = null;
+const selectSoon = (mine) => setTimeout(() => { if (entered === mine && document.activeElement === mine.el) mine.el.select(); });
+document.addEventListener('focusin', (e) => {
+  entered = null;
+  if (restoring || !e.target.matches?.(ONE_LINE)) return;
+  e.target.select();
+  entered = { el: e.target, clicked: false };
+  selectSoon(entered);
+});
+document.addEventListener('click', (e) => {
+  const mine = entered;
+  if (!mine) return;
+  const { el } = mine;
+  // A drag across part of it is the cook's own selection. A number field doesn't say what is selected.
+  const part = el.selectionStart != null && el.selectionStart !== el.selectionEnd && el.selectionEnd - el.selectionStart < el.value.length;
+  if (mine.clicked || el !== e.target || document.activeElement !== el || part) { entered = null; return; }
+  mine.clicked = true;
+  el.select();
+  selectSoon(mine);
+});
+document.addEventListener('keydown', () => { entered = null; }, true);
 
 // A food's parts are tabs: the arrow keys, Home and End move between them and choose as they go. F2 renames the
 // chosen one. In a name typed in place, Enter keeps what's typed and Escape drops it.

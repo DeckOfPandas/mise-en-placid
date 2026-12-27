@@ -53,6 +53,8 @@ There are four pages (Plan, Food, Kitchen and Save), the **first visit**, and **
 
 **The header** is one line, 60 px tall, on every page but cook mode and the first visit: Placido's face, then "MISE EN" and "placid" side by side on one baseline, and at the right the tabs Plan, Food, Kitchen and Save. It has no tagline. Under 600 px wide the logo has the first line and the tabs a line of their own. The name is the page's `h1`.
 
+**The logo is a link to Plan** on every page with the header, and is still the page's `h1`. Opened from the Home Screen, the header's content starts 16 px lower, clear of the status bar, and so do cook mode's face and clock.
+
 ### The first visit
 
 It shows when the app is opened **with no page in its address and nothing has been touched**: only the starter plan, kitchen and kit are here, by the same test that lets an untouched starter give way to a loaded file. Which page was looked at, and what was open on it, don't count as touching.
@@ -176,7 +178,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 - **Nothing floats,** so nothing ever covers a row or a stop.
 - **Not in cook mode:** the header, nav, rehearsal bar and footer, Kit used, the view toggles, and any link to another page but **Exit cook mode** (Esc does the same). The plan's name can't be edited. A recipe's address is shown, not linked.
 - **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "The screen may go dark."
-- **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. The stops are off.
+- **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. The stops are off. A plan with no date says "This plan has no date yet." with **It's today** and, beside it, **Rehearse it**: "It's today" gives the plan today's date, and cook mode starts for real.
 
 **The now column,** from the top:
 
@@ -258,6 +260,8 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **+ Add a part** follows the tabs. With no finishing steps, **+ Add a finishing step** follows it.
 - A food with one part and no finishing steps has no tabs, only the panel, with **+ Split into parts** and **+ Add a finishing step** under it. Splitting adds a second part and opens the first part's About with its name ready to type.
 - **Keys:** the tabs are one stop in the Tab order. Left and Right, Home and End move between them and choose as they go. In a name typed in place, Enter keeps it and Escape drops it.
+- **Entering a field** on any page: a one-line text or number field selects what's in it when it's tapped, clicked or reached by Tab, so typing replaces it. A second tap puts the cursor down. A note of several lines keeps its cursor, and a time or a date keeps the browser's own parts.
+- **Enter moves on** along a row of fields: a piece of kit, a hob zone, a shelf, a step, a reminder, a job or a course. It goes to the row's next typed field, passing over lists and tick boxes (Tab still stops at them), and from the last one it presses that table's "+ Add" and puts the cursor in the new row's first field, selected. A step's row is its editor, without its reminders. Held down, Enter moves once. In a note Enter is a new line, and in a list it is the browser's.
 - **Just opened,** the panel is full-width rows: "About the chestnuts" first (ready early, how long it sits, how tall, where it is), then each step with its start time, its mark, its name and how long it takes, and where it goes; then **+ Add a step** and "ready 14:25". The details have a dot between them, and a row that wraps keeps each dot with the words before it: no line starts with one.
 - **With a step or About open,** the rows become a 300 px column and the editor is beside them, joined to its row. **Done** goes back to full-width rows and gives the focus back to the row. Below 900 px wide the editor opens under its own row, and the tabs scroll sideways inside their strip, never the page.
 
@@ -294,7 +298,8 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **The panel's head:** the kitchen's name, typed in place; **Copy this kitchen**; **✕ Remove this kitchen** when there is more than one.
 - **Ovens**, each a card that folds, then **+ Add an oven**. More than one can be open. A new oven starts open, and so does a kitchen's only oven. What is open, and which setup an oven shows, belong to the page: they aren't saved.
   - **Folded:** the whole card is one button: the oven's name, one line ("Fan, grill, microwave 900 W · 44 × 37cm inside · 240°C at most"), and a small picture of each shelf setup with its name.
-  - **Open:** the name, typed in place, and **✕ Remove Bottom oven**. Then one row: **Roasts** (Fan, Conventional, Doesn't roast), **Grills**, **Microwaves**, **Microwave power (W)** for one that microwaves (blank, hinted "not known", when it isn't), **Inside width (cm)**, **Inside depth (cm)** (faint hints "wall to wall", "door to back wall"), and **Hottest it goes (°C)** for one that roasts.
+  - **Open:** the name, typed in place, and **✕ Remove Bottom oven**. Then one row: **Roasts** (Fan, Conventional, Doesn't roast), **Grills**, **Microwaves**, **Microwave power (W)** for one that microwaves (blank, hinted "not known", when it isn't), **Inside width (cm)**, **Inside depth (cm)** (faint hints "wall to wall", "door to back wall"), and **Hottest it goes (°C)** and **Heats up from cold in (mins)** for one that roasts.
+  - **Heats up from cold in** is 10 unless it's changed, and blank means 10, shown faintly. The oven's "turn on" row comes that long before its first food. A hot oven is turned up 5 minutes before the next food and turned down as it goes in.
   - **Hottest it goes**, blank for none, is the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
   - An oven that neither roasts nor grills has no shelves: "Microwave only: Placido never roasts in it.", or, for one that does nothing yet, "Say what this oven does: roast, grill or microwave."
 - **Shelf setups**, in an open oven: "the ways its racks can go. Placido picks one, and may change it mid-cook."
@@ -427,7 +432,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - **Clashes:** "The Top oven can't grill Toast while Ham roasts"; "The Top oven can't microwave Peas while Ham is in it"; a step pinned to an oven that can't grill, or can't microwave; no oven that can; no top shelf with room.
 - **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 900 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
 - **The grill's own row:** "Top oven: turn the grill on", 5 minutes before the first grill step of a run, worded and ticked like the other oven rows; on Plan, under the oven's name, "Turn the grill on"; in Plan's Next lines, "Turn the Top oven grill on". Then "turn off", or the next roast's turn-on row (PLANNER.md, section 4, has the rules). A microwave step has no rows of its own.
-- **Too little time to heat:** a roast less than 15 minutes after a grill or microwave step in its oven is a "Check this": "Only 5 mins to heat the Top oven after Toast".
+- **Too little time to heat:** a roast that follows a grill or microwave step in its oven by less than the oven takes to heat from cold is a "Check this": "Only 5 mins to heat the Top oven after Toast".
 - **Next lines:** "Toast under the Top oven grill" and "Peas into the Top oven to microwave", then for each "… out of the Top oven". In cook mode a step under way has a card to take it out: "Toast: out from under the grill", "Peas: out of the microwave".
 - Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Unpin it and let me choose".
 - The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 900 W, 5 mins") and offers **Keep it here**.
