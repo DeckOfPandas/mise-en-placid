@@ -4,13 +4,13 @@ import { t, within } from '../strings.js';
 import { badge, bareRemoval, esc, removal } from './plan.js';
 import { opt, number, select } from './food.js';
 import { canMoveShelf, sameMeasures, shelvesThatStay, shownKitchen, twiceInKit } from '../model/kitchens.js';
-import { can, setupsOf, HEAT } from '../model/planner.js';
+import { can, isPan, setupsOf, HEAT } from '../model/planner.js';
 import { wattsText } from '../model/events.js';
 import { fitsOn, hasShelves, insideOf, ovensFor, placesOfOven, whenMoving } from '../model/ovens.js';
 
 // How an oven roasts. What else it does, it says with its ticks.
 const OVEN_KINDS = ['fan', 'conventional', 'none'];
-export const KIT_KINDS = ['roastingTin', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'pan'];
+export const KIT_KINDS = ['roastingTin', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'pan', 'fryingPan'];
 const SIZES = ['small', 'medium', 'large'];
 // As many pieces of kit as a sentence names for each reason, before "and 2 more".
 const NAMED = 3;
@@ -196,7 +196,7 @@ function hobHTML(k) {
 
 /* ---------- kit ---------- */
 
-const measures = (x) => (x.kind === 'pan' ? t('size.' + x.size) : t('kit.measures', { w: num(x.widthCm), d: num(x.depthCm), h: num(x.heightCm) }));
+const measures = (x) => (isPan(x.kind) ? t('size.' + x.size) : t('kit.measures', { w: num(x.widthCm), d: num(x.depthCm), h: num(x.heightCm) }));
 
 // Two entries for what looks like one tin: asked about once, for the first such pair. which: the second question.
 function twiceHTML(doc, page) {
@@ -216,7 +216,7 @@ function twiceHTML(doc, page) {
 // One table, grouped by type. doc: to name the plans, for a piece that only some of them use.
 function kitHTML(doc, k) {
   const row = (x) => {
-    const a = (f) => at('kit', x.id, f), pan = x.kind === 'pan';
+    const a = (f) => at('kit', x.id, f), pan = isPan(x.kind);
     const plans = x.onlyFor ? doc.plans.filter((p) => x.onlyFor.includes(p.id)).map((p) => p.name) : null;
     const only = plans ? `<small class="kitfor">${esc(plans.length ? t('kit.only', { n: plans.length, plans: list(plans) }) : t('kit.noPlan'))}</small>` : '';
     const pick = (head, f, options) => `<select ${a(f)} aria-label="${esc(t(head))}">${options}</select>`;

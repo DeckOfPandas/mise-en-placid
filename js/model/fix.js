@@ -3,7 +3,7 @@
 import { toMin, hm } from './time.js';
 import { inOven } from './planner.js';
 import { t } from '../strings.js';
-import { compute, applyPicks, samePlace } from './compute.js';
+import { compute, applyPicks, samePlace, sameOnHob } from './compute.js';
 import { dueTimes, holdAssumed, sayNotStarted, idOf } from './progress.js';
 import { moveCourses } from './schedule.js';
 import { byHand, landedInThePast } from './moving.js';
@@ -28,7 +28,8 @@ const keepsThePast = (P, after) => P.jobs.every((a, i) => {
 }) && P.blocks.every((a, i) => {
   const b = after.blocks[i];
   if (a.state === 'notStarted') return b.state === 'notStarted' && (P.now == null || b.start >= P.now);
-  return a.state === b.state && a.start === b.start && a.end === b.end && samePlace(P.place.get(a.step.id), after.place.get(b.step.id));
+  return a.state === b.state && a.start === b.start && a.end === b.end && samePlace(P.place.get(a.step.id), after.place.get(b.step.id))
+    && (a.step.kind !== 'hob' || sameOnHob(P.onHob(a.step), after.onHob(b.step)));
 });
 
 function tryOut(doc, plan, P, clock, change, budget) {

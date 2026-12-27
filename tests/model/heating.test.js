@@ -170,8 +170,8 @@ test('a heating time that is a list or an object is damage, and the file is refu
 });
 
 test('a file saved by this version is refused, in words, by the version before it', () => {
-  // What schema 4's load() does with a schema it doesn't know: the same check, one number lower.
+  // What an older load() does with a schema it doesn't know: the same check, with a lower number.
   const saved = JSON.parse(serialize(christmas()));
-  assert.equal(saved.schema, 5);
+  assert.equal(saved.schema, SCHEMA);
   assert.throws(() => load(JSON.stringify({ ...saved, schema: SCHEMA + 1 })), new RegExp(`newer version of Mise en Placid \\(schema ${SCHEMA + 1}; this version reads up to ${SCHEMA}\\)`));
 });

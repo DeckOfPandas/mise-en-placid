@@ -1,7 +1,8 @@
 // Heat, off, shelf and wash rows; clashes (bad) and "Check this" items (warn); the Next strip's moments.
 import { overlap, toMin } from './time.js';
 import { fits } from './geometry.js';
-import { can, candidates, canStay, dishBefore, earlier, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, heatOf, PREVIOUS, SHORT_MOVE } from './planner.js';
+import { can, candidates, canStay, dishBefore, earlier, isPan, modeOf, placesIn, placesOf, setupsOf, shelfMoves, tooHot, usesKit, heatOf, PREVIOUS, SHORT_MOVE } from './planner.js';
+import { zonesUnder } from './hob.js';
 import { t, within } from '../strings.js';
 
 export const tempText = (oven, tempC) =>
@@ -16,7 +17,7 @@ const CANT = { roast: 'issue.microwave', grill: 'issue.cantGrill', microwave: 'i
 
 // Placement problems, one per step that's in an oven, in block order.
 export function placementIssues(P, issue) {
-  const { blocks, place, oven, kitById: kit, hob } = P, dishes = new Map(P.kit.map((x) => [x.id, x]));
+  const { blocks, place, oven, kitById: kit } = P, dishes = new Map(P.kit.map((x) => [x.id, x]));
   const word = (step) => (step.label || t('step.' + step.kind)).toLowerCase();
   for (const b of blocks) {
     const s = b.step, u = b.unit, mode = modeOf(s);
@@ -26,7 +27,7 @@ export function placementIssues(P, issue) {
         const pinned = s.ovenId !== 'auto' && oven(s.ovenId);
         // The step before a "same dish" step, if it's the dish that leaves this one nowhere: left to Placido, it'd fit.
         const before = s.kitId === PREVIOUS ? dishBefore(u.steps, u.steps.indexOf(s), dishes) : null;
-        const lead = before && candidates(P.kitchen, P.kit, b, { only: P.kit.filter((x) => x.kind !== 'pan') }).length ? before : null;
+        const lead = before && candidates(P.kitchen, P.kit, b, { only: P.kit.filter((x) => !isPan(x.kind)) }).length ? before : null;
         const leadKit = lead && (lead.kind === 'hob' || !['auto', PREVIOUS].includes(lead.kitId)) ? kit(lead.kitId) : null;
         const nowhere = (key) => issue('bad', t(key, {
           unit: u.full,
@@ -45,8 +46,21 @@ export function placementIssues(P, issue) {
         else nowhere('issue.nowhere');
       } else if (mode === 'roast' && s.wantsCrisping && !p.shelf.crisps) issue('warn', t('issue.noCrisp', { unit: u.full, shelf: p.shelf.name, oven: p.oven.name }), [b.key]);
     }
-    if (s.kind === 'hob' && !hob(s.hobZoneId)) issue('bad', t('issue.noHobZone', { unit: u.full }), [b.key]);
   }
+}
+
+// The hob steps Placido could find no zone for, and those he could find no pan for: one issue for each run of them,
+// from its first start to its last end.
+export function hobIssues(P, issue) {
+  const word = (s) => s.label || t('step.' + s.kind);
+  const told = (blocks) => ({
+    what: blocks.length === 1 ? t('issue.hobStep', { unit: blocks[0].unit.title, step: word(blocks[0].step) }) : blocks[0].unit.title,
+    from: Math.min(...blocks.map((b) => b.start)), to: Math.max(...blocks.map((b) => b.end)),
+  });
+  // told: these issues, for a view that shows one in a step's result line.
+  const keys = (blocks) => blocks.map((b) => b.key), said = P.hobs.told = new Set();
+  for (const x of P.hobs.nowhere) said.add(issue('bad', x.zone ? t('issue.zoneTaken', { hob: x.zone.name, ...told(x.blocks) }) : t('issue.noZone', told(x.blocks)), keys(x.blocks)));
+  for (const x of P.hobs.without) said.add(issue('bad', t(x.any ? 'issue.noPan' : 'issue.noPanThatBig', { size: t('size.' + x.size), ...told(x.blocks) }), keys(x.blocks)));
 }
 
 export function heldTooLong(units, issue) {
@@ -185,19 +199,19 @@ export function ovenEvents(P, issue) {
   return extras;
 }
 
+// Two steps on one zone at once. Placido never chooses that, so each is there by hand, or has begun there.
 export function hobClashes(P, issue) {
-  const zones = (id) => P.hob(id)?.occupies || [id];
-  const hb = P.blocks.filter((b) => b.step.kind === 'hob');
+  const hb = P.blocks.filter((b) => b.step.kind === 'hob' && P.onHob(b.step).zone);
   for (let i = 0; i < hb.length; i++) for (let j = i + 1; j < hb.length; j++) {
-    const a = hb[i], b = hb[j], ov = overlap(a, b);
+    const a = hb[i], b = hb[j], ov = overlap(a, b), za = P.onHob(a.step).zone, zb = P.onHob(b.step).zone;
     if (!ov) continue;
-    if (zones(a.step.hobZoneId).some((z) => zones(b.step.hobZoneId).includes(z))) {
-      issue('bad', t('issue.hobClash', { from: ov[0], to: ov[1], a: a.unit.title, hobA: P.hob(a.step.hobZoneId)?.name, b: b.unit.title, hobB: P.hob(b.step.hobZoneId)?.name }), [a.key, b.key]);
+    if (zonesUnder(za).some((z) => zonesUnder(zb).includes(z))) {
+      issue('bad', t('issue.hobClash', { from: ov[0], to: ov[1], a: a.unit.title, hobA: za.name, b: b.unit.title, hobB: zb.name }), [a.key, b.key]);
     }
   }
 }
 
-export const kitOfBlock = (P, b) => (usesKit(b.step) ? P.place.get(b.step.id)?.kit?.id : b.step.kind === 'hob' ? b.step.kitId : null);
+export const kitOfBlock = (P, b) => (usesKit(b.step) ? P.place.get(b.step.id)?.kit?.id : b.step.kind === 'hob' ? P.onHob(b.step).kit?.id : null);
 
 // Kit in two places at once, and a wash row between two items' uses.
 export function kitEvents(P, issue) {
@@ -244,7 +258,7 @@ export function moments(plan, P) {
       ev.push({ ...(on && { id: s.id, finish: true }), at: b.end, text: t('moment.ovenOut', { unit: u.title, oven: p.oven.name }), detail: '' });
     }
     if (s.kind === 'hob' && !on) {
-      const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
+      const { zone: h, kit: k } = P.onHob(s);
       ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.step', { unit: u.title, step: stepWord(s) }), detail: `${h ? h.name : t('moment.noHob')}${k ? ' · ' + within(k.name) : ''} · ${mins}` });
     }
     if (s.kind === 'rest' && !on) ev.push({ id: s.id, key: b.key, at: b.start, text: t('moment.step', { unit: u.title, step: stepWord(s) }), detail: mins });

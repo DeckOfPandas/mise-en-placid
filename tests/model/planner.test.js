@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute, applyPicks } from '../../js/model/compute.js';
+import { hobPickOf } from '../../js/model/hob.js';
 import { christmas, planOf, stepOf, OFF_DAY } from '../helpers.js';
 import { overlap } from '../../js/model/time.js';
 
@@ -56,9 +57,11 @@ test('lastPlacement keeps an unchanged plan\'s choices when the solver runs agai
   const first = compute(doc, plan, OFF_DAY);
   applyPicks(plan, first.picks);
   const again = compute(doc, plan, OFF_DAY);
+  const hob = new Set(again.blocks.filter((b) => b.step.kind === 'hob').map((b) => b.step.id));
+  assert.ok(Object.keys(first.picks).some((id) => hob.has(id)) && Object.keys(first.picks).some((id) => !hob.has(id)), 'expected choices in the ovens and on the hob');
   for (const [id, pick] of Object.entries(first.picks)) {
-    const p = again.place.get(id);
-    assert.equal(`${p.oven.id}|${p.shelf.id}|${p.kit.id}`, pick, `step ${id} moved on a second run with nothing changed`);
+    const p = again.place.get(id), h = again.blocks.find((b) => b.step.id === id).step;
+    assert.equal(hob.has(id) ? hobPickOf(again.onHob(h)) : `${p.oven.id}|${p.shelf.id}|${p.kit.id}`, pick, `step ${id} moved on a second run with nothing changed`);
   }
 });
 

@@ -1,7 +1,7 @@
 // Changes made on the Food page. Each takes the document or plan and changes it in place.
 import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
-import { can, dishBefore, inOven, modeOf, usesKit, PREVIOUS } from './planner.js';
+import { can, dishBefore, inOven, isPan, modeOf, usesKit, PREVIOUS } from './planner.js';
 import { t } from '../strings.js';
 import { moveCourses } from './schedule.js';
 
@@ -58,8 +58,13 @@ const kitMap = (kit) => new Map(kit.map((x) => [x.id, x]));
 
 // A step that becomes one in an oven or on the hob gets what Placido needs to place it. One pinned to an oven that
 // can't do what it now asks goes back to his choice. was: the kind it had. One new to an oven or the grill starts in
-// the dish of the step before it, if one has a dish (follows). On the hob it keeps only a pan or a casserole.
-function rekind(step, kind, kitchen, was, kit, follows) {
+// the dish of the step before it, if one has a dish (follows). One new to the hob starts on the zone he chooses.
+// Straight after a hob step (before: the step before it in its list) it starts in that step's pan: the same piece,
+// his choice at least as big, or nothing. After anything else it keeps a pan, frying pan or casserole it names, and
+// otherwise cooks in nothing. A tin's size is no pan's, nor a zone an oven: a step that comes to the hob or leaves it
+// drops its size and where it was last put.
+function rekind(step, kind, kitchen, was, kit, follows, before = null) {
+  if ((kind === 'hob') !== (was === 'hob')) { delete step.minSize; delete step.lastPlacement; }
   if (inOven({ kind })) {
     const pinned = kitchen?.ovens?.find((o) => o.id === step.ovenId);
     if (!step.ovenId || (pinned && !can(pinned, modeOf({ kind })))) step.ovenId = 'auto';
@@ -75,9 +80,19 @@ function rekind(step, kind, kitchen, was, kit, follows) {
     step.wantsCrisping ??= false;
   }
   if (kind === 'hob') {
-    step.hobZoneId ||= kitchen?.hobZones?.[0]?.id ?? null;
-    if (!['pan', 'casserole'].includes(kit.find((x) => x.id === step.kitId)?.kind)) step.kitId = null;
+    step.hobZoneId = 'auto';
+    const pan = before?.kind === 'hob' ? before : step;
+    const piece = kit.find((x) => x.id === pan.kitId);
+    step.kitId = pan === before && pan.kitId === 'auto' ? 'auto' : piece && (isPan(piece.kind) || piece.kind === 'casserole') ? piece.id : null;
+    if (step.kitId === 'auto') step.minSize = before.minSize || 'small';
   }
+}
+
+// A hob step set to a zone its kitchen doesn't have is Placido's to place: the zone was removed, or the plan moved
+// to another kitchen. The planner already takes it so.
+export function settleZones(plan, kitchen) {
+  const zones = new Set((kitchen?.hobZones || []).map((z) => z.id));
+  for (const item of plan.items) for (const s of allSteps(item)) if (s.kind === 'hob' && !zones.has(s.hobZoneId)) s.hobZoneId = 'auto';
 }
 
 // A "same dish" step with no dish before it, once a step has moved, gone or changed, is left to Placido again.
@@ -107,9 +122,12 @@ export function setField(plan, kind, id, field, raw, stepId = null, kitchen = nu
   if (field === 'servedAt') { moveCourses(plan, { [id]: value }); return; }
   const was = obj[field];
   obj[field] = value;
+  // "Placido decides" on a hob step: with no zone named, and with a pan at least as big as it says.
+  if (kind === 'step' && obj.kind === 'hob' && field === 'hobZoneId') obj.hobZoneId ||= 'auto';
+  if (kind === 'step' && obj.kind === 'hob' && field === 'kitId' && value === 'auto') obj.minSize ||= 'small';
   if (kind === 'step' && field === 'kind') {
     const { list, index } = findStep(plan, id);
-    rekind(obj, value, kitchen, was, kit, !!dishBefore(list, index, kitMap(kit)));
+    rekind(obj, value, kitchen, was, kit, !!dishBefore(list, index, kitMap(kit)), list[index - 1] || null);
   }
 }
 

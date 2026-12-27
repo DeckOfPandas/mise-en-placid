@@ -103,9 +103,9 @@ export function planRows(plan, P) {
       sub = t('day.stepSub', { step: stepWord(s), where: p ? where : where.toLowerCase() });
       lane = p ? 'oven:' + p.oven.id : 'nowhere';
     } else if (s.kind === 'hob') {
-      const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
+      const { zone: h, kit: k } = P.onHob(s);
       sub = t('day.hobSub', { step: stepWord(s), hob: h ? h.name : t('moment.noHob'), kit: k ? ' · ' + within(k.name) : '' });
-      lane = 'hob:' + s.hobZoneId;
+      lane = 'hob:' + (h?.id ?? '');
       where = sub.slice(stepWord(s).length + 3);
     } else { sub = stepWord(s); lane = 'prep'; where = s.kind === 'rest' ? t('cook.restDetail', { at: b.end }) : t('cook.handsDetail'); }
     rows.push({

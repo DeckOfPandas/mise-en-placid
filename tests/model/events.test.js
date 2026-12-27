@@ -73,8 +73,9 @@ test('plates never need washing between uses', () => {
 
 test('the hob bridge clashes with either of its zones', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
-  // Gravy is on zone 2, 14:10–14:30. Put the pancetta (14:05–14:15 on zone 3) on the bridge (zones 1 and 2) for 40 mins.
+  // Gravy is set to zone 2, 14:10–14:30. Put the pancetta (14:05–14:15 on zone 3) on the bridge (zones 1 and 2) for 40 mins.
   const pancetta = stepOf(plan, 'Cabbage with pancetta and chestnuts', 'Fry until crisp');
+  stepOf(plan, 'Gravy', 'Finish with the turkey juices').hobZoneId = 'z2';
   pancetta.hobZoneId = 'bridge';
   pancetta.mins = 40;
   const P = compute(doc, plan, OFF_DAY);

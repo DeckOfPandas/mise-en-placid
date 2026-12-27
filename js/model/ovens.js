@@ -1,7 +1,7 @@
 // What an oven is like inside, and what fits in it: where each shelf of each setup is drawn, which shelves stay put,
 // and which kit goes on which shelf. Kitchen draws its pictures from this and Plan its lanes. No page, no plan.
 import { fits } from './geometry.js';
-import { can, placesIn, setupsOf } from './planner.js';
+import { can, isPan, placesIn, setupsOf } from './planner.js';
 
 const cm = (x) => Math.max(0, +x || 0);
 // Sums of headrooms, without the dust floating point leaves: 5.5 + 21 is 26.5.
@@ -101,10 +101,10 @@ export function placesOfOven(oven) {
   return [...out.values()];
 }
 
-const tins = (kit) => kit.filter((x) => x.kind !== 'pan');
+const tins = (kit) => kit.filter((x) => !isPan(x.kind));
 const sits = (oven, piece) => fits([piece], cm(oven.widthCm), cm(oven.depthCm));
 
-// Every piece of kit but pans, for one shelf: { fits, tooTall: for this shelf, tooBig: for this oven }, each in the
+// Every piece of kit but pans and frying pans, for one shelf: { fits, tooTall: for this shelf, tooBig: for this oven }, each in the
 // kit's own order. A piece fits when it goes in the oven alone and is no taller than the shelf's headroom.
 export function fitsOn(oven, shelf, kit) {
   const out = { fits: [], tooTall: [], tooBig: [] };
