@@ -400,7 +400,7 @@ test('the row the "when" line is about is marked, and a time someone gave is a l
   const rows = list(d.plan, d.at('13:25'), { when: sprouts }), row = rows.find((r) => r.id === sprouts);
   assert.match(row.html, /^[^"]* s-when"/);
   assert.equal(rows.filter((r) => / s-when/.test(r.html.split('"')[0])).length, 1);
-  assert.match(row.html, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 13:20\. Earlier\?">13:20<\/button> <\/span><span class="cut">· finished<\/span><span class="keep"> at 13:35<\/span><\/span>/);
+  assert.match(row.html, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 13:20\. Earlier\?">13:20<\/button> <\/span><span class="cut">· finishes<\/span><span class="keep"> at 13:35<\/span><\/span>/);
   // The link isn't inside the button that opens the row's sheet.
   assert.doesNotMatch(row.html, /<button[^>]*ckopen[^>]*>(?:(?!<\/button>).)*whenlink/s);
 });
