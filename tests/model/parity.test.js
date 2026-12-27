@@ -15,7 +15,7 @@ const asFan = (s) => (s.includes('Microwave combi') ? s.replace(/(\d+°C)(?! fan
 // The prototype lower-cases a whole kit name inside a line. Here a name loses only its first capital.
 // And some of the app's words are not the prototype's.
 const WORDS = [['blue le creuset', 'blue Le Creuset'], [' has no slack left.', ' has no wiggle room left.'],
-  [/\| Out of (.*), needed for (.*)$/, '| (was used for $1, next needed for $2)'], [' Everything else fits.', ' Everything else is fine.']];
+  [/\| Out of (.*), needed for (.*)$/, '| (was used for $1, next needed for $2)'], [' Everything else fits.', ' Everything else is fine.'], ['| done by ', '| finished by ']];
 const asHere = (s) => WORDS.reduce((x, [was, now]) => (typeof was === 'string' ? x.replaceAll(was, now) : x.replace(was, now)), asFan(s));
 
 for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {

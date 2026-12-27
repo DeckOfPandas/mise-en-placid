@@ -41,7 +41,7 @@ test('while a tick can be undone, no row changes place or folds', () => {
   }
 });
 
-test('the fold counts what’s done and what’s taken as done, and Show puts them back in order', () => {
+test('the fold counts what’s done and what’s assumed finished, and Show puts them back in order', () => {
   const d = fresh('13:20'), fold = (opts) => cookDayHTML(d.plan, d.at('13:20'), opts).rows.match(/<button[^>]*ckfold.*?<\/button>/s)?.[0];
   const count = (s) => { const { folded } = cookRows(d.plan, d.at('13:20')); return folded.filter((r) => !!r.unconfirmed === s).length; };
   assert.equal(text(fold()), `? ${count(true)} not confirmed Show`);
@@ -50,9 +50,9 @@ test('the fold counts what’s done and what’s taken as done, and Show puts th
   for (const r of some) tick(d.plan, d.at('13:20'), r.tick, { yes: true });
   const done = count(false), unsure = count(true);
   assert.ok(done >= 2 && unsure > 0);
-  assert.equal(text(fold()), `✓ ${done} done · ? ${unsure} not confirmed Show`);
+  assert.equal(text(fold()), `✓ ${done} finished · ? ${unsure} not confirmed Show`);
   confirmAll(d.plan, d.at('13:20'));
-  assert.equal(text(fold()), `✓ ${count(false)} done Show`);
+  assert.equal(text(fold()), `✓ ${count(false)} finished Show`);
   const shut = list(d.plan, d.at('13:20')), open = list(d.plan, d.at('13:20'), { showing: true });
   assert.equal(open.length, shut.length + count(false));
   assert.ok(inOrder(open));

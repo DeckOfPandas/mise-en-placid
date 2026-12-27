@@ -260,7 +260,7 @@ def shots():
             Shot(f'plan-{slug}-sheet', 'Plan: the first oven step\'s detail sheet.', plan=plan, act=click('#dayRows .drow.k-oven .dmain'), full=False),
         ]
         if ticks:
-            out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the tick "done" box, from tapping a done step.', plan=plan,
+            out.append(Shot(f'plan-{slug}-tick-box', 'Plan: the "This is finished." box, from tapping a finished step.', plan=plan,
                             act=click('#dayRows .tick.t-done:not([disabled])'), full=False))
     out += [
         Shot('plan-calm-day-could-now', 'Calm day at 11:00: the Next strip with "could do".', full=False),
@@ -270,7 +270,7 @@ def shots():
         Shot('plan-mid-rehearsal-started', 'Mid-rehearsal at 13:20: a started row.', plan='mid', act=scroll_to('#dayRows .drow.s-underway'), full=False),
         Shot('plan-mid-rehearsal-late', 'Mid-rehearsal at 13:20: a late row (Lay the table, a job).', plan='mid', act=scroll_to('#dayRows .drow.s-late'), full=False),
         Shot('plan-mid-rehearsal-done', 'Mid-rehearsal: a row the cook ticked done.', plan='mid', act=scroll_to('#dayRows .drow:has(.t-done:not(.imp))'), full=False),
-        Shot('plan-mid-rehearsal-assumed', 'Mid-rehearsal: rows assumed done (dotted ticks, faded).', plan='mid', act=scroll_to('#dayRows .drow:has(.tick.imp)'), full=False),
+        Shot('plan-mid-rehearsal-assumed', 'Mid-rehearsal: rows assumed finished (dotted ticks, faded).', plan='mid', act=scroll_to('#dayRows .drow:has(.tick.imp)'), full=False),
         Shot('plan-mid-rehearsal-overdue', 'Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it\'s broken.', plan='mid', setup=rehearse_at(815), act=scroll_to('#dayRows .drow.s-broken:has(.t-started)'), full=False),
         Shot('plan-gone-wrong-fix-broken', 'It\'s all gone wrong: the broken box.', plan='wrong', full=False),
         Shot('plan-gone-wrong-fix-proposal', 'It\'s all gone wrong: Placido\'s proposal, in his speech bubble.', plan='wrong', act=click('[data-act=fixme]'), full=False),

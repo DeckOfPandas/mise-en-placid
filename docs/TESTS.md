@@ -142,7 +142,7 @@ Use the fixture's *calm day* plan (one cook):
 - Moments: one tap, an identity that survives the plan moving, five minutes in Next and then not confirmed (`moments.test.js`).
 - The Next line (`stake.test.js`): a turkey due in at 10:30 with no tick keeps it from 10:31, its time to spare running down and then its minutes late growing, until someone answers or ticks a later step; the time to spare is right to the minute; a job nothing hangs on keeps it for 15 minutes.
 - A started oven step keeps its oven, shelf and kit when placing runs again.
-- On real time, a plan dated another day has no now: nothing is late and nothing is assumed done.
+- On real time, a plan dated another day has no now: nothing is late and nothing is assumed finished.
 - Going back to real time clears rehearsal ticks, not real ones.
 
 ## Placido's fix (`fix.js`)
@@ -155,7 +155,7 @@ Use the fixture's *calm day* plan (one cook):
 
 ## The Food page
 
-**What it does to a plan** (`model/food-edit.test.js`): a food, a part and a step each move one place and stop at the ends; a step stays in its part and a finishing step among the finishing steps; ids, ticks and `lastPlacement` go with what moved; a ticked step moved after an unticked one keeps its tick, and the step now before it is taken as done, not confirmed; "+ Split into parts"; "Undo changes" for a step (reminders and a change of kind included, a move not) and for a part's details; a job's course, "Whichever is next", and a course that goes.
+**What it does to a plan** (`model/food-edit.test.js`): a food, a part and a step each move one place and stop at the ends; a step stays in its part and a finishing step among the finishing steps; ids, ticks and `lastPlacement` go with what moved; a ticked step moved after an unticked one keeps its tick, and the step now before it is assumed finished, not confirmed; "+ Split into parts"; "Undo changes" for a step (reminders and a change of kind included, a move not) and for a part's details; a job's course, "Whichever is next", and a course that goes.
 
 **Drawn** (`views/food.test.js`): every example plan with each step and each About opened in turn; the verdict's two sentences, its pinned steps (three named, then "and 2 more"), what counts as pinned, and one bubble at a time; the plan's panel and every action in it; a folded and an open card; tabs (roles, the chosen one, the roving tab stop, times, marks, LAST, badges, the name being typed); a food of one part; the rows; an editor's title, its groups by kind and what's left out; "Cooks in" and when "What kind" and "At least" show; "Goes in"; reminders; "Undo changes" on and off; the arrows and their ends; About for a part, for one part and for finishing; the jobs table and "For"; no "you" or "your", and times of day as the only mono.
 

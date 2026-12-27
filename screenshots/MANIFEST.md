@@ -7,7 +7,7 @@ Every shot is taken twice, light and dark, from the Christmas example (`js/data/
 | Plan | Id | Rehearsal time | What it shows |
 |---|---|---|---|
 | Example: a calm day | `calm` | 11:00 | could do, early windows, the squeezed sprouts ("Check this") |
-| Example: mid-rehearsal | `mid` | 13:20 | started, done by the cook, assumed done, a late job (Lay the table, marked as not started); at 13:35 an overdue turkey |
+| Example: mid-rehearsal | `mid` | 13:20 | started, done by the cook, assumed finished, a late job (Lay the table, marked as not started); at 13:35 an overdue turkey |
 | Example: it’s all gone wrong | `wrong` | 13:40 | the turkey will be late: a clash and Placido’s fix box |
 | Christmas Day away | `xmas-away` | none, 27 Dec | another kitchen, two cooks; off its day, so ticks are off |
 
@@ -30,8 +30,8 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - Rows, by time: bars for oven, hob, hands-on, rest, heat, off, wash, job and serve; in and out markers on oven and hob; reminder dots; early-window lines (capped, or cut off at the view’s edge); the now line and the served line.
 - Lanes, by oven: Ovens (each oven’s space to scale, pale purple while on, with shelf lines, a thick top edge while heating, a gap where the shelves move, captions above, and bars named inside or beside); Hob (a lane a zone); By hand and Resting (packed onto lines, named with their steps). No ticks: a bar opens its sheet, and an oven’s name or the rest of its lane opens the oven’s sheet.
 - Sheets from Plan: a step’s starts with its row and tick; an oven’s has its shelf and heat rows; a table job’s or wash-up’s is its row alone.
-- Row states, one a row, the worst winning: broken (hazard-stripe edge, "!"), late (yellow tint, "?"), not confirmed (dotted tick, "?"), done (muted title, pale bar), "Check this" ("?"), under way (blue edge). A bar that runs past its course’s serving time turns to hazard stripe there.
-- Tick circles, on every row but a course being served: not started (ink ring), under way (blue, left half filled), done (pink, ✓); taken as under way or as done (dotted); off, with a line above the list saying why, off the plan’s day.
+- Row states, one a row, the worst winning: broken (hazard-stripe edge, "!"), late (yellow tint, "?"), not confirmed (dotted tick, "?"), finished (muted title, pale bar), "Check this" ("?"), under way (blue edge). A bar that runs past its course’s serving time turns to hazard stripe there.
+- Tick circles, on every row but a course being served: not started (ink ring), under way (blue, left half filled), finished (pink, ✓); assumed under way or as done (dotted); off, with a line above the list saying why, off the plan’s day.
 - The Undo line, docked across the foot of the page (on every page): after a tick for 8 seconds, after "Everything up to now went to plan" until the next tick or change, after a fix until the next change.
 - Kit used; the Key, docked as a column on the right at 1100px and over, and as a block above the axis below that.
 
@@ -39,8 +39,8 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 
 **Boxes** (`js/views/sheet.js`, all in the bottom sheet)
 - The step detail sheet: where, when, find it, serve in; Keep it here (pins Placido’s choice); ready time with 15 / 5 earlier and later; reminders; the step’s issues.
-- The tick "done" box: Keep it done / Still going / Not started, or Keep it done / Not done for something with no length.
-- The answer box, from a dotted tick: Yes, it’s started / Not started / It’s finished; Yes, it’s finished / Still going / Not started; or Yes, it’s finished / Not done for something with no length.
+- The tick "done" box: Keep it finished / Still going / Not started, or Keep it finished / Not finished for something with no length.
+- The answer box, from a dotted tick: Yes, it’s started / Not started / It’s finished; Yes, it’s finished / Still going / Not started; or Yes, it’s finished / Not finished for something with no length.
 - Swap everything here for this file? (before "Swap everything for a file": it names the file’s plans) and Empty the lot? (before "Empty the lot").
 - Remove … ? with Keep it / Remove (Keep it pink, first and focused): steps, reminders, parts, items, courses, jobs, plans, kitchens, ovens, shelves, hob zones, kit.
 
@@ -51,7 +51,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - Parts as tabs joined to their panel: a number, the name, start and ready times, a mark for each step; finishing steps are the last tab, "LAST"; + Add a part. A food of one part has no tabs: + Split into parts and + Add a finishing step under its rows.
 - Rows: "About the …" first, then each step with its time, mark, name and details; + Add a step and when it’s ready. One thing open at a time: the rows become a column with the editor beside them, or under its row below 900px.
 - Editors, by kind, in groups: WHAT; OVEN or HOB; KIT ("Cooks in": the same dish as the step before, Placido decides, or a piece of kit); reminders; "Goes in" or why nowhere fits; Done, + Add a reminder, Undo changes, Remove; ↑ ↓ to move the step. About the part: its details, ← → to move it.
-- Table and drinks jobs, as a table: job, for (a course, or "Whichever is next"), done by, takes, note, a bare "✕"; + Add a job.
+- Table and drinks jobs, as a table: job, for (a course, or "Whichever is next"), finished by, takes, note, a bare "✕"; + Add a job.
 
 **Kitchen** (`js/views/kitchen.js`): kitchens as tabs with the plans that cook there, + Add a kitchen; the name typed in place, Copy, Remove; ovens as cards that fold (folded: one line and a small picture of each shelf setup; open: its fields, its setups' pictures as tabs, the chosen setup's shelves as a table, and the question a new setup starts with; a microwave-only oven's note replaces its shelves); the hob's zones as a table; the kit as one table grouped by type, and the band that asks about the same tin twice.
 
@@ -79,19 +79,19 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-calm-day-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
 | `plan-calm-day-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-calm-day-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
-| `plan-calm-day-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
+| `plan-calm-day-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the "This is finished." box, from tapping a finished step. |
 | `plan-mid-rehearsal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, mid-rehearsal: at rest (Show next 4 hours, by time). |
 | `plan-mid-rehearsal-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Show whole day. |
 | `plan-mid-rehearsal-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
 | `plan-mid-rehearsal-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-mid-rehearsal-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
-| `plan-mid-rehearsal-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
+| `plan-mid-rehearsal-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the "This is finished." box, from tapping a finished step. |
 | `plan-gone-wrong-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, gone-wrong: at rest (Show next 4 hours, by time). |
 | `plan-gone-wrong-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Show whole day. |
 | `plan-gone-wrong-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
 | `plan-gone-wrong-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key open, beside the timeline or above the axis. |
 | `plan-gone-wrong-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the first oven step's detail sheet. |
-| `plan-gone-wrong-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the tick "done" box, from tapping a done step. |
+| `plan-gone-wrong-tick-box-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the "This is finished." box, from tapping a finished step. |
 | `plan-christmas-away-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, christmas-away: at rest (Show next 4 hours, by time). |
 | `plan-christmas-away-whole-day-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Show whole day. |
 | `plan-christmas-away-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan: Order by oven, as lanes. |
@@ -103,7 +103,7 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-mid-rehearsal-started-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal at 13:20: a started row. |
 | `plan-mid-rehearsal-late-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal at 13:20: a late row (Lay the table, a job). |
 | `plan-mid-rehearsal-done-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal: a row the cook ticked done. |
-| `plan-mid-rehearsal-assumed-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal: rows assumed done (dotted ticks, faded). |
+| `plan-mid-rehearsal-assumed-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal: rows assumed finished (dotted ticks, faded). |
 | `plan-mid-rehearsal-overdue-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Mid-rehearsal moved to 13:35: an overdue step (the turkey), which makes the main late, so it's broken. |
 | `plan-gone-wrong-fix-broken-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | It's all gone wrong: the broken box. |
 | `plan-gone-wrong-fix-proposal-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | It's all gone wrong: Placido's proposal, in his speech bubble. |
@@ -168,9 +168,9 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `cook-clash-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet that lists what's broken. |
 | `cook-shelves-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet for a row that moves an oven's shelves. |
 | `cook-key-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the Key, as a sheet over the timeline. |
-| `cook-answer-started-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as started. |
-| `cook-answer-done-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as done. |
-| `cook-answer-moment-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something taken as done that has no length. |
+| `cook-answer-started-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something assumed started. |
+| `cook-answer-done-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something assumed finished. |
+| `cook-answer-moment-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the box a dotted tick opens, for something assumed finished that has no length. |
 | `plan-late-step-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, mid-rehearsal at 13:20: the row of a step marked as not started after its time (the roast potatoes). |
 | `forced-hover-plan-calm-day-<size>-<scheme>.png` | 1366, 390 | Chromium | yes | Plan, calm day: every link, button and input forced hover. |
 | `forced-hover-cook-mid-rehearsal-<size>-<scheme>.png` | 1366, 390 | Chromium | viewport | Cook mode, mid-rehearsal: everything forced hover. |

@@ -155,8 +155,8 @@ Each status looks the same everywhere and is told apart by shape before colour. 
   - not started: `--ink` ring on `--panel`
   - under way: `--ok` ring, left half filled
   - done: `--pink`, `--ink` ring, "✓"
-  - taken as under way: dotted `--ok` ring, left half filled
-  - taken as done: dotted `--ink` ring, no fill, "✓"
+  - assumed under way: dotted `--ok` ring, left half filled
+  - assumed finished: dotted `--ink` ring, no fill, "✓"
   - off, when it isn't the plan's day: `--line` ring, no fill
 - **Answer box**, from a dotted tick: the job, the "?" badge and one sentence, then the answers stacked at full width, the likeliest first and primary.
 
@@ -285,7 +285,7 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 **The timeline:**
 
 - **Header,** 48 px, with a 3 px `--ink` line under it: the plan's name bold at `--cook-detail` over the titles; the axis times in mono in `--soft`; the "now" and "serve" flags as on Plan. A proposed serving time hangs lower than the others, beside the faded one it would replace, and still inside the header.
-- **The fold,** 44 px, on `--paper`: a pink "✓" disc and "8 done", the "?" badge and "4 not confirmed", then "Show" in `--soft` with a pink underline.
+- **The fold,** 44 px, on `--paper`: a pink "✓" disc and "8 finished", the "?" badge and "4 not confirmed", then "Show" in `--soft` with a pink underline.
 - **Rows,** at least 72 px: a 52 px tick drawn at full size, the time in mono and the title bold, both at `--cook-row`, and one line of detail at `--cook-detail` in `--soft`, cut with "…" if it's long (a time at its end stays whole). The title may wrap to two lines. Bars are 28 px.
 - **Statuses** as on Plan, one a row. The hazard edge sits inside the row; a late row is `--late-tint` across its whole width; an under-way row has the `--ok` edge.
 - **Ghosts:** a bar's old place, at 30%. The old serving line and flag, at 45%.
@@ -328,4 +328,4 @@ What it does is in SPEC.md. The pictures it was built from are in the design dec
 
 ## Removing things
 
-A modal box names what's going and offers **Keep it** (primary, first and focused) and **Remove** (secondary). The other boxes that ask before something goes work the same way: "Keep rehearsing", "Keep what's here", "Keep it done". On the iPad it rises from the bottom.
+A modal box names what's going and offers **Keep it** (primary, first and focused) and **Remove** (secondary). The other boxes that ask before something goes work the same way: "Keep rehearsing", "Keep what's here", "Keep it finished". On the iPad it rises from the bottom.

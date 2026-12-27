@@ -31,7 +31,7 @@ test('by oven: Ovens, Hob, By hand and Resting, each bar a button with everythin
 
 test('by oven: a bar says its status in words, with its badge before its name', () => {
   const day = realDay(), plan = day.plan;
-  // Nothing ticked by 13:20: the turkey is taken as started, and says so.
+  // Nothing ticked by 13:20: the turkey is assumed started, and says so.
   const P = day.at('13:20'), rows = planRows(plan, P), turkey = rows.find((r) => r.food === 'Turkey' && r.kind === 'oven');
   assert.match(barLabel(P, turkey, P.now), /^Turkey: roast, 10:25 to 13:25, .*Not confirmed/);
   const doc = christmas(), wrong = doc.plans.find((p) => p.id === 'wrong'), W = compute(doc, wrong, OFF_DAY), html = dayHTML(wrong, W, BY_OVEN).rows;
@@ -176,7 +176,7 @@ test('the axis: one course and a now far from it need one row of flags, and the 
 
 test('times inside sentences are in the mono face; durations are not', () => {
   assert.equal(mono('Turkey goes in at 10:25'), 'Turkey goes in at <time class="time">10:25</time>');
-  assert.equal(mono('20 mins · done by 9:05'), '20 mins · done by <time class="time">9:05</time>');
+  assert.equal(mono('20 mins · finished by 9:05'), '20 mins · finished by <time class="time">9:05</time>');
   assert.equal(mono('Roast for 1:5 <b>'), 'Roast for 1:5 &lt;b&gt;');
   const day = realDay(), turkey = planRows(day.plan, day.at('10:25')).find((r) => r.food === 'Turkey' && r.kind === 'oven');
   tick(day.plan, day.at('10:25'), turkey.tick);
