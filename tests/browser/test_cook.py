@@ -147,11 +147,12 @@ MIXES = """async ([text, long]) => {
         P = compute(doc, plan, clock);
         const proposal = broken === 'placido' ? proposeFix(doc, plan, clock, P) : null;
         col.innerHTML = columnHTML(tag ? { ...plan, rehearsalTime: 800 } : plan, P, { proposal, shown: 800, awake });
-        if (long) for (const e of col.querySelectorAll('.ckband .a, .ckcard h3, .reason .cut')) e.textContent = long;
+        if (long) for (const e of col.querySelectorAll('.ckband .a, .ckcard h3, .ckq h3, .reason .cut')) e.textContent = long;
         const over = fitColumn(col), name = JSON.stringify({ broken, late, ticked, awake, tag }), slot = [...(col.querySelector('.ckslot')?.children || [])].map((e) => e.classList[0]);
-        const cards = [...col.querySelectorAll('.ckcard')].filter((e) => !e.hidden), end = col.lastElementChild.getBoundingClientRect().bottom;
+        const shown = (sel) => [...col.querySelectorAll(sel)].filter((e) => !e.hidden && e.checkVisibility()), cards = shown('.ckcard, .ckq'), end = col.lastElementChild.getBoundingClientRect().bottom;
         const cut = [...col.querySelectorAll('.problem, .why span:last-child, .time, .keep, .bubble p')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent);
-        out.push({ name, over, slot, cards: cards.length, past: end > innerHeight - 24 + .5 || col.scrollHeight > col.clientHeight, cut, trims: col.className.replace('nowcol', '').trim() });
+        out.push({ name, over, slot, cards: cards.length, full: shown('.ckcard').length, queue: shown('.ckq').length, line: shown('button.ckmore').length, any: shown('.ckanybtn').length,
+            past: end > innerHeight - 24 + .5 || col.scrollHeight > col.clientHeight, cut, trims: col.className.replace('nowcol', '').trim() });
     }
     return out;
 }"""
@@ -165,7 +166,13 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     mixes = page.evaluate(MIXES, [json.dumps(example_doc), long])
     kinds = {k for m in mixes for k in m['slot']}
     assert len(mixes) > 60 and kinds == {'fixbox', 'says', 'latecard', 'ckband', 'band'}
-    assert [m for m in mixes if m['over'] or m['past'] or not 1 <= m['cards'] <= 3 or m['cut']] == []
+    assert [m for m in mixes if m['over'] or m['past'] or not 1 <= m['cards'] <= 5 or m['cut']] == []
+    # What gives way: the queue's cards from the last, then the oven and wash-up line, then words. Never the full card
+    # or "Any time".
+    assert [m for m in mixes if m['full'] != 1 or m['any'] != 1] == []
+    assert [m for m in mixes if m['trims'] and (m['queue'] or m['line'])] == [], 'words are cut only once the queue and the line have gone'
+    # A calm column has the whole queue, unless every title is as long as a title can be.
+    assert {m['queue'] for m in mixes} >= {0, 3 if long else 4} and any(m['line'] for m in mixes)
     trims = {m['trims'] for m in mixes}
     assert trims <= {'', 'trim-reason', 'trim-reason trim-title', 'trim-reason trim-title trim-late'}, 'words give way in this order'
     # Ordinary words are cut only when the slot is at its fullest: something broken with two jobs late, or three late.
@@ -238,8 +245,8 @@ def test_start_cooking_with_the_slot_full(state, name, height, slot, two):
 
 def test_cook_mode_uses_its_six_sizes_and_no_others(state):
     page = state('broken-late-unconfirmed')
-    sizes = """() => [...new Set([...document.querySelectorAll('#v-cook *, .modal:not([hidden]) *')].filter((e) => e.checkVisibility() && !e.closest('.ckwm, .badge, .mark') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize)))]"""
-    six = {60, 34, 30, 24, 21, 16}
+    sizes = """() => [...new Set([...document.querySelectorAll('#v-cook *, .modal:not([hidden]) *')].filter((e) => e.checkVisibility() && !e.closest('.badge, .mark') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize)))]"""
+    six = {52, 34, 26, 20, 19, 14}
     seen = set(page.evaluate(sizes))
     for act in ('cookkey', 'clashes'):
         page.locator(f'[data-act={act}]').click()
@@ -250,6 +257,14 @@ def test_cook_mode_uses_its_six_sizes_and_no_others(state):
     page.locator('#modalBox .stop[data-to=done]').click()
     seen |= set(page.evaluate(sizes))
     seen |= set(state('one-late').evaluate(sizes))
+    # The queue, the oven and wash-up line and its sheet, and the any-time panel.
+    page = state('queue')
+    seen |= set(page.evaluate(sizes))
+    page.locator('.ckmore').click()
+    seen |= set(page.evaluate(sizes))
+    page.locator('.modal [data-act=close]').click()
+    page.locator('.ckanybtn').click()
+    seen |= set(page.evaluate(sizes))
     assert seen == six
 
 
@@ -379,18 +394,22 @@ def test_the_fix_is_previewed_then_done_then_undone(state):
 
 # ---------- staying in cook mode ----------
 
-def test_nothing_in_cook_mode_leaves_the_page_or_edits_the_plan(state):
+PAGES = ['#cook', '#plan', '#food', '#kitchen']
+
+
+def test_the_only_ways_out_of_cook_mode_are_its_pages_and_nothing_in_it_edits_the_plan(state):
     page = state('broken-late-unconfirmed')
     ways_out = "() => [...document.querySelectorAll('#v-cook a, .modal:not([hidden]) a')].map((a) => a.getAttribute('href'))"
     fields = "() => [...document.querySelectorAll('input, select, textarea, [contenteditable]')].filter((e) => e.checkVisibility() && e.name !== 'themeInKey').map((e) => e.outerHTML)"
-    assert page.evaluate(ways_out) == ['#plan']
+    assert page.evaluate(ways_out) == PAGES
     assert page.locator('header, .site-footer, .undobar, [data-act=zoom], [data-act=order]').locator('visible=true').count() == 0
-    sheets = ['[data-act=cookkey]', '[data-act=clashes]'] + [f'.ckrow.k-{k} .ckopen' for k in ('oven', 'hob', 'handsOn', 'rest', 'heat', 'job')] + ['.ckcould button']
+    sheets = ['[data-act=cookkey]', '[data-act=clashes]'] + [f'.ckrow.k-{k} .ckopen' for k in ('oven', 'hob', 'handsOn', 'rest', 'heat', 'job')] + ['.ckmore', '.anyopen']
     for opens in sheets:
-        # With this much in the column there's no room for a job for any time: the calm day has one.
-        if opens == '.ckcould button': page = state('calm')
+        # The oven and wash-up line gives way in a column this full: the calm day has it. A job for any time is in its panel.
+        if opens == '.ckmore': page = state('queue')
+        if opens == '.anyopen': page.locator('.ckanybtn').click()
         page.locator(opens).first.click()
-        assert page.evaluate(ways_out) == ['#plan'] and page.evaluate(fields) == [], opens
+        assert page.evaluate(ways_out) == PAGES and page.evaluate(fields) == [], opens
         sheet = page.locator('.modal').bounding_box()
         assert round(sheet['x']) == 440, 'the column stays in view'
         page.locator('.modal [data-act=close]').click()
@@ -425,7 +444,7 @@ def test_it_asks_to_keep_the_screen_awake_and_again_on_coming_back(state):
     page.evaluate("() => { lock.dispatchEvent(new Event('release')); document.dispatchEvent(new Event('visibilitychange')); }")
     page.wait_for_function('asked === 2')
     assert page.locator('.asleep').count() == 0
-    page.locator('#nowCol a').click()
+    page.locator('#nowCol a[href="#plan"]').click()
     page.locator('#v-plan').wait_for()
     page.evaluate("location.hash = '#cook'")
     page.wait_for_function('asked === 3')
@@ -454,8 +473,8 @@ def test_each_tap_works_the_plan_out_once(app, calm):
 
 # ---- the review of step 4: cards that hold, a sheet that changes nothing, a Key with everything in reach ----
 
-CARDS = "() => [...document.querySelectorAll('.ckcard')].filter((e) => e.checkVisibility()).map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)])"
-CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
+CARDS = "() => [...document.querySelectorAll('.ckcard, .ckq')].filter((e) => e.checkVisibility()).map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)])"
+CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard, .ckq')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
 
 
 @pytest.mark.parametrize('name, still', [('calm', False), ('calm', True), ('rehearsal', False), ('at-stake', False)])
@@ -477,7 +496,7 @@ def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_m
     assert page.evaluate(CARDS) == before, 'while Undo shows'
     page.clock.run_for(1_500)
     assert (page.evaluate(CARDS_SLIDING) > 0) is not still
-    page.evaluate("for (const e of document.querySelectorAll('.ckcard, .ckrow')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()")
+    page.evaluate("for (const e of document.querySelectorAll('#nowCol *, .ckrow')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()")
     after = page.evaluate(CARDS)
     assert before[0][0] not in [c[0] for c in after]
     assert after[0][1] == before[0][1], 'a card is where the ticked one was'
@@ -516,7 +535,7 @@ def test_the_step_sheet_changes_nothing_in_cook_mode_but_its_stops_and_a_tap_on_
     row.locator('.ckopen').click()
     assert [b.get_attribute('data-act') for b in sheet.locator('button').all()] == ['close', 'stop', 'stop', 'stop', 'when'], 'confirmed: its stops, and the time someone gave'
     page.locator('.modal [data-act=close]').click()
-    page.locator('#nowCol a').click()
+    page.locator('#nowCol a[href="#plan"]').click()
     page.locator('#dayRows .drow.k-oven .dmain').first.click()
     assert sheet.locator('[data-act=pin]').count() == 1 and sheet.locator('[data-act=nudge]').count() == 4
 
@@ -796,3 +815,264 @@ def test_the_stops_keep_their_size_at_every_width_and_go_under_the_title_where_t
         return { under: stops.top >= title.bottom, beside: stops.right <= time.left && time.right <= title.left && stops.top < title.bottom, inside: stops.left >= 0 && stops.right <= innerWidth }; }""")
     assert where == {'under': under, 'beside': not under, 'inside': True}
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+# ---------- Next: the full card, the queue, the oven and wash-up line, and "Any time" ----------
+
+# Everything under the pages that a tap could move: which it is, where it is and how tall.
+NEXTCOL = """() => [...document.querySelectorAll('#nowCol :is(.ckslot > *, .cknext > h2, .ckcard, .ckq, .ckmore, .ckanybtn, .anycard, .ckserve)')].filter((e) => e.checkVisibility()).map((e) => { const b = e.getBoundingClientRect();
+    return [e.dataset.id || e.className.split(' ').pop(), Math.round(b.top), Math.round(b.height)]; })"""
+LOOK = """(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e), b = e.getBoundingClientRect();
+    return { size: parseFloat(s.fontSize), weight: +s.fontWeight, mono: /mono/i.test(s.fontFamily), height: Math.round(b.height), width: Math.round(b.width), left: Math.round(b.left), right: Math.round(b.right) }; }"""
+SAYS = "(e) => e.innerText.replace(/\\s+/g, ' ').trim()"
+
+
+def test_the_column_at_its_new_sizes_the_full_card_the_queue_the_line_and_any_time(state):
+    page = state('queue')
+    look = lambda sel: page.evaluate(LOOK, sel)
+    assert page.locator('#nowCol .ckwm, #nowCol .ckcould').count() == 0 and 'Exit cook mode' not in page.locator('#nowCol').inner_text()
+    # The face on the left and the clock on the right, at 52.
+    face, clock = look('.cklogo .bot'), look('.cc .time')
+    assert face['left'] < clock['left'] and clock['size'] == 52 and clock['right'] == 440 - 4 - 28
+    # The pages: four segments 44 tall, Cook chosen. Key beside them, 48 tall.
+    pages = page.locator('.ckpages a')
+    assert pages.all_inner_texts() == ['Cook', 'Plan', 'Food', 'Kitchen'] and [a.get_attribute('href') for a in pages.all()] == PAGES
+    assert [a.get_attribute('aria-current') for a in pages.all()] == ['page', None, None, None]
+    assert {round(a.bounding_box()['height']) for a in pages.all()} == {44} and min(a.bounding_box()['width'] for a in pages.all()) >= 44
+    key = look('[data-act=cookkey]')
+    assert key['height'] == 48 and key['left'] >= look('.ckpages')['right']
+    # One full card: its time and title at 26, and its stops with their words across its foot.
+    assert page.locator('.ckcard').count() == 1 and look('.ckcard .time')['size'] == 26 and look('.ckcard h3')['size'] == 26
+    assert page.locator('.ckcard .stops.worded').count() == 1
+    # Four in the queue: the time at 19 mono over the title at 20 bold, and the stops as shapes, 136 wide, on the right.
+    assert page.locator('.ckq').count() == 4
+    time, title, stops = look('.ckq .time'), look('.ckq h3'), look('.ckq .stops')
+    assert (time['size'], time['mono']) == (19, True) and (title['size'], title['weight']) == (20, 700)
+    assert stops['width'] == 136 and stops['left'] > title['left'] and page.locator('.ckq .stops.worded, .ckq .d').count() == 0
+    over = page.evaluate("() => [...document.querySelectorAll('.ckq')].map((e) => e.querySelector('.time').getBoundingClientRect().bottom <= e.querySelector('h3').getBoundingClientRect().top + 1)")
+    assert over == [True] * 4, 'the time is above the title'
+    # The line: quiet, outlined, 44 tall at least. "Any time": the column's width, 48 tall. Serving: 20 and 26.
+    line = page.locator('.ckmore')
+    assert line.evaluate(SAYS) == 'Oven and wash-up: 2 jobs, next at 13:20 ›' and line.bounding_box()['height'] >= 44
+    more = look('.ckanybtn')
+    assert page.locator('.ckanybtn').evaluate(SAYS) == 'Any time: 2 jobs ›' and more['height'] == 48 and more['width'] == 440 - 4 - 2 * 28
+    assert look('.ckserve b')['size'] == 20 and look('.ckserve .time')['size'] == 26
+    assert page.evaluate("document.body.classList.contains('two')")
+
+
+@pytest.mark.parametrize('size', [(1366, 1024), (1180, 820), (820, 1180)])
+def test_a_row_is_64_tall_with_52_stops_and_a_22_bar_and_a_title_on_two_lines_fits_with_its_detail(state, size):
+    page = state('queue', size)
+    rows = page.evaluate("""() => [...document.querySelectorAll('.ckrow')].map((r) => { const b = r.getBoundingClientRect(), l = r.querySelector('.cklabel').getBoundingClientRect(), t = r.querySelector('.cktitle');
+        const tall = (sel) => { const e = r.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().height) : null; };
+        return { tall: Math.round(b.height), lines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)), detail: !!r.querySelector('.cklabel .d'),
+            inside: l.top >= b.top - .5 && l.bottom <= b.bottom + .5, stops: tall('.stops'), bar: r.matches('.k-oven, .k-hob, .k-handsOn, .k-rest') ? tall('.dbar:not(.ghost)') : null }; })""")
+    assert len(rows) > 8 and {r['tall'] for r in rows} == {64}
+    assert [r for r in rows if not r['inside']] == [], 'no label spills out of its row'
+    assert {r['stops'] for r in rows} == {52}
+    assert {r['bar'] for r in rows} - {None} == {22}
+    if size[0] < 1366: assert any(r['lines'] == 2 and r['detail'] for r in rows), 'expected a title on two lines with a detail under it'
+
+
+def test_a_tapped_queue_card_holds_everything_under_the_pages_for_eight_seconds(state):
+    page = state('queue')
+    before = page.evaluate(NEXTCOL)
+    card = page.locator('.ckq').nth(1)
+    id, spot = card.get_attribute('data-id'), card.locator(GO).evaluate(MIDDLE)
+    card.locator(GO).click()
+    for wait in (0, 7_000):
+        page.clock.run_for(wait)
+        assert page.evaluate(NEXTCOL) == before, f'{wait} ms on'
+        assert page.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('.ckq')?.dataset.id", spot) == id, 'the same card is under the finger'
+    assert at(card.locator('.stops'))[0] != 'notStarted'
+    page.clock.run_for(1_500)
+    page.evaluate(END_SLIDES)
+    after = page.evaluate(NEXTCOL)
+    assert id not in [c[0] for c in after] and page.locator('.ckq').count() == 4, 'then it leaves, and the queue fills from the plan'
+    assert after[0] == before[0], 'the full card is where it was'
+
+
+def test_the_oven_and_wash_up_line_opens_a_sheet_of_its_jobs_which_stays_open_while_they_are_ticked(state):
+    page = state('queue')
+    before = page.evaluate(NEXTCOL)
+    line = page.locator('.ckmore')
+    line.click()
+    sheet = page.locator('#modalBox')
+    rows = sheet.locator('.srow')
+    assert sheet.locator('h3').inner_text() == 'Oven and wash-up' and round(page.locator('.modal').bounding_box()['x']) == 440
+    assert [r.locator('.dtitle').inner_text() for r in rows.all()] == ['Wash the small roasting tin', 'Double oven: turn up to 200°C']
+    rows.first.locator('.stop[data-to=done]').click()
+    assert page.locator('#modal').is_visible() and rows.count() == 2, 'the sheet stays open, with the row in it'
+    assert at(rows.first.locator('.stops')) == ('done', False)
+    assert 'Wash the small roasting tin' in page.evaluate(LAST) and page.locator(UNDO).count() == 1
+    # The line counts one fewer at once, where it was and as tall as it was.
+    left = line.evaluate(SAYS)
+    assert left.startswith('Oven and wash-up: 1 job, next at 13:') and left != 'Oven and wash-up: 1 job, next at 13:20 ›'
+    for wait in (0, 7_000):
+        page.clock.run_for(wait)
+        assert page.evaluate(NEXTCOL) == before, f'{wait} ms on'
+    page.clock.run_for(1_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator('#modal').is_visible() and rows.count() == 2, 'let go, the sheet still has what it opened with'
+    page.locator('.modal [data-act=close]').click()
+    assert page.locator('#modal').is_hidden() and line.evaluate(SAYS) == left
+
+
+def test_the_line_with_nothing_left_to_count_keeps_its_place_and_shows_nothing(state):
+    page = state('queue')
+    line = page.locator('.ckmore')
+    tall = line.bounding_box()['height']
+    line.click()
+    for stop in page.locator('#modalBox .srow .stop[data-to=done]').all():
+        stop.click()
+    page.locator('.modal [data-act=close]').click()
+    gap = page.locator('.ckgap.ckmore')
+    assert gap.count() == 1 and gap.bounding_box()['height'] == tall
+    assert gap.evaluate('(e) => getComputedStyle(e).visibility') == 'hidden', 'an empty outline is no gap'
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator('.ckgap').count() == 0
+
+
+def test_the_line_counts_the_kitchen_jobs_due_by_the_last_card_that_shows(state):
+    """On a shorter screen the queue gives way from its last card, and the line counts up to the one that's left."""
+    page = state('queue', (1366, 1024))
+    upto = lambda: page.evaluate("() => { const cards = [...document.querySelectorAll('.ckcard, .ckq')].filter((e) => !e.hidden), line = document.querySelector('.ckmore'); return [cards.length, +cards.at(-1).dataset.at, +line.dataset.upto, line.hidden]; }")
+    assert upto() == [5, 815, 815, False]
+    page.set_viewport_size({'width': 1366, 'height': 860})
+    page.wait_for_function("document.querySelectorAll('.ckq[hidden]').length > 0")
+    cards, last, counted, hidden = upto()
+    assert 1 <= cards < 5 and counted == last and not hidden and page.evaluate("document.body.classList.contains('two')")
+    assert page.locator('.ckanybtn').is_visible() and page.locator('.ckcard').is_visible()
+
+
+# What the open panel covers and what it leaves, where it is, and how it's drawn.
+PANEL = """() => { const box = (sel) => { const e = document.querySelector(sel); return e && e.checkVisibility() ? e.getBoundingClientRect() : null; };
+    const colour = (name) => { const i = document.body.appendChild(document.createElement('i')); i.style.color = `var(${name})`; const c = getComputedStyle(i).color; i.remove(); return c; };
+    const p = box('.ckany'), col = document.querySelector('#nowCol').getBoundingClientRect(), s = getComputedStyle(document.querySelector('.ckany'));
+    return { left: Math.round(p.left), right: Math.round(p.right), bottom: Math.round(p.bottom), column: [Math.round(col.left), Math.round(col.right), Math.round(col.bottom)],
+        under: p.top >= box('.ckcontrols').bottom, line: [s.borderTopWidth, s.borderTopColor] + '', ink: ['3px', colour('--ink')] + '', bg: s.backgroundColor, page: colour('--bg'),
+        covered: ['.ckslot', '.cknext', '.ckanybtn', '.ckmore'].filter((x) => box(x)), left_out: ['.cklogo', '.cc', '.ckpages', '[data-act=cookkey]', '.ckany .ckserve'].filter((x) => !box(x)),
+        serve: Math.round(box('.ckany .ckserve').bottom) }; }"""
+
+
+@pytest.mark.parametrize('size', [(1366, 1024), (390, 844)])
+def test_the_any_time_panel_opens_over_the_lower_part_of_the_column_and_stays_until_it_is_closed(state, size):
+    page = state('queue', size)
+    two, day = size[0] >= 1100, page.locator('.ckday').bounding_box()
+    button = page.locator('.ckanybtn')
+    assert button.get_attribute('aria-expanded') == 'false'
+    button.click()
+    was = page.evaluate(PANEL)
+    assert was['covered'] == [] and was['left_out'] == [] and was['under'], 'over the slot, Next and the button: the face, the clock, the pages and Key stay'
+    assert was['line'] == was['ink'] and was['bg'] == was['page'], 'the page background, and a 3px ink line across its top'
+    assert was['left'] == was['column'][0] and was['right'] <= was['column'][1] and was['serve'] <= was['bottom']
+    if two:
+        assert page.locator('.ckday').bounding_box() == day and was['right'] <= day['x'], 'it never covers the chart'
+        assert was['bottom'] == was['column'][2] == size[1]
+    head = page.locator('.ckanyhead')
+    close = head.locator('button')
+    assert head.locator('h2').inner_text() == 'ANY TIME' and close.inner_text() == 'Close' and round(close.bounding_box()['height']) == 48
+    assert close.get_attribute('aria-expanded') == 'true' and page.evaluate("document.activeElement.closest('.ckanyhead') !== null"), 'Close has the focus'
+    assert 'Jobs with no fixed time, and steps that can start early. Good ones to hand to a spare pair of hands.' in page.locator('.ckany').inner_text()
+    cards = page.locator('.anycard')
+    assert [c.locator('h3').inner_text() for c in cards.all()] == ['Empty the dishwasher', 'Sharpen the carving knife']
+    assert [c.locator('.d').inner_text() for c in cards.all()] == ['10 mins · any time', '5 mins · any time']
+    title = page.evaluate(LOOK, '.anycard h3 button')
+    assert (title['size'], title['weight']) == (20, 700) and cards.locator('.stops.worded').count() == 2
+    # A tap on a stop works as anywhere: the card holds for the eight seconds, its "when" line and Undo are in the last line.
+    before = page.evaluate(NEXTCOL)
+    cards.nth(1).locator('.stop[data-to=done]').click()
+    assert page.locator('#modal').is_hidden() and at(cards.nth(1).locator('.stops')) == ('done', False)
+    assert 'Sharpen the carving knife Finished 13:20. Earlier?' in page.evaluate(LAST) and page.locator(UNDO).count() == 1
+    for wait in (0, 7_000):
+        page.clock.run_for(wait)
+        assert page.evaluate(NEXTCOL) == before, f'{wait} ms on'
+    page.clock.run_for(1_500)
+    page.evaluate(END_SLIDES)
+    assert cards.count() == 1 and page.locator('.ckany').is_visible(), 'the finished job goes, and the panel stays open'
+    # Close shuts it, and the button that opened it has the focus and counts what's left.
+    close.click()
+    assert page.locator('.ckany').count() == 0 and button.evaluate(SAYS) == 'Any time: 1 job ›'
+    assert page.evaluate("document.activeElement.classList.contains('ckanybtn')")
+    # Escape shuts the panel before it leaves cook mode.
+    button.click()
+    page.keyboard.press('Escape')
+    assert page.locator('.ckany').count() == 0 and page.evaluate("document.body.classList.contains('cook')")
+    # A page chosen shuts it too.
+    button.click()
+    page.locator('.ckpages a[href="#food"]').click()
+    page.locator('#v-food:not([hidden])').wait_for()
+    page.locator('nav.tabs a[href="#cook"]').click()
+    page.wait_for_function("document.body.classList.contains('cook')")
+    assert page.locator('.ckany').count() == 0 and button.is_visible()
+
+
+def test_a_long_any_time_list_scrolls_inside_the_panel_and_the_serving_block_keeps_the_foot(state, example_doc, browser, base):
+    doc = copy.deepcopy(example_doc)
+    doc['currentPlanId'] = 'calm'
+    shots.COOK['queue'][1]['setup'](doc, 'calm')
+    plan = next(p for p in doc['plans'] if p['id'] == 'calm')
+    plan['jobs'] += [{'id': f'tmore{n}', 'name': f'Polish glass {n}', 'note': '', 'doneBy': None, 'mins': 5} for n in range(8)]
+    a = App(browser, base, json.dumps(doc), at=ON_THE_DAY, size=(1366, 1024))
+    try:
+        page = a.open('#cook', WAKE)
+        page.evaluate('document.fonts.ready')
+        assert page.locator('.ckanybtn').evaluate(SAYS) == 'Any time: 10 jobs ›'
+        page.locator('.ckanybtn').click()
+        fits = page.evaluate("""() => { const list = document.querySelector('.ckanylist'), col = document.querySelector('#nowCol'), serve = document.querySelector('.ckany .ckserve').getBoundingClientRect();
+            return { scrolls: list.scrollHeight > list.clientHeight + 1, column: col.scrollHeight <= col.clientHeight, serve: serve.bottom <= innerHeight && serve.top >= list.getBoundingClientRect().bottom, two: document.body.classList.contains('two') }; }""")
+        assert fits == {'scrolls': True, 'column': True, 'serve': True, 'two': True}
+        last = page.locator('.anycard').last
+        last.scroll_into_view_if_needed()
+        last.locator('.stop[data-to=done]').click()
+        assert at(last.locator('.stops')) == ('done', False) and 'Polish glass 7' in page.evaluate(LAST)
+        assert a.errors == []
+    finally:
+        a.context.close()
+
+
+# ---------- Cook is a page ----------
+
+@pytest.mark.parametrize('hash', ['#plan', '#food', '#kitchen', '#backup'])
+def test_the_header_has_cook_first_on_every_page_and_it_opens_cook_mode(app, calm, hash):
+    page = app(calm, at=ON_THE_DAY).open(hash, WAKE)
+    tabs = page.locator('nav.tabs a')
+    assert tabs.all_inner_texts() == ['Cook', 'Plan', 'Food', 'Kitchen', 'Save']
+    assert tabs.first.get_attribute('aria-current') is None
+    tabs.first.click()
+    page.wait_for_function("document.body.classList.contains('cook')")
+    assert page.locator('header').is_hidden() and page.locator('.ckpages a[aria-current=page]').inner_text() == 'Cook'
+    if hash != '#backup':
+        page.locator(f'.ckpages a[href="{hash}"]').click()
+        page.locator(f'#v-{hash[1:]}:not([hidden])').wait_for()
+        assert page.locator(f'nav.tabs a[href="{hash}"]').get_attribute('aria-current') == 'page' and not page.evaluate("document.body.classList.contains('cook')")
+
+
+def test_cook_is_in_the_header_on_a_day_with_no_date_and_start_cooking_stays_on_plan(app, calm):
+    doc = copy.deepcopy(calm)
+    plan = next(p for p in doc['plans'] if p['id'] == doc['currentPlanId'])
+    plan['date'] = None
+    page = app(doc, at=ON_THE_DAY).open('#plan', WAKE)
+    assert page.locator('.startcook').is_visible()
+    page.locator('nav.tabs a[href="#cook"]').click()
+    page.wait_for_function("document.body.classList.contains('cook')")
+    assert 'This plan has no date yet.' in page.locator('.notday').inner_text()
+
+
+def test_leaving_by_a_page_and_coming_back_by_cook_keeps_what_was_ticked_and_the_rehearsal(state):
+    page = state('rehearsal')
+    row = page.locator('.ckrow').first
+    id = row.get_attribute('data-id')
+    row.locator('.stop[data-to=done]').click()
+    shown = page.locator('#v-cook .cc').inner_text()
+    for hash in ('#plan', '#food', '#kitchen'):
+        page.locator(f'.ckpages a[href="{hash}"]').click()
+        page.locator(f'#v-{hash[1:]}:not([hidden])').wait_for()
+        assert page.locator('header').is_visible()
+        page.locator('nav.tabs a[href="#cook"]').click()
+        page.wait_for_function("document.body.classList.contains('cook')")
+        assert page.locator('#nowCol .rehearsal').is_visible() and page.locator('#v-cook .cc').inner_text() == shown
+        assert page.locator(f'.ckrow[data-id="{id}"]').count() == 0, 'the finished job is folded, as it would be after the hold'
+    page.locator('.ckfold').click()
+    assert at(page.locator(f'.ckrow[data-id="{id}"] .stops')) == ('done', False)

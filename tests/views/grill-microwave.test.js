@@ -131,7 +131,7 @@ test('cook mode: each is a row with its bar and its stops, and a Next card going
   assert.match(short, /Toast: grill Nowhere to grill Toast: no oven in this kitchen grills/);
   assert.match(short, /Peas: microwave Nowhere to microwave Peas: no oven in this kitchen microwaves/);
   assert.doesNotMatch(short, /shelf fits/i);
-  const cards = (d) => cookCards(d.plan, d.P).map((c) => `${c.name} | ${text(c.reason)}`);
+  const cards = (d) => cookCards(d.plan, d.P).map((c) => `${c.name} | ${c.detail}`);
   assert.ok(cards(before).includes('Toast: grill | Top oven, upper · grill · small1'), cards(before).join('\n'));
 
   // Under way, each says when someone said it started and when it comes out, and its card is for taking it out.

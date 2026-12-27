@@ -4,10 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hm } from '../../js/model/time.js';
 import { compute } from '../../js/model/compute.js';
-import { confirmAll, dueTimes, tick, untick } from '../../js/model/progress.js';
+import { confirmAll, dueTimes, setStop, tick, untick } from '../../js/model/progress.js';
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
 import { planRows } from '../../js/views/plan.js';
-import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, nextCourse } from '../../js/views/cook.js';
+import { columnHTML, cookAny, cookCards, cookDayHTML, cookNext, cookRows, cookSlot, MOST_CARDS, nextCourse } from '../../js/views/cook.js';
+import { kitchenSheetHTML } from '../../js/views/sheet.js';
 import { cookKeyHTML, stepSheetHTML } from '../../js/views/sheet.js';
 import { christmas, planOf, realDay, OFF_DAY } from '../helpers.js';
 
@@ -20,6 +21,8 @@ const parts = (rows) => [rows.filter((r) => r.grouped), rows.filter((r) => !r.gr
 // The group, then the rest: each in the order of the plan's times.
 const inOrder = (rows) => parts(rows).every((part) => part.every((r, i) => !i || part[i - 1].due <= r.due)) && rows.every((r, i) => !i || rows[i - 1].grouped || !r.grouped);
 const fresh = (time) => { const d = realDay(), P = d.at(time); return { ...d, P }; };
+// The real day with everything up to then confirmed as planned.
+const settled = (time) => { const d = realDay(); confirmAll(d.plan, d.at(time)); delete d.plan.undoAll; return { ...d, P: d.at(time) }; };
 const wrong = () => { const doc = christmas(), plan = planOf(doc, 'wrong'); doc.currentPlanId = 'wrong'; const P = compute(doc, plan, OFF_DAY); return { doc, plan, P, fix: proposeFix(doc, plan, OFF_DAY, P) }; };
 
 test('after any tick the group and the rest are each in the order of the plan’s times, and the ticked one keeps its own', () => {
@@ -183,19 +186,160 @@ test('the fold’s rows and the last line add up', () => {
 });
 
 test('held cards: none comes or goes, and a ticked one shows the stop it’s at now and nothing at stake', () => {
-  const d = fresh('13:20'), held = cookCards(d.plan, d.P).map((c) => ({ ...c, tall: 100 })), ids = (html) => [...html.matchAll(/<li class="ckcard[^"]*" data-id="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(held.length, 3);
+  const d = fresh('13:20'), held = cookCards(d.plan, d.P).map((c) => ({ ...c, tall: 100 })), ids = (html) => [...html.matchAll(/<li class="ck(?:card|q)[^"]*" data-id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(held.length, MOST_CARDS);
   assert.ok(held[0].stake);
+  // The last card is another food's: ticking it settles nothing of the first's.
+  const other = held.length - 1;
   untick(d.plan, d.P, held[0].id, 'notStarted');
-  tick(d.plan, d.P, held[1].id);
+  tick(d.plan, d.P, held[other].id);
   const P = d.at('13:20'), let_go = columnHTML(d.plan, P), holding = columnHTML(d.plan, P, { held: { cards: held } });
   assert.deepEqual(ids(holding), held.map((c) => c.key));
-  assert.ok(!ids(let_go).includes(held[0].key) && !ids(let_go).includes(held[1].key));
-  const [first, second] = holding.split('<li class="ckcard').slice(1);
+  assert.ok(!ids(let_go).includes(held[0].key) && !ids(let_go).includes(held[other].key));
+  const cards = holding.split(/<li class="ck(?:card|q)/).slice(1), first = cards[0], second = cards[other];
   assert.ok(!first.startsWith(' stake') && !first.includes('If it hasn’t started'));
   assert.match(first, /data-to="notStarted" aria-pressed="true"><i class="mark m-notStarted on"/);
-  assert.match(second, /data-to="done" aria-pressed="true"><i class="mark m-done on"/);
-  assert.equal(holding.match(/style="height:100px"/g).length, 3);
+  assert.match(second, /data-to="(started|done)" aria-pressed="true"(?: aria-label="\w+")?><i class="mark m-\1 on"/);
+  assert.equal(holding.match(/style="height:100px"/g).length, MOST_CARDS);
+});
+
+/* ---------- Next: the full card, the queue, and the kitchen jobs under it ---------- */
+
+const cardsOf = (html) => [...html.matchAll(/<li class="(ckcard|ckq)[^"]*" data-id="([^"]+)" data-at="(\d+)"[^>]*>(.*?)<\/li>/gs)].map((m) => ({ kind: m[1], key: m[2], at: +m[3], html: m[4], text: text(m[4]) }));
+const KITCHEN = /^(heat|off|wash|setup|grill|change):/;
+
+test('Next is one full card, then a queue of four at most: the time over the name, and the stops as shapes', () => {
+  const { plan, P } = settled('13:20'), cards = cardsOf(columnHTML(plan, P));
+  assert.deepEqual(cards.map((c) => c.kind), ['ckcard', 'ckq', 'ckq', 'ckq', 'ckq']);
+  assert.equal(cards.length, MOST_CARDS);
+  const [full, ...queue] = cards;
+  assert.equal(full.text, '13:25 Turkey: out of the oven Double oven, lower shelf · 160°C · large roasting tin To do Going ✓ Finished');
+  assert.match(full.html, /<span class="stops worded"/);
+  assert.deepEqual(queue.map((c) => c.text), ['13:25 Turkey: rest under foil ✓', '13:30 Sprouts: trim and halve ✓', '13:35 Chestnuts: roast ✓', '13:35 Roast potatoes: baste and turn ✓']);
+  for (const c of queue) {
+    assert.match(c.html, /^<div><time class="time">\d\d:\d\d<\/time><h3>[^<]+<\/h3><\/div><span class="stops(?: two)?" role="group"/, 'expected the time, the name, and stops with no words');
+    assert.doesNotMatch(c.html, /class="d\b|worded/);
+  }
+  assert.ok(cards.every((c, i) => !i || cards[i - 1].at <= c.at), 'in time order');
+});
+
+test('the card for a job the meal depends on is still first, and the queue comes after it', () => {
+  const { plan, P } = fresh('13:20'), cards = cardsOf(columnHTML(plan, P));
+  assert.deepEqual(cards.map((c) => c.kind), ['ckcard', 'ckq', 'ckq', 'ckq', 'ckq']);
+  assert.match(cards[0].text, /^10:25 Turkey: roast \? If it hasn’t started, the main will be 2 hours 50 mins late\./);
+  assert.deepEqual(cards.slice(1).map((c) => c.text), ['13:25 Turkey: out of the oven ✓', '13:25 Turkey: rest under foil ✓', '13:30 Sprouts: trim and halve ✓', '13:35 Chestnuts: roast ✓']);
+});
+
+test('cards go to food jobs: while one is coming a kitchen job has no card, and the line under the queue counts them', () => {
+  const { plan, P } = settled('13:20'), { cards, kitchen } = cookNext(plan, P);
+  assert.ok(cards.every((c) => !KITCHEN.test(c.id)), 'no card is the oven or the washing up');
+  assert.ok(kitchen.length > 3 && kitchen.every((k) => KITCHEN.test(k.id)));
+  // The line counts those due by the time of the last card: the tin to wash and the oven to turn up, and nothing later.
+  const upto = cards.at(-1).at, due = kitchen.filter((k) => k.at <= upto);
+  assert.deepEqual(due.map((k) => k.id.split(':')[0]), ['wash', 'heat']);
+  const column = columnHTML(plan, P);
+  assert.match(text(column), /Roast potatoes: baste and turn ✓ Oven and wash-up: 2 jobs, next at 13:20 › Any time: 1 job ›/);
+  assert.match(column, /<button type="button" class="row-btn ckmore" data-act="kitchensheet" data-jobs="[^"]+" data-upto="815">/);
+  // A kitchen job keeps its row in the list.
+  const rows = list(plan, P);
+  assert.ok(kitchen.every((k) => rows.some((r) => r.id === k.id)));
+});
+
+test('the oven and wash-up line’s sheet has each of its jobs as a row with its stops', () => {
+  const d = settled('13:20'), { cards, kitchen } = cookNext(d.plan, d.P), ids = kitchen.filter((k) => k.at <= cards.at(-1).at).map((k) => k.id);
+  const sheet = kitchenSheetHTML(d.P, planRows(d.plan, d.P), ids);
+  assert.match(sheet, /^<div class="shead"><h3 id="modalTitle">Oven and wash-up<\/h3>/);
+  assert.equal(sheet.split('<div class="srow ').length - 1, 2);
+  assert.match(text(sheet), /13:20 Wash the small roasting tin Needed for Pigs in blankets at 14:00/);
+  const heat = hm(kitchen.find((k) => k.id === ids[1]).at);
+  assert.match(text(sheet), new RegExp(`${heat} Double oven: turn up to 200°C Chestnuts go in at 13:35`));
+  for (const id of ids) assert.match(sheet, new RegExp(`data-act="stop" data-id="${id}" data-to="done"`));
+  // One finished, the line says "1 job", and the sheet still has the row, at its new stop, for as long as it's open.
+  setStop(d.plan, d.P, ids[0], 'done');
+  const P = d.at('13:20');
+  assert.match(text(columnHTML(d.plan, P)), new RegExp(`Oven and wash-up: 1 job, next at ${heat} ›`));
+  assert.match(kitchenSheetHTML(P, planRows(d.plan, P), ids), new RegExp(`data-id="${ids[0]}" data-to="done" aria-pressed="true"`));
+  assert.equal(kitchenSheetHTML(P, planRows(d.plan, P), ['nothing']), null);
+});
+
+test('with no food job coming, kitchen jobs take the cards and there is no line', () => {
+  const d = settled('13:20');
+  // Everything a cook does to the food is finished: what's left is the ovens, and the washing up.
+  let P = d.P;
+  for (let n = 0; n < 3; n++) for (const id of [...P.blocks.map((b) => b.step.id), ...P.reminders.map((r) => r.id), ...P.jobs.filter((j) => !j.any).map((j) => j.job.id)]) { setStop(d.plan, P, id, 'done'); P = d.at('13:20'); }
+  const { cards, kitchen } = cookNext(d.plan, P);
+  assert.ok(cards.length > 1 && cards.every((c) => KITCHEN.test(c.id)), JSON.stringify(cards.map((c) => c.id)));
+  assert.deepEqual(kitchen, []);
+  assert.doesNotMatch(columnHTML(d.plan, P), /ckmore/);
+});
+
+test('held: the queue keeps its cards, and the line counts those of its jobs that are still to do, or leaves a gap', () => {
+  const d = settled('13:20'), { cards, kitchen } = cookNext(d.plan, d.P), jobs = kitchen.filter((k) => k.at <= cards.at(-1).at);
+  const held = { cards: cards.map((c) => ({ ...c, tall: 80 })), kitchen: { jobs, tall: 44 } };
+  assert.match(columnHTML(d.plan, d.P, { held }), /class="row-btn ckmore" data-act="kitchensheet"[^>]* style="height:44px"><span>Oven and wash-up: 2 jobs, next at <time class="time">13:20<\/time>/);
+  setStop(d.plan, d.P, jobs[0].id, 'done');
+  assert.match(text(columnHTML(d.plan, d.at('13:20'), { held })), new RegExp(`Oven and wash-up: 1 job, next at ${hm(jobs[1].at)}`));
+  setStop(d.plan, d.at('13:20'), jobs[1].id, 'done');
+  const holding = columnHTML(d.plan, d.at('13:20'), { held });
+  assert.match(holding, /<div class="ckgap ckmore" aria-hidden="true" style="height:44px"><\/div>/);
+  assert.deepEqual(cardsOf(holding).map((c) => c.key), cards.map((c) => c.key));
+  // Where there was no line, none comes while the cards are held.
+  assert.doesNotMatch(columnHTML(d.plan, d.at('13:20'), { held: { ...held, kitchen: null } }), /ckmore/);
+});
+
+/* ---------- Any time ---------- */
+
+test('"Any time" counts every job with no time that isn’t finished, and every step that could start now', () => {
+  const d = settled('11:00'), names = () => cookAny(d.plan, d.at('11:00')).map((a) => a.name), says = () => text(columnHTML(d.plan, d.at('11:00')));
+  assert.deepEqual(names(), ['Empty the dishwasher', 'Pigs in blankets: wrap in bacon']);
+  assert.match(says(), /Any time: 2 jobs › Main on the table 14:30$/);
+  assert.match(columnHTML(d.plan, d.P), /<button type="button" class="btn secondary ckanybtn" data-act="anytime" aria-expanded="false">/);
+  // Going, a job with no time still counts. A hands-on step counts only while there's a cook free for it.
+  setStop(d.plan, d.at('11:00'), 't4', 'started');
+  assert.deepEqual(names(), ['Empty the dishwasher']);
+  assert.match(says(), /Any time: 1 job ›/);
+  // Finished, the job doesn't count, and the cook is free again.
+  setStop(d.plan, d.at('11:00'), 't4', 'done');
+  assert.deepEqual(names(), ['Pigs in blankets: wrap in bacon']);
+  // A step that's started is no longer one that could start. With nothing to count there's no button.
+  setStop(d.plan, d.at('11:00'), cookAny(d.plan, d.at('11:00'))[0].id, 'started');
+  assert.deepEqual(names(), []);
+  assert.doesNotMatch(columnHTML(d.plan, d.at('11:00')), /ckanybtn|Any time/);
+});
+
+test('a step with a card is not counted again under "Any time"', () => {
+  const d = settled('11:00'), P = d.at('11:00'), wrap = cookAny(d.plan, P).find((a) => a.from != null);
+  assert.ok(cookAny(d.plan, P, [{ id: 'nothing' }]).some((a) => a.id === wrap.id));
+  assert.ok(!cookAny(d.plan, P, [{ id: wrap.id }]).some((a) => a.id === wrap.id));
+});
+
+test('the any-time panel: its head, its sentence, each job a card with its detail and worded stops, and the serving block', () => {
+  const d = settled('11:00'), P = d.P, panel = columnHTML(d.plan, P, { any: true });
+  assert.match(text(panel), /^11 : 00 Cook Plan Food Kitchen Key Any time Close Jobs with no fixed time, and steps that can start early\. Good ones to hand to a spare pair of hands\. Empty the dishwasher 10 mins · any time To do Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 To do Going ✓ Finished Main on the table 14:30$/);
+  assert.doesNotMatch(panel, /class="cknext|class="ckslot|ckanybtn|ckmore/, 'it stands in for the slot, Next and the button');
+  assert.match(panel, /<button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">Close<\/button>/);
+  assert.equal(panel.split('<li class="anycard').length - 1, 2);
+  assert.equal(panel.split('class="stops worded"').length - 1, 2);
+  // A job's name opens its sheet, a step's its own.
+  assert.match(panel, /<button type="button" class="row-btn anyopen" data-act="row" data-id="t4">Empty the dishwasher<\/button>/);
+  assert.match(panel, /<button type="button" class="row-btn anyopen" data-act="bar" data-k="[^"]+">Pigs in blankets: wrap in bacon<\/button>/);
+  // Held, a job that's been finished stays in the list, at its height, with the stop it's at now.
+  const held = { any: cookAny(d.plan, P).map((a) => ({ ...a, tall: 120 })) };
+  setStop(d.plan, P, 't4', 'done');
+  const holding = columnHTML(d.plan, d.at('11:00'), { any: true, held });
+  assert.equal(holding.split('<li class="anycard').length - 1, 2);
+  assert.match(holding, /<li class="anycard" data-id="t4" style="height:120px">/);
+  assert.match(holding, /data-id="t4" data-to="done" aria-pressed="true"/);
+  assert.equal(columnHTML(d.plan, d.at('11:00'), { any: true }).split('<li class="anycard').length - 1, 1);
+});
+
+test('the top of the column: the face and the clock, then the pages with Cook chosen, and Key', () => {
+  const { plan, P } = fresh('13:20'), column = columnHTML(plan, P);
+  assert.match(column, /^<div class="cktop"><span class="cklogo"><svg class="bot"[\s\S]*?<\/svg><\/span><span class="cc">/);
+  assert.doesNotMatch(column, /ckwm|Exit cook mode|Mise en/);
+  assert.match(column, /<nav class="toggle ckpages" aria-label="Views"><a href="#cook" aria-current="page">Cook<\/a><a href="#plan">Plan<\/a><a href="#food">Food<\/a><a href="#kitchen">Kitchen<\/a><\/nav><button type="button" class="btn secondary" data-act="cookkey">Key<\/button>/);
+  // In a rehearsal its tag is between the face and the clock.
+  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
 });
 
 test('in cook mode a step’s sheet changes nothing but its stops, which are under its title with their words', () => {

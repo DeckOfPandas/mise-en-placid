@@ -35,14 +35,12 @@ Cook mode uses these six and no others. There, the sizes above are set to them, 
 
 | Token | Size | Used for |
 |---|---|---|
-| `--cook-clock` | 60 | The clock |
+| `--cook-clock` | 52 | The clock |
 | `--cook-late` | 34 | The late card's title |
-| `--cook-next` | 30 | Next cards' times and titles; the serving time; sheet titles |
-| `--cook-could` | 24 | "could do"; the broken sentence; the bubble's headline; "Main on the table" |
-| `--cook-row` | 21 | Row times and titles; band text; the Anton labels (NEXT, LATE, REHEARSAL); the primary buttons; the Undo line |
-| `--cook-detail` | 16 | Row detail; card reasons; the axis and its flags; the plan's name; the fold and last lines; secondary buttons; everything in a sheet but its title |
-
-Its wordmark keeps the sizes on the boards (`--ck-wordmark`, 30 and 21).
+| `--cook-next` | 26 | The full Next card's time and title; the serving time; sheet titles |
+| `--cook-queue` | 20 | A queue card's title; an any-time card's title; the broken sentence; the bubble's headline; "Main on the table" |
+| `--cook-row` | 19 | Row times and titles; a queue card's time; band text; the Anton labels (NEXT, ANY TIME, LATE, REHEARSAL); the primary buttons; "Any time: 2 jobs"; the Undo line; the rows of the oven and wash-up sheet |
+| `--cook-detail` | 14 | Row detail; card reasons; the oven and wash-up line; the pages and Key; the axis and its flags; the plan's name; the fold and last lines; secondary buttons; everything else in a sheet but its title |
 
 - **Two weights,** 400 and 700, apart from the logo's 300 and the status symbols' 800. IBM Plex Mono comes in one weight, so a time is never bold.
 - The logo and the status symbols have sizes of their own (`--logo-*`, `--symbol-*`).
@@ -73,7 +71,7 @@ Cook mode draws its own lines and is not in this: its sentences follow with cook
 | `--nav-underline`, `--row-edge`, `--part-edge` | 4, 5, 8 | The current page; a row under way or late; a part on Food and an oven on Kitchen |
 | `--shelf`, `--shelf-stays` | 3, 4 | A shelf drawn inside its oven; one that stays put when the others move |
 | `--setup-small`, `--setup-tab`, `--number` | 86, 160, 96 | A setup's picture on a folded oven; as narrow as a setup's tab goes before its strip scrolls; a field for a few digits in a table |
-| `--control`, `--control-big` | 48, 52 | How tall a control's tappable part is: 52 on Plan and in cook mode, and for the three stops |
+| `--control`, `--control-big`, `--control-small` | 48, 52, 44 | How tall a control's tappable part is: 52 on Plan and in cook mode, and for the three stops; 44 for cook mode's pages and its oven and wash-up line |
 | `--stop`, `--stops`, `--stops-words` | 44, 136, 340 | One of the three stops, at least; the three with their edge, as shapes; with their words, in a sheet |
 | `--stop-mark`, `--stop-mark-small`, `--stop-mark-word` | 40, 20, 26 | The mark of the stop a job is at; of the other two; of the chosen one beside its word |
 | `--key-stops` | 0.8 | How much smaller the Key draws a picture of the three stops, so that the Key shows whole on a 13-inch iPad |
@@ -106,8 +104,8 @@ Plan's own layout tokens: `--key-dock` (270, the Key as a column), `--flag-step`
 | `--oven` | `#6d49d2` | `#a98bff` | Ovens only: oven, grill and microwave bars, heating and off lines, and on Kitchen an oven card's edge, the outline of its inside and a shelf that moves |
 | `--oven-pale` | `#ddd3f7` | `#33295c` | A grill bar's lower half, away from the heat |
 | `--oven-inside` | `#eee8f6` | `#2a2440` | The inside of an oven, in a picture of its shelves |
-| `--pulses`, `--ck-pulses` | | | A microwave bar's shape: a mask of four pulses, one whole wave, for a 22 px bar and for cook mode's 28 px bar |
-| `--pulses-small`, `--ck-pulses-small` | | | The same for a short bar: pulses half as wide and half as far apart, the same height and wave |
+| `--pulses`, `--lane-pulses` | | | A microwave bar's shape: a mask of four pulses, one whole wave, for a 22 px bar and for the 28 px bar in an oven's lane |
+| `--pulses-small`, `--lane-pulses-small` | | | The same for a short bar: pulses half as wide and half as far apart, the same height and wave |
 | `--hob`, `--hob-stripe` | `#c86000`, `#e7a468` | `#ff9a4d`, `#ffd9b3` | Hob bars |
 | `--hands`, `--handsbg` | `#00989d`, `#d4f1ef` | `#4fd1d6`, `#0f3a3b` | Hands-on bars |
 | `--dots` | | | Resting bars: `--ink` dots, 8 px apart |
@@ -205,7 +203,7 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 
 ## Header and footer
 
-- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Plan** in ink, a short divider, then **Food**, **Kitchen**, **Save**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Save is a tab like the others. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 360 px they sit closer, to stay on one line. No meal picker in the header.
+- **Header:** one line, 60 px tall with its rule (`--header`), on every page but cook mode and the first visit. The wordmark on the left; on the right the tabs (**Cook** and **Plan** in ink, a short divider, then **Food**, **Kitchen**, **Save**, muted). Tabs are `--text-heading`, bold, 48 px tall, with a 4 px Rhubarb underline on the open page. Save is a tab like the others. From 600 to 640 px the tabs sit 8 px apart, so that the five fit beside the logo. Under 600 px the tabs take a line of their own under the logo, and the header is as tall as that; under 390 px they sit 8 px apart, and under 360 px 4 px apart with no divider, to stay on one line. No meal picker in the header.
 - **Rehearsal bar** under the header on Plan: see SPEC.md.
 - **Footer**, copied from Is It Rhubarb Yet (`_layouts/default.html` and the "Footer" section of `assets/site.css`), minus everything about data: every word small caps, muted, centred; links underlined in Rhubarb.
   - the **Light / Auto / Dark** switch (a toggle made of radios; sun, screen and moon icons)
@@ -225,7 +223,7 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 - Bars (22 px tall, `--radius-bar`, no text on them in "Order by time"):
   - oven: solid `--oven` (Damson purple)
   - grill: a 2.5 px `--oven` outline, the top half solid `--oven` and the rest `--oven-pale`. No in and out markers
-  - microwave: upright pulses of `--oven`, each `--pulse` (8 px) wide and `--pulse-gap` (4 px) apart, riding a wave 3 px up and down that repeats every four pulses. A pulse is 16 px tall in the 22 px bar, and 22 px in cook mode's 28 px bar. The bar is as wide as its minutes come to, without the 2 px other bars give up as a gap, and the pulses are drawn inside it. Whole pulses only: they're rounded down to fit and are never under one. A bar too short for three pulses (under 32 px) takes half-size ones, `--pulse-small` (4 px) wide and `--pulse-gap-small` (2 px) apart, with the same height and wave, so cook mode's 5-minute step shows three. The Key's swatch and Food's are pictures of a bar and keep the full-size pulses. No outline, no corner radius and no in and out markers. A reminder dot sits whole on top of the pulses. Where the browser has no `round()`, the last pulse may be cut; where it has no container queries, a short bar keeps full-size pulses
+  - microwave: upright pulses of `--oven`, each `--pulse` (8 px) wide and `--pulse-gap` (4 px) apart, riding a wave 3 px up and down that repeats every four pulses. A pulse is 16 px tall in the 22 px bar, and 22 px in a lane's 28 px bar. The bar is as wide as its minutes come to, without the 2 px other bars give up as a gap, and the pulses are drawn inside it. Whole pulses only: they're rounded down to fit and are never under one. A bar too short for three pulses (under 32 px) takes half-size ones, `--pulse-small` (4 px) wide and `--pulse-gap-small` (2 px) apart, with the same height and wave, so cook mode's 5-minute step shows three. The Key's swatch and Food's are pictures of a bar and keep the full-size pulses. No outline, no corner radius and no in and out markers. A reminder dot sits whole on top of the pulses. Where the browser has no `round()`, the last pulse may be cut; where it has no container queries, a short bar keeps full-size pulses
   - hob: horizontal stripes of `--hob` (orange) and `--hob-stripe`
   - hands-on: `--handsbg` fill, 2.5 px `--hands` (teal) border
   - rest or wait: `--ink` dots on `--paper`, 2 px `--ink` outline
@@ -264,7 +262,7 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 - **A move gap:** `--bg`, with a 2 px `--oven` edge each side, behind the bars. "↕ Move the shelves" in bold `--text-small`, in the tallest band of the gap no bar crosses, and on the wider side of the now line.
 - **A bar** is a button the size of its bar, with the fill, marks and dots its kind has by time. Its tap area is a `::before` that grows evenly around a bar smaller than `--lane-tap`, and lies under every bar's fill. Its name is bold `--text-small`: inside an oven or grill bar in `--onoven`, `--lane-pad` (14 px) in, clear of the bar's marks, with the temperature under it in regular weight; inside any other bar, and beside any bar, on a `--bg` chip. A badge comes before the name, on its line; a badge alone, where the name has no room, has `--space-1` each side and no chip behind it. A broken bar's fill has a `--border` (2 px) outline in `--bg`.
 - **Layers,** from the back: the lanes' tints, lines and gaps; bars' tap areas and the serving lines; bars' fills; names and chips; the now line; rows with nowhere to go and a phone's lane labels; the sticky top strip.
-- **A microwave bar** in a lane is as tall as cook mode's, and takes its pulses (`--ck-pulses`) at their own size, from the foot: where it shares its space and is shorter, they aren't scaled, so they stay whole ones.
+- **A microwave bar** in a lane is 28 px tall, and has pulses of that height (`--lane-pulses`) at their own size, from the foot: where it shares its space and is shorter, they aren't scaled, so they stay whole ones.
 - **A row with nowhere to go** is on `--bg` and in front of the axis's lines: its words run the width of the page.
 - **Captions:** bold `--text-small` on `--bg`, starting 4 px after their time.
 - **Hob:** lanes `--lane-hob` (34 px) tall with a hairline between, zone names in regular weight. **By hand** and **Resting:** lines `--lane-hand` (32 px) tall. Bars there are 22 px tall.
@@ -277,29 +275,32 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 
 **The now column:** `--paper`, 440 px, a 4 px `--pink` right edge, padding 20 px 28 px 24 px, 16 px between blocks.
 
-- **Top:** Placido's face at 48 px and the wordmark; the **clock** on the right in mono at `--cook-clock`, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion.
-- **Controls,** 48 px tall: **REHEARSAL** on the left when rehearsing (a solid `--pink` tag, Anton, `--ink-fixed` text); "Exit cook mode" and "Key" on the right, both secondary.
-- **The broken box** as on Plan, with its sentence at `--cook-could` and the button the box's full width.
-- **Placido's bubble:** his face at 48 px, the headline bold at `--cook-could`, what else moves at `--cook-detail` in ink, then "Do it" (primary) and "Not now" (secondary), equal widths, 52 px tall, 14 px apart.
+- **Top:** Placido's face at 48 px on the left; the **clock** on the right in mono at `--cook-clock`, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion. No wordmark. When rehearsing, **REHEARSAL** is between them (a solid `--pink` tag, Anton, `--ink-fixed` text).
+- **The pages and Key:** the pages are one joined toggle in the Toggle style, 44 px tall (`--control-small`), the column's width less Key: "Cook", chosen (ink fill), then "Plan", "Food" and "Kitchen", each a link. "Key" is beside it, secondary, 48 px tall.
+- **The broken box** as on Plan, with its sentence at `--cook-queue` and the button the box's full width.
+- **Placido's bubble:** his face at 48 px, the headline bold at `--cook-queue`, what else moves at `--cook-detail` in ink, then "Do it" (primary) and "Not now" (secondary), equal widths, 52 px tall, 14 px apart.
 - **The late card:** `--late` fill, 3 px `--ink` border, the "?" badge and "LATE" in Anton, the title at `--cook-late`, one line of detail, then its stops with their words, the card's full width.
 - **A late band:** the same fill and border in one line, text at `--cook-row`, its stops as shapes at the right.
 - **The to-confirm band:** `--late-tint`, no border, one line at `--cook-row`: the "?" badge and "4 to confirm in the list". No button.
-- **Next cards:** "NEXT" in Anton in `--pink-text`; each card `--panel`, 3 px `--ink` border, `--radius-card`; the time in mono and the title bold, both at `--cook-next`; the reason at `--cook-detail` in `--soft`; its stops with their words across its foot. A card for a job at stake is `--late-tint`, its reason in ink behind the "?" badge.
-- **could do:** "COULD DO" in Anton, then lines at `--cook-could`, the job in ink and the rest in `--soft`.
-- **Serving,** at the foot: `--pink` fill, `--radius-card`, `--ink-fixed` text, "Main on the table" bold at `--cook-could`, the time in mono at `--cook-next`.
+- **The full Next card:** "NEXT" in Anton in `--pink-text`; the card `--panel`, 3 px `--ink` border, `--radius-card`; the time in mono and the title bold, both at `--cook-next`; one line of reason at `--cook-detail` in `--soft`; its stops with their words across its foot. A card for a job at stake is `--late-tint`, its reason in ink behind the "?" badge.
+- **A queue card:** `--panel`, 2 px `--ink` border, `--radius-card`, 8 px under the one before; the time in mono at `--cook-row` over the title bold at `--cook-queue`, two lines at most; its stops as shapes, 136 px wide, at the right. No reason.
+- **The oven and wash-up line:** one quiet line at `--cook-detail`, 2 px `--edge` border, `--radius-control`, at least 44 px tall, with a "›" at its right. Its sheet has "Oven and wash-up" as its title and its jobs as rows, the time and title at `--cook-row`.
+- **"Any time":** a secondary button the column's width, 48 px tall, its words bold at `--cook-row`, with a "›" at its right.
+- **The any-time panel:** `--bg`, with a 3 px `--ink` line across its top, from the column's edges to its foot, under the pages. Its head is "ANY TIME" in Anton in `--pink-text` with "Close" (secondary, 48 px) at the right; then one sentence at `--cook-detail` in `--soft`; then a card a job: `--panel`, 2 px `--ink` border, the title bold at `--cook-queue`, one line of detail, and its stops with their words, the card's width. The serving block is at its foot.
+- **Serving,** at the foot: `--pink` fill, `--radius-card`, `--ink-fixed` text, at least 56 px tall (`--ck-serve`), "Main on the table" bold at `--cook-queue`, the time in mono at `--cook-next`.
 
 **The timeline:**
 
 - **Header,** 48 px, with a 3 px `--ink` line under it: the plan's name bold at `--cook-detail` over the titles; the axis times in mono in `--soft`; the "now" and "serve" flags as on Plan. A proposed serving time hangs lower than the others, beside the faded one it would replace, and still inside the header.
 - **The fold,** 44 px, on `--paper`: a pink "✓" disc and "8 finished", then "Show" in `--soft` with a pink underline.
 - **The "To confirm" group,** under the fold: a header 60 px tall on `--late-tint`, with the big "?" badge, "To confirm: 4 jobs since 13:22" bold at `--cook-row` and a secondary button at its right; then its rows on `--confirm-tint`, with dotted stops and no badge.
-- **Rows,** at least 72 px: the three stops, the time in mono and the title bold, both at `--cook-row`, and one line of detail at `--cook-detail` in `--soft`, cut with "…" if it's long (a time at its end stays whole). The title may wrap to two lines. Bars are 28 px.
+- **Rows,** 64 px (`--ck-row`): the three stops, 52 px tall; the time in mono and the title bold, both at `--cook-row`; and one line of detail at `--cook-detail` in `--soft`, cut with "…" if it's long (a time at its end stays whole). The title may wrap to two lines, close-set (a line height of 1.1), so that two lines and the detail fit the row. Bars are 22 px (`--ck-bar`), each kind as on Plan.
 - **Statuses** as on Plan, one a row. The hazard edge sits inside the row; a late row is `--late-tint` across its whole width; an under-way row has the `--ok` edge.
 - **Ghosts:** a bar's old place, at 30%. The old serving line and flag, at 45%.
 - **The last line,** 68 px: `--cook-detail` in `--soft`. The Undo line in its place is `--okbg`, with the "✓" pill, its words bold at `--cook-row` (two lines at most) and the Undo button. The "when" line has its buttons there too, and is taller where they wrap. The row it's about is on `--okbg` while it shows.
 - **Sheets** open over the timeline only, so the column stays in view. Their titles are `--cook-next`.
 
-**One column** (SPEC.md says when): the column's contents, with the Next cards side by side where there's room, then the timeline. The header and the last line stay pinned. Below 600 px wide each row's bar is under its title, the lines run behind the ticks and times, and the header isn't pinned.
+**One column** (SPEC.md says when): the column's contents, with the full card the column's width and the queue's cards side by side under it where there's room, then the timeline. The any-time panel takes the column's place in the same way. The header and the last line stay pinned. Below 600 px wide each row's bar is under its title, the lines run behind the ticks and times, and the header isn't pinned.
 
 ## Food page (the editor)
 

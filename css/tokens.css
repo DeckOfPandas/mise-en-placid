@@ -33,12 +33,12 @@
   --oven-pale: light-dark(#ddd3f7, #33295c); /* under the grill, the half away from the heat */
   --oven-inside: light-dark(#eee8f6, #2a2440); /* the inside of an oven, in a picture of its shelves */
   /* In the microwave: a mask over --oven. One tile is four pulses, a whole wave: each --pulse wide and --pulse-gap
-     apart, 3px up and down, as tall as the bar less the wave. --pulses is for a 22px bar; --ck-pulses for cook mode's.
-     The -small tiles are for a bar too short for three pulses: half as wide and half as far apart, the same height. */
+     apart, 3px up and down, as tall as the bar less the wave. --pulses is for a 22px bar; --lane-pulses for the
+     28px one in an oven's lane. The -small tiles are for a bar too short for three pulses: half as wide and half as far apart, the same height. */
   --pulses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22'%3E%3Crect x='0' y='3' width='8' height='16' rx='3'/%3E%3Crect x='12' y='6' width='8' height='16' rx='3'/%3E%3Crect x='24' y='3' width='8' height='16' rx='3'/%3E%3Crect x='36' y='0' width='8' height='16' rx='3'/%3E%3C/svg%3E");
-  --ck-pulses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28'%3E%3Crect x='0' y='3' width='8' height='22' rx='3'/%3E%3Crect x='12' y='6' width='8' height='22' rx='3'/%3E%3Crect x='24' y='3' width='8' height='22' rx='3'/%3E%3Crect x='36' y='0' width='8' height='22' rx='3'/%3E%3C/svg%3E");
+  --lane-pulses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28'%3E%3Crect x='0' y='3' width='8' height='22' rx='3'/%3E%3Crect x='12' y='6' width='8' height='22' rx='3'/%3E%3Crect x='24' y='3' width='8' height='22' rx='3'/%3E%3Crect x='36' y='0' width='8' height='22' rx='3'/%3E%3C/svg%3E");
   --pulses-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='22'%3E%3Crect x='0' y='3' width='4' height='16' rx='2'/%3E%3Crect x='6' y='6' width='4' height='16' rx='2'/%3E%3Crect x='12' y='3' width='4' height='16' rx='2'/%3E%3Crect x='18' y='0' width='4' height='16' rx='2'/%3E%3C/svg%3E");
-  --ck-pulses-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28'%3E%3Crect x='0' y='3' width='4' height='22' rx='2'/%3E%3Crect x='6' y='6' width='4' height='22' rx='2'/%3E%3Crect x='12' y='3' width='4' height='22' rx='2'/%3E%3Crect x='18' y='0' width='4' height='22' rx='2'/%3E%3C/svg%3E");
+  --lane-pulses-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28'%3E%3Crect x='0' y='3' width='4' height='22' rx='2'/%3E%3Crect x='6' y='6' width='4' height='22' rx='2'/%3E%3Crect x='12' y='3' width='4' height='22' rx='2'/%3E%3Crect x='18' y='0' width='4' height='22' rx='2'/%3E%3C/svg%3E");
   --hob: light-dark(#c86000, #ff9a4d);
   --hob-stripe: light-dark(#e7a468, #ffd9b3);
   --hands: light-dark(#00989d, #4fd1d6);
@@ -58,12 +58,12 @@
   --text-body: 17px;
   --text-small: 14px;
   /* Cook mode's own. */
-  --cook-clock: 60px;
+  --cook-clock: 52px;
   --cook-late: 34px;
-  --cook-next: 30px;
-  --cook-could: 24px;
-  --cook-row: 21px;
-  --cook-detail: 16px;
+  --cook-next: 26px;       /* the full Next card */
+  --cook-queue: 20px;      /* a card in the queue */
+  --cook-row: 19px;
+  --cook-detail: 14px;
   /* A size with its one line height, for the font shorthand. */
   --type-display: var(--text-display)/1.1;
   --type-title: var(--text-title)/1.1;
@@ -73,12 +73,10 @@
   --type-cook-clock: var(--cook-clock)/1;
   --type-cook-late: var(--cook-late)/1.2;
   --type-cook-next: var(--cook-next)/1.2;
-  --type-cook-could: var(--cook-could)/1.25;
+  --type-cook-queue: var(--cook-queue)/1.25;
   --type-cook-row: var(--cook-row)/1.25;
   --type-cook-detail: var(--cook-detail)/1.35;
   /* The logo, and the symbols in badges. */
-  --ck-wordmark: 30px;     /* cook mode's own logo */
-  --ck-wordmark-second: 21px;
   --logo-name: 28px;       /* the header's: MISE EN, then placid on its baseline */
   --logo-second: 27px;
   /* The first visit's: MISE EN as big as fits, and every other measure of that logo in proportion to it. */
@@ -117,6 +115,7 @@
   /* Heights: how tall, and how wide at least, the tappable part of a control is. --control-height is the one in force. */
   --control: 48px;
   --control-big: 52px;     /* on Plan and in cook mode, and the three stops everywhere */
+  --control-small: 44px;   /* in cook mode's column: the pages, and the oven and wash-up line */
   --stop: 44px;            /* one of the three stops: as wide as this at least */
   --stops: calc(3 * var(--stop) + 2 * var(--border)); /* the three with their edge, where they show their shapes only */
   --stop-mark: 40px;       /* the mark of the stop a job is at */
@@ -154,13 +153,14 @@
   --ck-act-gap: 14px;
   --ck-edge: 4px;
   --ck-label: 530px;       /* its rows: stops, time and title */
-  --ck-row: 72px;
+  --ck-row: 64px;
   --ck-head: 48px;
   --ck-fold: 44px;
   --ck-group: 60px;        /* the header of the "To confirm" group */
   --ck-last: 68px;
   --ck-face: 48px;
-  --ck-bar: 28px;
+  --ck-serve: 56px;        /* the serving block, at the least */
+  --ck-bar: 22px;
   --ck-time: 64px;
   --ck-fade: 24px;
   --ck-fold-mark: 28px;    /* the tick in the fold line */
@@ -195,7 +195,6 @@
   /* The logo's own measures */
   --logo-bot: 38px;
   --logo-gap: 10px;
-  --logo-line-gap: 2px;
   --logo-full-bot: calc(var(--logo-full) * 1.65);
   --logo-full-gap: calc(var(--logo-full) * .17);
   --logo-full-line-gap: calc(var(--logo-full) * .02);
