@@ -4,6 +4,8 @@ Dec 15, 2026 @Helen
 
 These are the design decisions settled after the review. Where this page and the review disagree, this page wins. The reference pictures are on the [cook mode options canvas](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY).
 
+**Exact words live in `js/strings.js`.** Where this page quotes the interface, the quote shows the idea and may lag behind a wording pass. For the exact words of a string that exists, the file wins. For how things behave and look, this page wins.
+
 ## Colour roles
 
 Pink is the brand, not the problem colour. Each colour has one job.
@@ -90,7 +92,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 1. **Face and clock.** Placido’s face on the left, with no wordmark; the clock on the right at 52px mono with a pink colon. A solid pink “REHEARSAL” tag sits between them when the time is simulated.
 2. **Pages and Key.** A joined toggle of the app’s pages, Cook, Plan, Food and Kitchen, with Cook chosen, then "Key". A tap on a page leaves cook mode for that page. On a day that is not the plan's day, a banner says so, and when the plan has no date it offers “It’s today”, which sets the date and starts.
 3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day.
-4. **Next.** One full card, then a queue. The full card is cream with a 3px ink outline: time in 26px mono, title in 26px bold, one line of reason, and the three stops with their words across its foot. The queue is up to four smaller cards with a 2px ink outline: time in 19px mono, title in 20px bold, and the three stops as shapes on the right. Cards go to food jobs first. Oven, shelf and wash-up jobs have no card while any food job has one: a line under the queue counts them, “Oven and wash-up: 2 jobs, next at 13:39”, and opens a sheet of their rows.
+4. **Next.** One full card, then a queue. The full card is cream with a 3px ink outline: time in 26px mono, title in 26px bold, one line of reason, and the three stops with their words across its foot. The queue is up to four smaller cards with a 2px ink outline: time in 19px mono, title in 20px bold, and the three stops as shapes on the right. Cards go to food jobs first. Oven, shelf and wash-up jobs have no card while any food job has one: a line under the queue counts them, “Oven and wash-up: 2 jobs, next at 13:39”, and opens a sheet of their rows. An oven job that is due now stays in the line and gets no card: kept on 27 December 2026, to see how it cooks. The risk is reaching an oven that is not hot enough.
 5. **Any time.** A button, “Any time: 2 jobs”, counting jobs with no fixed time and steps that can start early. It opens a panel over the lower part of the column, under the pages, and never over the chart. The panel lists each job with its detail and the three stops with their words, and has “Close”. With no such jobs there is no button. This replaces “Could do” in cook mode.
 6. **Serving.** A pink block at the foot: "Main on the table 14:30".
 
@@ -102,7 +104,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 - A header with the plan name and the time axis, with "now" and "serve" flags on the axis.
 - Finished rows fold into one line ("9 done", tap to show), with a pink tick badge.
-- Rows are 60px, with 22px bars: the three stops, the time in 21px mono, a 19px bold title that may wrap to two lines, and one line of 14px detail.
+- Rows are 64px, with 22px bars: the three stops, the time in 19px mono, a 19px bold title that may wrap to two lines, and one line of 14px detail.
 - Every row has its stops, including oven on, oven off and wash-up.
 - Titles read food first, then action: "Roast potatoes: roast in hot fat". Inside a line, the names of kit, shelves and setups lose their first capital, unless the name starts with a word in capitals: “large roasting tin”, but “MC 42 deep”.
 - Finished rows fold into the top line. Rows not confirmed sit in the “To confirm” group at the top of the list, and what is under way follows. A last line says how many jobs are still to go: “14 to go before the main goes out”.
@@ -113,7 +115,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 - No "Show next 4 hours / Show whole day" or "Order by" toggles; those stay on Plan.
 - No floating buttons. The pages toggle and Key live in the column, so nothing covers a tick.
 - The plan name is not editable here.
-- No link that leaves cook mode for an editing page; an issue opens in a sheet.
+- The pages toggle is the only way out of cook mode to an editing page; an issue opens in a sheet.
 
 ### The day going wrong
 
@@ -128,7 +130,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 - **Below about 1100px wide,** the now column sits above the timeline. A 13-inch iPad in landscape gets the two-column layout.
 - **Rows are ordered by when each job can now happen,** not by when they were ticked. A tick changes a row’s tick and status line but not its place.
 - **A row that has just been ticked stays put** while its Undo is showing, then slides to where it belongs.
-- **Cook mode uses six type sizes and no others:** 60, 34, 30, 24, 21 and 16. The boards’ 15, 18, 20, 22, 26 and 28 fold into those.
+- **Cook mode uses six type sizes and no others:** 52, 34, 26, 20, 19 and 14. A size on a board that is not one of these folds into the nearest.
 
 * **A row’s place is the time it can now happen.** Ticking a row never moves that row, but a late start can move later steps of the same food down the list. Those moves wait until the Undo has gone, then slide.
 * **Placido’s bubble gives the number that moves:** “17 steps move 20 minutes later.” It is always true, where “everything not yet started” sometimes is not.
@@ -174,7 +176,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - Mono follows the same size steps as the sans.
 - Anton is for titles and the short capital labels ("NEXT", "LATE").
 
-* Built in step 2: the page title drops to 28 below 600px wide, and sheet titles in cook mode are 30.
+* Built in step 2: the page title drops to 28 below 600px wide, and sheet titles in cook mode are 26, the full card’s size.
 * Durations (“20 mins”) and step and part numbers are in the body face. Mono always means a time on the clock.
 
 ### Buttons and links
@@ -244,6 +246,26 @@ Decided on 18 December. Grill and microwave are two more kinds of step, both in 
 - **Bars.** Both are purple. Grill is a purple outline with the top half solid and the rest pale. Microwave is upright pulses riding a gentle wave: 8px wide, 4px apart, 22px tall in a 28px bar, moving 3px up and down, whole pulses only. A bar too short for three of those uses pulses half as wide and half as far apart, so a 5-minute step still shows a wave. Reference: option B on [Grill and microwave bars: B was chosen](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BarsGrillMicrowave).
 - **Not included:** microwave and oven heat together on one dish.
 
+### Hob zones and pans
+
+Decided on 27 December. Nothing new is drawn: the hob group in the step editor copies the oven group.
+
+- **Placido chooses the hob zone.** “Which zone” on a hob step starts with “Placido decides”, in the same words as for ovens, and a new hob step starts on it. There is no “Choose…”. A zone chosen by hand is a pin: he places those steps first and never moves them.
+- **His rules for zones:**
+  - Never two steps on one zone at once. A bridge counts as both of its zones.
+  - He never chooses a bridge. A step that needs one is set to it by hand.
+  - Back-to-back hob steps of one part stay on one zone and in one pan: the pan doesn’t move.
+  - A step that has begun stays where it is.
+  - When the plan is worked out again, a step keeps the zone and pan it had unless it has to move.
+  - Otherwise he takes the first free zone in the order Kitchen lists them.
+- **He knows nothing else about a zone:** not its power, not its size. A step that needs a particular zone, such as sprouts on the high-power one, is set to it by hand.
+- **Plans made before this.** When one is loaded, every hob step becomes “Placido decides” and stays on the zone it had unless that clashes. A step on a bridge stays set by hand. A step set to a zone its kitchen doesn’t have is Placido’s to place.
+- **Placido chooses the saucepan.** “Cooks in” on a hob step offers “Nothing”, “Placido decides”, and each pan, frying pan and casserole by name. “Placido decides” shows “At least”: small, medium or large. He takes the smallest free pan that is big enough, prefers a clean pan to one that needs washing, and keeps the pan he chose before unless it has to change, as he does with tins. A new hob step starts on “Nothing”, and steps in plans made before this keep what they have.
+- **A pan is a “Pan” or a “Frying pan”** in Kitchen’s Type list. Placido only ever chooses a “Pan”. A frying pan or a casserole is set on the step by hand.
+- **When nothing is free,** the plan is broken, and the issue names the step and the time: no zone is free, or no pan big enough is free.
+- **How it shows.** A result line under the hob fields: “Goes on: Top left, in the medium Ingenio saucepan”. Everywhere else the names of the zone and the pan show as they did, with no mark for who chose them.
+- **Not yet:** a zone’s power or size, reordering zones on Kitchen, changing a zone from a sheet mid-cook, and Placido choosing a frying pan.
+
 ### Food page
 
 Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodPage), [card just opened](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardOpen), [a step open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardStep), [the part itself open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardAbout).
@@ -251,7 +273,7 @@ Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjo
 - **Parts are tabs joined to their panel.** The chosen tab and the panel share the tinted fill and one 3px ink outline. Tabs are their own look, outside the six control styles, like ticks and menu links. A tab has an outlined number, the part’s name, its times and a small mark for each step. Finishing steps are the last tab, marked LAST. “+ Add a part” follows the tabs.
 - **A food with one part has no tabs,** only the panel, unless it has finishing steps. “+ Split into parts” gives it a second part, and “+ Add a finishing step” its first finishing step.
 - **A card opens on its steps,** one full-width row each, with “About the …” first. Opening a step or About narrows the rows to a column on the left and puts the editor on the right, joined to its row. “Done” goes back to the full-width rows. Below 900px wide the editor opens under its row instead, and the tabs scroll sideways.
-- **The step editor** is headed with the step and the part: “Step 1 of the chestnuts: Roast”. Its fields are in groups: What, Oven or Hob, and Kit. A group with nothing in it is left out. “Goes in” is a result line under the fields.
+- **The step editor** is headed with the step and the part: “Step 1 of the chestnuts: Roast”. Its fields are in groups: What, Oven or Hob, and Kit. A group with nothing in it is left out. “Goes in” is a result line under the fields, and “Goes on” is a hob step’s.
 - **Names are edited in place.** An editable name has a solid 2px underline in the edge colour, like a field. It is never dashed, because dashed means add.
 - **Everything can be reordered** with arrow buttons on the open food, part or step. A step stays within its part, and finishing steps stay last. An arrow with nowhere to go is disabled.
 - **Undo changes** puts an open step or part back to how it was when it was opened.
