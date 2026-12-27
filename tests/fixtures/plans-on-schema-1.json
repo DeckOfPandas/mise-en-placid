@@ -762,7 +762,7 @@
     "detail": "Until 13:45",
     "lane": "prep",
     "state": "started",
-    "stat": "Started 12:45 · finished at 13:45"
+    "stat": "Started 12:45 · finishes at 13:45"
    },
    {
     "kind": "job",
@@ -1382,7 +1382,7 @@
     "detail": "Until 13:45",
     "lane": "prep",
     "state": "started",
-    "stat": "Started 12:45 · finished at 13:45"
+    "stat": "Started 12:45 · finishes at 13:45"
    },
    {
     "kind": "job",
@@ -1522,7 +1522,7 @@
     "detail": "Hands-on",
     "lane": "prep",
     "state": "started",
-    "stat": "Started 13:30 · finished at 13:45"
+    "stat": "Started 13:30 · finishes at 13:45"
    },
    {
     "kind": "oven",
