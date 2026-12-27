@@ -340,6 +340,24 @@ As HTML (`views/cook.test.js`):
 - The "To confirm" group: its header's count and time, its rows in time order with dotted stops and no badge, a reminder's row with two stops, the fold with only what's finished and confirmed, the group held while its Undo shows, and none in a rehearsal.
 - The held status slot: a ticked late card keeps its shape and height with its new stop; two bands stay two bands whichever is ticked; "and 2 more late" counts what it stands for and leaves a gap when that's nothing; the to-confirm band leaves a gap; a newly late job comes in under the held one, and the broken box at the top.
 - In cook mode no step's sheet has a control that changes the plan but its stops. The Key starts with its title, the theme and Close, and ends with the version.
+- **The window, moved:** it opens at now, and started anywhere else the axis's times, the serving flags and lines, the now flag and line, every bar, each reminder's mark and the cuts at the window's edges are placed by where it starts, with the list's rows and their order unchanged. It stops at the day's first row and its last end or course, each with 20 minutes of margin, folded rows counted, and where it opens is always within reach.
+- **Now out of view:** the flag at that edge, a button named "Back to now", and no now line; in view, and at the window's very edge, the flag as ever and no button. The flag goes under a serving flag in its way, and the axis has no time there. The axis takes the focus and keeps its place in the page.
+- A plan with no now: the window moves and there is no flag. The fix previewed with the window moved: the old bars, the new ones and the serving flags are all placed by where it starts.
+
+Drawn, in WebKit and Chromium (`browser/test_cook_window.py`), on the calm day at 13:20:
+
+- **A sideways drag with the mouse** moves the window as far as the pointer moves, in two columns, in one and on a phone, on the day and in a rehearsal; an up-and-down one scrolls the list by as much and moves no window; neither opens a sheet nor changes what is saved.
+- **With a finger** (the pointer events a browser sends): sideways moves the window, up and down moves nothing, and the axis, the tracks and the rows' tap areas all say `touch-action: pan-y`. In Chromium, which can be sent a real touch, a sideways swipe drags the window and an up-and-down one that starts on a track scrolls the page.
+- **A sideways wheel,** and Shift with the wheel, move the window and scroll nothing; an up-and-down wheel scrolls the list; over the titles a sideways wheel does nothing.
+- **A drag is not a tap:** started on a row, with the mouse and with a finger, it opens no sheet and ticks nothing, let go over the stops too; a press that barely moves still opens the row's sheet from its track; a stop takes a tap straight after a drag.
+- **The flag:** not there while now is in view; at the left edge with its arrowhead when the window is dragged on, at the right when dragged back; a tap brings the window back and leaves the focus on the axis; so do 60 seconds with the clock faked, and 55 don't. At either edge, in two columns, in one and on a phone, its tap area is at least 44 px each way, stays on the page, and the page never scrolls sideways.
+- **It stays where it was put** through a tick, a sheet opened and closed, and the half-minute redraw; a redraw in the middle of a drag doesn't drop the drag; nothing is dragged under an open sheet; leaving cook mode and coming back, and a reload, open it at now.
+- **The limits:** dragged as far as it goes each way it stops, with the first bar in view; held at an end, it starts back the moment the drag turns round.
+- **The keyboard:** Left and Right on the axis move it half an hour, no further than the day goes; the axis keeps the focus when the flag comes; Tab reaches the flag and Enter on it comes back.
+- **The plan isn't worked out again** by a drag, a wheel, a key or the flag: `compute()` is counted, as in `test_each_tap_works_the_plan_out_once`.
+- **The way out stays in view,** at 1366 × 768, 1024 × 768, 820 × 1180 and 390 × 844, scrolled to the bottom: the one row of pages and Key is 8 px from the top, the size and place across it had, on one line with nothing cut and nothing showing through beside it; each page and Key is in view and takes a tap; the axis is 8 px under it (not on a phone); Plan leaves cook mode.
+- **A row brought into view** in one column, the "To confirm" group's header, the first row and a later one, rests below the stuck row and the axis; the first row's stops take a tap and its time is clear; a sheet opens over the stuck row.
+- **Two columns are as they were:** the row is in the column and doesn't stick, the axis is at the top of the day, and the page is the height of the screen.
 
 Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/shots.py` pictures (`COOK`):
 
