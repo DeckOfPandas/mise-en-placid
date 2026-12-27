@@ -9,7 +9,7 @@ import { kitchenHTML, kitchenRemovalText } from '../../js/views/kitchen.js';
 import { moments } from '../../js/model/events.js';
 import { placesOfOven } from '../../js/model/ovens.js';
 import { dayHTML, keyHTML, nextHTML, planRows } from '../../js/views/plan.js';
-import { cookCards, cookDayHTML, cookRows } from '../../js/views/cook.js';
+import { columnHTML, cookDayHTML, cookNext, cookRows } from '../../js/views/cook.js';
 import { rowSheetHTML } from '../../js/views/sheet.js';
 import { ovenSheetHTML } from '../../js/views/lanes.js';
 import { christmas, roasts } from '../helpers.js';
@@ -90,14 +90,24 @@ test('a shelf row is a row on Plan by time and in its oven\'s sheet by oven, wit
   assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00 \. Upper rack on the (top|bottom) runner\./);
 });
 
-test('in cook mode a shelf row is a Next card and a row in the list, each with its two stops', () => {
-  const { plan, P } = turkeyOut(), [first] = cookCards(plan, P);
+test('in cook mode a shelf row is a kitchen job, with a card only once no food is coming, and a row in the list: each with its two stops', () => {
+  const { doc, plan, P } = turkeyOut(), ID = 'setup:bottom:Roast potatoes:two';
+  // The tins are still to go in: they have the cards, and the line under them counts the shelves.
+  const coming = cookNext(plan, P);
+  assert.deepEqual(coming.cards.map((c) => c.id), ['Roast potatoes', 'Parsnips']);
+  assert.equal(coming.kitchen[0].id, ID);
+  assert.match(text(columnHTML(plan, P)), /Oven and wash-up: 1 job, next at 12:58 ›/);
+  // With the tins in and out again no food is coming, and the kitchen jobs take the cards.
+  const clock = { today: plan.date, minutes: toMin('12:58') };
+  for (const id of ['Roast potatoes', 'Parsnips']) for (const finish of [false, true]) tick(plan, compute(doc, plan, clock), id, { finish });
+  const after = compute(doc, plan, clock), [first] = cookNext(plan, after).cards, card = columnHTML(plan, after).match(/<li class="ckcard.*?<\/li>/s)[0];
   assert.equal(first.name, 'Bottom oven: move the shelves to two shelves');
-  assert.equal(first.id, 'setup:bottom:Roast potatoes:two');
-  assert.equal(text(first.reason), 'Before Roast potatoes go in at 13:10. Upper rack on the middle runner.');
-  assert.match(first.reason, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at 13:10\. <\/span><span class="cut spare">Upper rack on the middle runner\.<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
-  assert.deepEqual([...first.stops.matchAll(/data-act="stop" data-id="setup:bottom:Roast potatoes:two" data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
-  assert.match(first.stops, /^<span class="stops worded two"/);
+  assert.equal(first.id, ID);
+  assert.match(first.detail, /^Before Roast potatoes go in at \d\d:\d\d\. Upper rack on the middle runner\.$/);
+  assert.match(card, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at \d\d:\d\d\. <\/span><span class="cut spare">Upper rack on the middle runner\.<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
+  assert.deepEqual([...card.matchAll(/data-act="stop" data-id="setup:bottom:Roast potatoes:two" data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
+  assert.match(card, /<span class="stops worded two"/);
+  assert.doesNotMatch(columnHTML(plan, after), /Oven and wash-up/);
   const row = cookDayHTML(plan, P).rows.split('<li class="ckrow').find((h) => h.includes('data-id="setup:bottom:Roast potatoes:two"'));
   assert.match(row, /^ k-setup"/);
   assert.match(row, /<span class="stops two" role="group" aria-label="Bottom oven: move the shelves to two shelves">/);

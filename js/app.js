@@ -12,7 +12,7 @@ import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/f
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, clashHTML, mealHTML, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, replaceHTML, fixHTML, removeHTML, undoHTML, whenHTML, versionText } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, kitchenSheetHTML, rowSheetHTML, replaceHTML, fixHTML, removeHTML, undoHTML, whenHTML, versionText } from './views/sheet.js';
 import { backupHTML, addedHTML, refusedHTML } from './views/backup.js';
 import { welcomeHTML } from './views/welcome.js';
 import { foodHTML, removalText } from './views/food.js';
@@ -22,7 +22,7 @@ import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { ovenSheetHTML, laneRowSheetHTML } from './views/lanes.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn } from './views/cook.js';
+import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, kitchenShown } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -110,11 +110,13 @@ function fillStaticText() {
 let sheetKey = null;
 // Plan's page state, which no file holds: whether the Key is open, and the plan whose date is being edited.
 let keyOpen = false, dating = null, focusDate = false;
-// The lanes' sheets: { oven: id }, which stays open while the stops on its rows are tapped, or { row: id }.
+// The sheets of rows, which stay open while the stops on their rows are tapped: { oven: id } for a lane's oven, and
+// { kitchen: [ids] } for the jobs cook mode's oven and wash-up line counts. And { row: id }, one row's own.
 let laneSheet = null;
 // A step's sheet: on Plan it starts with its row.
 const stepSheet = (plan, P, key) => stepSheetHTML(P, key, { cook: isCook(), row: planRows(plan, P).find((r) => r.key === key) });
-const laneSheetHTML = (plan, P) => (laneSheet?.oven ? ovenSheetHTML(plan, P, planRows(plan, P), laneSheet.oven) : laneSheet?.row ? laneRowSheetHTML(plan, P, planRows(plan, P), laneSheet.row) : null);
+const laneSheetHTML = (plan, P) => (laneSheet?.oven ? ovenSheetHTML(plan, P, planRows(plan, P), laneSheet.oven) : laneSheet?.kitchen ? kitchenSheetHTML(P, planRows(plan, P), laneSheet.kitchen)
+  : laneSheet?.row ? laneRowSheetHTML(plan, P, planRows(plan, P), laneSheet.row) : null);
 
 // The plan as the page last drew it, so that a tap acts on what the person saw, at the time it is now, and a
 // tick is worked out once, when it's drawn. Anything that changes the plan without drawing it clears `drawn`.
@@ -313,8 +315,8 @@ function renderPlan(plan, P, draw) {
 
 // The list as it was when something was ticked, a Map of id to row: nothing in it moves or folds while that tick can
 // be undone, so nothing moves under a finger. The status slot and the Next cards as they were then, for the same
-// reason. And whether the fold is open.
-let hold = null, held = null, showing = false;
+// reason. Whether the fold is open, and whether the any-time panel is.
+let hold = null, held = null, showing = false, anyOpen = false;
 // False once the browser has said no to keeping the screen on.
 let awake = true;
 const SLIDE_MS = 200, IDLE_MS = 60000;
@@ -327,12 +329,13 @@ function cookView(plan, P) {
 
 function renderCook(plan, P, draw, shown) {
   if (!fixHTML(P, proposal)) proposal = null;
+  if (P.now == null) anyOpen = false;
   const slide = watchRows();
-  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
+  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
   // A held slot that no longer fits is let go, rather than the screen changing to one column for it.
   if (fit() && held?.slot) {
     held = { ...held, slot: null };
-    draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
+    draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
     fit();
   }
   const see = cookView(plan, P), axis = () => $('#cookHead .ax')?.offsetWidth || undefined;
@@ -355,6 +358,8 @@ function renderCook(plan, P, draw, shown) {
 const bigEnough = matchMedia('(width >= 1100px) and (height >= 800px)');
 function fit() {
   if (!isCook()) return false;
+  // The any-time panel scrolls inside itself, so it has the columns the screen had when it opened.
+  if (anyOpen && bigEnough.matches) return false;
   document.body.classList.toggle('two', bigEnough.matches);
   const over = bigEnough.matches && fitColumn($('#nowCol')) > 0;
   if (over) document.body.classList.remove('two');
@@ -375,17 +380,19 @@ function heldRows(plan) {
 
 function heldColumn(plan) {
   const tall = (sel) => { const all = new Map([...document.querySelectorAll(sel)].map((c) => [c.dataset.id, c.getBoundingClientRect().height])); return (c) => ({ ...c, tall: all.get(c.key) }); };
-  return { slot: cookSlot(plan, drawn.P, proposal).blocks.map(tall('.ckslot > *')), cards: cookCards(plan, drawn.P).map(tall('.ckcard')) };
+  const cards = cookCards(plan, drawn.P), line = document.querySelector('button.ckmore:not([hidden])');
+  return { slot: cookSlot(plan, drawn.P, proposal).blocks.map(tall('.ckslot > *')), cards: cards.map(tall('.ckcard, .ckq')),
+    kitchen: line ? { jobs: kitchenShown(line), tall: line.getBoundingClientRect().height } : null, any: cookAny(plan, drawn.P, cards).map(tall('.anycard')) };
 }
 
-// What a redraw moves slides there, once it's been let go: rows, and in the column the slot's blocks, the cards and
-// what's under them.
+// What a redraw moves slides there, once it's been let go: rows, and in the column the slot's blocks, the cards,
+// what's under them, and the any-time panel's jobs.
 let letGo = false;
 function watchRows() {
   const still = !letGo || matchMedia('(prefers-reduced-motion: reduce)').matches;
   letGo = false;
   if (still) return () => {};
-  const rows = () => [...document.querySelectorAll('.ckrow, .ckgroup, .ckslot > *, .cknext > h2, .ckcard, .ckcould')].filter((r) => r.checkVisibility());
+  const rows = () => [...document.querySelectorAll('.ckrow, .ckgroup, .ckslot > *, .cknext > h2, .ckcard, .ckq, .ckmore, .ckanybtn, .anycard')].filter((r) => r.checkVisibility());
   const name = (r) => (r.closest('.ckslot') ? 'slot' : r.className.split(' ')[0]) + ' ' + (r.dataset.id ?? '');
   const tops = new Map(rows().map((r) => [name(r), r.getBoundingClientRect().top]));
   return () => {
@@ -418,7 +425,7 @@ for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.ad
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
   'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
@@ -616,8 +623,8 @@ document.addEventListener('click', (e) => {
       return;
     }
     case 'close': return closeSheet();
-    case 'ovensheet': case 'rowsheet': {
-      const next = b.dataset.act === 'ovensheet' ? { oven: b.dataset.id } : { row: b.dataset.id };
+    case 'ovensheet': case 'rowsheet': case 'kitchensheet': {
+      const next = b.dataset.act === 'ovensheet' ? { oven: b.dataset.id } : b.dataset.act === 'rowsheet' ? { row: b.dataset.id } : { kitchen: kitchenShown(b).map((j) => j.id) };
       laneSheet = next;
       const html = laneSheetHTML(plan, seen());
       if (html) { showSheet(html); laneSheet = next; } else laneSheet = null;
@@ -632,6 +639,8 @@ document.addEventListener('click', (e) => {
     case 'clashes': return showSheet(clashesHTML(seen()));
     case 'cookkey': return showSheet(cookKeyHTML(themeNow()));
     case 'fold': showing = !showing; break;
+    // The panel's Close has the focus when it opens, and the button that opened it when it shuts.
+    case 'anytime': anyOpen = !anyOpen; focus = '[data-act=anytime]'; break;
     case 'stop': {
       const P = seen(), { id, to } = b.dataset, x = findTickable(P, id), was = snapshot(plan), did = setStop(plan, P, id, to), name = nameOf(x);
       // The stop it was at already: nothing changes, and a job that's going or finished gets its "when" line.
@@ -1067,6 +1076,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!$('#modal').hidden) closeSheet();
+  else if (isCook() && anyOpen) { anyOpen = false; rerender(); }
   else if (isCook()) location.hash = '#plan';
 });
 
@@ -1078,7 +1088,7 @@ addEventListener('hashchange', () => {
   if (view() !== 'backup') backup = { ...NO_LOADS };
   welcomeSaid = '';
   window.scrollTo(0, 0);
-  showing = false;
+  showing = anyOpen = false;
   release();
   touched();
   cookLock();

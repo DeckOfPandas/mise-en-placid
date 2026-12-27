@@ -208,6 +208,13 @@ def same_tin_twice(doc, plan):
     doc['kit'].insert(at + 1, {**doc['kit'][at], 'id': 'medium2', 'heightCm': 5})
 
 
+def another_any_time(doc, plan):
+    """A second job with no time, beside the example's own, and the washing-up that's due now still to do."""
+    p = next(p for p in doc['plans'] if p['id'] == plan)
+    p['jobs'].append({'id': 'tany', 'name': 'Sharpen the carving knife', 'note': 'The steel is in the top drawer', 'doneBy': None, 'mins': 5})
+    for id in [k for k in p['progress'] if k.startswith('wash:') and AS_PLANNED[k][0] == NOW]: del p['progress'][id]
+
+
 def both_setups(*setups):
     def setup(doc, plan):
         for s in setups: s(doc, plan)
@@ -248,6 +255,8 @@ SET_GOING, SET_FINISHED = click('.cklist.toconfirm .ckrow .stop[data-to=started]
 # Cook mode in each state of its now column. tests/browser/test_cook.py opens them too.
 COOK = {
     'calm': (f'the calm day in real time, {WHERE}, everything due so far ticked', dict(setup=the_day(), at=ON_THE_DAY)),
+    'queue': ('the same with a second job for any time and two kitchen jobs coming: the full card, the queue, the oven and wash-up line and "Any time"', dict(setup=both_setups(the_day(), another_any_time), at=ON_THE_DAY)),
+    'queue-crowded': ('a crowded column: the broken box, three late jobs and the to-confirm band', dict(setup=the_day(PARBOIL, TABLE, PIGS, until=735), at=ON_THE_DAY)),
     'one-late': ('the same, with one late job: the late card', dict(setup=the_day(TABLE), at=ON_THE_DAY)),
     'two-late': ('the same, with two late jobs, a band each', dict(setup=the_day(TABLE, PIGS), at=ON_THE_DAY)),
     'broken-late-unconfirmed': ('broken, late and not confirmed together', dict(setup=the_day(PARBOIL, until=735), at=ON_THE_DAY)),
@@ -257,7 +266,7 @@ COOK = {
     'no-date': ('a plan with no date, on real time: "It\'s today" beside "Rehearse it"', dict(setup=no_date, at=ON_THE_DAY)),
     'rehearsal': ('mid-rehearsal at 13:20', dict(plan='mid')),
     'shelves': (f'a double oven with two shelf setups, {WHERE}: the shelves move between the turkey and the chestnuts', dict(setup=moving_shelves(), at=ON_THE_DAY)),
-    'shelves-move': ('the same at 13:27, the turkey out: moving the shelves is the first Next card', dict(setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27))),
+    'shelves-move': ('the same at 13:27, the turkey out: moving the shelves is due, and counted in the oven and wash-up line', dict(setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27))),
     'grill-microwave': ('a grill bar and a microwave bar among oven and hob bars, 25 Dec 14:21', dict(setup=grilling(until=NOW + 61), at=ON_THE_DAY.replace(hour=14, minute=21))),
     'microwave-next': ('the same at 16:21: a 5 minute microwave step is the first Next card', dict(setup=grilling(until=NOW + 181), at=ON_THE_DAY.replace(hour=16, minute=21))),
 }
@@ -352,7 +361,8 @@ def shots():
         Shot('fresh-food', 'A fresh browser: the starter plan on Food.', hash='food', seed=False),
         Shot('kitchen-sink', 'Every component in every state (kitchen-sink.html).', hash='', page='kitchen-sink.html'),
     ]
-    out += [cook(name, what, sizes=('1366', '1024', '390') if name == 'broken-late-unconfirmed' else ('1366',), **more) for name, (what, more) in COOK.items()]
+    wide = {'broken-late-unconfirmed': ('1366', '1024', '390'), 'queue': ('1366', '1180', '1024', '820', '390')}
+    out += [cook(name, what, sizes=wide.get(name, ('1366',)), **more) for name, (what, more) in COOK.items()]
     out += [
         cook('gone-wrong', 'it\'s all gone wrong at 13:40, the board\'s own example', plan='wrong'),
         cook('gone-wrong-placido', 'the same, with Placido\'s fix previewed', plan='wrong', act=click('[data-act=fixme]')),
@@ -372,7 +382,9 @@ def shots():
         cook('stops-step-sheet', 'the sheet of a step that\'s not confirmed: its stops, with their words, under its title', sizes=('1366', '390'), **STOPS_DAY,
              act=click('.cklist.toconfirm .ckrow:is(.k-oven, .k-hob) .ckopen')),
         cook('stops-job-sheet', 'the sheet of a table or drinks job that\'s not confirmed, with the same stops', **STOPS_DAY, act=click('.cklist.toconfirm .ckrow.k-job .ckopen')),
-        cook('any-time-sheet', 'the sheet of a job for any time: its stops in place of a button', setup=the_day(), at=ON_THE_DAY, act=click('.ckcould button')),
+        cook('any-time-panel', 'the any-time panel, open over the lower part of the column', sizes=('1366', '390'), **COOK['queue'][1], act=click('[data-act=anytime]')),
+        cook('any-time-sheet', 'the sheet of a job for any time, from its name in the panel', **COOK['queue'][1], act=click('[data-act=anytime]', click('.anyopen'))),
+        cook('kitchen-sheet', 'the sheet the oven and wash-up line opens: its jobs as rows, each with its stops', **COOK['queue'][1], act=click('.ckmore')),
         cook('fold-open', 'the fold opened in place', plan='mid', act=click('[data-act=fold]')),
         cook('step-sheet', 'a step\'s sheet over the timeline, the column still in view', plan='mid', act=click('.ckrow.k-oven .ckopen')),
         cook('clash-sheet', 'the sheet that lists what\'s broken', plan='wrong', act=click('[data-act=clashes]')),

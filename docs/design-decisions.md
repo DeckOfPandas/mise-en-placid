@@ -68,10 +68,10 @@ Three statuses, each with its own shape so they differ without colour.
 A job whose time has passed with no tick is “not confirmed”. The app assumes it has started or finished, so nothing moves. It is quieter than “late”, because ticks always lag in a busy kitchen. References: [Final · Not confirmed](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedB) and [Final · Ticks, the answer box and Undo](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NotTickedDetail).
 
 - **The band.** A pale yellow band with no border carries the count (“7 not confirmed”) and the button “Everything up to now went to plan”. It sits below the broken box and the late band, and shrinks to one line when all three show.
-- **Rows.** Jobs not confirmed sit together at the top of the list as a “To confirm” group, in time order, with a pale yellow tint and dotted stops. Every one of them stays in view there until someone confirms or answers it, whether it is assumed started or assumed finished. Nothing that is not confirmed folds away. The group’s header reads “To confirm: 4 jobs since 13:22”. Its button is “All 4 went to plan”. The now column says only “4 to confirm in the list”, with no button.
+- **Rows.** Jobs not confirmed sit together at the top of the list as a “To confirm” group, in time order, with a pale yellow tint and dotted stops. Every one of them stays in view there until someone confirms or answers it, whether it is assumed started or assumed finished. Nothing that is not confirmed folds away. A reminder that is not confirmed has a row in the group too, with two stops, though it has no row anywhere else; once confirmed it leaves. The group’s header reads “To confirm: 4 jobs since 13:22”. Its button is “All 4 went to plan”. The now column says only “4 to confirm in the list”, with no button.
 - **Answering.** A dotted stop is answered on the control itself, with no box. A tap on the dotted stop confirms the job at its planned times. A tap on another stop says what really happened: for a job assumed started, To do means “not started” and Finished means it has finished. For a job assumed finished, Going means “still going” and To do means “not started”. For one with no length, To do means “not done”.
 - **The job that has just passed** stays as the first Next card for 15 minutes, with its three stops on the card and the dotted one chosen. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed. For each part it asks about the most recent oven or hob step, so it asks “is the turkey in?” and not “did you butter it?”. Prep and resting steps hold the card only while they are under way. The minutes late are what the meal would lose, after any time to spare, so a turkey 16 minutes overdue in a plan with 5 minutes spare reads “11 mins late”. When the meal is already late for another reason, a job counts only if it would make a course later still.
-- **Three stops, and five looks told apart by shape.** Every job is ticked with one control of three stops: To do, Going and Finished, in that order from left to right. A tap on a stop puts the job in that state, and nothing cycles. The chosen stop is drawn as the tick always was. To do: an ink ring. Going: a blue ring, half filled. Finished: a pink disc with an ink tick. Assumed started: a dotted blue ring, half filled. Assumed finished: a dotted ink ring with an ink tick and no fill. The two stops not chosen are small and pale. A job with no length has two stops, To do and Finished, at the two ends of the same control. Rows show the shapes only. Next cards, the late card, late bands and sheets show the words too.
+- **Three stops, and five looks told apart by shape.** Every job is ticked with one control of three stops: To do, Going and Finished, in that order from left to right. A tap on a stop puts the job in that state, and nothing cycles. The chosen stop is drawn as the tick always was. To do: an ink ring. Going: a blue ring, half filled. Finished: a pink disc with an ink tick. Assumed started: a dotted blue ring, half filled. Assumed finished: a dotted ink ring with an ink tick and no fill. The two stops not chosen are small and pale. A job with no length has two stops, To do and Finished, at the two ends of the same control. Rows and late bands show the shapes only. Next cards, the late card and the top of a sheet show the words too.
 - **Solid ink shapes mean “broken” and nothing else.** The “!” square and the hazard stripe are the only ones. The “?” badge is always an outlined circle: yellow on cream, cream on yellow.
 - **Undo** shows in the last line of the timeline, in place of “14 to go before the main goes out”: a pale blue line with a blue tick pill, the words and an “Undo” button. It covers nothing. After a tap on Going or Finished the line also says when (“Started 13:40. Earlier?”) and offers earlier times: the planned time (“13:10, as planned”, shown only when it is earlier than the tap), “5 mins earlier” and “15 mins earlier”. Each “earlier” tap moves the time back again, and the time in the line changes with it. Afterwards the time on the row is a link that brings the line back.
 
@@ -87,18 +87,22 @@ Cook mode is its own layout: a fixed "now" column on the left and the timeline o
 
 About 440px wide, tinted custard, with a 4px pink right edge. It never grows. From the top:
 
-1. **Wordmark and clock.** "MISE EN" over "placid" (blue) on the left; the clock on the right at about 60px mono with a pink colon.
-2. **Controls.** A solid pink "REHEARSAL" tag when the time is simulated, then "Exit cook mode" and "Key". On a day that is not the plan's day, a banner says so.
-3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day. "Could do" is the first thing to give way when the column is tight.
-4. **Next.** As many whole job cards as fit, from one to three: cream, 3px ink outline, time in 30px mono, title in 30px bold, one line of reason, and the three stops with their words across the foot of the card.
-5. **Could do.** One line at 24px.
+1. **Face and clock.** Placido’s face on the left, with no wordmark; the clock on the right at 52px mono with a pink colon. A solid pink “REHEARSAL” tag sits between them when the time is simulated.
+2. **Pages and Key.** A joined toggle of the app’s pages, Cook, Plan, Food and Kitchen, with Cook chosen, then "Key". A tap on a page leaves cook mode for that page. On a day that is not the plan's day, a banner says so, and when the plan has no date it offers “It’s today”, which sets the date and starts.
+3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day.
+4. **Next.** One full card, then a queue. The full card is cream with a 3px ink outline: time in 26px mono, title in 26px bold, one line of reason, and the three stops with their words across its foot. The queue is up to four smaller cards with a 2px ink outline: time in 19px mono, title in 20px bold, and the three stops as shapes on the right. Cards go to food jobs first. Oven, shelf and wash-up jobs have no card while any food job has one: a line under the queue counts them, “Oven and wash-up: 2 jobs, next at 13:39”, and opens a sheet of their rows.
+5. **Any time.** A button, “Any time: 2 jobs”, counting jobs with no fixed time and steps that can start early. It opens a panel over the lower part of the column, under the pages, and never over the chart. The panel lists each job with its detail and the three stops with their words, and has “Close”. With no such jobs there is no button. This replaces “Could do” in cook mode.
 6. **Serving.** A pink block at the foot: "Main on the table 14:30".
+
+**The now column was redrawn on 26 December 2026** (issues 37, 39, 40 and 41): option A, a queue. The list above is as redrawn. References: [Now column A · A queue](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NowA) and [Now column A · The any-time panel open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NowAny).
+
+**Small fixes, decided 26 December 2026.** Cook is a page in the header on every page, first in the list (issue 41). The logo links to Plan on every page (issue 27). A tap in a one-line text or number field selects all of it; multi-line notes do not (issue 50). Enter moves to the next field in a row, and in a row’s last field it adds a row and moves into it (issue 49). Each oven has “heats up from cold in”, 10 minutes unless changed; turning an oven up takes 5 minutes and turning it down takes none (issue 38).
 
 ### The timeline
 
 - A header with the plan name and the time axis, with "now" and "serve" flags on the axis.
 - Finished rows fold into one line ("9 done", tap to show), with a pink tick badge.
-- Rows are 72px: the three stops, the time in 21px mono, a 21px bold title that may wrap to two lines, and one line of 16px detail.
+- Rows are 60px, with 22px bars: the three stops, the time in 21px mono, a 19px bold title that may wrap to two lines, and one line of 14px detail.
 - Every row has its stops, including oven on, oven off and wash-up.
 - Titles read food first, then action: "Roast potatoes: roast in hot fat". Inside a line, the names of kit, shelves and setups lose their first capital, unless the name starts with a word in capitals: “large roasting tin”, but “MC 42 deep”.
 - Finished rows fold into the top line. Rows not confirmed sit in the “To confirm” group at the top of the list, and what is under way follows. A last line says how many jobs are still to go: “14 to go before the main goes out”.
@@ -107,7 +111,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 ### Not in cook mode
 
 - No "Show next 4 hours / Show whole day" or "Order by" toggles; those stay on Plan.
-- No floating buttons. Exit and Key live in the column, so nothing covers a tick.
+- No floating buttons. The pages toggle and Key live in the column, so nothing covers a tick.
 - The plan name is not editable here.
 - No link that leaves cook mode for an editing page; an issue opens in a sheet.
 
@@ -118,7 +122,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 ### Decided on 17 December
 
-- **When the now column is full,** things give way in a fixed order. The status slot comes first: the broken box or Placido’s bubble, then late, then not confirmed. Next cards fill what is left, as many whole cards as fit, from one to three. “Could do” shows only if there is still room. One late job alone is the full late card; two or more are one-line bands, and a third and beyond read “and 2 more late”.
+- **When the now column is full,** things give way in a fixed order. The status slot comes first: the broken box or Placido’s bubble, then late, then not confirmed. The full Next card always shows. The queue fills what is left, as many whole cards as fit, up to four, and gives way from its last card; then the oven and wash-up line goes. The “Any time” button stays. “Could do” is now the “Any time” button. One late job alone is the full late card; two or more are one-line bands, and a third and beyond read “and 2 more late”.
 - **After “Do it”,** moved rows keep saying “Was 13:45” for as long as the Undo line is showing.
 - **A light and dark switch** sits inside the Key.
 - **Below about 1100px wide,** the now column sits above the timeline. A 13-inch iPad in landscape gets the two-column layout.
@@ -131,7 +135,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 * **When the column is tight, words are trimmed before anything is dropped,** in this order: card reasons, then Next titles, then late band titles. The broken sentence, the line about what is at stake and every time of day are never trimmed. Screens under 800px tall use the one-column layout, so a Chrome tab on a 13-inch iPad, about 887px tall, gets two columns.
 
 - **Anything ticked holds for 8 seconds:** rows, Next cards, the late card and late bands. Nothing moves under a finger while an Undo is showing.
-- **The step sheet in cook mode cannot change the plan.** It shows the step’s details and the same three stops with their words, so a job is ticked there exactly as on its row or card.
+- **The step sheet in cook mode cannot change the plan.** It shows the step’s details and the same three stops with their words, so a job is ticked there exactly as on its row or card. A tap on the stops at the top of a sheet closes the sheet, in cook mode and on Plan, so the row, the “when” line and Undo are in view. An oven lane’s sheet of rows stays open.
 
 ## Placido
 
@@ -164,7 +168,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 | Heading | Bold 20 | Section headings, sheet titles, Next-strip titles on Plan |
 | Body | 17 | Row titles (bold), body text, buttons, field values |
 | Small | 14 | Field labels, row detail, status lines, axis |
-| Cook mode | 60 / 34 / 30 / 24 / 21 / 16 | Clock / late title / next-job title and time / could do now / row title / row detail |
+| Cook mode | 52 / 34 / 26 / 20 / 19 / 14 | Clock / late title / full Next card title and time / queue card title / row title / row detail |
 
 - Every standalone time of day is IBM Plex Mono, through one shared component, including time inputs. Times inside sentences follow in the Plan details step. Times never show seconds.
 - Mono follows the same size steps as the sans.
@@ -185,7 +189,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - One removal style: a quiet "✕ Remove …", never the filled button. At the end of a table row it is a bare "✕" with a spoken label. In a confirm box, "Keep it" is the filled default.
 - One verb: "Remove".
 - Every control has a visible pressed state.
-- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, “Exit cook mode” and “Key” are 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. The three stops are 52px tall wherever they appear, and each stop is at least 44px wide.
+- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, the pages toggle is 44px and “Key” is 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. The three stops are 52px tall wherever they appear, and each stop is at least 44px wide.
 - Native controls (select, checkbox, number and file inputs, placeholders) are themed to match in both themes.
 
 * Two more styles, built in step 2. **Toggle:** joined segments with the chosen one filled in ink, for the view toggles, the theme switch and the kitchen picker. **Row:** a whole row you can press, for Plan rows, step rows and food cards.
@@ -195,7 +199,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 * Fields have a tinted fill and a 2px underline in the edge colour. Placeholders are muted and italic.
 
 - Disabled: a solid 2px outline in the pale line colour, muted text and no fill. A disabled add keeps its dashes. Dashes otherwise always mean “add”.
-- In cook mode, “Exit cook mode” and “Key” sit in the now column. Nothing may cover a row or a tick.
+- In cook mode, the pages toggle and “Key” sit in the now column. Nothing may cover a row or a tick.
 
 ### Spacing and layout
 

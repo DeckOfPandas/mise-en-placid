@@ -167,6 +167,15 @@ export const cookKeyHTML = (theme) => `<div class="keytop"><h3 id="modalTitle">$
 // Everything that's broken, whole: cook mode's box has room for the first few lines of one.
 export const clashesHTML = (P) => { const bad = problems(P); return `${closeHTML()}<h3 id="modalTitle">${esc(t('cook.clashes', { n: bad.length }))}</h3><ul class="issuelist">${bad.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>`; };
 
+// The jobs cook mode's oven and wash-up line counts, each a row with its stops, like an oven lane's sheet. rows: from
+// planRows(). ids: the jobs. A row's time is when the plan expects it, as in cook mode's list.
+export function kitchenSheetHTML(P, rows, ids) {
+  const mine = rows.filter((r) => ids.includes(r.tick));
+  if (!mine.length) return null;
+  return `<div class="shead"><h3 id="modalTitle">${esc(t('cook.kitchenTitle'))}</h3>${closeHTML()}</div>
+    <div class="srows">${mine.map((r) => sheetRowHTML({ ...r, at: r.due, title: r.name, sub: (r.detail || '').replace(/\.$/, '') }, P.now)).join('')}</div>`;
+}
+
 // A row with no step behind it: heating, an oven's shelves, washing up, or a table job. r: from planRows(), or { job }
 // for one to do at any time. Under its title, its stops with their words. A shelf row lists the setup's shelves.
 export function rowSheetHTML(r, P) {

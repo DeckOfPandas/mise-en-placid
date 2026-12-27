@@ -63,7 +63,8 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | # | Question | Answer |
 |---|---|---|
 | 15 | With the iPad on its side, does the screen come in two parts: a tinted column on the left, about a third of the width, with a pink line down its right edge, and the day on the right? Is anything cut off at any edge? | |
-| 15a | In the left column: can you see the clock, the yellow "to confirm in the list" band, at least one card under NEXT, and "Main on the table" at the foot, all without scrolling? | |
+| 15a | In the left column: can you see Placido's face and the clock, the row **Cook / Plan / Food / Kitchen** with **Key** beside it, the yellow "to confirm in the list" band, one big card under NEXT with smaller cards under it, the **Any time** button, and "Main on the table" at the foot, all without scrolling? | |
+| 15a2 | Is **Cook** the dark one in that row? Are the four easy to hit, one at a time? | |
 | 15b | Try to scroll the left column. It should not move. Does it? | |
 | 15b2 | Scroll the day on the right. The left column should stay still, and so should the line at the top of the day with the plan's name and the times. Do they? | |
 | 15c | Every row in the day starts with three stops in one pill: To do, Going, Finished. Under the "To confirm" rows, find a row whose big circle is at the left (To do) and tap its middle stop. How long until the big circle moves there, half blue: at once, a beat, or about how many seconds? | |
@@ -73,21 +74,27 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 15e | Tap just beside a row's pill, between it and the time. Nothing should happen. Then tap the time: the row's sheet should open. Is that what happens? Close it. | |
 | 15f | Tap a row's title. A sheet should open over the day, with the left column still showing. It should have no "Keep it here" and no earlier or later buttons. Close it. | |
 | 15g | The first card under NEXT has its stops across its foot, with their words. Tap one that isn't chosen. The card should stay where it is for 8 seconds, with the stop you tapped now chosen and the stops where they were, then go, and the cards below should slide up. Does anything jump before that? | |
+| 15g2 | Under the big card there are up to four smaller ones, each a time over a title with three shapes at its right. Tap a shape that isn't chosen on the second. The card should stay where it is for 8 seconds with that shape chosen, then go, and another should join at the bottom. Does anything jump before that? Did you ever hit the card above or below the one you meant? | |
+| 15g3 | Is there a quiet outlined line under those cards, "Oven and wash-up: … jobs, next at …"? (It counts the oven and washing-up jobs due before the last small card, so at some moments there is none.) Tap it. A sheet should open over the day with those jobs as rows, each with its stops. Tap **Finished** on one: does the sheet stay open, and does the line count one fewer at once, with nothing in the column moving? Close it. | |
+| 15g4 | Tap **Any time: 1 job**. A panel should cover the lower part of the left column and none of the day: "ANY TIME", **Close**, one sentence, a card for the job with its stops and their words, and "Main on the table" still at the foot. The face, the clock, the row of pages and Key should still show above it. Is that what you see? | |
+| 15g5 | In the panel, tap **Going** on the job. Does the bottom line of the day say its name with **Undo**, and does the panel stay open? Then tap **Finished**, and wait for the line to go. The card should leave. Press **Close**: has the **Any time** button gone, with nothing left to count? | |
 | 15h | Make one job late: under "To confirm" at the top of the day, find **Lay the table** and tap its left stop (To do). A yellow **LATE** card should appear in the left column, with the job's name, one line under it and its own stops, with their words. Does it? | |
 | 15i | Wait until the bottom line no longer says "Undo", then tap **Going** on the LATE card. The card should stay where it is for 8 seconds, the same size, with Going chosen, then go, and what's under it should slide up. Does anything jump before that? | |
 | 16 | Under "To confirm" at the top of the day, find **Roast potatoes: parboil** and tap its left stop (To do). A box with a striped top appears in the left column. Press **Placido, please fix this!** How long until he answers? | |
 | 16a | His bubble should say a new serving time and how many steps move. In the day, do the bars that would move show a faint copy where they were, and do their rows say "Was" and a time? | |
 | 16b | Press **Do it**. Does the bottom line say "Placido's fix is in", and do the moved rows still say "Was"? Then press **Undo**. | |
-| 16c | With the striped box showing, is there still at least one card under NEXT, whole? If anything in the column ends in "…", which line? | |
-| 17 | Leave it alone for longer than the iPad's Auto-Lock time (Settings → Display & Brightness). Does the screen stay on? Is there a line under "Exit cook mode" saying it can't keep the screen on? | |
+| 16c | With the striped box showing, is the big card under NEXT still there, whole, and the **Any time** button if there is a job for it? (The smaller cards and the "Oven and wash-up" line give way first.) If anything in the column ends in "…", which line? | |
+| 17 | Leave it alone for longer than the iPad's Auto-Lock time (Settings → Display & Brightness). Does the screen stay on? Is there a line under the row of pages saying it can't keep the screen on? | |
 | 18 | Switch away and back, then wait again. Does it still stay on? | |
-| 19 | Is anything hidden behind the status bar at the top or the bar at the bottom? Is the clock clear of the status bar? | |
-| 20 | Prop it where it will stand. From where you'd be cooking, which can you read: the clock, the titles under NEXT, "LATE", the sentence in the striped box, the titles in the day? | |
+| 19 | Is anything hidden behind the status bar at the top or the bar at the bottom? Are the clock and Placido's face clear of the status bar? | |
+| 20 | Prop it where it will stand. From where you'd be cooking, which can you read: the clock, the big card's title under NEXT, the smaller cards' titles, the "Oven and wash-up" line, "LATE", the sentence in the striped box, the titles in the day? | |
+| 20a | The rows in the day are shorter than they were, and their words smaller. Find a row whose title takes two lines with a line of detail under it. Is any of it cut off, or touching the row above or below? | |
 | 21 | With a wet or floury finger, do the stops work first time? Do you ever hit the one beside the one you meant? | |
 | 21a | Scroll the day down, then leave it alone for a minute. Does it go back to the top by itself? | |
 | 21b | Press **Key**. Does it open over the day, with Light / Auto / Dark beside **Close** at the top and the version as its last line, all on screen without scrolling? Is that version the same as the one in Save and load? | |
-| 21c | Turn the iPad upright. The column's contents should sit above the day, and the page should scroll. Is anything cut off or on top of anything else? Turn it back: do the two parts come back side by side? | |
-| 22 | Press **Exit cook mode**. Try to drag the slider on Plan: does it stay put? | |
+| 21c | Turn the iPad upright. The column's contents should sit above the day, with the big card across the top and the smaller ones side by side under it, and the page should scroll. Is anything cut off or on top of anything else? Open **Any time** like this: does the panel take the column's place, above the day? Close it and turn the iPad back: do the two parts come back side by side? | |
+| 21d | Tap **Food** in the row of pages. Is **Cook** first in the header there, before Plan? Tap it. Are you back in cook mode, with every stop as you left it? The same by **Kitchen**. | |
+| 22 | Tap **Plan** in the row of pages. Try to drag the slider on Plan: does it stay put? | |
 | 22a | Before 15h there should be no LATE card and no striped box. The day should start with a yellow header, "To confirm: … jobs since …", and under it every job nobody has confirmed, each with a dotted circle. Is that what you saw? Can you tell a dotted circle from a solid one at arm's length? | |
 | 22b | Press **All … went to plan** at the right of that header, then **Undo** on the bottom line. It should wait for you. Then tap one dotted circle: that job alone should be confirmed, and leave the group after 8 seconds. Is 8 seconds long enough to find that Undo? | |
 | 22c | Scroll the hours in a **Serving time** picker, then go back to the time it had and leave it. Are the table jobs' times the same as before? | |
@@ -122,6 +129,26 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 | 22o | Press **Start cooking**. Is there a row "Single oven: turn the grill on" with two stops, To do and Finished, just before "Pigs in blankets: grill"? Does the pudding's row, near the end, say "Single oven · 900 W"? Is its bar two or three thin upright pulses, none cut off? | |
 | 22p | Tap the words of the "Pigs in blankets: grill" row. Does the sheet say it's under the grill, with its shelf and tin and no temperature? | |
 | 22q | Put it back: on Food, set the two steps to **Oven** (30 mins, 200°C, wants crisping) and **Hob** (120 mins); on Kitchen, untick **Grills** and **Microwaves**. Does Placido say everything fits? | |
+
+## 4c. Typing, heating times and the logo
+
+These came with the small fixes. If an oven on Kitchen has no **Heats up from cold in (mins)** field, this version doesn't have them yet: skip this part.
+
+| # | Question | Answer |
+|---|---|---|
+| 22r | Opened from its icon, on Plan: is the logo's top edge sharp, with Placido's antenna whole? A screenshot is the best answer. | |
+| 22r2 | The same in cook mode: are Placido's face and the clock sharp at their top edge? Is there more space above them than you'd like? | |
+| 22s | On Food, tap the logo. Does Plan open? The same from Kitchen and from Save. | |
+| 22t | On Kitchen, tap a tin's name. Is all of it selected, so that typing replaces it? Does a Cut / Copy bubble come up, and is it in the way? | |
+| 22t2 | Tap the same name again. Does the cursor go where you tapped, with nothing selected? | |
+| 22t3 | Tap a tin's width. Is the number selected, so that typing replaces it? | |
+| 22t4 | On Food, tap the meal's name, then a food's name. Is each selected whole? Is that what you want for names, or only for the small fields? | |
+| 22u | Still in a tin's name, press return on the keyboard. Does the cursor go to its width, then depth, then height, each selected? From height, does return add a new tin under it with the cursor in its name? Does the on-screen keyboard stay up throughout? | |
+| 22u2 | The same in a hob zone, a shelf, a step on Food (its name, then its minutes), a reminder, a job and a course. Did return ever do something you didn't expect, or add two rows? | |
+| 22v | On Kitchen, open the **Double oven**. Does **Heats up from cold in (mins)** say 10? Make it 20. On Plan, with **Show whole day**: is "Double oven: turn on" now 20 minutes before the turkey goes in? Put it back to 10. | |
+| 22v2 | Time your own ovens from cold to 180°C once, and put the minutes in. What were they? | |
+| 22w | On Food, clear the **Date**, then press **Start cooking**. Does the box in the left column say "This plan has no date yet." with **It's today** and **Rehearse it** side by side, neither cut off? | |
+| 22w2 | Press **It's today**. Does the box go and cook mode start, with the clock's real time? On Food, is the **Date** today's? | |
 
 ## 5. No wifi, and bad wifi
 

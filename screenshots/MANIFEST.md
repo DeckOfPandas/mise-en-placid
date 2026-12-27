@@ -146,6 +146,8 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `fresh-food-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | A fresh browser: the starter plan on Food. |
 | `kitchen-sink-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Every component in every state (kitchen-sink.html). |
 | `cook-calm-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the calm day in real time, 25 Dec 13:20, everything due so far ticked. |
+| `cook-queue-<size>-<scheme>.png` | 1366, 1180, 1024, 820, 390 | WebKit | as it opens | Cook mode, the same with a second job for any time and two kitchen jobs coming: the full card, the queue, the oven and wash-up line and "Any time". |
+| `cook-queue-crowded-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a crowded column: the broken box, three late jobs and the to-confirm band. |
 | `cook-one-late-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with one late job: the late card. |
 | `cook-two-late-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with two late jobs, a band each. |
 | `cook-broken-late-unconfirmed-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | as it opens | Cook mode, broken, late and not confirmed together. |
@@ -155,7 +157,7 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `cook-no-date-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a plan with no date, on real time: "It's today" beside "Rehearse it". |
 | `cook-rehearsal-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, mid-rehearsal at 13:20. |
 | `cook-shelves-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a double oven with two shelf setups, 25 Dec 13:20: the shelves move between the turkey and the chestnuts. |
-| `cook-shelves-move-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 13:27, the turkey out: moving the shelves is the first Next card. |
+| `cook-shelves-move-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 13:27, the turkey out: moving the shelves is due, and counted in the oven and wash-up line. |
 | `cook-grill-microwave-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a grill bar and a microwave bar among oven and hob bars, 25 Dec 14:21. |
 | `cook-microwave-next-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 16:21: a 5 minute microwave step is the first Next card. |
 | `cook-gone-wrong-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, it's all gone wrong at 13:40, the board's own example. |
@@ -172,7 +174,9 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `cook-card-no-length-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a Next card for a job with no length, just set finished: two stops. |
 | `cook-stops-step-sheet-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the sheet of a step that's not confirmed: its stops, with their words, under its title. |
 | `cook-stops-job-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet of a table or drinks job that's not confirmed, with the same stops. |
-| `cook-any-time-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet of a job for any time: its stops in place of a button. |
+| `cook-any-time-panel-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the any-time panel, open over the lower part of the column. |
+| `cook-any-time-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet of a job for any time, from its name in the panel. |
+| `cook-kitchen-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet the oven and wash-up line opens: its jobs as rows, each with its stops. |
 | `cook-fold-open-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the fold opened in place. |
 | `cook-step-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a step's sheet over the timeline, the column still in view. |
 | `cook-clash-sheet-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the sheet that lists what's broken. |

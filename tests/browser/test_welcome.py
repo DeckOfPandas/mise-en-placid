@@ -193,8 +193,8 @@ def test_the_header_is_one_line_60px_tall(app, calm, hash):
         const y = m.getBoundingClientRect().bottom; m.remove(); return y; })""")
     assert abs(base[0] - base[1]) <= .5, base
     tabs = page.locator('nav.tabs a')
-    assert tabs.all_inner_texts() == ['Plan', 'Food', 'Kitchen', 'Save']
-    assert [t.get_attribute('href') for t in tabs.all()] == ['#plan', '#food', '#kitchen', '#backup']
+    assert tabs.all_inner_texts() == ['Cook', 'Plan', 'Food', 'Kitchen', 'Save']
+    assert [t.get_attribute('href') for t in tabs.all()] == ['#cook', '#plan', '#food', '#kitchen', '#backup']
     # The tabs are on the logo's line, at the right.
     logo, nav = h1.bounding_box(), page.locator('nav.tabs').bounding_box()
     assert nav['x'] > logo['x'] + logo['width'] and nav['y'] < logo['y'] + logo['height'] and nav['y'] + nav['height'] > logo['y']
@@ -222,22 +222,24 @@ def test_back_up_is_a_tab_like_the_others_and_opens_a_page_not_a_sheet(app, calm
     assert page.locator('#clockBar').is_hidden()
 
 
-@pytest.mark.parametrize('width', [599, 390, 320])
+@pytest.mark.parametrize('width', [599, 390, 389, 360, 359, 320])
 def test_under_600px_the_tabs_have_a_line_of_their_own(app, calm, width):
     page = app(calm, size=(width, 844)).open('#plan')
     page.evaluate('document.fonts.ready')
     logo, nav = page.locator('header h1').bounding_box(), page.locator('nav.tabs').bounding_box()
     assert nav['y'] >= logo['y'] + logo['height'] - .5, 'expected the tabs under the logo'
     tops = {round(t.bounding_box()['y']) for t in page.locator('nav.tabs a').all()}
-    assert len(tops) == 1, 'expected the four tabs on one line'
+    assert len(tops) == 1 and page.locator('nav.tabs a').count() == 5, 'expected the five tabs on one line'
     assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
     assert page.locator('header').bounding_box()['height'] > 60
 
 
-def test_at_600px_the_header_is_one_line(app, calm):
-    page = app(calm, size=(600, 844)).open('#plan')
+@pytest.mark.parametrize('width', [600, 639, 640, 820])
+def test_from_600px_the_header_is_one_line(app, calm, width):
+    page = app(calm, size=(width, 844)).open('#plan')
     page.evaluate('document.fonts.ready')
     assert page.locator('header').bounding_box()['height'] == 60
+    assert page.locator('nav.tabs a').first.get_attribute('href') == '#cook'
 
 
 def test_the_rehearsal_bar_sits_under_the_header(app, calm):

@@ -207,13 +207,18 @@ export function nextStrip(plan, P, { ahead = 2, only = () => true } = {}) {
   ].sort((a, b) => b.at - a.at);
   const stake = unticked.length ? atStake(plan, P) : null, atRisk = stake && unticked.find((u) => u.id === stake.step.step.id);
   const line = atRisk ? { ...atRisk, stake } : unticked.find((u) => now - u.at <= JUST_PASSED);
-  const cooks = Math.max(1, +plan.cooks || 1);
-  const busy = now == null ? 0 : P.blocks.filter((b) => b.step.kind === 'handsOn' && b.state === 'started').length + P.jobs.filter((j) => j.state === 'started').length;
-  const could = now == null ? [] : P.blocks
-    .filter((b) => b.from != null && !b.critical && b.state === 'notStarted' && !b.late && b.from <= now && now < b.latest
-      && (b.step.kind !== 'handsOn' || busy < cooks) && !next.some((e) => e.key === b.key))
-    .sort((a, b) => a.latest - b.latest).slice(0, 3);
+  const could = couldDo(plan, P).filter((b) => !next.some((e) => e.key === b.key)).slice(0, 3);
   return { late, unticked, line, next, could };
+}
+
+// Every step that could be started now, ahead of its time: its window is open, and it's neither started nor late. A
+// hands-on one counts only while there's a cook free for it. Soonest deadline first.
+export function couldDo(plan, P) {
+  const now = P.now, cooks = Math.max(1, +plan.cooks || 1);
+  if (now == null) return [];
+  const busy = P.blocks.filter((b) => b.step.kind === 'handsOn' && b.state === 'started').length + P.jobs.filter((j) => j.state === 'started').length;
+  return P.blocks.filter((b) => b.from != null && !b.critical && b.state === 'notStarted' && !b.late && b.from <= now && now < b.latest && (b.step.kind !== 'handsOn' || busy < cooks))
+    .sort((a, b) => a.latest - b.latest);
 }
 
 function duration(mins) {

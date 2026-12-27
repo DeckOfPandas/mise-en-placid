@@ -20,6 +20,7 @@ export const STRINGS = {
   'welcome.home': 'On an iPad? Put this on the Home Screen first.',
   'welcome.homeHow': 'Share, then Add to Home Screen. Plans made in a browser tab stay in that tab.',
   'nav.label': 'Views',
+  'nav.cook': 'Cook', // temporary
   'nav.plan': 'Plan',
   'nav.food': 'Food',
   'nav.kitchen': 'Kitchen',
@@ -46,6 +47,12 @@ export const STRINGS = {
   'cook.today': 'It’s today', // temporary
   'cook.moreLate': 'and {n} more late',
   'cook.anytime': 'any time',
+  'cook.kitchenLine': { one: 'Oven and wash-up: 1 job, next at {at|time}', other: 'Oven and wash-up: {n} jobs, next at {at|time}' }, // temporary
+  'cook.kitchenTitle': 'Oven and wash-up', // temporary
+  'cook.anyButton': { one: 'Any time: 1 job', other: 'Any time: {n} jobs' }, // temporary
+  'cook.anyTitle': 'Any time', // temporary
+  'cook.anyLead': 'Jobs with no fixed time, and steps that can start early. Good ones to hand to a spare pair of hands.', // temporary
+  'cook.anyStep': 'can start any time from {from|time} · needed by {by|time}', // temporary
   'cook.folded': '{n} finished',
   'cook.show': 'Show',
   'cook.hide': 'Hide',
