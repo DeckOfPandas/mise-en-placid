@@ -6,20 +6,27 @@ import { hm } from '../../js/model/time.js';
 import { compute } from '../../js/model/compute.js';
 import { confirmAll, dueTimes, tick, untick } from '../../js/model/progress.js';
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
+import { planRows } from '../../js/views/plan.js';
 import { columnHTML, cookCards, cookDayHTML, cookRows, cookSlot, nextCourse } from '../../js/views/cook.js';
 import { cookKeyHTML, stepSheetHTML } from '../../js/views/sheet.js';
 import { christmas, planOf, realDay, OFF_DAY } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
-const rowsOf = (html) => html.split('<li class="ckrow').slice(1).map((h) => ({ html: h, id: h.match(/data-id="([^"]+)"/)[1], due: +h.match(/data-due="(\d+)"/)[1], text: text('<li' + h), time: h.match(/<time class="time">([\d:]+)/)[1] }));
+// grouped: the row is in the "To confirm" group, which comes first. chosen: the stop it's at. dotted: that one is assumed.
+const rowsOf = (html) => html.split('<li class="ckrow').slice(1).map((h) => ({ html: h, id: h.match(/data-id="([^"]+)"/)[1], due: +h.match(/data-due="(\d+)"/)[1], text: text('<li' + h), time: h.match(/<time class="time">([\d:]+)/)[1],
+  grouped: /^[^"]* toconfirm/.test(h), chosen: h.match(/data-to="(\w+)" aria-pressed="true"/)?.[1], dotted: /class="mark m-\w+ on imp"/.test(h) }));
 const list = (plan, P, opts) => rowsOf(cookDayHTML(plan, P, opts).rows);
-const inOrder = (rows) => rows.every((r, i) => !i || rows[i - 1].due <= r.due);
+const parts = (rows) => [rows.filter((r) => r.grouped), rows.filter((r) => !r.grouped)];
+// The group, then the rest: each in the order of the plan's times.
+const inOrder = (rows) => parts(rows).every((part) => part.every((r, i) => !i || part[i - 1].due <= r.due)) && rows.every((r, i) => !i || rows[i - 1].grouped || !r.grouped);
 const fresh = (time) => { const d = realDay(), P = d.at(time); return { ...d, P }; };
 const wrong = () => { const doc = christmas(), plan = planOf(doc, 'wrong'); doc.currentPlanId = 'wrong'; const P = compute(doc, plan, OFF_DAY); return { doc, plan, P, fix: proposeFix(doc, plan, OFF_DAY, P) }; };
 
-test('after any tick the rows are in the order of the plan’s times, and the ticked one keeps its own', () => {
+test('after any tick the group and the rest are each in the order of the plan’s times, and the ticked one keeps its own', () => {
   const before = list(fresh('13:20').plan, fresh('13:20').P, { showing: true }), ids = before.map((r) => r.id);
+  const byTime = before.map((r, i) => [r, i]).sort(([a, i], [b, j]) => a.due - b.due || i - j).map(([r]) => r);
   assert.ok(ids.length > 30);
+  assert.ok(inOrder(before));
   for (const id of ids) {
     const d = fresh('13:20'), was = dueTimes(d.P).get(id);
     tick(d.plan, d.P, id, { yes: true });
@@ -28,7 +35,7 @@ test('after any tick the rows are in the order of the plan’s times, and the ti
     assert.equal(rows.find((r) => r.id === id)?.due, was, `${id} changed its time`);
     // Those whose time is as it was are in the order they were in.
     const same = (xs, ys) => xs.filter((x) => ys.some((y) => y.id === x.id && y.due === x.due)).map((x) => x.id);
-    assert.deepEqual(same(rows, before), same(before, rows), `reordered by ticking ${id}`);
+    for (const part of parts(rows)) assert.deepEqual(same(part, byTime), same(byTime, part), `reordered by ticking ${id}`);
   }
 });
 
@@ -41,20 +48,22 @@ test('while a tick can be undone, no row changes place or folds', () => {
   }
 });
 
-test('the fold counts what’s done and what’s assumed finished, and Show puts them back in order', () => {
+test('the fold counts only what’s finished and confirmed, and Show puts them back in order', () => {
   const d = fresh('13:20'), fold = (opts) => cookDayHTML(d.plan, d.at('13:20'), opts).rows.match(/<button[^>]*ckfold.*?<\/button>/s)?.[0];
-  const count = (s) => { const { folded } = cookRows(d.plan, d.at('13:20')); return folded.filter((r) => !!r.unconfirmed === s).length; };
-  assert.equal(text(fold()), `? ${count(true)} not confirmed Show`);
-  assert.ok(count(true) > 5 && count(false) === 0);
-  const some = cookRows(d.plan, d.at('13:20')).folded.slice(0, 2);
+  const folded = () => cookRows(d.plan, d.at('13:20')).folded, count = () => folded().length;
+  assert.equal(fold(), undefined, 'nothing is confirmed, so nothing folds and there is no fold line');
+  assert.equal(count(), 0);
+  const some = cookRows(d.plan, d.at('13:20')).rows.filter((r) => r.unconfirmed && r.state === 'done').slice(0, 2);
+  assert.equal(some.length, 2);
   for (const r of some) tick(d.plan, d.at('13:20'), r.tick, { yes: true });
-  const done = count(false), unsure = count(true);
-  assert.ok(done >= 2 && unsure > 0);
-  assert.equal(text(fold()), `✓ ${done} finished · ? ${unsure} not confirmed Show`);
+  assert.ok(count() >= 2 && folded().every((r) => r.state === 'done' && !r.unconfirmed));
+  assert.ok(cookRows(d.plan, d.at('13:20')).rows.some((r) => r.unconfirmed && r.state === 'done'), 'what’s assumed finished stays in view');
+  assert.equal(text(fold()), `✓ ${count()} finished Show`);
+  assert.doesNotMatch(fold(), /not confirmed/);
   confirmAll(d.plan, d.at('13:20'));
-  assert.equal(text(fold()), `✓ ${count(false)} finished Show`);
+  assert.equal(text(fold()), `✓ ${count()} finished Show`);
   const shut = list(d.plan, d.at('13:20')), open = list(d.plan, d.at('13:20'), { showing: true });
-  assert.equal(open.length, shut.length + count(false));
+  assert.equal(open.length, shut.length + count());
   assert.ok(inOrder(open));
   assert.match(text(fold({ showing: true })), /Hide$/);
 });
@@ -82,7 +91,9 @@ test('the preview draws what would move at its new time, with its old one behind
     assert.ok(Math.abs(bar - ghost - by / 140 * 100) < 0.01, `${r.text}: from ${ghost} to ${bar}`);
   }
   assert.ok(ghosts > 5);
-  for (const r of rows) if (/class="tick t-started/.test(r.html)) assert.match(r.text, /stays where it is/);
+  const going = rows.filter((r) => r.chosen === 'started');
+  assert.ok(going.length > 0);
+  for (const r of going) assert.match(r.text, /stays where it is/);
 });
 
 test('the preview’s flags: the old serving time fades, and the new one is marked', () => {
@@ -132,14 +143,21 @@ test('the status slot: one late job has the card, more have bands, and a third s
     assert.deepEqual([count(html, /class="latecard/g), count(html, /class="ckband/g)], [cards, bands], `${n} late`);
     assert.equal(/and 2 more late/.test(html), n === 3);
   }
-  assert.match(text(said(0, false)), /not confirmed Everything up to now went to plan/);
-  assert.match(text(said(1, false)), /not confirmed All to plan/);
+  // What's not confirmed has one line here and no button: the jobs, and the button for them all, are in the list.
+  for (const n of [0, 1]) {
+    assert.match(text(said(n, false)), /\? \d+ to confirm in the list Next/);
+    assert.doesNotMatch(said(n, false), /data-act="confirmall"/);
+  }
+  assert.doesNotMatch(said(0), /to confirm in the list/);
 });
 
 test('a job at stake is the first card, and says what’s at stake', () => {
   const { plan, P } = fresh('13:20'), first = columnHTML(plan, P).match(/<li class="ckcard.*?<\/li>/s)[0];
   assert.match(first, /class="ckcard stake"/);
-  assert.match(text(first), /10:25 Turkey: roast .*If it hasn’t started, the main will be 2 hours 50 mins late\. Not started/);
+  assert.match(text(first), /10:25 Turkey: roast .*If it hasn’t started, the main will be 2 hours 50 mins late\. To do Going ✓ Finished$/);
+  // Its stops have their words, and the one it's assumed to be at is chosen, dotted.
+  assert.match(first, /<span class="stops worded" role="group" aria-label="Turkey: roast">/);
+  assert.match(first, /data-to="started" aria-pressed="true" aria-label="Going: not confirmed, assumed started"><i class="mark m-started on imp"/);
 });
 
 test('at the foot: the next course, and nothing once they’re all served', () => {
@@ -149,11 +167,12 @@ test('at the foot: the next course, and nothing once they’re all served', () =
   assert.equal(nextCourse(plan, 1000), null);
 });
 
-test('on another day: the plan’s date, a way to rehearse, and every tick off', () => {
+test('on another day: the plan’s date, a way to rehearse, and every stop off', () => {
   const { doc, plan } = realDay(), P = compute(doc, plan, OFF_DAY), column = columnHTML(plan, P, { shown: OFF_DAY.minutes });
   assert.match(text(column), /Not today\. This plan is for 25 Dec\. Rehearse it/);
-  const ticks = (column + cookDayHTML(plan, P).rows).match(/<button[^>]*class="tick[^>]*>/g);
-  assert.ok(ticks.length > 20 && ticks.every((b) => b.includes(' disabled')));
+  const stops = (column + cookDayHTML(plan, P).rows).match(/<button[^>]*class="stop[^>]*>/g);
+  assert.ok(stops.length > 60 && stops.every((b) => b.includes(' disabled')));
+  assert.doesNotMatch(cookDayHTML(plan, P).rows, /class="ckgroup|toconfirm/);
 });
 
 test('the fold’s rows and the last line add up', () => {
@@ -163,7 +182,7 @@ test('the fold’s rows and the last line add up', () => {
   assert.equal(text(cookDayHTML(plan, P, { undo: '<b>Ticked</b>' }).last), 'Ticked');
 });
 
-test('held cards: none comes or goes, and a ticked one shows its new tick and asks nothing more', () => {
+test('held cards: none comes or goes, and a ticked one shows the stop it’s at now and nothing at stake', () => {
   const d = fresh('13:20'), held = cookCards(d.plan, d.P).map((c) => ({ ...c, tall: 100 })), ids = (html) => [...html.matchAll(/<li class="ckcard[^"]*" data-id="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(held.length, 3);
   assert.ok(held[0].stake);
@@ -173,22 +192,27 @@ test('held cards: none comes or goes, and a ticked one shows its new tick and as
   assert.deepEqual(ids(holding), held.map((c) => c.key));
   assert.ok(!ids(let_go).includes(held[0].key) && !ids(let_go).includes(held[1].key));
   const [first, second] = holding.split('<li class="ckcard').slice(1);
-  assert.ok(!first.startsWith(' stake') && !first.includes('data-act="untick"') && !first.includes('If it hasn’t started'));
-  assert.match(first, /class="tick t-notStarted"/);
-  assert.match(second, /class="tick t-done"/);
+  assert.ok(!first.startsWith(' stake') && !first.includes('If it hasn’t started'));
+  assert.match(first, /data-to="notStarted" aria-pressed="true"><i class="mark m-notStarted on"/);
+  assert.match(second, /data-to="done" aria-pressed="true"><i class="mark m-done on"/);
   assert.equal(holding.match(/style="height:100px"/g).length, 3);
 });
 
-test('in cook mode a step’s sheet changes nothing, and asks what its tick asks only while that’s not confirmed', () => {
-  const d = fresh('13:20'), roast = d.block(d.P, 'Turkey', null, 'oven');
-  const plan = stepSheetHTML(d.P, roast.key), cook = stepSheetHTML(d.P, roast.key, { cook: true });
+test('in cook mode a step’s sheet changes nothing but its stops, which are under its title with their words', () => {
+  const d = fresh('13:20'), roast = d.block(d.P, 'Turkey', null, 'oven'), row = (P) => planRows(d.plan, P).find((r) => r.key === roast.key);
+  const plan = stepSheetHTML(d.P, roast.key), cook = stepSheetHTML(d.P, roast.key, { cook: true, row: row(d.P) });
   assert.match(plan, /data-act="pin"/);
   assert.equal(plan.match(/data-act="nudge"/g).length, 4);
   assert.doesNotMatch(cook, /data-act="(pin|nudge)"|<a /);
-  assert.match(text(cook), /^Close Turkey: roast .*Yes, it’s started Not started It’s finished$/);
+  assert.match(text(cook), /^Close Turkey: roast Double oven, lower shelf, 160°C fan, 180 mins, in the large roasting tin 10:25 – 13:25 To do Going ✓ Finished Oven /);
+  assert.match(cook, /<span class="stops worded" role="group" aria-label="Turkey: roast">.*?data-to="started" aria-pressed="true" aria-label="Going: not confirmed, assumed started"/);
+  // Nothing in it asks a question: its buttons are Close and the three stops.
+  assert.deepEqual([...cook.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['close', 'stop', 'stop', 'stop']);
   tick(d.plan, d.P, roast.step.id, { yes: true });
-  const P = d.at('13:20'), sure = stepSheetHTML(P, d.block(P, 'Turkey', null, 'oven').key, { cook: true });
-  assert.equal(sure.match(/<button/g).length, 1);
+  // Once someone has said when it started, the time is there too, as the way to change it.
+  const P = d.at('13:20'), sure = stepSheetHTML(P, roast.key, { cook: true, row: row(P) });
+  assert.match(sure, /data-to="started" aria-pressed="true"><i class="mark m-started on"/);
+  assert.match(sure, /<p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 10:25\. Earlier\?">10:25<\/button><\/p>/);
   for (const b of d.P.blocks) assert.doesNotMatch(stepSheetHTML(d.P, b.key, { cook: true }), /data-act="(pin|nudge)"|<a /);
 });
 
@@ -207,18 +231,18 @@ const lateDay = (n, confirmed = true) => {
   for (const id of ids) untick(d.plan, d.P, id, 'notStarted');
   const P = d.at('13:20'), slot = cookSlot(d.plan, P).blocks.map((b) => ({ ...b, tall: 60 }));
   const blocks = (opts) => (columnHTML(d.plan, d.at('13:20'), opts).match(/<div class="ckslot">(.*?)<\/div>\s*<section/s)?.[1] ?? '').split(/(?=<div data-id=)/).filter(Boolean)
-    .map((h) => ({ html: h, key: h.match(/data-id="([^"]+)"/)[1], cls: h.match(/class="([^"]+)"/)[1], tick: h.match(/class="tick (t-\w+)/)?.[1], tall: /^<div data-id="[^"]+" style="height:60px"/.test(h), text: text(h) }));
+    .map((h) => ({ html: h, key: h.match(/data-id="([^"]+)"/)[1], cls: h.match(/class="([^"]+)"/)[1], tick: h.match(/data-to="(\w+)" aria-pressed="true"/)?.[1], words: /class="stops worded/.test(h), tall: /^<div data-id="[^"]+" style="height:60px"/.test(h), text: text(h) }));
   return { ...d, P, ids, slot, blocks, held: () => blocks({ held: { slot } }) };
 };
 
-test('a held late card stays where it is, the same shape and height, with its new tick', () => {
+test('a held late card stays where it is, the same shape and height, with the stop it’s at now', () => {
   const d = lateDay(1), [id] = d.ids;
-  assert.deepEqual(d.blocks().map((b) => [b.key, b.cls, b.tick]), [['late ' + id, 'latecard lateband', 't-notStarted']]);
+  assert.deepEqual(d.blocks().map((b) => [b.key, b.cls, b.tick, b.words]), [['late ' + id, 'latecard lateband', 'notStarted', true]]);
   tick(d.plan, d.P, id);
   assert.deepEqual(d.blocks(), [], 'let go, it leaves');
   const [card, ...rest] = d.held();
   assert.deepEqual([card.key, card.cls, card.tall, rest.length], ['late ' + id, 'latecard lateband', true, 0]);
-  assert.notEqual(card.tick, 't-notStarted');
+  assert.deepEqual([card.tick, card.words], ['started', true]);
   assert.match(card.text, /Late Lay the table Should have started 13:10/);
 });
 
@@ -226,13 +250,13 @@ test('held late bands keep their places and stay bands, whichever is ticked', ()
   for (const n of [0, 1]) {
     const d = lateDay(2), keys = d.blocks().map((b) => b.key);
     assert.deepEqual(keys.toSorted(), d.ids.map((id) => 'late ' + id).toSorted());
-    assert.deepEqual(d.blocks().map((b) => b.cls), ['ckband lateband', 'ckband lateband']);
+    assert.deepEqual(d.blocks().map((b) => [b.cls, b.words]), [['ckband lateband', false], ['ckband lateband', false]], 'a band has its stops’ shapes only');
     tick(d.plan, d.P, keys[n].slice(5));
     assert.deepEqual(d.blocks().map((b) => [b.key, b.cls]), [[keys[1 - n], 'latecard lateband']], 'let go, the other has the card');
     const held = d.held();
     assert.deepEqual(held.map((b) => [b.key, b.cls, b.tall]), keys.map((k) => [k, 'ckband lateband', true]));
-    assert.notEqual(held[n].tick, 't-notStarted');
-    assert.equal(held[1 - n].tick, 't-notStarted');
+    assert.notEqual(held[n].tick, 'notStarted');
+    assert.equal(held[1 - n].tick, 'notStarted');
   }
 });
 
@@ -243,7 +267,7 @@ test('held with a third late job: the second band still counts the ones it stand
   tick(d.plan, d.P, shown);
   let held = d.held();
   assert.deepEqual(held.map((b) => [b.key, b.tall]), [['broken', false], [first.key, true], ['more', true]]);
-  assert.notEqual(held[1].tick, 't-notStarted');
+  assert.notEqual(held[1].tick, 'notStarted');
   assert.match(held[2].text, /and 2 more late/);
   tick(d.plan, d.at('13:20'), rest[0]);
   assert.match(d.held().at(-1).text, /and 1 more late/);
@@ -262,8 +286,8 @@ test('a held slot: what goes leaves a gap, and what’s new comes in without mov
   // A job that turns late while one is held has a band under it, and the band at the foot stays the last.
   const b = lateDay(1, false);
   untick(b.plan, b.at('13:20'), b.block(b.P, 'Pigs in blankets', 'Wrap in bacon').step.id, 'notStarted');
-  assert.deepEqual(b.blocks().map((x) => x.cls), ['ckband lateband', 'ckband lateband', 'band small']);
-  assert.deepEqual(b.held().map((x) => x.cls), ['latecard lateband', 'ckband lateband', 'band small']);
+  assert.deepEqual(b.blocks().map((x) => x.cls), ['ckband lateband', 'ckband lateband', 'band']);
+  assert.deepEqual(b.held().map((x) => x.cls), ['latecard lateband', 'ckband lateband', 'band']);
 
   // Nothing held in the slot: a late job comes in as it would anyway.
   const c = lateDay(0);
@@ -276,4 +300,107 @@ test('a held slot: what goes leaves a gap, and what’s new comes in without mov
   assert.equal(late[0].key, 'broken');
   const top = columnHTML(w.plan, w.P, { held: { slot: late.slice(1).map((x) => ({ ...x, tall: 60 })) } }).match(/<div class="ckslot">(<div[^>]*>)/)[1];
   assert.equal(top, '<div data-id="broken" class="fixbox">');
+});
+
+/* ---------- the "To confirm" group ---------- */
+
+const groupHead = (plan, P, opts) => cookDayHTML(plan, P, opts).rows.match(/<div id="ckGroup"[^>]*>.*?<\/div>/s)?.[0];
+
+test('the "To confirm" group: every job that’s not confirmed, at the top in time order, each with a dotted stop', () => {
+  const { plan, P } = fresh('13:20'), rows = list(plan, P), [group, rest] = parts(rows);
+  const open = [...P.blocks.filter((b) => b.unconfirmed).map((b) => b.step.id), ...P.jobs.filter((j) => j.unconfirmed).map((j) => j.job.id), ...[...P.extras, ...P.reminders].filter((x) => x.unconfirmed).map((x) => x.id)];
+  assert.ok(open.length > 10);
+  assert.deepEqual(group.map((r) => r.id).toSorted(), open.toSorted());
+  assert.ok(inOrder(rows) && rest.length > 10);
+  assert.ok(group.every((r) => r.dotted) && rest.every((r) => !r.dotted));
+  assert.ok(group.some((r) => r.chosen === 'done') && group.some((r) => r.chosen === 'started'));
+  // An ordinary row: no "?" badge, and no "Not confirmed" in its words. The header and the dotted stop say it.
+  for (const r of group) assert.doesNotMatch(r.html, /class="badge|Not confirmed/, r.text);
+  const html = cookDayHTML(plan, P).rows;
+  assert.match(html, /^<div id="ckGroup" class="ckgroup">.*?<\/div><ol id="ckToConfirm" class="cklist toconfirm">.*?<\/ol><ol id="ckRows" class="cklist">/s);
+  assert.equal(text(groupHead(plan, P)), `? To confirm: ${open.length} jobs since ${hm(group[0].due)} All ${open.length} went to plan`);
+  assert.match(groupHead(plan, P), /<button type="button" class="btn secondary" data-act="confirmall">/);
+});
+
+test('a reminder that’s not confirmed has a row in the group, with two stops and its dot at its time', () => {
+  const d = fresh('13:20'), { plan, P } = d, reminders = P.reminders.filter((r) => r.unconfirmed), rows = list(plan, P);
+  assert.deepEqual(reminders.map((r) => `${hm(r.at)} ${r.text}`), ['11:25 Turkey: baste', '12:25 Turkey: baste']);
+  for (const r of reminders) {
+    const row = rows.find((x) => x.id === r.id);
+    assert.ok(row.grouped && row.dotted && row.chosen === 'done', row.text);
+    assert.deepEqual([...row.html.matchAll(/data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
+    assert.match(row.html, /<span class="dtrack[^"]*"><i class="mk-ck" style="left:[-\d.]+%"><\/i><\/span>/);
+    assert.equal(row.text, `✓ ${hm(r.at)} Turkey: baste Double oven, lower shelf`);
+  }
+  // Confirmed or answered, it has no row: a reminder has one only in the group.
+  tick(plan, P, reminders[0].id, { yes: true });
+  untick(plan, P, reminders[1].id, 'notStarted');
+  const after = cookRows(plan, d.at('13:20'), { showing: true }).rows.map((r) => r.tick);
+  for (const r of reminders) assert.ok(!after.includes(r.id));
+  // While the tap can be undone, it keeps its row.
+  const held = cookRows(plan, d.at('13:20'), { hold: new Map(cookRows(fresh('13:20').plan, P).rows.map((r) => [r.tick, r])) }).rows;
+  for (const r of reminders) assert.ok(held.some((x) => x.tick === r.id && x.grouped));
+});
+
+test('a job assumed finished stays in the group, unfolded, until it’s confirmed or answered', () => {
+  const d = fresh('13:20'), parboil = d.block(d.P, 'Roast potatoes', 'Parboil').step.id;
+  for (const time of ['13:20', '14:00', '18:00', '23:00']) {
+    const P = d.at(time), { rows, folded } = cookRows(d.plan, P), row = rows.find((r) => r.tick === parboil);
+    assert.ok(row && row.grouped && row.unconfirmed && row.state === 'done', time);
+    assert.ok(!folded.some((r) => r.unconfirmed), time);
+  }
+  tick(d.plan, d.at('23:00'), parboil, { yes: true });
+  const { rows, folded } = cookRows(d.plan, d.at('23:00'));
+  assert.ok(!rows.some((r) => r.tick === parboil) && folded.some((r) => r.tick === parboil), 'confirmed, it folds with what’s finished');
+});
+
+test('the group’s header counts what’s left, says "1 job" for one, and goes with the last of them', () => {
+  const d = fresh('13:20'), open = () => cookRows(d.plan, d.at('13:20')).rows.filter((r) => r.unconfirmed);
+  const first = open()[0];
+  tick(d.plan, d.at('13:20'), first.tick, { yes: true });
+  const left = open();
+  assert.match(text(groupHead(d.plan, d.at('13:20'))), new RegExp(`^\\? To confirm: ${left.length} jobs since ${hm(Math.min(...left.map((r) => r.due)))} All ${left.length} went to plan$`));
+  for (const r of left.slice(1)) tick(d.plan, d.at('13:20'), r.tick, { yes: true });
+  assert.equal(open().length, 1);
+  assert.equal(text(groupHead(d.plan, d.at('13:20'))), `? To confirm: 1 job since ${hm(open()[0].due)} It went to plan`);
+  confirmAll(d.plan, d.at('13:20'));
+  assert.equal(groupHead(d.plan, d.at('13:20')), undefined);
+  assert.doesNotMatch(cookDayHTML(d.plan, d.at('13:20')).rows, /toconfirm/);
+});
+
+test('while a tap can be undone the group holds still: the row stays, with its new stop, and the header keeps its place', () => {
+  const d = fresh('13:20'), was = cookRows(d.plan, d.P).rows, hold = new Map(was.map((r) => [r.tick, r])), group = was.filter((r) => r.grouped);
+  tick(d.plan, d.P, group[0].tick, { yes: true });
+  const held = list(d.plan, d.at('13:20'), { hold });
+  assert.deepEqual(held.map((r) => r.id), was.map((r) => r.tick));
+  const row = held[0];
+  // It keeps its place among the group's rows, no longer dotted and no longer tinted as one to confirm.
+  assert.ok(!row.dotted && !row.grouped, row.html.slice(0, 200));
+  assert.match(cookDayHTML(d.plan, d.at('13:20'), { hold }).rows, new RegExp(`<ol id="ckToConfirm" class="cklist toconfirm"><li class="ckrow[^"]*" data-id="${group[0].tick}"`));
+  assert.match(text(groupHead(d.plan, d.at('13:20'), { hold })), new RegExp(`To confirm: ${group.length - 1} jobs`));
+  // All confirmed while held: every row stays, and the header is an empty line its own height.
+  confirmAll(d.plan, d.at('13:20'));
+  const all = cookDayHTML(d.plan, d.at('13:20'), { hold }).rows;
+  assert.deepEqual(rowsOf(all).map((r) => r.id), was.map((r) => r.tick));
+  assert.match(all, /<div id="ckGroup" class="ckgroup" aria-hidden="true"><\/div><ol id="ckToConfirm" class="cklist toconfirm">/);
+  assert.ok(rowsOf(all).every((r) => !r.dotted));
+});
+
+test('a rehearsal has no group: nothing in it is not confirmed', () => {
+  const d = realDay();
+  d.plan.rehearsalTime = 800;
+  const P = compute(d.doc, d.plan, OFF_DAY), html = cookDayHTML(d.plan, P).rows;
+  assert.doesNotMatch(html, /ckgroup|toconfirm/);
+  assert.doesNotMatch(columnHTML(d.plan, P), /to confirm in the list/);
+});
+
+test('the row the "when" line is about is marked, and a time someone gave is a link to change it', () => {
+  const d = fresh('13:20'), sprouts = d.block(d.P, 'Sprouts', 'Trim and halve').step.id;
+  tick(d.plan, d.P, sprouts);
+  const rows = list(d.plan, d.at('13:25'), { when: sprouts }), row = rows.find((r) => r.id === sprouts);
+  assert.match(row.html, /^[^"]* s-when"/);
+  assert.equal(rows.filter((r) => / s-when/.test(r.html.split('"')[0])).length, 1);
+  assert.match(row.html, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 13:20\. Earlier\?">13:20<\/button> <\/span><span class="cut">· finishes<\/span><span class="keep"> at 13:35<\/span><\/span>/);
+  // The link isn't inside the button that opens the row's sheet.
+  assert.doesNotMatch(row.html, /<button[^>]*ckopen[^>]*>(?:(?!<\/button>).)*whenlink/s);
 });

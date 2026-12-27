@@ -2,8 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, untick, confirmAll } from '../../js/model/progress.js';
-import { planRows, nextStrip, nextHTML, dayHTML } from '../../js/views/plan.js';
-import { tickedHTML } from '../../js/views/sheet.js';
+import { planRows, nextStrip, nextHTML, dayHTML, stopsHTML } from '../../js/views/plan.js';
 import { hm } from '../../js/model/time.js';
 import { realDay } from '../helpers.js';
 
@@ -102,14 +101,14 @@ test('any-time jobs are ticked in "could do", and catching up leaves them', () =
   const { plan, at } = realDay();
   const anyJobs = (P) => nextHTML(plan, P).split('class="anyjob"').slice(1).join('');
   const job = plan.jobs.find((j) => j.name === 'Empty the dishwasher');
-  assert.match(anyJobs(at('13:20')), new RegExp(`data-act="tick" data-id="${job.id}"`));
+  assert.match(anyJobs(at('13:20')), new RegExp(`data-act="stop" data-id="${job.id}" data-to="notStarted" aria-pressed="true"`));
   assert.match(anyJobs(at('13:20')), /Empty the dishwasher <span class="cdby">\(any time\)</);
   confirmAll(plan, at('13:20'));
   assert.equal(plan.progress[job.id], undefined, 'expected no time to have passed, so nothing assumed');
   tick(plan, at('13:20'), job.id);
   tick(plan, at('13:30'), job.id);
   assert.deepEqual(plan.progress[job.id], { state: 'done', startedAt: 800, doneAt: 810 });
-  assert.match(anyJobs(at('13:30')), /✓/);
+  assert.match(anyJobs(at('13:30')), new RegExp(`data-act="stop" data-id="${job.id}" data-to="done" aria-pressed="true"`));
 });
 
 test('catching up clears every flag: steps, jobs and moments', () => {
@@ -119,20 +118,22 @@ test('catching up clears every flag: steps, jobs and moments', () => {
   assert.deepEqual(planRows(plan, at('13:20')).filter((r) => r.unconfirmed), []);
 });
 
-test('every row but a course being served has a tick, and so does each Next line', () => {
+test('every row but a course being served has its stops, and so does each Next line', () => {
   const { plan, at } = realDay();
   const P = at('13:20');
   assert.deepEqual([...new Set(planRows(plan, P).filter((r) => !r.tick).map((r) => r.kind))], ['serve']);
   for (const e of nextStrip(plan, P).next) assert.ok(e.id, e.text);
-  assert.match(nextHTML(plan, P), /data-finish="1"/);
+  // A step coming out of the oven is going: its line's stops say so.
+  assert.match(nextHTML(plan, P).split('aria-label="Turkey out of the Double oven"')[1], /^>(<button[^>]*>.*?<\/button>)<button[^>]*data-to="started" aria-pressed="true"/);
   assert.ok(dayHTML(plan, P, { planOrder: 'time', planWindow: 'all' }).rows.includes('data-id="heat:'));
-  // The lanes have no ticks: a bar opens its sheet, and the tick is there.
-  assert.doesNotMatch(dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows.split('class="lanes"')[1], /class="tick/);
+  // The lanes have no stops: a bar opens its sheet, and they are there.
+  assert.doesNotMatch(dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows.split('class="lanes"')[1], /class="stops/);
 });
 
-test('a done moment offers "Not finished", not "Still going"', () => {
-  assert.doesNotMatch(tickedHTML('x', 'Oven on', true), /data-to="started"/);
-  assert.match(tickedHTML('x', 'Peel', false), /data-to="started"/);
+test('a moment has two stops, To do and Finished: there is no Going for what takes no time', () => {
+  const stops = (moment) => [...stopsHTML({ id: 'x', state: 'done', moment }, 'Oven on', 800).matchAll(/data-to="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(stops(true), ['notStarted', 'done']);
+  assert.deepEqual(stops(false), ['notStarted', 'started', 'done']);
 });
 
 test('a rehearsal assumes moments too, and flags none', () => {
@@ -149,7 +150,7 @@ test('a reminder marked not done can be ticked from its late line, the only plac
   const baste = at('12:40').reminders.find((r) => hm(r.at) === '12:25');
   untick(plan, at('12:40'), baste.id, 'notStarted');
   assert.equal(nextStrip(plan, at('12:40')).late[0].id, baste.id);
-  assert.match(nextHTML(plan, at('12:40')), new RegExp(`data-act="tick" data-id="${baste.id}"`));
+  assert.match(nextHTML(plan, at('12:40')), new RegExp(`data-act="stop" data-id="${baste.id}"`));
   tick(plan, at('12:41'), baste.id);
   assert.deepEqual(nextStrip(plan, at('12:41')).late, []);
 });

@@ -5,8 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { compute } from '../../js/model/compute.js';
 import { untick } from '../../js/model/progress.js';
 import { hm } from '../../js/model/time.js';
-import { badge, clashHTML, dayHTML, keyHTML, nextHTML, planRows, rowStatus } from '../../js/views/plan.js';
-import { answerHTML, fixHTML, noticeHTML, stepSheetHTML, undoHTML } from '../../js/views/sheet.js';
+import { badge, clashHTML, dayHTML, keyHTML, nextHTML, planRows, rowStatus, stopsHTML } from '../../js/views/plan.js';
+import { fixHTML, noticeHTML, stepSheetHTML, undoHTML, whenHTML } from '../../js/views/sheet.js';
 import { foodHTML } from '../../js/views/food.js';
 import { christmas, OFF_DAY, realDay } from '../helpers.js';
 
@@ -72,10 +72,10 @@ test('the hazard stripe starts at the bar\'s own course', () => {
   assert.ok(past.every((r) => r.serve === main), past.map((r) => `${r.title} ${hm(r.end)}`).join());
 });
 
-// A symbol on its own as the whole of some element's words, outside a badge or a tick.
-const bare = (html) => html.replace(/<span class="badge [^>]*>[!?✓]<\/span>/g, '').replace(/<(button|i)\b[^>]*class="tick[^>]*>✓?<\/\1>/g, '').match(/<[^>]*>\s*[!?✓✔✗✘❗❓]\s*<[^>]*>|✓|✔/g) || [];
+// A symbol on its own as the whole of some element's words, outside a badge or a stop's mark.
+const bare = (html) => html.replace(/<span class="badge [^>]*>[!?✓]<\/span>/g, '').replace(/<i class="mark [^>]*>✓?<\/i>/g, '').match(/<[^>]*>\s*[!?✓✔✗✘❗❓]\s*<[^>]*>|✓|✔/g) || [];
 
-test('no status symbol is drawn outside its badge or its tick', () => {
+test('no status symbol is drawn outside its badge or its stop', () => {
   assert.deepEqual(bare(badge('broken') + badge('ask', { big: true }) + badge('fine')), []);
   for (const html of ['<b class="ico">!</b>', '<span> ? </span>', '<p>All done ✓</p>']) assert.equal(bare(html).length, 1, html);
   let badges = 0;
@@ -88,22 +88,58 @@ test('no status symbol is drawn outside its badge or its tick', () => {
     }
   }
   assert.ok(badges > 100, `expected to have looked at plenty of badges, got ${badges}`);
-  for (const html of [keyHTML(), undoHTML('Ticked'), noticeHTML({ unread: true, paused: true, cantSave: true })]) assert.deepEqual(bare(html), []);
+  for (const html of [keyHTML(), undoHTML('Ticked'), whenHTML('Peel', { state: 'done', at: 800, planned: 790 }), noticeHTML({ unread: true, paused: true, cantSave: true })]) assert.deepEqual(bare(html), []);
 });
 
 test('the symbols are written once each, in js/views/plan.js, and never in the wording', () => {
   const sources = ['index.html', 'js/app.js', 'js/strings.js', ...readdirSync('js/views').map((f) => `js/views/${f}`)];
   const found = sources.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.trim().startsWith('//') && /[✓✔]|>\s*[!?]\s*</.test(l)).map((l) => `${f}: ${l.trim().split(' = ')[0]}`));
-  assert.deepEqual(found, ['js/views/plan.js: const SYMBOLS', 'js/views/plan.js: const tickLook']);
+  assert.deepEqual(found, ['js/views/plan.js: const SYMBOLS', 'js/views/plan.js: export const markHTML']);
 });
 
-test('the answer box offers what fits the kind of job, with the likely answer first', () => {
-  const answers = (x, moment = false) => [...answerHTML(x, 'x', 'Turkey: roast', moment).matchAll(/<button class="btn (\w+)" type="button" data-act="(tick|untick)" data-id="x"([^>]*)>([^<]*)</g)]
-    .map(([, look, act, data, words]) => `${look} ${act}${data.replace(/ data-/g, ' ').replace(/"/g, '')}: ${words}`);
-  assert.deepEqual(answers({ state: 'started', due: 795 }), ['primary tick yes=1: Yes, it’s started', 'secondary untick to=notStarted: Not started', 'secondary tick finish=1: It’s finished']);
-  assert.deepEqual(answers({ state: 'done', due: 795 }), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=started: Still going', 'secondary untick to=notStarted: Not started']);
-  assert.deepEqual(answers({ state: 'done', at: 795 }, true), ['primary tick yes=1: Yes, it’s finished', 'secondary untick to=notStarted: Not finished']);
-  assert.match(answerHTML({ state: 'started', due: 795 }, 'x', 'Turkey: roast', false), /Due at 13:15\. Assumed started\./);
+// Each stop of a control as "word, pressed or not, what a screen reader calls it, its mark's classes".
+const stopsOf = (x, opts, now = 800) => [...stopsHTML({ id: 'x', ...x }, 'Turkey: roast', now, opts).matchAll(/<button type="button" class="stop( on)?" data-act="stop" data-id="x" data-to="(\w+)" aria-pressed="(\w+)"(?: aria-label="([^"]*)")?( disabled)?><i class="mark ([^"]*)" aria-hidden="true">✓?<\/i>(?:<span>([^<]*)<\/span>)?<\/button>/g)]
+  .map(([, on, to, pressed, label, off, mark, word]) => ({ on: !!on, to, pressed, label, off: !!off, mark, word }));
+
+test('the three stops are To do, Going, Finished in that order, with one chosen: by shape and place, and by name', () => {
+  for (const state of ['notStarted', 'started', 'done']) {
+    const stops = stopsOf({ state });
+    assert.deepEqual(stops.map((s) => s.to), ['notStarted', 'started', 'done']);
+    assert.deepEqual(stops.map((s) => s.label), ['To do', 'Going', 'Finished']);
+    assert.deepEqual(stops.map((s) => s.pressed), ['notStarted', 'started', 'done'].map((s) => String(s === state)));
+    assert.deepEqual(stops.map((s) => s.mark), ['notStarted', 'started', 'done'].map((s) => `m-${s}${s === state ? ' on' : ''}`));
+    assert.ok(stops.every((s) => s.on === (s.to === state) && !s.off && s.word === undefined));
+  }
+  assert.match(stopsHTML({ id: 'x', state: 'started' }, 'Turkey: roast', 800), /^<span class="stops" role="group" aria-label="Turkey: roast"><button/);
+});
+
+test('with words, each stop’s name is its word; a dotted stop, in either form, also says what’s assumed', () => {
+  assert.deepEqual(stopsOf({ state: 'started' }, { words: true }).map((s) => [s.word, s.label]), [['To do', undefined], ['Going', undefined], ['Finished', undefined]]);
+  assert.match(stopsHTML({ id: 'x', state: 'started' }, 'Turkey: roast', 800, { words: true }), /^<span class="stops worded" role="group"/);
+  for (const words of [false, true]) {
+    for (const [x, at, says] of [[{ state: 'started', unconfirmed: true }, 1, 'Going: not confirmed, assumed started'], [{ state: 'done', implicit: true }, 2, 'Finished: not confirmed, assumed finished']]) {
+      const stops = stopsOf(x, { words });
+      assert.equal(stops[at].label, says);
+      assert.equal(stops[at].mark, `m-${x.state} on imp`);
+      assert.ok(stops.every((s, i) => i === at || !s.mark.includes('imp')), 'only the chosen stop is dotted');
+    }
+  }
+});
+
+test('a job with no length has two stops, and with no now every stop is off', () => {
+  assert.deepEqual(stopsOf({ state: 'done', moment: true }).map((s) => [s.to, s.pressed]), [['notStarted', 'false'], ['done', 'true']]);
+  assert.match(stopsHTML({ id: 'x', state: 'done', moment: true }, 'Oven on', 800), /^<span class="stops two"/);
+  assert.match(stopsHTML({ id: 'x', state: 'done', moment: true }, 'Oven on', 800, { words: true }), /^<span class="stops worded two"/);
+  assert.ok(stopsOf({ state: 'started' }, {}, null).every((s) => s.off));
+});
+
+test('the "when" line: the job, when, and earlier times to say instead, with the plan’s own only when it’s earlier', () => {
+  const text = (html) => html.replace(/<\/?time[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const says = (when) => { const html = whenHTML('Sprouts: trim and halve', when); return [text(html), [...html.matchAll(/data-act="(\w+)"(?: data-(?:at|d)="(\d+)")?/g)].map(([, act, n]) => (n ? `${act} ${n}` : act))]; };
+  assert.deepEqual(says({ state: 'started', at: 820, planned: 790 }), ['✓ Sprouts: trim and halve Started 13:40. Earlier? 13:10, as planned 5 mins earlier 15 mins earlier Undo', ['whenat 790', 'whenback 5', 'whenback 15', 'undo']]);
+  assert.deepEqual(says({ state: 'done', at: 820, planned: 805 })[0], '✓ Sprouts: trim and halve Finished 13:40. Earlier? 13:25, as planned 5 mins earlier 15 mins earlier Undo');
+  for (const planned of [820, 830, null]) assert.deepEqual(says({ state: 'started', at: 820, planned })[1], ['whenback 5', 'whenback 15', 'undo'], `planned ${planned}`);
+  assert.match(whenHTML('Peel', { state: 'started', at: 820, planned: 790 }), /Started <time class="time">13:40<\/time>\. Earlier\?/);
 });
 
 test('the Key has every mark the timeline can draw, in four groups', () => {

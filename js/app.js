@@ -6,13 +6,13 @@ import { addFrom, isStarter } from './model/adding.js';
 import { COPY_KEY, printsOf, changedSince } from './model/copy.js';
 import { inIOSTab } from './model/device.js';
 import { compute, applyPicks, pin, kitOf } from './model/compute.js';
-import { idOf, nowOf, useRealTime, rehearse, tick, untick, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
+import { idOf, nowOf, useRealTime, rehearse, setStop, setWhen, whenOf, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, clashHTML, mealHTML, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, replaceHTML, answerHTML, tickedHTML, fixHTML, removeHTML, undoHTML, versionText } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, rowSheetHTML, replaceHTML, fixHTML, removeHTML, undoHTML, whenHTML, versionText } from './views/sheet.js';
 import { backupHTML, addedHTML, refusedHTML } from './views/backup.js';
 import { welcomeHTML } from './views/welcome.js';
 import { foodHTML, removalText } from './views/food.js';
@@ -109,12 +109,10 @@ function fillStaticText() {
 let sheetKey = null;
 // Plan's page state, which no file holds: whether the Key is open, and the plan whose date is being edited.
 let keyOpen = false, dating = null, focusDate = false;
-// The lanes' sheets, which stay open while their ticks are tapped: { oven: id } or { row: id }.
+// The lanes' sheets: { oven: id }, which stays open while the stops on its rows are tapped, or { row: id }.
 let laneSheet = null;
-// The sheet a tick's question took the place of, to come back to once it's answered: { key, lane }.
-let sheetBack = null;
 // A step's sheet: on Plan it starts with its row.
-const stepSheet = (plan, P, key) => stepSheetHTML(P, key, isCook() ? { cook: true } : { row: planRows(plan, P).find((r) => r.key === key) });
+const stepSheet = (plan, P, key) => stepSheetHTML(P, key, { cook: isCook(), row: planRows(plan, P).find((r) => r.key === key) });
 const laneSheetHTML = (plan, P) => (laneSheet?.oven ? ovenSheetHTML(plan, P, planRows(plan, P), laneSheet.oven) : laneSheet?.row ? laneRowSheetHTML(plan, P, planRows(plan, P), laneSheet.row) : null);
 
 // The plan as the page last drew it, so that a tap acts on what the person saw, at the time it is now, and a
@@ -300,7 +298,7 @@ function renderPlan(plan, P, draw) {
     scrollToNow = false;
     requestAnimationFrame(() => {
       const first = P.now == null ? null : [...document.querySelectorAll('#dayRows .drow')]
-        .find((el) => !el.matches('.s-done, :has(.tick.t-done)'));
+        .find((el) => !el.matches('.s-done, :has(.stop.on > .m-done)'));
       const strip = $('.daytop'), top = strip.offsetHeight;
       // Not pinned, on a phone, the strip would be scrolled away, with what's next and any notice in it.
       const pinned = getComputedStyle(strip).position === 'sticky';
@@ -323,7 +321,7 @@ const SLIDE_MS = 200, IDLE_MS = 60000;
 // What cook mode draws: the plan or, while Placido is proposing a fix, the plan as it would be.
 function cookView(plan, P) {
   const tried = proposal?.plan ? proposal : null, undo = plan.undo;
-  return { plan: tried?.plan ?? plan, P: tried?.P ?? P, opts: { hold, showing, before: tried && { plan, P }, due: undoable?.planId === plan.id ? null : undo?.due } };
+  return { plan: tried?.plan ?? plan, P: tried?.P ?? P, opts: { hold, showing, before: tried && { plan, P }, due: undoable?.planId === plan.id ? null : undo?.due, when: whenNow(plan, P)?.id } };
 }
 
 function renderCook(plan, P, draw, shown) {
@@ -336,12 +334,19 @@ function renderCook(plan, P, draw, shown) {
     draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held }));
     fit();
   }
-  const see = cookView(plan, P);
-  const day = cookDayHTML(see.plan, see.P, { ...see.opts, width: $('#cookHead .ax')?.offsetWidth || undefined, undo: undoHTML(undoSays()) });
+  const see = cookView(plan, P), axis = () => $('#cookHead .ax')?.offsetWidth || undefined;
+  const dayOn = (width) => cookDayHTML(see.plan, see.P, { ...see.opts, width, undo: undoLine(plan, P) });
+  const on = axis(), day = dayOn(on);
   draw('#cookHead', day.head);
+  // A flag takes its side from the axis's width, which is known only once the axis is drawn.
+  if (axis() !== on) draw('#cookHead', dayOn(axis()).head);
   draw('#cookRows', day.rows);
   draw('#cookLast', day.last);
   slide();
+  // Where its buttons wrap, the "when" line is taller than the line it took the place of. The row it's about, if
+  // that's the one now under it, comes up into view.
+  const about = $('#cookRows .s-when')?.getBoundingClientRect(), top = $('#cookLast').getBoundingClientRect().top;
+  if (about && about.top < top && about.bottom > top) (document.body.classList.contains('two') ? $('#cookRows') : window).scrollBy(0, about.bottom - top);
 }
 
 // Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page
@@ -379,7 +384,7 @@ function watchRows() {
   const still = !letGo || matchMedia('(prefers-reduced-motion: reduce)').matches;
   letGo = false;
   if (still) return () => {};
-  const rows = () => [...document.querySelectorAll('.ckrow, .ckslot > *, .cknext > h2, .ckcard, .ckcould')].filter((r) => r.checkVisibility());
+  const rows = () => [...document.querySelectorAll('.ckrow, .ckgroup, .ckslot > *, .cknext > h2, .ckcard, .ckcould')].filter((r) => r.checkVisibility());
   const name = (r) => (r.closest('.ckslot') ? 'slot' : r.className.split(' ')[0]) + ' ' + (r.dataset.id ?? '');
   const tops = new Map(rows().map((r) => [name(r), r.getBoundingClientRect().top]));
   return () => {
@@ -405,13 +410,14 @@ for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.ad
 
 /* ---------- undo ---------- */
 
-// The last tick, for a few seconds: { planId, said, was, undoAll }. Two last longer, so they're kept in the plan,
-// where a reload doesn't lose them: plan.undoAll, for "Everything up to now went to plan", until the next tick or
-// change; and plan.undo, for a fix, until the next change. A tick leaves a fix's alone.
+// The last tap on a stop, for a few seconds: { planId, said, was, undoAll, when }. when: { id, name }, the job its
+// "when" line is about, if it left one going or finished. Two last longer, so they're kept in the plan, where a
+// reload doesn't lose them: plan.undoAll, for "All of them went to plan", until the next tap on a stop or change;
+// and plan.undo, for a fix, until the next change. A tap on a stop leaves a fix's alone.
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'tick', 'untick', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
   'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
@@ -429,9 +435,19 @@ function undoSays() {
   const moved = courses.find((c) => undo.servedAt[c.id] && undo.servedAt[c.id] !== c.servedAt);
   return moved ? t('undo.fixedAt', { course: moved.name, at: moved.servedAt }) : t('undo.fixed');
 }
+// The job the "when" line is about, and when it started or finished: { id, name, state, at, planned }.
+function whenNow(plan, P) {
+  const about = undoable?.planId === plan.id ? undoable.when : null, when = about && whenOf(plan, P, about.id);
+  return when ? { ...about, ...when } : null;
+}
+// The Undo line or, after a tap on Going or Finished, the "when" line in its place.
+function undoLine(plan, P) {
+  const when = whenNow(plan, P);
+  return when ? whenHTML(when.name, when) : undoHTML(undoSays());
+}
 // The page gets as much longer as the line is tall, so whatever it's over can be scrolled clear of it.
 function drawUndo() {
-  patch($('#undoBar'), undoHTML(undoSays()));
+  patch($('#undoBar'), drawn ? undoLine(drawn.plan, drawn.P) : undoHTML(undoSays()));
   document.documentElement.style.setProperty('--dock', $('#undoBar').offsetHeight + 'px');
 }
 
@@ -441,11 +457,15 @@ const release = () => { letGo = true; hold = held = null; };
 // What to call it: in cook mode, as its row there does.
 const nameOf = (x) => (!x ? '' : (isCook() && planRows(currentPlan(), drawn.P).find((r) => r.tick === idOf(x))?.name) || (x.step ? stepName(x) : x.job?.name ?? x.text));
 
-// Takes the plan as it was before a tick; call it once the tick is made.
-function offerUndo(plan, was, said) {
-  undoable = { planId: plan.id, said, was, undoAll: plan.undoAll };
+// Takes the plan as it was before a tap on a stop; call it once the tap has done its work. when: see undoable.
+function offerUndo(plan, was, said, when = null) {
+  undoable = { planId: plan.id, said, was, undoAll: plan.undoAll, when };
   delete plan.undoAll;
   if (proposal?.kind === 'none') proposal = null;
+  holdForUndo(plan);
+}
+// In cook mode the list holds still for as long as the line shows. Each call starts that time again.
+function holdForUndo(plan) {
   if (isCook() && drawn && !hold) { hold = heldRows(plan); held = heldColumn(plan); }
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
@@ -470,23 +490,17 @@ function showSheet(html, key = null) {
   // A sheet that takes another's place gives the focus back to what opened the first.
   if ($('#modal').hidden) opener = document.activeElement;
   sheetKey = key;
-  laneSheet = sheetBack = null;
+  laneSheet = null;
   $('#modalBox').innerHTML = html;
   $('#modal').hidden = false;
   $('#modalBox [data-act=close]')?.focus();
 }
 function closeSheet() {
   $('#modal').hidden = true;
-  sheetKey = laneSheet = sheetBack = null;
+  sheetKey = laneSheet = null;
   pending = null;
   removing = null;
   opener?.focus?.({ preventScroll: true });
-}
-// Once a tick's question is answered: back to the sheet it was asked from, which the next draw fills in, or closed.
-function backOrClose() {
-  if (!sheetBack) return closeSheet();
-  ({ key: sheetKey, lane: laneSheet } = sheetBack);
-  sheetBack = null;
 }
 // What a load did, or why it was refused, as HTML: said on Save, or on the first visit when it's asked there.
 function say(html) {
@@ -605,34 +619,43 @@ document.addEventListener('click', (e) => {
     case 'row': {
       const any = plan.jobs.find((j) => j.id === b.dataset.id && toMin(j.doneBy) == null);
       const r = any ? { job: any } : planRows(plan, seen()).find((x) => x.tick === b.dataset.id);
-      if (r) showSheet(rowSheetHTML(r));
+      if (r) showSheet(rowSheetHTML(r, seen()));
       return;
     }
     case 'clashes': return showSheet(clashesHTML(seen()));
     case 'cookkey': return showSheet(cookKeyHTML(themeNow()));
     case 'fold': showing = !showing; break;
-    case 'tick': {
-      const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
-      const did = tick(plan, P, b.dataset.id, { finish: !!b.dataset.finish, yes: !!b.dataset.yes });
-      if (did === 'ask') {
-        const back = b.closest('#modalBox .srow') ? { key: sheetKey, lane: laneSheet } : sheetBack;
-        showSheet(x.implicit ? answerHTML(x, b.dataset.id, nameOf(x), isMoment(x)) : tickedHTML(b.dataset.id, nameOf(x), isMoment(x)));
-        sheetBack = back;
-        return;
-      }
-      if (did === 'ticked') offerUndo(plan, was, t('undo.ticked', { title: nameOf(x) }));
-      // A sheet that starts with its row, or is rows, stays: its tick shows what the tap did.
-      if (!$('#modal').hidden && !b.closest('#modalBox .srow')) backOrClose();
+    case 'stop': {
+      const P = seen(), { id, to } = b.dataset, x = findTickable(P, id), was = snapshot(plan), did = setStop(plan, P, id, to), name = nameOf(x);
+      // The stop it was at already: nothing changes, and a job that's going or finished gets its "when" line.
+      if (did === 'none' || (did === 'same' && !(to !== 'notStarted' && whenOf(plan, P, id)))) return;
+      offerUndo(plan, was, t(to !== 'notStarted' ? 'undo.ticked' : isMoment(x) ? 'undo.notDone' : 'undo.notStarted', { title: name }), to === 'notStarted' ? null : { id, name });
+      // A sheet with its stops at its top closes, so that the row and the line under it show. An oven's rows stay.
+      if (!$('#modal').hidden && !b.closest('#modalBox .srows')) closeSheet();
       break;
     }
-    case 'untick': {
-      const P = seen(), x = findTickable(P, b.dataset.id), was = snapshot(plan);
-      untick(plan, P, b.dataset.id, b.dataset.to);
-      offerUndo(plan, was, t(b.dataset.to === 'started' ? 'undo.started' : x && isMoment(x) ? 'undo.notDone' : 'undo.notStarted', { title: nameOf(x) }));
-      if (!$('#modal').hidden) backOrClose();
+    // A time someone gave, tapped: the "when" line again. Its Undo puts back the time from before this tap.
+    case 'when': {
+      const P = seen(), { id } = b.dataset;
+      if (!whenOf(plan, P, id)) return;
+      const name = nameOf(findTickable(P, id));
+      offerUndo(plan, snapshot(plan), t('undo.ticked', { title: name }), { id, name });
+      if (!$('#modal').hidden) closeSheet();
       break;
     }
-    case 'confirmall': confirmAll(plan, seen()); undoable = null; release(); break;
+    case 'whenat': case 'whenback': {
+      const P = seen(), when = whenNow(plan, P);
+      if (!when) return;
+      setWhen(plan, P, when.id, b.dataset.act === 'whenat' ? +b.dataset.at : when.at - +b.dataset.d);
+      holdForUndo(plan);
+      break;
+    }
+    // The group's rows hold still under the button that was pressed, as any tap's do.
+    case 'confirmall':
+      if (isCook()) holdForUndo(plan); else release();
+      confirmAll(plan, seen());
+      undoable = null;
+      break;
     case 'undo':
       release();
       if (undoable?.planId === plan.id) {

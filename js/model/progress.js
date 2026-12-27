@@ -1,7 +1,7 @@
-// Ticks on the day. Started and done steps keep their real times; everything after moves as it must.
-// Anything unticked whose time has passed is taken to have gone to plan. On the day it's also "unconfirmed",
-// which the views flag; only someone saying "not started" makes it late. A step ticked as started and never as
-// finished is the same: taken to have ended on time, unless someone says it's still going.
+// Ticks on the day. Started and finished steps keep their real times; everything after moves as it must.
+// Anything unticked whose time has passed is assumed to have gone to plan. On the day it's also "not confirmed",
+// which the views flag; only someone saying "to do" makes it late. A step ticked as started and never as
+// finished is the same: assumed to have ended on time, unless someone says it's still going.
 import { toMin } from './time.js';
 import { t } from '../strings.js';
 import { courseOf } from './schedule.js';
@@ -24,9 +24,26 @@ export const isMoment = (x) => (x.step ? !x.dur : x.job ? !+x.job.mins : true);
 // How long one is due for before its time counts as passed.
 export const MOMENT_MINS = 5;
 
-// A tap on a tick circle: not started → started now → done now. What came before it must be done too. A done one
-// returns 'ask', and so does one only taken to have gone to plan. yes: the answer that it did, at its planned times.
-// finish: the tap means done, even if nobody has said it started ("out of the oven", "It's finished").
+export const STOPS = ['notStarted', 'started', 'done'];
+
+// A tap on one of the three stops puts the job there: to do, going or finished. A stop that's only assumed is
+// confirmed by a tap on it, at its planned times. Returns 'none' where nothing can be ticked, 'same' where the job
+// is there already, and 'set'.
+export function setStop(plan, P, id, to) {
+  const cur = findTickable(P, id);
+  if (!cur || P.now == null || !STOPS.includes(to) || (to === 'started' && isMoment(cur))) return 'none';
+  if (cur.state === to && !cur.implicit) return 'same';
+  if (to === 'notStarted') untick(plan, P, id, to);
+  else if (cur.state === to) tick(plan, P, id, { yes: true });
+  else if (to === 'done') tick(plan, P, id, { finish: true });
+  else if (cur.state === 'done') untick(plan, P, id, to);
+  else tick(plan, P, id);
+  return 'set';
+}
+
+// One step on: not started → started now → finished now. What came before it must be finished too. A finished one
+// can't step on and returns 'ask'; so does one that's only assumed. yes: it went to plan, at its planned times.
+// finish: it's finished now, even if nobody has said it started ("out of the oven").
 export function tick(plan, P, id, { finish = false, yes = false } = {}) {
   const cur = findTickable(P, id);
   if (!cur || P.now == null) return 'none';
@@ -45,26 +62,59 @@ export function tick(plan, P, id, { finish = false, yes = false } = {}) {
 
 const asPlanned = (x) => ({ state: x.state, startedAt: x.start ?? x.at, doneAt: x.state === 'done' ? (x.start == null ? x.at : x.end) : null });
 
-// The earlier steps of the same part or, for a finishing step, of the whole food are done by `by`. One that
-// nobody said had begun gets no length, so it can't clash with what really happened.
-function settleBefore(store, P, cur, by) {
-  const settle = (chain, end) => {
+// The steps before `cur`, the latest first: those of its part and, for a finishing step, of the whole food.
+// each(b, end): what to do with one that must be over by `end`.
+function before(store, P, cur, by, each) {
+  const walk = (chain, end) => {
     for (const b of chain.reverse()) {
-      if (b.state !== 'done' || b.unconfirmed || b.implicit) {
-        const doneAt = Math.min(b.end, end);
-        const kept = store[b.step.id]?.due;
-        store[b.step.id] = { state: 'done', startedAt: b.state === 'notStarted' ? doneAt : Math.min(b.start, doneAt), doneAt, ...(kept != null && { due: kept }) };
-      }
+      each(b, end);
       end = Math.min(end, store[b.step.id]?.startedAt ?? b.start);
     }
     return end;
   };
   const chain = P.blocks.filter((b) => b.unit === cur.unit);
-  const from = settle(chain.slice(0, chain.indexOf(cur)), by);
+  const from = walk(chain.slice(0, chain.indexOf(cur)), by);
   if (!cur.unit.finish) return;
   for (const unit of new Set(P.blocks.filter((b) => b.unit.item === cur.unit.item && !b.unit.finish).map((b) => b.unit))) {
-    settle(P.blocks.filter((b) => b.unit === unit), from);
+    walk(P.blocks.filter((b) => b.unit === unit), from);
   }
+}
+
+// The earlier steps are done by `by`. One that nobody said had begun gets no length, so it can't clash with what
+// really happened.
+function settleBefore(store, P, cur, by) {
+  before(store, P, cur, by, (b, end) => {
+    if (b.state === 'done' && !b.unconfirmed && !b.implicit) return;
+    const doneAt = Math.min(b.end, end), kept = store[b.step.id]?.due;
+    store[b.step.id] = { state: 'done', startedAt: b.state === 'notStarted' ? doneAt : Math.min(b.start, doneAt), doneAt, ...(kept != null && { due: kept }) };
+  });
+}
+
+// What the "when" line says of a job someone has ticked as going or finished: { state, at, planned }. at: when it
+// started or, once it's finished, when it finished. planned: when the plan expected that. Null for anything else.
+export function whenOf(plan, P, id) {
+  const x = ticksOf(plan)[id], cur = findTickable(P, id);
+  if (!cur || !x || x.assumed || x.state === 'notStarted') return null;
+  const done = x.state === 'done', due = dueTimes(P).get(id);
+  return { state: x.state, at: done ? x.doneAt ?? x.startedAt : x.startedAt, planned: due == null ? null : due + (done ? minsOf(cur) : 0) };
+}
+
+// Says when: `at` is the start of a job that's going, or the finish of one that's finished. Never later than now.
+// A finish moved before its start takes the start with it, and the steps before it end by then.
+export function setWhen(plan, P, id, at) {
+  const cur = findTickable(P, id), store = storeOf(plan), x = store[id];
+  if (!whenOf(plan, P, id) || P.now == null || !Number.isFinite(at)) return false;
+  at = Math.min(at, P.now);
+  if (x.state === 'done') { x.doneAt = at; x.startedAt = Math.min(x.startedAt ?? at, at); } else x.startedAt = at;
+  if (cur.step) {
+    before(store, P, cur, x.startedAt, (b, end) => {
+      const e = store[b.step.id];
+      if (e?.state !== 'done' || e.assumed || !(e.doneAt > end)) return;
+      e.doneAt = end;
+      e.startedAt = Math.min(e.startedAt ?? end, end);
+    });
+  }
+  return true;
 }
 
 // What's assumed takes its times from the plan, so before anything moves the plan they're written down as they
@@ -90,11 +140,15 @@ export function sayNotStarted(plan, now, ids) {
 // How many ticks someone has made, not counting what's only assumed.
 export const tickCount = (ticks) => Object.values(ticks || {}).filter((x) => !x.assumed).length;
 
-// "Everything up to now went to plan": returns how many it confirmed.
+// Everything that's not confirmed: its time has passed with no tick, so it's assumed started or assumed finished.
+// Never anything in a rehearsal, or on another day.
+export const notConfirmed = (P) => [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
+
+// "All of them went to plan": returns how many it confirmed.
 // It's undone from the plan, until the next tick or change: there's a lot to check.
 export function confirmAll(plan, P) {
   plan.undoAll = { progress: structuredClone(plan.progress || {}), at: P.now };
-  const store = storeOf(plan), all = [...P.blocks, ...P.jobs, ...P.extras, ...P.reminders].filter((x) => x.unconfirmed);
+  const store = storeOf(plan), all = notConfirmed(P);
   for (const x of all) { const due = store[idOf(x)]?.due; store[idOf(x)] = { ...asPlanned(x), ...(due != null && { due }) }; }
   return all.length;
 }
@@ -198,13 +252,14 @@ export function project(plan, blocks, units, now, issue) {
 }
 
 // Oven on and off, washing up and reminders, once the plan has placed them. One ticked keeps its real time; the
-// rest follow the steps they're for. A step that's over takes its reminders with it.
+// rest follow the steps they're for. A step that's over takes its reminders with it, but one only assumed over
+// leaves each of them to be confirmed: nothing not confirmed is dropped.
 export function projectMoments(plan, P) {
   const now = P.now, ticks = ticksOf(plan), rehearsing = plan.rehearsalTime != null;
   for (const x of [...P.extras, ...P.reminders]) {
     const e = ticks[x.id], held = e?.assumed && now != null && e.startedAt <= now, passed = held || (now != null && x.at + MOMENT_MINS <= now);
     Object.assign(x, { due: x.at, state: 'notStarted', implicit: false, unconfirmed: false, late: false });
-    if (x.block?.state === 'done') x.state = 'done';
+    if (x.block?.state === 'done' && !x.block.unconfirmed) x.state = 'done';
     else if (e?.state === 'done' && !e.assumed) {
       x.state = 'done';
       x.doneAt = e.doneAt ?? x.at;

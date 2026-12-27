@@ -12,7 +12,7 @@
   --soft: light-dark(#5e544b, #b9ae9f);
   --line: light-dark(#d3cbb5, #332e2a);      /* dividers, and anything disabled */
   --edge: light-dark(#807765, #8f8672);      /* anything you can press or type into */
-  --pressed: light-dark(#d6caa6, #4a413a);   /* a pressed row or tick */
+  --pressed: light-dark(#d6caa6, #4a413a);   /* a pressed row or stop */
   --scrim: rgb(20 8 20 / .55);
 
   /* Rhubarb */
@@ -22,6 +22,7 @@
   /* Status. Told apart by shape first: "!" in a solid square, "?" in an outlined circle, "✓" in a pill. Never red or green. */
   --late: #ffd84d;                           /* the late band, and "?" on cream; its text is --ink-fixed */
   --late-tint: light-dark(#ffe27a, #3d3400); /* a late row, and what isn't confirmed */
+  --confirm-tint: color-mix(in srgb, var(--late-tint) 28%, var(--bg)); /* a row of the "To confirm" group, and nothing else */
   --done-text: light-dark(#6f675a, #948b78); /* the titles of finished rows */
   --ok: light-dark(#1f5fbf, #5ab8f0);        /* fine, under way, and now */
   --okbg: light-dark(#dde8fb, #10324d);
@@ -75,7 +76,7 @@
   --type-cook-could: var(--cook-could)/1.25;
   --type-cook-row: var(--cook-row)/1.25;
   --type-cook-detail: var(--cook-detail)/1.35;
-  /* The logo, and the symbols in badges and ticks. */
+  /* The logo, and the symbols in badges. */
   --ck-wordmark: 30px;     /* cook mode's own logo */
   --ck-wordmark-second: 21px;
   --logo-name: 28px;       /* the header's: MISE EN, then placid on its baseline */
@@ -86,7 +87,6 @@
   --logo-full-tagline: calc(var(--logo-full) * .29);
   --symbol: 16px;
   --symbol-big: 24px;
-  --symbol-tick: 17px;
 
   /* Space inside and between components. More than 24 is a multiple of 24, or layout, below. */
   --space-1: 4px;
@@ -116,7 +116,13 @@
 
   /* Heights: how tall, and how wide at least, the tappable part of a control is. --control-height is the one in force. */
   --control: 48px;
-  --control-big: 52px;     /* on Plan and in cook mode, and every tick */
+  --control-big: 52px;     /* on Plan and in cook mode, and the three stops everywhere */
+  --stop: 44px;            /* one of the three stops: as wide as this at least */
+  --stops: calc(3 * var(--stop) + 2 * var(--border)); /* the three with their edge, where they show their shapes only */
+  --stop-mark: 40px;       /* the mark of the stop a job is at */
+  --stop-mark-small: 20px; /* and of the others */
+  --stop-mark-word: 26px;  /* the mark of the stop a job is at, beside its word */
+  --stops-words: 340px;    /* the stops with their words, in a sheet: the same width with two stops as with three */
   --control-height: var(--control);
 
   /* Layout */
@@ -126,7 +132,7 @@
   --hello-num: 44px;       /* a numbered row's number, in its circle */
   --paste: 160px;          /* a box to paste a saved plan into, at the least */
   --gutter: 20px;
-  --label-column: min(420px, 42vw);
+  --label-column: min(504px, calc(42vw + 84px)); /* Plan's rows: stops, time and title */
   --time-column: 56px;     /* a row's time, at the size of its title */
   --key-dock: 270px;       /* the Key, as a column beside the timeline */
   --flag-step: 22px;       /* a flag on the axis, and so each tier of them */
@@ -147,22 +153,20 @@
   --ck-gap: 12px;
   --ck-act-gap: 14px;
   --ck-edge: 4px;
-  --ck-label: 446px;       /* its rows: tick, time and title */
+  --ck-label: 530px;       /* its rows: stops, time and title */
   --ck-row: 72px;
   --ck-head: 48px;
   --ck-fold: 44px;
+  --ck-group: 60px;        /* the header of the "To confirm" group */
   --ck-last: 68px;
   --ck-face: 48px;
   --ck-bar: 28px;
   --ck-time: 64px;
   --ck-fade: 24px;
-  --ck-tick-row: 52px;     /* its ticks, drawn at full size */
-  --ck-tick-card: 56px;
-  --ck-tick-late: 64px;
-  --ck-tick-band: 44px;
-  --ck-tick-fold: 28px;
+  --ck-fold-mark: 28px;    /* the tick in the fold line */
   --sheet: 640px;
   --swatch: 112px;         /* in the Key: room for the widest flag */
+  --key-stops: .8;         /* in the Key: how much smaller a picture of the three stops is drawn */
   --field: 220px;          /* as narrow as a wide field goes */
   --part-num: 32px;        /* Food: a part's number in its tab */
   --tab: 248px;            /* a part's tab, and as narrow as one goes before the strip scrolls */
@@ -176,8 +180,6 @@
   --mark-pulses: 32px;     /* four microwave pulses at the mark's height; at the small one's they fill it */
   --mark-small: 24px;
   --mark-small-height: 12px;
-  --tick-size: 32px;
-  --tick-inset: calc((var(--control-big) - var(--tick-size)) / 2);
   --checkbox: 24px;
   --badge: 24px;           /* in rows and lines */
   --badge-big: 36px;       /* in boxes and bands */

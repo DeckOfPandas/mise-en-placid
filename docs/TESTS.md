@@ -43,7 +43,7 @@ The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups:
 5. A tall dish that wants crisping, with a short one that doesn't: tall above.
 6. A step ticked as started holds its shelf through a re-plan and through Placido's fix, and the oven is never set without it.
 7. A shelf row's tick survives the plan moving 20 minutes, and its id is never built from its time. If Placido chooses another setup, its row is another row, not the one that was ticked.
-8. On the day: unticked after its time is not confirmed; the answer works; "Everything up to now went to plan" settles it; a late one moves nothing.
+8. On the day: unticked after its time is not confirmed; a tap on its dotted stop confirms it and the other stop answers; confirming everything settles it; a late one moves nothing.
 9. Loading: a document saved before setups (`tests/fixtures/saved-by-schema-1.json`) loads and plans the same; saving again changes nothing; unknown fields are kept.
 10. Maximum temperature: as the dial reads, so a conventional oven's is compared with fan plus 20; nowhere to go says temperature is why; a step pinned to an oven that's too cool is a clash that says so.
 
@@ -132,7 +132,8 @@ Use the fixture's *calm day* plan (one cook):
 
 - *Mid-rehearsal* at 13:20: the turkey's roast is started at 10:30 and ends 13:30; "Lay the table" is late, "should have started 13:10"; unticked steps before 13:20 count as done.
 - *It's all gone wrong* at 13:40: the turkey (started 10:50) makes the Turkey item ready at 14:50, after its 14:30 serving: broken.
-- On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and each that's begun not confirmed. A tap on one only asks.
+- On the day itself (`unticked.test.js`), *a calm day* at 13:20 with nothing ticked: no clashes, nothing late, every step at its planned time, and each that's begun not confirmed. A tap on its dotted stop confirms it at its planned times.
+- The three stops (`stops.test.js`): every move between To do, Going and Finished for a job that's not assumed, for one assumed started and for one assumed finished, with and without a length, and the stop a job is already at, which changes nothing. Saying when: the time now set and the plan's; a start or a finish moved earlier; a start never later than now; a finish never before its start, which it takes with it; a job with no length has only a finish; nothing to set for a job that's to do, only assumed, or on another day. Who is not confirmed: every step, job, oven moment and reminder whose time has passed; a job assumed finished stays, however long ago, until it's confirmed or answered; a reminder stays when its step is only assumed over; confirming them all, and its undo.
 - "Not started" on one of them makes it late and moves what follows it.
 - A step ticked as started and never as finished (`unfinished.test.js`).
 - What holds still (`moving.test.js`): the same days, moved by Placido's fix and by hand; and what lands in the past is late, not assumed.
@@ -183,9 +184,9 @@ Use the fixture's *calm day* plan (one cook):
 
 **The views** (`views/plan-page.test.js`):
 
-- By oven has the four sections, a bar for every row but the ovens' own, no ticks, a spoken label with what, when and where, and two ways into each oven's sheet. A broken bar says so in words and has its badge before its name. On a track 150px wide every broken, late or "Check this" bar still has its badge, some of them alone. A step with nowhere to go is a row above the lanes.
-- A step's sheet on Plan starts with its row and tick and keeps what it had; cook mode's is unchanged. An oven's sheet has its rows in time order, the action as the title. A table job's or wash-up's sheet is its row alone. A dotted tick in a sheet asks.
-- Any-time jobs are in "could do" with a tick and "(any time)". The day bar's name has no pen; the date is words, a link when there's none, a field while edited; the picker comes after it; `index.html` has the two halves and the Key's button. The Key has no button of its own.
+- By oven has the four sections, a bar for every row but the ovens' own, no stops, a spoken label with what, when and where, and two ways into each oven's sheet. A broken bar says so in words and has its badge before its name. On a track 150px wide every broken, late or "Check this" bar still has its badge, some of them alone. A step with nowhere to go is a row above the lanes.
+- A step's sheet on Plan starts with its row, then its stops with their words, and keeps what it had; cook mode's has its stops under its title. An oven's sheet has its rows in time order, the action as the title, each with its stops as shapes. A table job's or wash-up's sheet is its row alone. A dotted stop in a sheet says what's assumed, and a tap on it confirms.
+- Any-time jobs are in "could do" with their stops and "(any time)". The day bar's name has no pen; the date is words, a link when there's none, a field while edited; the picker comes after it; `index.html` has the two halves and the Key's button. The Key has no button of its own.
 - **The axis:** over a hundred cases of two courses 30 and 15 minutes apart with now 10, 5, 0 minutes before and 5 after the first, at six widths and three windows: three flags, none overlapping on its row, none off either end, no hour under a flag's line. One course far from now needs one row.
 - A time inside a sentence is marked up as a time; a duration and a ratio are not.
 
@@ -193,7 +194,7 @@ Use the fixture's *calm day* plan (one cook):
 
 - **Nothing overlaps in the lanes:** no bar, name, caption or gap's words touches another, none is across the now line or off the page, no flag touches a flag or an hour, and the page is no wider than the screen. At 1366, 1180, 820 and 390 wide, in both windows, at 11:45, 13:20 and 14:10, with the Key closed and open, for the Christmas example and for `tmp/plan-step/example-home.json`. That file is a real kitchen's and is never committed: where it isn't there its cases are skipped and say so.
 - **The axis** with courses 30 and 15 minutes apart and now 10, 5 and 0 minutes before serving, in both orders and windows, Key open, at 1366 and 820.
-- A bar opens its sheet; its dotted tick asks, nothing is saved until the answer, and the answer comes back to the sheet. An oven's name opens its sheet; a plain tick there ticks and the sheet stays; a tap on the oven's space off any bar opens it too.
+- A bar opens its sheet; a tap on its dotted stop confirms it, closes the sheet and shows the "when" line. An oven's name opens its sheet; a tap on a stop there sets it and the sheet stays; a tap on the oven's space off any bar opens it too.
 - **A bar's tap area** is 44px each way at the least, grown evenly around a bar drawn smaller, at 1366 and 390 in both windows: a finger on the middle of any bar meets that bar, and the page is no wider for it.
 - **A broken bar's badge** shows, on top, on the page, and its fill has a 2px outline: on the example's plan gone wrong at 1366 and 390 in both windows, and on the real kitchen at 11:45 with Roast potatoes ticked from its sheet, where the bar lies over Turkey and its badge is alone.
 - **With a keyboard, a bar's focus ring follows the drawn bar,** not its unseen tap area: no ring on the bar's own box, and a 3 px `--ok` ring 2 px off the drawn bar, at 1366 and 390.
@@ -204,11 +205,12 @@ Use the fixture's *calm day* plan (one cook):
 ## Status (`views/status.test.js`)
 
 - A row has one status, the worst, and never the badge of another: over every example plan and the real day at several times.
-- No status symbol is drawn outside its badge or its tick, and each is written once in the code.
-- The answer box's choices for each kind of job.
+- No status symbol is drawn outside its badge or its mark, and each is written once in the code.
+- The three stops: their order, each a button named by its word, pressed or not, in a group named for its job; a dotted one says what's assumed; two stops for a job with no length; off with no "now". The "when" line's words and buttons.
 - The hazard stripe is measured against the bar's own course.
 - The Key has every mark those days draw.
-- In a browser (`browser/test_ticks.py`): nothing covers a tick while Undo shows, on an iPad either way up and on a phone.
+- In a browser (`browser/test_ticks.py`): nothing covers a stop while the "when" line shows, on an iPad either way up and on a phone. A dotted stop confirms with no box; the "when" line moves a time earlier, starts its 8 seconds again at each tap, offers the plan's time only when it's earlier, and its Undo puts everything back; the stop a job is at changes nothing and shows when; the stops at the top of a sheet have their words and a tap closes the sheet; the keyboard works them.
+- Two tabs (`browser/test_two_tabs.py`): a stop tapped in one shows in the other, and so do a time moved earlier and the Undo.
 
 ## Which version this is (`version.test.js`)
 
@@ -321,23 +323,27 @@ As HTML (`views/cook.test.js`):
 - Placido's bubble gives the number of steps that move, and after Do it "Was" is on those rows only, for as long as the fix can be undone. Undoing the fix puts a step ticked since back at the time the plan first had.
 - The status slot: the late card for one late job, bands for more, "and 2 more late" from a third; the not-confirmed band, whole and shrunk. A job at stake is the first card.
 - The next course at the foot; the last line's count; another day's banner, with every tick off.
-- Held cards: none comes or goes, and a ticked one shows its new tick and asks nothing more.
-- The held status slot: a ticked late card keeps its shape and height with its new tick; two bands stay two bands whichever is ticked; "and 2 more late" counts what it stands for and leaves a gap when that's nothing; the not-confirmed band leaves a gap; a newly late job comes in under the held one, and the broken box at the top.
-- In cook mode no step's sheet has a control that changes the plan, and it asks what its tick asks only while that's not confirmed. The Key starts with its title, the theme and Close, and ends with the version.
+- Held cards: none comes or goes, and a ticked one shows its new stop.
+- The "To confirm" group: its header's count and time, its rows in time order with dotted stops and no badge, a reminder's row with two stops, the fold with only what's finished and confirmed, the group held while its Undo shows, and none in a rehearsal.
+- The held status slot: a ticked late card keeps its shape and height with its new stop; two bands stay two bands whichever is ticked; "and 2 more late" counts what it stands for and leaves a gap when that's nothing; the to-confirm band leaves a gap; a newly late job comes in under the held one, and the broken box at the top.
+- In cook mode no step's sheet has a control that changes the plan but its stops. The Key starts with its title, the theme and Close, and ends with the version.
 
 Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/shots.py` pictures (`COOK`):
 
-- **Nothing covers a tick or a row,** in every state, at 1366 × 1024, 1024 × 1366 and 390 × 844: each tick and each row is scrolled into view and what's at its corners and middle must be itself. No row lies on another, no block of the column on another, no flag hangs below the header, and the page is no wider than the screen. The same with the Undo line showing.
+- **Nothing covers a stop or a row,** in every state, at 1366 × 1024, 1024 × 1366 and 390 × 844: each stop, each time that's a link, the group's button and each row is scrolled into view and what's at its corners and middle must be itself. No row lies on another, no block of the column on another, no flag hangs below the header, and the page is no wider than the screen. The same with the "when" line showing.
 - **The column never grows past the screen:** every mix of broken box or bubble, 0 to 3 late jobs, the not-confirmed band, the REHEARSAL tag and the "can't keep the screen on" line, at 1024 and 992 px tall, with the example's words and with very long ones. Each must fit with one to three whole cards, with nothing that mustn't be cut cut, and words given up only in the order in SPEC.md.
 - A screen under 1100 px wide or 800 px tall has one column, and the page scrolls.
 - **Opened by tapping Start cooking,** not by its address: at 1366 × 1024, 887 and 800, on the starter plan and on a plan for another day, each with its "Not today" banner, there are two columns, the serving block is whole and inside the column, and a redraw changes nothing. At 1366 × 799 there is one. At 887 tall the late card, two late bands, the broken box with a late band and the not-confirmed band, and that band alone all keep two columns; at 800 the broken box with both has one.
 - Only the six cook sizes are on screen, sheets included.
-- **A ticked row keeps its place for 8 seconds:** every row in turn is ticked, and no row's place in the list changes, at once or 7 seconds on; Undo puts everything back. Then the row slides into the fold, without the slide under reduced motion. A second tick holds the first.
-- **A ticked card keeps its place for 8 seconds,** showing its new tick, in three states, and a tick on a row holds the cards too. Then it leaves and the next card slides to where it was, without the slide under reduced motion.
-- **A ticked late job keeps its place for 8 seconds,** as the card, as a band, with the broken box above it and in rehearsal: nothing in the slot or among the cards moves, the same tick stays under the finger, and the row's tick agrees. Then it leaves and the rest slides, without the slide under reduced motion. A tick on the row holds the slot too; Undo puts it back as it was; a held slot that no longer fits is let go and the two columns stay.
-- The step sheet in cook mode has no Keep it here and no earlier or later buttons, and has the dotted tick's three answers; Plan's sheet still has them.
+- **A ticked row keeps its place for 8 seconds:** every row in turn has a stop tapped, and no row's place in the list changes, at once or 7 seconds on; Undo puts everything back, but for a job that came due in those seconds, which joins the group. Then the row slides into the fold, without the slide under reduced motion. A second tick holds the first.
+- **A ticked card keeps its place for 8 seconds,** showing its new stop, its stops where they were, in three states, and a tick on a row holds the cards too. Then it leaves and the next card slides to where it was, without the slide under reduced motion.
+- **A ticked late job keeps its place for 8 seconds,** as the card, as a band, with the broken box above it and in rehearsal: nothing in the slot or among the cards moves, the same stops stay under the finger, and the row's stops agree. Then it leaves and the rest slides, without the slide under reduced motion. A tick on the row holds the slot too; Undo puts it back as it was; a held slot that no longer fits is let go and the two columns stay.
+- The step sheet in cook mode has no Keep it here and no earlier or later buttons, and has its stops with their words, a tap on one of which closes it; Plan's sheet still has the buttons.
+- **The "To confirm" group** is under the fold and above every other row, at the three sizes: its header, its rows' dotted stops and paler tint, the column's one-line band with no button, and it scrolls with the list. **All N went to plan** holds the group for 8 seconds, then it folds, and Undo puts it back. A tap on a dotted stop confirms one job, a reminder included, which leaves after its hold; an answer takes a job out too. A rehearsal has none.
+- **Saying when,** in cook mode: the "when" line takes the last line's place, moves a start earlier and goes after 8 seconds; its Undo puts back everything from before the tap; a time someone gave is a link to it, whose Undo puts that time back, on a row that's going and on one that's finished.
+- **The stops keep their size** at 1366, 1180, 1024, 820, 700, 699 and 390 px wide: every control 52 px tall, every stop at least 44 wide, 136 across where they're shapes; beside the time and title from 700 px, under the title below it.
 - **Everything in the Key can be reached,** at 1366 × 1024, 1024 × 1366, 390 × 844, 1366 × 700 and 390 × 500: the sheet is all on screen, the switch is beside Close (under it on a phone), the top row stays in view when the Key is scrolled to its end, the version is in view there, no swatch runs into its words, and at 1366 × 1024 nothing needs scrolling.
-- Show and Hide; the time is part of the tick's target; a minute without a touch takes the list to its top, and a touch starts the minute again.
+- Show and Hide; a tap that just misses a stop does nothing, and the rest of the row opens its sheet; a minute without a touch takes the list to its top, and a touch starts the minute again.
 - The fix: previewed with nothing changed, "Do it" and "Not now" the same size and 14 px apart, done, "Was" still there a minute later, and undone.
 - **No control leaves the page:** the only link is Exit cook mode, with each kind of sheet open too; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
 - **A wake lock is requested** on entering, on coming back into view and on coming back from Plan; the line under the controls shows when it's refused.

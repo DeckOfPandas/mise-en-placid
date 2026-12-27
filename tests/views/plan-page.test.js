@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compute, applyPicks } from '../../js/model/compute.js';
-import { tick } from '../../js/model/progress.js';
+import { setStop, tick } from '../../js/model/progress.js';
 import { toMin } from '../../js/model/time.js';
 import { axisHTML, dayHTML, keyHTML, mealHTML, mono, nextHTML, planRows } from '../../js/views/plan.js';
 import { lanesHTML, ovenSheetHTML, laneRowSheetHTML, barLabel } from '../../js/views/lanes.js';
@@ -60,56 +60,64 @@ test('by oven: a step with nowhere to go is a by-time row above the lanes, with 
   assert.doesNotMatch(lanes, /Tower/);
 });
 
-test('a step\'s sheet on Plan starts with its row and tick, then has what it had; cook mode\'s is as it was', () => {
+test('a step\'s sheet on Plan starts with its row, then its stops with their words, then has what it had', () => {
   const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), row = rows.find((r) => r.name === 'Roast potatoes: roast in hot fat');
   const sheet = stepSheetHTML(P, row.key, { row });
-  assert.match(sheet, /^<div class="shead"><div class="srow k-oven[^"]*"><button[^>]*class="tick[^"]*"[^>]*data-act="tick" data-id="[^"]*"/);
-  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 Close /);
+  assert.match(sheet, /^<div class="shead"><div class="srow k-oven[^"]* top"><span class="dl">.*?<\/span><span class="stops worded" role="group" aria-label="Roast potatoes: roast in hot fat">/);
+  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 To do Going ✓ Finished Close /);
+  assert.equal(count(sheet, 'data-act="stop"'), 3);
   assert.equal(count(sheet, 'id="modalTitle"'), 1);
   for (const has of ['data-act="nudge"', 'class="ready"', 'class="issuelist"', 'class="det"']) assert.ok(sheet.includes(has), has);
-  const cook = stepSheetHTML(P, row.key, { cook: true });
+  // Cook mode's has its title, then the same stops.
+  const cook = stepSheetHTML(P, row.key, { cook: true, row });
   assert.doesNotMatch(cook, /class="shead"|class="srow/);
   assert.match(cook, /<h3 id="modalTitle">/);
+  assert.equal(count(cook, 'class="stops worded"'), 1);
 });
 
-test('an oven\'s sheet has its shelf and heat rows in time order, each with its tick, the action first', () => {
+test('an oven\'s sheet has its shelf and heat rows in time order, each with its stops\' shapes, the action first', () => {
   const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), oven = P.kitchen.ovens.find((o) => rows.filter((r) => r.lane === 'temp:' + o.id).length > 2);
   const sheet = ovenSheetHTML(day.plan, P, rows, oven.id), mine = rows.filter((r) => r.lane === 'temp:' + oven.id);
   assert.match(sheet, new RegExp(`^<div class="shead"><h3 id="modalTitle">${oven.name}</h3><button[^>]*data-act="close"`));
   assert.equal(count(sheet, 'class="srow '), mine.length);
-  assert.equal(count(sheet, 'data-act="tick"'), mine.length);
+  assert.equal(count(sheet, '<span class="stops two" role="group"'), mine.length);
+  assert.equal(count(sheet, 'class="stops worded'), 0);
   assert.deepEqual([...sheet.matchAll(/class="dtitle">(?:<span class="badge[^>]*>.*?<\/span>)?([^<]*)/g)].map((m) => m[1]), mine.map((r) => r.sub));
   assert.match(text(sheet), /Turn on to \d+°C .* goes? in at \d\d:\d\d/);
   assert.equal(ovenSheetHTML(day.plan, P, rows, 'no-such-oven'), null);
 });
 
-test('a table job\'s or a wash-up\'s sheet is its row alone, with its tick', () => {
+test('a table job\'s or a wash-up\'s sheet is its row, then its stops with their words', () => {
   const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P);
   for (const kind of ['job', 'wash']) {
     const row = rows.find((r) => r.kind === kind), sheet = laneRowSheetHTML(day.plan, P, rows, row.tick);
     assert.match(sheet, /^<div class="shead"><div class="srow/);
-    assert.equal(count(sheet, 'data-act="tick"'), 1, kind);
-    assert.equal(count(sheet, '<button'), 2, kind);
+    assert.equal(count(sheet, 'class="stops worded'), 1, kind);
+    assert.equal(count(sheet, '<button'), kind === 'job' ? 4 : 3, kind + ': its stops, and Close');
     assert.ok(text(sheet).includes(row.title), kind);
   }
   // A step isn't one of these: it has its own sheet.
   assert.equal(laneRowSheetHTML(day.plan, P, rows, rows.find((r) => r.key).tick), null);
 });
 
-test('a dotted tick in a sheet asks before it confirms: its button is the tick every row has', () => {
+test('a dotted stop in a sheet says what’s assumed, and a tap on it confirms: nothing asks', () => {
   const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), turkey = rows.find((r) => r.food === 'Turkey' && r.kind === 'oven');
   const sheet = stepSheetHTML(P, turkey.key, { row: turkey });
-  assert.match(sheet, /class="tick[^"]* imp[^"]*"/);
-  // Tapped, the model asks rather than ticks.
-  assert.equal(tick(day.plan, P, turkey.tick), 'ask');
+  assert.match(sheet, /data-to="started" aria-pressed="true" aria-label="Going: not confirmed, assumed started"><i class="mark m-started on imp"/);
+  assert.equal(setStop(day.plan, P, turkey.tick, 'started'), 'set');
+  assert.deepEqual(day.plan.progress[turkey.tick], { state: 'started', startedAt: turkey.start, doneAt: null });
+  // Said, it has the time someone gave under its stops, as the way to change it.
+  const after = day.at('13:20'), said = stepSheetHTML(after, turkey.key, { row: planRows(day.plan, after).find((r) => r.key === turkey.key) });
+  assert.match(said, /<\/span><p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+"[^>]*>10:25<\/button><\/p>/);
+  assert.doesNotMatch(said, /class="mark [^"]* imp"/);
 });
 
-test('any-time jobs are in "could do" with a tick and "(any time)", and not in the day bar', () => {
+test('any-time jobs are in "could do" with their stops and "(any time)", and not in the day bar', () => {
   const day = realDay(), P = day.at('13:20'), next = nextHTML(day.plan, P);
   const any = P.jobs.filter((j) => j.any);
   assert.ok(any.length > 0);
   const could = next.slice(next.indexOf('class="t cdl"'));
-  for (const j of any) assert.match(could, new RegExp(`<span class="anyjob"><button[^>]*data-act="tick" data-id="${j.job.id}"[^>]*>.*?</button>${j.job.name} <span class="cdby">\\(any time\\)</span>`));
+  for (const j of any) assert.match(could, new RegExp(`<span class="anyjob"><span class="stops" role="group" aria-label="${j.job.name}">(<button[^>]*data-act="stop" data-id="${j.job.id}"[^>]*>.*?</button>){3}</span>${j.job.name} <span class="cdby">\\(any time\\)</span>`));
   assert.doesNotMatch(readFileSync('index.html', 'utf8'), /id="anytime"/);
 });
 

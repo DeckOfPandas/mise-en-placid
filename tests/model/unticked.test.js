@@ -113,7 +113,7 @@ test('table jobs: confirmed by a tap, late only once someone says not started', 
   assert.equal(`${job(at('13:25')).state} ${hm(job(at('13:25')).start)}`, 'started 13:20');
 });
 
-test('each row says "Not confirmed" with no button, the band counts them, and the Next line asks about one', () => {
+test('each row says "Not confirmed" and has a dotted stop, the band counts them, and the Next line is about one', () => {
   const { plan, at } = realDay();
   const P = at('13:20'), rows = planRows(plan, P), flagged = rows.filter((r) => r.unconfirmed);
   assert.ok(flagged.length > 8);
@@ -123,9 +123,10 @@ test('each row says "Not confirmed" with no button, the band counts them, and th
   assert.equal(strip.unticked.length, flagged.length + P.reminders.filter((r) => r.unconfirmed).length);
   const html = nextHTML(plan, P), day = dayHTML(plan, P, { planOrder: 'time', planWindow: 'near' }).rows;
   assert.ok(html.includes(`<b>${strip.unticked.length} not confirmed</b>`), html);
-  assert.equal((html.match(/data-act="untick"/g) || []).length, 1);
+  assert.equal((html.match(/class="nextline/g) || []).length, 1);
+  assert.match(html.split('class="nextline')[1], /class="mark m-(started|done) on imp"/);
   assert.equal((day.match(/class="drow [^"]*s-unconfirmed/g) || []).length, flagged.length);
   assert.equal((day.match(/Not confirmed · assumed/g) || []).length, flagged.length);
-  assert.doesNotMatch(day, /data-act="untick"/);
+  assert.equal((day.match(/class="mark m-\w+ on imp"/g) || []).length, flagged.length, 'one dotted stop a row');
   assert.deepEqual(Object.keys(states(P)).length, P.blocks.length);
 });

@@ -161,7 +161,7 @@ def test_a_full_browser_says_so_until_it_can_save(app, calm, hash):
         page.locator(NAME).fill('Not saved')
         page.locator(NAME).press('Enter')
     else:
-        page.locator('#cookRows .tick.t-notStarted').first.click()
+        page.locator('#cookRows .stop[aria-pressed=false]').first.click()
     page.clock.run_for(50)
     box = page.locator('.trouble[role=alert]')
     assert box.count() == 1 and 'can’t save' in box.inner_text()
@@ -415,8 +415,7 @@ def test_what_has_changed_since_the_last_copy(app, example):
     if page.locator('#clockTag').is_hidden():
         page.locator('#realBtn').click()
     page.locator('[data-act=clockstep][data-d="5"]').click()
-    page.locator('#dayRows button.tick').first.click()
-    page.locator('.modal .answers .btn.primary').click()
+    page.locator('#dayRows .stop[aria-pressed=false]').first.click()
     page.clock.run_for(50)
     assert a.saved(page) != before, 'expected the rehearsal to be saved'
     to(page, '#backup')

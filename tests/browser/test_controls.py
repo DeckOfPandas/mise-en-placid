@@ -7,16 +7,20 @@ import pytest
 from .conftest import ON_THE_DAY, plan_of
 
 # Each control's tappable box: its own, its label's for a checkbox, a radio or a file chooser, or its ::before's
-# for a tick or for a bar in a lane, which is drawn smaller than it can be tapped.
+# for a bar in a lane or a time that's a link, which are drawn smaller than they can be tapped, or its ::after's
+# for a row in cook mode, where it's the whole row. One of the three stops is 44 wide at least, inside a control 52
+# tall with its edge.
 SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea')].filter((e) => {
     if (e.matches('.modal *') !== !!document.querySelector('.modal:not([hidden])')) return false;
     return e.checkVisibility({ visibilityProperty: true }) && !e.matches('.toggle > input');
 }).flatMap((e) => {
     const target = e.matches('[type=checkbox], [type=file]') ? e.closest('label') : e;
     let { width, height } = target.getBoundingClientRect();
-    if (e.matches('.tick, .lbar')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
-    const need = e.matches('.tick') ? 52 : e.matches('.ckfold, .lbar') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
-    return height >= need - .5 && width >= (e.matches('.lbar') ? 43.5 : 47.5) ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
+    if (e.matches('.lbar, .whenlink')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
+    if (e.matches('.ckopen')) { const s = getComputedStyle(e, '::after'); width = parseFloat(s.width); height = parseFloat(s.height); }
+    if (e.matches('.stop') && Math.round(e.closest('.stops').getBoundingClientRect().height) !== 52) return [`${e.outerHTML.slice(0, 90)} is in a control that isn't 52 tall`];
+    const need = e.matches('.stop') ? 48 : e.matches('.ckfold, .lbar, .whenlink') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
+    return height >= need - .5 && width >= (e.matches('.lbar, .stop, .whenlink') ? 43.5 : 47.5) ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
 })"""
 LEFT = "(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e); return e.getBoundingClientRect().left + parseFloat(s.paddingLeft); }"
 SIZES = [(1366, 1024), (1024, 1366), (390, 844)]
@@ -98,11 +102,14 @@ def test_a_sheets_controls_are_big_enough_to_tap(app, calm):
 
 
 @pytest.mark.parametrize('size', SIZES)
-def test_no_two_ticks_in_next_can_be_tapped_at_once(app, calm, size):
+def test_no_two_stops_in_the_column_can_be_tapped_at_once(app, calm, size):
     page = app(calm, at=ON_THE_DAY, size=size).open('#cook')
-    middles = page.evaluate("[...document.querySelectorAll('#nowCol .tick')].filter((e) => e.offsetParent).map((e) => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })")
-    assert len(middles) > 1
-    assert all(max(abs(a[0] - b[0]), abs(a[1] - b[1])) >= 52 - .5 for n, a in enumerate(middles) for b in middles[n + 1:]), middles
+    boxes = page.evaluate("[...document.querySelectorAll('#nowCol .stop')].filter((e) => e.offsetParent).map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; })")
+    assert len(boxes) > 3
+    # The stop that's chosen has an outline, which lies over the edge of the one beside it.
+    apart = lambda a, b: a[2] <= b[0] + 2.5 or b[2] <= a[0] + 2.5 or a[3] <= b[1] + .5 or b[3] <= a[1] + .5
+    assert all(apart(a, b) for n, a in enumerate(boxes) for b in boxes[n + 1:]), boxes
+    assert all(b[2] - b[0] >= 44 - .5 for b in boxes), boxes
 
 
 @pytest.mark.parametrize('width', [1366, 1600])
@@ -111,7 +118,7 @@ def test_each_page_has_one_left_edge(app, calm, width):
     page = a.open('#plan')
     edges = {s: page.evaluate(LEFT, s) for s in ('header .top', '.daytop', '.rows', '.kitused')}
     assert set(edges.values()) == {20}, edges
-    page.locator('#dayRows .tick').first.wait_for()
+    page.locator('#dayRows .stop').first.wait_for()
     for hash, body in (('#food', '#v-food'), ('#kitchen', '#v-kitchen')):
         other = a.open(hash)
         assert other.evaluate(LEFT, 'header .top') == other.evaluate(LEFT, body), hash
@@ -180,11 +187,13 @@ def test_start_cooking_is_pink_only_while_nothing_is_broken(app, calm, example):
 
 @pytest.mark.parametrize('hash, selector, turns', [
     ('#plan', '.btn.primary', 'ink'), ('#food', '.btn.secondary', 'ink'), ('#food', '.btn.add', 'ink'), ('#backup', '.btn.primary', 'ink'), ('#backup', 'label.btn.secondary', 'ink'),
-    ('#plan', '.toggle [aria-pressed=false]', 'ink'), ('#food', 'button.dhead', 'pressed'), ('#food', '.prow', 'pressed'), ('#food', '[role=tab][aria-selected=false]', 'pressed'), ('#plan', '#dayRows button.tick', 'pressed'),
+    ('#plan', '.toggle [aria-pressed=false]', 'ink'), ('#food', 'button.dhead', 'pressed'), ('#food', '.prow', 'pressed'), ('#food', '[role=tab][aria-selected=false]', 'pressed'), ('#plan', '#dayRows button.stop', 'pressed'),
+    ('#plan', '#dayRows .stop[aria-pressed=true]', 'pressed'), ('#plan', '#nextUp .lateband .stop, #nextUp .stop', 'pressed'), ('#cook', '#v-cook .ckrow .stop[aria-pressed=false]', 'pressed'),
+    ('#cook', '#v-cook .ckcard .stop[aria-pressed=false]', 'pressed'), ('#cook', '#v-cook .ckcard .stop[aria-pressed=true]', 'pressed'),
 ])
 def test_a_press_shows(app, calm, hash, selector, turns):
     page = app(calm, at=ON_THE_DAY).open(hash)
-    at = page.locator(f'.view:not([hidden]) {selector}').first
+    at = page.locator(selector if selector.startswith('#v-cook') else f'.view:not([hidden]) {selector}').first
     at.scroll_into_view_if_needed()
     look = 'el => getComputedStyle(el).backgroundColor'
     wanted = page.evaluate("(n) => { const i = document.body.appendChild(document.createElement('i')); i.style.color = `var(--${n})`; return getComputedStyle(i).color; }", turns)
