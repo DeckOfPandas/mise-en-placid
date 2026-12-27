@@ -71,7 +71,7 @@ function progressText(x, oven, latest, dur) {
   const verb = t(oven ? 'status.out' : 'status.doneVerb');
   if (x.late) return t('status.late', { at: latest });
   if (x.overdue) return t('status.overdue', { from: x.actualStart, verb, at: x.actualStart + dur });
-  if (x.state === 'started') return t('status.started', { from: x.actualStart, verb, at: x.end });
+  if (x.state === 'started') return t('status.started', { from: x.actualStart, verb: oven ? verb : t('status.endsVerb'), at: x.end });
   if (x.state === 'done' && !x.implicit) return t('status.done', { at: x.end });
   return '';
 }
