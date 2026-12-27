@@ -460,7 +460,7 @@ def test_it_says_so_when_the_screen_cant_be_kept_awake(state):
 def test_each_tap_works_the_plan_out_once(app, calm):
     a = app(calm, at=ON_THE_DAY)
     source = (ROOT / 'js/model/compute.js').read_text()
-    name = 'export function compute(doc, plan, clock, { budget = BUDGET } = {}) {'
+    name = 'export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {}) {'
     assert name in source
     a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
         body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))

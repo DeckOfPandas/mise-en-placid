@@ -169,7 +169,7 @@ test('a job with no length, assumed finished: Finished confirms it, and To do sa
   const a = day();
   assert.equal(`${a.now('13:20', a.ids.heat).state} ${a.now('13:20', a.ids.heat).implicit}`, 'done true');
   assert.equal(a.stop('13:20', a.ids.heat, 'done'), 'set');
-  assert.deepEqual(a.ticks[a.ids.heat], { state: 'done', startedAt: T('13:00'), doneAt: T('13:00') });
+  assert.deepEqual(a.ticks[a.ids.heat], { state: 'done', startedAt: T('13:05'), doneAt: T('13:05') });
   assert.equal(a.now('13:20', a.ids.heat).unconfirmed, false);
 
   const b = day();
@@ -293,7 +293,7 @@ test('a finish is never before its start: moved before it, it takes the start wi
 test('a job with no length has only a finish time', () => {
   const { ids, stop, plan, at, ticks, now } = day();
   stop('13:02', ids.heat, 'done');
-  assert.deepEqual(whenOf(plan, at('13:02'), ids.heat), { state: 'done', at: T('13:02'), planned: T('13:00') });
+  assert.deepEqual(whenOf(plan, at('13:02'), ids.heat), { state: 'done', at: T('13:02'), planned: T('13:05') });
   setWhen(plan, at('13:02'), ids.heat, T('12:57'));
   assert.equal(`${ticks[ids.heat].startedAt} ${ticks[ids.heat].doneAt}`, `${T('12:57')} ${T('12:57')}`);
   assert.equal(now('13:02', ids.heat).at, T('12:57'));

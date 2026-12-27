@@ -31,10 +31,12 @@ export const inDish = (step, kitById) => usesKit(step) || (step.kind === 'hob' &
 export const dishBefore = (steps, i, kitById) => { for (let k = i - 1; k >= 0; k--) if (inDish(steps[k], kitById)) return steps[k]; return null; };
 
 // Tuning. CLOSE: a grill step, for each spare cm above the food, up to FAR. WARM: a microwave step in an oven that
-// roasted or grilled in the JUST minutes before. COLD: a roast with under HEAT minutes to heat after a grill or
-// microwave step.
+// roasted or grilled in the JUST minutes before. COLD: a roast with less time to heat than its oven takes from cold,
+// after a grill or microwave step.
 const CLOSE = 1, FAR = 8, WARM = 2, COLD = 3;
-export const JUST = 30, HEAT = 15;
+export const JUST = 30, HEAT = 10;
+// How long an oven takes to heat from cold: its own minutes, or HEAT for one that doesn't say.
+export const heatOf = (oven) => (+oven?.heatMins > 0 ? +oven.heatMins : HEAT);
 // Spare is above the food, not its tin: a deeper tin brings nothing closer. A food with no height counts from the
 // shelf. Past FAR, a hundredth a cm keeps the least headroom the first choice without being worth a move. The most
 // it can come to is under a rushed move's cost, so closeness alone never rushes one.
@@ -181,16 +183,17 @@ export function setupsFor(oven, list, labels = false) {
 }
 
 // What an oven's steps cost for how it's used between them: a microwave step after roasting or grilling, and a roast
-// with too little time to heat after a grill or microwave step. list: [{ b, mode }]. events.js tells the same story.
-export function coldStart(list, r) {
+// with too little time to heat after a grill or microwave step. list: [{ b, mode }]. heat: how long the oven takes
+// from cold. events.js tells the same story.
+export function coldStart(list, r, heat = HEAT) {
   if (list.some((q) => q !== r && q.mode === 'roast' && q.b.start <= r.b.start && r.b.start < q.b.end && earlier(q.b, r.b))) return null;
   let last = null;
   for (const q of list) if (q !== r && q.b.end <= r.b.start && (!last || q.b.end > last.b.end || (q.b.end === last.b.end && q.mode !== 'roast'))) last = q;
-  return last && last.mode !== 'roast' && r.b.start - last.b.end < HEAT ? { after: last.b, gap: r.b.start - last.b.end } : null;
+  return last && last.mode !== 'roast' && r.b.start - last.b.end < heat ? { after: last.b, gap: r.b.start - last.b.end } : null;
 }
-const betweenModes = (list) => list.reduce((sum, x) => sum
+const betweenModes = (list, heat) => list.reduce((sum, x) => sum
   + (x.mode === 'microwave' && list.some((r) => r.mode !== 'microwave' && r.b.end <= x.b.start && x.b.start - r.b.end < JUST) ? WARM : 0)
-  + (x.mode === 'roast' && coldStart(list, x) ? COLD : 0), 0);
+  + (x.mode === 'roast' && coldStart(list, x, heat) ? COLD : 0), 0);
 
 // [hard, soft] for putting block b at candidate c, given what's already placed. base: Map(oven → what its setups
 // cost without b), kept by the caller for as long as `placed` stays the same.
@@ -237,7 +240,7 @@ export function costOf(kitById, b, c, placed, base = new Map()) {
   // Only an oven that grills or microwaves today has anything to pay for between its modes.
   if (mixed) {
     const list = placed.filter((p) => p.oven === c.oven);
-    soft += betweenModes([...list, { b, mode: c.mode }]) - betweenModes(list);
+    soft += betweenModes([...list, { b, mode: c.mode }], heatOf(c.oven)) - betweenModes(list, heatOf(c.oven));
   }
   if (c.mode === 'microwave') return [hard, soft + (b.step.lastPlacement && b.step.lastPlacement !== pickOf(c) ? 0.5 : 0)];
   // How big its dish is isn't a "same dish" step's to choose.

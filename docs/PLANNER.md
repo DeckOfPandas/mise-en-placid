@@ -63,7 +63,7 @@ Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps an
 | Leaving the dish the step before was in, within one part or one food's finishing steps | +2 | One dish through a part. A tie-break: without it a second tin of the same size would tie |
 | A grill step, for each spare centimetre between the food and the grill, up to 8 (section 2b) | +1 | Close to the grill is what browns |
 | A microwave step in an oven that roasted or grilled in the 30 mins before (section 2b) | +2 | The oven is hot and the door has just been open |
-| A roast with under 15 mins to heat after a grill or microwave step in that oven (section 2b) | +3 | No time to reach heat |
+| A roast with less time to heat than its oven takes from cold, after a grill or microwave step in that oven (section 2b) | +3 | No time to reach heat |
 | Kit larger than `minSize` | +0.3 per size step | Smallest adequate kit |
 | Different from `lastPlacement` | +0.5 | Things shouldn't jump about while Helen edits |
 
@@ -119,7 +119,7 @@ What it costs:
 - **+2** in an oven where a roast or grill step ended in the 30 minutes before it starts. So with two ovens that microwave, it goes in the one that hasn't just been hot.
 - **+0.5** for a different oven from `lastPlacement`.
 
-**A roast after either.** After a grill or microwave step an oven counts as off for roasting. A roast that goes in less than 15 minutes after one ends in that oven pays **+3**, and is a "Check this" (section 4). The step it's measured from is the last one out before the roast goes in; a roast already in the oven means there's nothing to heat.
+**A roast after either.** After a grill or microwave step an oven counts as off for roasting. A roast that goes in sooner after one ends in that oven than the oven takes to heat from cold (its `heatMins`, 10 unless Kitchen says otherwise) pays **+3**, and is a "Check this" (section 4). The step it's measured from is the last one out before the roast goes in; a roast already in the oven means there's nothing to heat.
 
 `tests/model/grill-microwave.test.js` has a test for each of these numbers.
 
@@ -140,8 +140,9 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 
 **Oven heat events,** worked out per oven from its placed steps in start order:
 
-- First use: **turn on** 15 mins before.
-- A new temperature: **turn up** 10 mins before, or **turn down** 5 mins before.
+- First use: **turn on** as long before as the oven takes to heat from cold: its `heatMins`, which Kitchen sets, or 10 minutes for an oven that says nothing.
+- A new temperature: **turn up** 5 mins before. **Turn down** at the moment the next food goes in: it takes no time, and nothing still in the oven is left too cool.
+- `compute()` takes other turn-up and turn-down times as `{ turn: { up, down } }`. Only the tests use it: the prototype allows 15 minutes from cold, 10 to turn up and 5 to turn down, and `tests/model/parity.test.js` gives the model the same.
 - More than 45 mins idle after the last step ends: **turn off** at that end, and the next use turns it on again.
 - After the last use: **turn off**.
 - A conventional oven shows the fan temperature +20°C, e.g. "220°C (conventional; recipe says 200°C fan)".
@@ -154,7 +155,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - After a run: **turn off** when its last step ends, unless a roast's turn-on row comes within 15 mins of that. Then the roast's row is the switch.
 - **A roast, then a grill step** within 45 mins: no turn-off row. Turning the grill on is the switch. Further apart, the roast gets its usual turn-off row.
 - **A roast, then a microwave step:** the roast gets its turn-off row when it ends, however soon the microwave step starts.
-- **A roast after a grill or microwave step** gets its usual turn-on row: 15 mins before, and no earlier than that step ends. Under 15 mins between them raises a "Check this": "Only 5 mins to heat the Top oven after Toast".
+- **A roast after a grill or microwave step** gets its usual turn-on row: the oven's heating time before, and no earlier than that step ends. Less than the heating time between them raises a "Check this": "Only 5 mins to heat the Top oven after Toast".
 - A microwave step has no heat rows of its own.
 - Shelves for a grill step are set 5 mins before the grill's turn-on row, so 10 mins before the food goes in.
 

@@ -44,6 +44,7 @@ export const STRINGS = {
   'cook.notToday': 'Not today. This plan is for {date}.',
   'cook.notTodayNoDate': 'This plan has no date yet.',
   'cook.rehearse': 'Rehearse it',
+  'cook.today': 'It’s today', // temporary
   'cook.moreLate': 'and {n} more late',
   'cook.anytime': 'any time',
   'cook.kitchenLine': { one: 'Oven and wash-up: 1 job, next at {at|time}', other: 'Oven and wash-up: {n} jobs, next at {at|time}' }, // temporary
@@ -758,6 +759,7 @@ export const STRINGS = {
   'oven.w': 'Inside width (cm)',
   'oven.d': 'Inside depth (cm)',
   'oven.max': 'Hottest it goes (°C)',
+  'oven.heat': 'Heats up from cold in (mins)', // temporary
   'oven.micro': 'Microwave only: Placido never roasts in it.',
   'oven.add': '+ Add an oven',
   'oven.newName': 'New oven',

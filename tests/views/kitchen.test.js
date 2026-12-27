@@ -79,8 +79,19 @@ test('an open oven has its name typed in place, its removal by name, and its fie
   assert.match(top, /<span class="dn autosize" data-value="Top oven"><textarea data-kedit="oven" data-id="top" data-field="name" rows="1" aria-label="Name of this oven">Top oven<\/textarea><\/span>/);
   assert.match(top, /<button type="button" class="quiet" data-act="kdel" data-kind="oven" data-id="top"><span aria-hidden="true">✕<\/span> Remove Top oven<\/button>/);
   const fields = (c) => text(c.slice(c.indexOf('<div class="ofields">'), c.indexOf('<div class="menuhead setupshead">'))).replace(/Fan Conventional Doesn’t roast/, '·');
-  assert.equal(fields(top), 'Roasts · Grills Microwaves Microwave power (W) Inside width (cm) Inside depth (cm) Hottest it goes (°C)');
-  assert.equal(fields(bot), 'Roasts · Grills Microwaves Inside width (cm) Inside depth (cm) Hottest it goes (°C)');
+  assert.equal(fields(top), 'Roasts · Grills Microwaves Microwave power (W) Inside width (cm) Inside depth (cm) Hottest it goes (°C) Heats up from cold in (mins)');
+  assert.equal(fields(bot), 'Roasts · Grills Microwaves Inside width (cm) Inside depth (cm) Hottest it goes (°C) Heats up from cold in (mins)');
+  // How long it takes to heat: its own minutes, and with none the usual 10 shown faintly. An oven that never roasts has nothing to heat.
+  const heat = (c) => c.match(/<input type="number" inputmode="numeric" min="0" step="1" data-kedit="oven" data-id="\w+" data-field="heatMins" placeholder="10" value="(\d*)">/)?.[1];
+  assert.equal(heat(top), '', 'expected an oven that says nothing to show the usual 10 faintly');
+  doc.kitchens[0].ovens[0].heatMins = 25;
+  doc.kitchens[0].ovens[1].heatMins = null;
+  const again = ovens(kitchenHTML(doc, plan, { open: open('top', 'bot') }));
+  assert.deepEqual([heat(again[0]), heat(again[1])], ['25', '']);
+  doc.kitchens[0].ovens[0].kind = 'none';
+  const cold = ovens(kitchenHTML(doc, plan, { open: open('top', 'bot') }))[0];
+  assert.equal(heat(cold), undefined);
+  assert.doesNotMatch(fields(cold), /Heats up|Hottest/);
   assert.equal(text(top.slice(top.indexOf('<div class="menuhead setupshead">'), top.indexOf('<div class="parts setups'))), 'Shelf setups the ways its racks can go. Placido picks one, and may change it mid-cook.');
 });
 

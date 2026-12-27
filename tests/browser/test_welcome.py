@@ -182,7 +182,8 @@ def test_the_header_is_one_line_60px_tall(app, calm, hash):
     page.evaluate('document.fonts.ready')
     assert page.locator('header').bounding_box()['height'] == 60
     h1 = page.locator('header h1')
-    assert h1.locator('.wm').get_attribute('aria-label') == 'Mise en Placid'
+    # The heading is the app's name, said once: by the link to Plan that fills it.
+    assert h1.locator('a[href="#plan"]').get_attribute('aria-label') == 'Mise en Placid' and h1.locator('.wm').get_attribute('aria-hidden') == 'true'
     assert page.locator('header .tag-line, header .tagline').count() == 0
     # The face, then "MISE EN" and "placid" side by side on one baseline.
     face, a, b = (h1.locator(s).bounding_box() for s in ('svg.bot', '.wm-a', '.wm-b'))

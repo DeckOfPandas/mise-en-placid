@@ -198,7 +198,7 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${plan.rehearsalTime != null ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
     ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
-    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div>` : ''}`;
+    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
   const serve = course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : '';
   if (any) {
     return `${top}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>

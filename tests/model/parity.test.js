@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
 import { moments } from '../../js/model/events.js';
 import { proposeFix } from '../../js/model/fix.js';
-import { christmas, fixtureText, prototype, OFF_DAY } from '../helpers.js';
+import { christmas, fixtureText, oldHeat, prototype, OFF_DAY, OLD_TURN } from '../helpers.js';
 
 // The sandbox has its own Array, which strict deep-equal treats as different.
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -24,8 +24,9 @@ for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {
     const m = proto.S.meals.find((x) => x.id === planId);
     proto.setMeal(planId);
     const want = proto.compute(m);
-    const doc = christmas(), plan = doc.plans.find((p) => p.id === planId);
-    const got = compute(doc, plan, OFF_DAY);
+    // The prototype heats every oven in 15 minutes, turns one up in 10 and down in 5: the model is given the same.
+    const doc = oldHeat(christmas()), plan = doc.plans.find((p) => p.id === planId);
+    const got = compute(doc, plan, OFF_DAY, { turn: OLD_TURN });
 
     const blocks = (bs, pl) => Object.fromEntries(bs.map((b) => [b.key, `${b.start}–${b.end} ${pl(b)}`]));
     assert.deepEqual(blocks(got.blocks, (b) => pick(got.place.get(b.step.id))), blocks(want.blocks, (b) => protoPick(want.place[b.s.id])), 'block times or placements differ');
@@ -43,7 +44,7 @@ test('it\'s all gone wrong: Placido\'s fix matches the prototype\'s, but for the
   const proto = prototype(JSON.parse(fixtureText));
   proto.setMeal('wrong');
   const want = proto.proposeFix(proto.S.meals.find((x) => x.id === 'wrong'));
-  const doc = christmas();
+  const doc = oldHeat(christmas());
   assert.equal(proposeFix(doc, doc.plans.find((p) => p.id === 'wrong'), OFF_DAY).text.replace(' 2 table jobs move too.', ''), asHere(want.text.replace(' Honey-roast carrots go in the double oven instead.', '')));
   assert.match(want.text, /Honey-roast carrots/);
 });

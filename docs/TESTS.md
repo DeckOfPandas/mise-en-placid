@@ -103,7 +103,8 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 
 ## Events (`events.js`)
 
-- First use turns the oven on 15 mins before; up 10, down 5; off after more than 45 mins idle; off at the end.
+- First use turns the oven on its own heating time before, 10 minutes unless it says; up 5 before, down as the food goes in; off after more than 45 mins idle; off at the end.
+- **Heating times (`heating.test.js`):** the migration to schema 5 gives every oven `heatMins: 10`, keeps one it has, and changes nothing else; the example saved by schema 4 loads and, by the old times, plans as `plans-on-schema-1.json` says; by the new times only the ovens' own rows move. Each oven goes by its own time; a blank or zero counts as 10; the shelves are set 5 minutes before the oven is turned on; too little time to heat is measured by the oven's own time; the grill's 5 minutes don't change; the prototype's times can be given to `compute()`.
 - A conventional oven shows +20°C in the text, never in the stored data.
 - Kit reused by two different parts creates a wash row between the uses. A gap under 10 mins raises a "Check this". Plates never create a wash row.
 - The hob bridge clashes with either of its zones.
@@ -310,6 +311,15 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 - The button follows the page's width as it changes, and stays put through a redraw and a change of tab.
 
 Typing in a kitchen's name, an oven's name, a shelf's name, a zone's note and a piece of kit's name is in `browser/test_typing.py`.
+
+**From the keyboard** (`browser/test_keys.py`), on Food, Kitchen and Plan:
+
+- Entering a one-line text or number field by Tab or by a click selects what's in it, so that typing replaces it; a second click puts the cursor down, and a redraw selects nothing again. A note of several lines keeps its text and takes Enter as a new line; a time is left as it is.
+- Enter moves along a row of kit, a pan, a hob zone, a shelf, a job, a course, a reminder and a step's editor, taking in what was typed; from the last field it adds exactly one row and puts the cursor in its first field, selected. Held down, Enter moves once and adds once. In a name typed in place, a list and a part's own details, Enter keeps its meaning and adds nothing.
+- With no date, cook mode's banner has "It's today" and "Rehearse it" side by side; "It's today" saves today's date, and the stops work. With a date that isn't today there is only "Rehearse it".
+- The logo is the page's one `h1` and a link to Plan, 48 px tall, reached by Tab.
+- Told it is shown as an app of its own (Chromium only), the header is 16 px taller with its content 16 px lower, and so is cook mode's top.
+- An oven's heating time is 10 on Kitchen; changing it moves the oven's "turn on" row on Plan; emptied, it is saved as nothing and counts as 10; an oven that doesn't roast has no such field.
 
 ## Cook mode
 

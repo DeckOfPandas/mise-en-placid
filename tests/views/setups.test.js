@@ -76,7 +76,7 @@ test('Kitchen: a maximum temperature is a number, and blank or nothing is none',
 test('a shelf row is a row on Plan by time and in its oven\'s sheet by oven, with its line until the food goes in', () => {
   const { doc, plan, P } = at('09:00'), rows = planRows(plan, P).filter((r) => r.kind === 'setup');
   assert.deepEqual(rows.map((r) => `${r.title} | ${r.sub} | ${r.start}–${r.end} | ${r.lane}`), [
-    `Bottom oven | Set the shelves to ${P.place.get('Turkey').setup.name.toLowerCase()} | ${toMin('09:40')}–${toMin('10:00')} | temp:bottom`,
+    `Bottom oven | Set the shelves to ${P.place.get('Turkey').setup.name.toLowerCase()} | ${toMin('09:45')}–${toMin('10:00')} | temp:bottom`,
     `Bottom oven | Move the shelves to two shelves | ${toMin('13:00')}–${toMin('13:10')} | temp:bottom`]);
   const byTime = dayHTML(plan, P, { ...doc.ui, planOrder: 'time' }).rows;
   assert.equal(count(byTime, 'class="drow k-setup'), 2);
@@ -116,8 +116,8 @@ test('in cook mode a shelf row is a kitchen job, with a card only once no food i
 });
 
 test('at one time, for one oven: the food comes out, then the shelves move, then the oven is turned up', () => {
-  // The turkey at 160°C is out at 13:00; the tins go in at 200°C at 13:10, so the oven is turned up at 13:00 too.
-  const foods = [['Turkey', '10:00', '13:00', { cm: 20, tempC: 160 }], ['Roast potatoes', '13:10', '14:00', { cm: 6, tempC: 200 }], ['Parsnips', '13:10', '14:00', { cm: 6, tempC: 200 }]];
+  // The turkey at 160°C is out at 13:00; the tins go in at 200°C at 13:05, so the oven is turned up at 13:00 too.
+  const foods = [['Turkey', '10:00', '13:00', { cm: 20, tempC: 160 }], ['Roast potatoes', '13:05', '14:00', { cm: 6, tempC: 200 }], ['Parsnips', '13:05', '14:00', { cm: 6, tempC: 200 }]];
   const { doc, plan } = roasts(foods), P = compute(doc, plan, { today: plan.date, minutes: toMin('09:00') });
   const then = toMin('13:00'), EXPECTED = ['Turkey out of the Bottom oven', 'Move the Bottom oven shelves to two shelves', 'Turn the Bottom oven up to 200°C fan'];
   assert.deepEqual(moments(plan, P).filter((m) => m.at === then && !m.serve).map((m) => m.text), EXPECTED);

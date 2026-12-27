@@ -101,6 +101,10 @@ def real_time(doc, plan):
     next(p for p in doc['plans'] if p['id'] == plan)['rehearsalTime'] = None
 
 
+def no_date(doc, plan):
+    next(p for p in doc['plans'] if p['id'] == plan).update(rehearsalTime=None, date='')
+
+
 # When each step, timed job and moment of the calm day starts and ends if all goes to plan: example_doc fills it in.
 AS_PLANNED = {}
 # And where Placido puts each oven step: the app has always drawn a plan, and so kept this, before it's ticked.
@@ -259,6 +263,7 @@ COOK = {
     'at-stake': ('nothing ticked all day, so the first card is a job with something at stake', dict(setup=ticked_until(0), at=ON_THE_DAY)),
     'placido': ('Placido\'s fix, previewed before it is applied', dict(setup=the_day(PARBOIL), at=ON_THE_DAY, act=click('[data-act=fixme]'))),
     'not-today': ('a plan for 27 Dec, seen on 14 Dec: ticks off', dict(plan='xmas-away')),
+    'no-date': ('a plan with no date, on real time: "It\'s today" beside "Rehearse it"', dict(setup=no_date, at=ON_THE_DAY)),
     'rehearsal': ('mid-rehearsal at 13:20', dict(plan='mid')),
     'shelves': (f'a double oven with two shelf setups, {WHERE}: the shelves move between the turkey and the chestnuts', dict(setup=moving_shelves(), at=ON_THE_DAY)),
     'shelves-move': ('the same at 13:27, the turkey out: moving the shelves is due, and counted in the oven and wash-up line', dict(setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27))),

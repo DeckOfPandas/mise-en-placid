@@ -94,9 +94,17 @@ header .top { display: flex; align-items: center; gap: 0 var(--space-2); min-hei
   nav.tabs { flex: 1 0 100%; }
 }
 [data-view=welcome] > header { display: none; }
+/* Opened from the Home Screen the page starts under the status bar, and iPadOS softens what sits just below it: the
+   header's content, and cook mode's face and clock, start lower. */
+@media (display-mode: standalone) {
+  header { padding-top: var(--space-3); }
+  .cktop { margin-top: var(--space-3); }
+}
 /* On one left edge with the page below it: the gutter on Plan, the column elsewhere. */
 body:not([data-view=plan]) header .top { max-width: var(--page); margin: 0 auto; }
 .lockup { display: flex; align-items: center; gap: var(--logo-gap); line-height: 1; }
+/* In the header the logo is a link to Plan, as tall as any control there. */
+.lockup > a { display: flex; align-items: center; gap: var(--logo-gap); min-height: var(--control); color: inherit; text-decoration: none; }
 .bot { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--ink); flex: none; }
 /* Placido: a pink face, ink lines. His features stay dark on it in either theme. */
 .bot .face { fill: var(--pink); }
@@ -544,6 +552,8 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .chev { flex: none; font: 700 var(--type-cook-row) var(--font-text); }
 .notday { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-card); background: var(--panel); border: var(--border) solid var(--edge); }
 .notday p { margin: 0; font: 700 var(--type-cook-row) var(--font-text); }
+.notdayacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.notdayacts > .btn { flex: 1 1 auto; }
 
 .ckslot { display: grid; gap: var(--space-2); }
 .ckslot > * { margin: 0; }

@@ -6,7 +6,7 @@ import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
 import { accepts, SIZES, PREVIOUS } from './planner.js';
 
 export const APP = 'mise-en-placid';
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 export const STORAGE_KEY = 'mise-en-placid';
 
 // What an oven of each old kind could do: how it roasted, and whether it microwaved.
@@ -70,6 +70,12 @@ export const MIGRATIONS = {
     ...doc,
     schema: 4,
     plans: !Array.isArray(doc.plans) ? doc.plans : doc.plans.map((p) => (!p || typeof p !== 'object' ? p : followDishes(doc, structuredClone(p)))),
+  }),
+  // An oven says how long it takes to heat from cold. One that never said takes 10 minutes.
+  4: (doc) => ({
+    ...doc,
+    schema: 5,
+    kitchens: ovens(doc, (o) => ('heatMins' in o ? o : { ...o, heatMins: 10 })),
   }),
 };
 
@@ -235,7 +241,7 @@ export function skeletonPlan(kitchen) {
 export function skeleton() {
   const kitchen = {
     id: 'mine', name: t('skeleton.kitchen'),
-    ovens: [{ id: 'oven', name: t('skeleton.oven'), kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 46, depthCm: 40, maxDialC: null, setups: [{ id: 's1', name: '', how: '', shelves: [
+    ovens: [{ id: 'oven', name: t('skeleton.oven'), kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 46, depthCm: 40, maxDialC: null, heatMins: 10, setups: [{ id: 's1', name: '', how: '', shelves: [
       { id: 'up', name: t('skeleton.upper'), headroomCm: 18, crisps: true },
       { id: 'low', name: t('skeleton.lower'), headroomCm: 22, crisps: true },
     ] }] }],

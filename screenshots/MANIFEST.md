@@ -154,6 +154,7 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `cook-at-stake-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, nothing ticked all day, so the first card is a job with something at stake. |
 | `cook-placido-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, Placido's fix, previewed before it is applied. |
 | `cook-not-today-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a plan for 27 Dec, seen on 14 Dec: ticks off. |
+| `cook-no-date-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a plan with no date, on real time: "It's today" beside "Rehearse it". |
 | `cook-rehearsal-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, mid-rehearsal at 13:20. |
 | `cook-shelves-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a double oven with two shelf setups, 25 Dec 13:20: the shelves move between the turkey and the chestnuts. |
 | `cook-shelves-move-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 13:27, the turkey out: moving the shelves is due, and counted in the oven and wash-up line. |
