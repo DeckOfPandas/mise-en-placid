@@ -208,6 +208,16 @@ def same_tin_twice(doc, plan):
     doc['kit'].insert(at + 1, {**doc['kit'][at], 'id': 'medium2', 'heightCm': 5})
 
 
+def pan_left_to_placido(doc, plan):
+    """The roast potatoes' parboil, in whichever pan Placido chooses, medium or bigger."""
+    item = next(i for p in doc['plans'] if p['id'] == plan for i in p['items'] if i['name'] == 'Roast potatoes')
+    next(s for s in item['parts'][0]['steps'] if s['kind'] == 'hob').update(kitId='auto', minSize='medium')
+
+
+def a_frying_pan(doc, plan):
+    next(x for x in doc['kit'] if x['name'] == 'Big frying pan')['kind'] = 'fryingPan'
+
+
 def another_any_time(doc, plan):
     """A second job with no time, beside the example's own, and the washing-up that's due now still to do."""
     p = next(p for p in doc['plans'] if p['id'] == plan)
@@ -342,11 +352,14 @@ def shots():
              act=both(click('[data-act=oventoggle][data-id=single]'), scroll_to('.oven.open')), full=False),
         Shot('food-step-grill', 'Food: the step editor for a grill step (the pigs in blankets).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Pigs in blankets')),
              act=both(click('.dish.open .prow:has(.k-grill)'), scroll_to('.dish.open')), full=False),
+        Shot('food-step-hob', 'Food: the step editor for a hob step, its zone and its pan left to Placido (the roast potatoes\' parboil).', hash='food',
+             setup=both_setups(pan_left_to_placido, open_items('Roast potatoes')), act=both(click('.dish.open .prow:has(.k-hob)'), scroll_to('.dish.open')), full=False),
         Shot('food-step-microwave', 'Food: the step editor for a microwave step (reheating the bread sauce).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Bread sauce')),
              act=both(click('.dish.open .prow:has(.k-microwave)'), scroll_to('.dish.open')), full=False),
         Shot('plan-grill-microwave-key', 'Plan: the Key, with the grill and microwave bars.', setup=grilling(ticked=False), act=click('[data-act=key]'), full=False),
         Shot('plan-grill-microwave-by-oven', 'Plan, ordered by oven: grill and microwave bars in their oven’s lane.', setup=grilling(ticked=False), act=click('[data-act=order][data-v=oven]', click('[data-act=zoom][data-v=all]'))),
         Shot('kitchen-kit', 'Kitchen: the kit, one table grouped by type.', hash='kitchen', act=scroll_to('.kithead'), full=False),
+        Shot('kitchen-kit-frying-pan', 'Kitchen: the kit with a frying pan, in its own group after Pans.', hash='kitchen', setup=a_frying_pan, act=scroll_to('.kittbl tbody:last-of-type', 300), full=False),
         Shot('kitchen-kit-twice', 'Kitchen: the same tin twice, asked about above the kit.', hash='kitchen', setup=same_tin_twice, act=scroll_to('.kithead'), full=False),
         Shot('backup', 'Save, with no copy yet.', hash='backup'),
         Shot('backup-copied', 'Save, just after "Download a copy": when the last copy was, and that nothing has changed since.', hash='backup', act=click('[data-act=download]')),

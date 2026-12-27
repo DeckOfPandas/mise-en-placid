@@ -4,7 +4,7 @@ One JSON document holds everything. It lives in localStorage under `mise-en-plac
 
 **The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
 
-## Schema 5
+## Schema 6
 
 All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
 
@@ -36,9 +36,9 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
 
   kit: [{                                                     // shared by every kitchen and, but for onlyFor and withoutKit, every plan
     id, name,
-    kind: "roastingTin" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "pan",
+    kind: "roastingTin" | "bakingTray" | "ovenproofDish" | "casserole" | "plates" | "pan" | "fryingPan",
     size: "small" | "medium" | "large",
-    widthCm, depthCm, heightCm,                               // outside, handles in; omitted for pans
+    widthCm, depthCm, heightCm,                               // outside, handles in; omitted for pans and frying pans
     noWash: true | undefined,                                 // plates: reusing them doesn't create a wash job
     onlyFor: [planId, …] | undefined                          // came with these plans, so only they use it
   }],
@@ -95,9 +95,18 @@ Step = {
   wantsCrisping: true | false,
 
   // hob steps only
-  hobZoneId, kitId: id | null              // pan or casserole
+  hobZoneId: id | "auto",                  // "auto": Placido chooses the zone
+  kitId: id | "auto" | null,               // a pan, frying pan or casserole; "auto": Placido chooses a pan; null: nothing
+  minSize: "small" | "medium" | "large",   // used only while kitId is "auto"
+  lastPlacement: "zoneId||kitId" | undefined   // Placido's last choice of zone and pan, and where a begun step stays;
+                                               // the kit part is empty for a step in nothing
 }
 ```
+
+A hob step's `kitId` is never `"previous"`, and `"auto"` is never the id of a piece of kit. `hobZoneId` names a zone only
+when it was set by hand. A zone id the plan's kitchen doesn't have is planned as `"auto"`, and becomes `"auto"` when a
+page next draws (`settleZones()` in `js/model/edit.js`). A hob step's `lastPlacement` is written for a step whose zone or
+pan is left to Placido, and for any hob step that has begun.
 
 ```js
 Progress = {
@@ -174,9 +183,11 @@ They are written at each download and compared with the document as it is now, t
 
 | 4 | 5 | Each oven gets `heatMins: 10`, how long it takes to heat from cold. One that already has `heatMins` is left as it is. Nothing else changes. The planner used to allow every oven 15 minutes, so a plan made before this has its ovens turned on 5 minutes later; no food, placement or clash moves. |
 
+| 5 | 6 | Every hob step's zone is left to Placido, but for a bridge. A step on a bridged zone (one with `occupies`) is unchanged. Any other hob step gets `hobZoneId: "auto"`, and `lastPlacement: "<its old zone>||<its kitId, or empty>"` when its old zone is one of its plan's kitchen's; with no such zone it gets no `lastPlacement`. `kitId` is unchanged and no `minSize` is added. A step already on `"auto"` is left as it is. Nothing else changes. Placido keeps a step on the zone in `lastPlacement` where he can, so a plan with no hob clash comes out with every hob step on its old zone. |
+
 A `combi` roasts as a fan oven does, so after the migration its temperatures read "180°C fan", as any fan oven's do.
 
-`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, `tests/fixtures/saved-by-schema-4.json` as schema 4 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. All four must keep loading and matching. The plans were made when every oven took 15 minutes to heat, 10 to turn up and 5 to turn down, so the tests that match them give the planner those times (`oldSnapshot()` in `tests/helpers.js`); `tests/model/heating.test.js` shows that by today's times only the ovens' own rows move.
+`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, `tests/fixtures/saved-by-schema-4.json` as schema 4 saved it, `tests/fixtures/saved-by-schema-5.json` as schema 5 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Every one must keep loading and matching, with every hob step on the zone it had. The plans were made when every oven took 15 minutes to heat, 10 to turn up and 5 to turn down, so the tests that match them give the planner those times (`oldSnapshot()` in `tests/helpers.js`); `tests/model/heating.test.js` shows that by today's times only the ovens' own rows move.
 
 ## Importing prototype exports (`v: 4`)
 
