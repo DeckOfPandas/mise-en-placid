@@ -61,6 +61,7 @@ export const STRINGS = {
   'cook.toGoEnd': '{n} to go',
   'cook.was': 'Was {at|time}',
   'cook.wasFlag': 'was {at|time}',
+  'cook.backToNow': 'Back to now', // temporary
   'cook.stays': 'stays where it is',
   'cook.startedAt': 'Started {at|time}',
   'cook.outAt': 'Out at {at|time}',

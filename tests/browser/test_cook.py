@@ -95,6 +95,8 @@ COVERED = """() => {
     }
     const box = (e) => e.getBoundingClientRect(), apart = (els, what) => els.forEach((e, i) => { if (i && box(e).top < box(els[i - 1]).bottom - .5) out.push(`${what} ${named(e)}`); });
     apart([...document.querySelectorAll('.ckrow')], 'row on row');
+    // In one column the pages stay at the top of the screen while the page scrolls: the column's blocks are measured where none has.
+    scrollTo(0, 0);
     apart([...document.querySelectorAll('#nowCol > *')].filter((e) => e.checkVisibility()), 'block on block');
     const head = box(document.querySelector('#cookHead'));
     for (const f of document.querySelectorAll('#cookHead .flag')) if (box(f).bottom > head.bottom + .5) out.push('flag ' + named(f));

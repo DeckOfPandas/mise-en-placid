@@ -22,7 +22,7 @@ import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { ovenSheetHTML, laneRowSheetHTML } from './views/lanes.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, kitchenShown } from './views/cook.js';
+import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, kitchenShown, BACK, AHEAD } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -338,20 +338,109 @@ function renderCook(plan, P, draw, shown) {
     draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
     fit();
   }
-  const see = cookView(plan, P), axis = () => $('#cookHead .ax')?.offsetWidth || undefined;
-  const dayOn = (width) => cookDayHTML(see.plan, see.P, { ...see.opts, width, undo: undoLine(plan, P) });
-  const on = axis(), day = dayOn(on);
-  draw('#cookHead', day.head);
-  // A flag takes its side from the axis's width, which is known only once the axis is drawn.
-  if (axis() !== on) draw('#cookHead', dayOn(axis()).head);
-  draw('#cookRows', day.rows);
-  draw('#cookLast', day.last);
+  drawDay(plan, P, draw);
   slide();
   // Where its buttons wrap, the "when" line is taller than the line it took the place of. The row it's about, if
   // that's the one now under it, comes up into view.
   const about = $('#cookRows .s-when')?.getBoundingClientRect(), top = $('#cookLast').getBoundingClientRect().top;
   if (about && about.top < top && about.bottom > top) (document.body.classList.contains('two') ? $('#cookRows') : window).scrollBy(0, about.bottom - top);
 }
+
+// The day: its axis, its rows and its last line, from a plan already worked out. A redraw's, and each frame's while
+// the timeline is dragged, which must never work the plan out again.
+function drawDay(plan, P, draw = (sel, html) => patch($(sel), html)) {
+  const see = cookView(plan, P), axis = () => $('#cookAxis')?.offsetWidth || undefined;
+  const dayOn = (width) => cookDayHTML(see.plan, see.P, { ...see.opts, width, start: away, undo: undoLine(plan, P) });
+  const on = axis(), day = dayOn(on);
+  draw('#cookHead', day.head);
+  // A flag takes its side from the axis's width, which is known only once the axis is drawn.
+  if (axis() !== on) draw('#cookHead', dayOn(axis()).head);
+  draw('#cookRows', day.rows);
+  draw('#cookLast', day.last);
+  win = { lo: day.lo, min: day.min, max: day.max };
+  if (away != null) away = day.lo;
+}
+
+/* ---- the timeline, dragged sideways: with a finger, the mouse held down, a sideways wheel, or Left and Right */
+
+// away: the minute the window starts at while it's dragged away from now; null where it opens. It lives here, never
+// in the document, so that every redraw keeps it and a reload forgets it. win: the window as last drawn.
+let away = null, win = { lo: 0, min: 0, max: 0 };
+let homeward = 0, frame = 0;
+// drag: the press that may become one, { id, x, y, lo, top, mouse, way: null | 'x' | 'y' }, with where the window
+// and the list were when it began. dragged: the press moved far enough that the click that ends it is no tap.
+let drag = null, dragged = false;
+const DRAG_PX = 8, STEP = 30, LINE_PX = 16;
+
+function goHome() {
+  clearTimeout(homeward);
+  if (away == null) return;
+  away = null;
+  if (isCook() && drawn) drawDay(drawn.plan, drawn.P);
+}
+// Moves the window to start at `lo`, as near as the day allows, and draws it once in the next frame. A minute
+// after the last move it goes back to now by itself.
+function panTo(lo) {
+  away = Math.max(win.min, Math.min(win.max, lo));
+  clearTimeout(homeward);
+  homeward = setTimeout(goHome, IDLE_MS);
+  frame ||= requestAnimationFrame(() => { frame = 0; if (isCook() && drawn) drawDay(drawn.plan, drawn.P); });
+  return away;
+}
+const minutesOf = (px) => px / ($('#cookAxis')?.offsetWidth || 1) * (BACK + AHEAD);
+// Whether a point is on the timeline's side of the day: the axis, or a row's track, whatever lies over it.
+const onTimeline = (x, y) => document.elementsFromPoint(x, y).some((el) => el.matches('#cookAxis, .ckday .dtrack'));
+// The list scrolls inside itself in two columns; in one, the page does.
+const scroller = () => (document.body.classList.contains('two') ? $('#cookRows') : document.scrollingElement);
+
+const ckDay = $('.ckday');
+const endDrag = () => { drag = null; document.body.classList.remove('panning'); };
+addEventListener('pointerdown', () => { dragged = false; }, true);
+ckDay.addEventListener('pointerdown', (e) => {
+  if ((e.pointerType === 'mouse' && e.button !== 0) || !onTimeline(e.clientX, e.clientY)) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lo: win.lo, top: scroller().scrollTop, mouse: e.pointerType === 'mouse', way: null };
+});
+addEventListener('pointermove', (e) => {
+  if (e.pointerId !== drag?.id) return;
+  // A button let go outside the window sends no "up".
+  if (drag.mouse && !e.buttons) return endDrag();
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.way) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_PX) return;
+    drag.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    // Up and down with a finger is the browser's own scroll, which ends the press itself.
+    if (drag.way === 'y' && !drag.mouse) { drag = null; return; }
+    dragged = true;
+    document.body.classList.add('panning');
+    getSelection()?.removeAllRanges();
+  }
+  if (drag.way === 'x') {
+    // Held at an end, the window starts back the moment the drag turns round.
+    const want = drag.lo - minutesOf(dx);
+    drag.lo += panTo(want) - want;
+  } else scroller().scrollTop = drag.top - dy;
+});
+for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, (e) => { if (e.pointerId === drag?.id) endDrag(); });
+// The click that ends a drag opens no sheet and ticks nothing. One from the keyboard is never that.
+addEventListener('click', (e) => {
+  if (!dragged || !e.detail) return;
+  dragged = false;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+ckDay.addEventListener('wheel', (e) => {
+  const across = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+  if (!across || (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(across)) || !onTimeline(e.clientX, e.clientY)) return;
+  e.preventDefault();
+  panTo(win.lo + minutesOf(across * (e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? $('#cookAxis').offsetWidth : 1)));
+  win.lo = away;
+}, { passive: false });
+ckDay.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'cookAxis' || !['ArrowLeft', 'ArrowRight'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  panTo(win.lo + (e.key === 'ArrowLeft' ? -STEP : STEP));
+  win.lo = away;
+});
 
 // Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page
 // scrolls. The column has that height only under .two, so .two goes on before anything is measured.
@@ -425,7 +514,7 @@ for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.ad
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'backnow', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
   'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
@@ -638,6 +727,8 @@ document.addEventListener('click', (e) => {
     }
     case 'clashes': return showSheet(clashesHTML(seen()));
     case 'cookkey': return showSheet(cookKeyHTML(themeNow()));
+    // The flag that was pressed goes, so the axis it was on takes the focus.
+    case 'backnow': goHome(); $('#cookAxis')?.focus({ preventScroll: true }); return;
     case 'fold': showing = !showing; break;
     // The panel's Close has the focus when it opens, and the button that opened it when it shuts.
     case 'anytime': anyOpen = !anyOpen; focus = '[data-act=anytime]'; break;
@@ -1089,6 +1180,8 @@ addEventListener('hashchange', () => {
   welcomeSaid = '';
   window.scrollTo(0, 0);
   showing = anyOpen = false;
+  clearTimeout(homeward);
+  away = null;
   release();
   touched();
   cookLock();

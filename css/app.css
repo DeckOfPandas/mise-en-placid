@@ -421,7 +421,9 @@ button.llabel { align-self: stretch; cursor: pointer; }
 
 /* ---------- undo, docked along the foot of the page: --dock is its height, from app.js ---------- */
 :root { --dock: 0px; scroll-padding-bottom: var(--dock); }
-:root:has(body.cook:not(.two)) { scroll-padding: var(--ck-head) 0 var(--ck-last); }
+/* --ck-out: in cook mode's one column, the stuck row of the pages and Key, with the space above and below it. */
+:root { --ck-out: calc(var(--control) + 2 * var(--space-2)); }
+:root:has(body.cook:not(.two)) { scroll-padding: calc(var(--ck-out) + var(--ck-head)) 0 var(--ck-last); }
 body { padding-bottom: var(--dock); }
 .undobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--gutter); border-top: var(--border-hair) solid var(--line); background: var(--okbg); }
 .undobar b { flex: 1; }
@@ -635,6 +637,20 @@ body.cook .srows :is(.dt, .dtitle) { font-size: var(--cook-row); }
 .ckhead .flag { line-height: 1.3; }
 .ckhead .flag.low { top: auto; bottom: 0; }
 .ckhead .flag.low::before { height: 50%; }
+/* The timeline is dragged sideways (app.js). Up and down stays the browser's, to scroll the list. */
+.ckhead .ax, .ckday .dtrack, .ckopen { touch-action: pan-y; }
+.ckhead .ax { cursor: grab; }
+body.panning { user-select: none; -webkit-user-select: none; }
+body.panning :is(.ckhead .ax, .ckopen) { cursor: grabbing; }
+/* Now, out of view: a button at that edge of the axis, its arrowhead pointing the way back. */
+.flag.away { display: flex; align-items: center; gap: var(--space-1); border: 0; cursor: pointer; }
+.flag.away-l { left: 0; }
+.flag.away-r { left: auto; right: 0; flex-direction: row-reverse; border-radius: var(--radius-bar) 0 0 var(--radius-bar); }
+.ckhead .flag.away::before { position: static; z-index: auto; height: 0; border: .4em solid transparent; border-left-width: 0; border-right: .6em solid currentColor; }
+.ckhead .flag.away-r::before { border-width: .4em 0 .4em .6em; border-color: transparent transparent transparent currentColor; }
+/* Its tap area reaches past it, but never past the axis's end: in one column that is the edge of the page. */
+.flag.away::after { content: ""; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0; }
+.flag.away-r::after { inset-inline: calc(-1 * var(--space-2)) 0; }
 .gone { opacity: .45; }
 .ckrows { position: relative; overflow-y: auto; overscroll-behavior: contain; }
 .cklist { list-style: none; margin: 0; padding: 0; }
@@ -695,11 +711,17 @@ body.two {
 }
 /* One: the column's contents, then the day, and the page scrolls. The axis and the last line stay in view. */
 body.cook:not(.two) {
-  .ckday { grid-template-rows: auto var(--ck-head) auto var(--ck-last); }
-  .nowcol { border-bottom: var(--ck-edge) solid var(--pink); }
+  .ckday { grid-template-rows: auto var(--ck-head) auto var(--ck-last); border-top: var(--ck-edge) solid var(--pink); background: var(--bg); }
+  /* The pages and Key stay at the top of the screen, so the way out is always in view. A stuck box can't leave its
+     parent's contents, so the column's run on under the day to the foot of the page, and #v-cook cuts off the rest. */
+  #v-cook { overflow-y: clip; }
+  .nowcol { --under: 100000px; margin-bottom: calc(-1 * (var(--under) + var(--space-3))); }
+  .nowcol::after { content: ""; flex: none; height: var(--under); }
+  .ckcontrols { position: sticky; top: var(--space-2); z-index: 7; }
+  .ckcontrols::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--ck-pad)); z-index: -1; background: var(--paper); }
   .nowcol ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .ckcard { grid-column: 1 / -1; }
-  .ckhead { position: sticky; top: 0; z-index: 5; }
+  .ckhead { position: sticky; top: var(--ck-out); z-index: 5; }
   .ckrows { overflow: visible; }
   .cklast { position: sticky; bottom: 0; z-index: 5; }
 }
