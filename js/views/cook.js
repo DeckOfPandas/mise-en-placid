@@ -10,6 +10,8 @@ import { BOT } from './sheet.js';
 
 // The axis: this many minutes back from now, and ahead.
 export const BACK = 20, AHEAD = 120;
+// How wide the "now" flag is when now is out of view, with its arrowhead, in pixels.
+const AWAY_PX = 72;
 // The Next cards at most: one full card, and a queue of four.
 export const MOST_CARDS = 5;
 // The pages cook mode's toggle leaves for, after Cook itself.
@@ -195,7 +197,10 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const next = cookNext(plan, P), cards = held?.cards ? heldCards(held.cards, next.cards) : next.cards;
   const anytime = held?.any ?? cookAny(plan, P, next.cards);
   const pages = `<a href="#cook" aria-current="page">${esc(t('nav.cook'))}</a>${PAGES.map((p) => `<a href="#${p}">${esc(t('nav.' + p))}</a>`).join('')}`;
-  const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${plan.rehearsalTime != null ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
+  // The way out, straight after the face. A rehearsal's line holds its tag too, so there the button says less.
+  const rehearsing = plan.rehearsalTime != null;
+  const exit = `<a class="btn secondary ckexit" href="#plan"${rehearsing ? ` aria-label="${esc(t('cook.exit'))}"` : ''}>${esc(t(rehearsing ? 'cook.exitShort' : 'cook.exit'))}</a>`;
+  const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
     ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
     ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
@@ -223,7 +228,15 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
 // The kitchen line counts its jobs up to the last card that shows, and goes when that's none of them.
 // roomy: nothing has to give way. The any-time panel scrolls inside itself, so with it open nothing does either.
 const TRIMS = ['trim-reason', 'trim-title', 'trim-late'];
+// The top line: where it can't hold the face, the way out, the rehearsal's tag and the clock, the tag goes under it.
+export function fitTop(col) {
+  const top = col.querySelector('.cktop');
+  if (!top) return;
+  top.classList.remove('under');
+  top.classList.toggle('under', top.scrollWidth > top.clientWidth);
+}
 export function fitColumn(col, roomy = false) {
+  fitTop(col);
   col.classList.remove(...TRIMS);
   const cards = [...col.querySelectorAll('.ckcard, .ckq')], line = col.querySelector('.ckmore');
   for (const el of [...cards, ...(line ? [line] : [])]) el.hidden = false;
@@ -309,12 +322,19 @@ function detailHTML(says, r) {
 
 // before: see cookRows(). due: when what a fix moved was due before it, while it can be undone. width: the axis,
 // in pixels. undo: the Undo line or the "when" line, which takes the last line's place. when: the id of the job the
-// "when" line is about.
-export function cookDayHTML(plan, P, { hold = null, showing = false, before = null, due = null, width = 480, undo = '', when = null } = {}) {
+// "when" line is about. start: the minute the window starts at once it has been dragged; null where it opens.
+// Also gives the window it drew: lo, its first minute, and min and max, the least and the most that can be.
+export function cookDayHTML(plan, P, { hold = null, showing = false, before = null, due = null, width = 480, undo = '', when = null, start = null } = {}) {
   const now = P.now, old = before ? dueTimes(before.P) : due && new Map(Object.entries(due));
   const { rows, folded } = cookRows(plan, P, { hold, showing, before });
-  const from = now ?? Math.min(...rows.map((r) => r.due), ...plan.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null));
-  const lo = (Number.isFinite(from) ? from : 12 * 60) - BACK, span = BACK + AHEAD, hi = lo + span;
+  const served = plan.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null);
+  const from = now ?? Math.min(...rows.map((r) => r.due), ...served);
+  const home = (Number.isFinite(from) ? from : 12 * 60) - BACK, span = BACK + AHEAD;
+  // It goes as far as the day's first row and its last end or course, each with the margin, and always as far as
+  // where it opens.
+  const every = [...rows, ...folded];
+  const min = Math.min(home, ...every.map((r) => (r.start ?? r.due) - BACK)), max = Math.max(home, Math.max(...every.map((r) => r.end ?? r.due), ...served) + BACK - span);
+  const lo = start == null ? home : Math.max(min, Math.min(max, start)), hi = lo + span;
   const at = (m) => (m - lo) / span * 100, pct = (m) => at(m).toFixed(3) + '%', inside = (m) => m >= lo && m <= hi;
   const places = before && new Map(planRows(before.plan, before.P).map((r) => [r.tick, r]));
 
@@ -353,10 +373,16 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
   const standing = serves.filter((m) => !fresh.includes(m));
   // A proposed time hangs a line below the flags, beside the old one that it would replace.
   const low = fresh.map((m) => `<span class="flag f-serve low${at(m) > size.serve ? ' left' : ''}" style="left:${pct(m)}">${timed('day.serveFlag', { at: m })}</span>`).join('');
-  const flags = flagsHTML(standing, now, at, size) + (gone.length ? flagsHTML(gone, null, at, size, 'cook.wasFlag').replaceAll('f-serve', 'f-serve gone') : '') + low;
+  // Now, out of view: its flag at that edge, a button that brings the window back. It goes under a serving flag
+  // that is in its way, where the axis's times are.
+  const side = now == null || inside(now) ? '' : now < lo ? 'l' : 'r', wide = AWAY_PX / width * 100;
+  const under = !!side && [...serves, ...gone].some((m) => (side === 'l' ? at(m) < wide : at(m) > 100 - wide - size.serve));
+  const away = side && `<button type="button" class="flag f-now away away-${side}${under ? ' low' : ''}" data-act="backnow" aria-label="${esc(t('cook.backToNow'))}">${esc(t('day.nowFlag'))}</button>`;
+  const flags = flagsHTML(standing, now, at, size) + (gone.length ? flagsHTML(gone, null, at, size, 'cook.wasFlag').replaceAll('f-serve', 'f-serve gone') : '') + low + away;
   const near = 26 / width * span, axis = [];
   for (let m = Math.ceil(lo / 30) * 30; m <= hi; m += 30) {
-    const hidden = [...serves, ...gone, ...(now == null ? [] : [now])].some((x) => Math.abs(x - m) < near) || fresh.some((x) => m > x - size.serve / 100 * span - near && m < x + near);
+    const hidden = [...serves, ...gone, ...(now == null ? [] : [now])].some((x) => Math.abs(x - m) < near) || fresh.some((x) => m > x - size.serve / 100 * span - near && m < x + near)
+      || (under && (side === 'l' ? at(m) < wide + near / span * 100 : at(m) > 100 - wide - near / span * 100));
     if (m - near >= lo && m + near <= hi && !hidden) axis.push(timeHTML(m).replace('class="time"', `class="time" style="left:${pct(m)}"`));
   }
   const line = (kind, m) => (inside(m) ? `<div class="vl ${kind}" style="left:${pct(m)}"></div>` : '');
@@ -364,5 +390,6 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
 
   const course = nextCourse(plan, now), left = planRows(plan, P).filter((r) => r.tick && !isDone(r) && (!course || r.due < toMin(course.servedAt))).length;
   const last = undo || `<span class="togo">${esc(course ? t(left ? 'cook.toGo' : 'cook.noneToGo', { n: left, course: course.name }) : t('cook.toGoEnd', { n: left }))}</span>`;
-  return { head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax">${axis.join('')}${flags}</div>`, rows: `${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div>`, last };
+  // The axis takes the focus, for Left and Right to move the window.
+  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${axis.join('')}${flags}</div>`, rows: `${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div>`, last };
 }

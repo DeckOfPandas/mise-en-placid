@@ -321,7 +321,7 @@ test('a step with a card is not counted again under "Any time"', () => {
 
 test('the any-time panel: its head, its sentence, each job a card with its detail and worded stops, and the serving block', () => {
   const d = settled('11:00'), P = d.P, panel = columnHTML(d.plan, P, { any: true });
-  assert.match(text(panel), /^11 : 00 Cook Plan Food Kitchen Key Any time Close Jobs with no fixed time, and steps that can start early\. Good ones to hand to a spare pair of hands\. Empty the dishwasher 10 mins · any time To do Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 To do Going ✓ Finished Main on the table 14:30$/);
+  assert.match(text(panel), /^Exit cook mode 11 : 00 Cook Plan Food Kitchen Key Any time Close Jobs with no fixed time, and steps that can start early\. Good ones to hand to a spare pair of hands\. Empty the dishwasher 10 mins · any time To do Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 To do Going ✓ Finished Main on the table 14:30$/);
   assert.doesNotMatch(panel, /class="cknext|class="ckslot|ckanybtn|ckmore/, 'it stands in for the slot, Next and the button');
   assert.match(panel, /<button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">Close<\/button>/);
   assert.equal(panel.split('<li class="anycard').length - 1, 2);
@@ -339,13 +339,19 @@ test('the any-time panel: its head, its sentence, each job a card with its detai
   assert.equal(columnHTML(d.plan, d.at('11:00'), { any: true }).split('<li class="anycard').length - 1, 1);
 });
 
-test('the top of the column: the face and the clock, then the pages with Cook chosen, and Key', () => {
+test('the top of the column: the face, "Exit cook mode" and the clock, then the pages with Cook chosen, and Key', () => {
   const { plan, P } = fresh('13:20'), column = columnHTML(plan, P);
-  assert.match(column, /^<div class="cktop"><span class="cklogo"><svg class="bot"[\s\S]*?<\/svg><\/span><span class="cc">/);
-  assert.doesNotMatch(column, /ckwm|Exit cook mode|Mise en/);
+  // Straight after the face, the way out: a secondary button that is a link to Plan.
+  assert.match(column, /^<div class="cktop"><span class="cklogo"><svg class="bot"[\s\S]*?<\/svg><\/span><a class="btn secondary ckexit" href="#plan">Exit cook mode<\/a><span class="cc">/);
+  assert.equal(column.match(/ckexit/g).length, 1);
+  assert.doesNotMatch(column, /ckwm|Mise en/);
   assert.match(column, /<nav class="toggle ckpages" aria-label="Views"><a href="#cook" aria-current="page">Cook<\/a><a href="#plan">Plan<\/a><a href="#food">Food<\/a><a href="#kitchen">Kitchen<\/a><\/nav><button type="button" class="btn secondary" data-act="cookkey">Key<\/button>/);
-  // In a rehearsal its tag is between the face and the clock.
-  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
+  // In a rehearsal the line holds its tag too, so the button says "Exit", and is still named in full.
+  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><a class="btn secondary ckexit" href="#plan" aria-label="Exit cook mode">Exit<\/a><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
+  // On another day, and with no date, it is there as on the day.
+  const off = christmas(), other = planOf(off, 'calm');
+  other.rehearsalTime = null;
+  assert.match(columnHTML(other, compute(off, other, OFF_DAY)), /<\/span><a class="btn secondary ckexit" href="#plan">Exit cook mode<\/a><span class="cc">/);
 });
 
 test('in cook mode a step’s sheet changes nothing but its stops, which are under its title with their words', () => {
@@ -553,4 +559,147 @@ test('the row the "when" line is about is marked, and a time someone gave is a l
   assert.match(row.html, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 13:20\. Earlier\?">13:20<\/button> <\/span><span class="cut">· finishes<\/span><span class="keep"> at 13:35<\/span><\/span>/);
   // The link isn't inside the button that opens the row's sheet.
   assert.doesNotMatch(row.html, /<button[^>]*ckopen[^>]*>(?:(?!<\/button>).)*whenlink/s);
+});
+
+/* ---------- the window, dragged sideways ---------- */
+
+const SPAN = 140, share = (m, lo) => (m - lo) / SPAN * 100;
+const near = (a, b) => Math.abs(a - b) < 0.002;
+const mins = (hhmm) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3);
+// What the axis shows: each time with where it is, the serving flags, and the "now" flag, as a span or as a button.
+const axisOf = (head) => ({
+  times: [...head.matchAll(/<time class="time" style="left:([-\d.]+)%"[^>]*>([\d:]+)<\/time>/g)].map((m) => [mins(m[2]), +m[1]]),
+  serves: [...head.matchAll(/<span class="flag f-serve[^"]*" style="left:([-\d.]+)%">serve <time[^>]*>([\d:]+)/g)].map((m) => [mins(m[2]), +m[1]]),
+  now: head.match(/<span class="flag f-now[^"]*" style="left:([-\d.]+)%">now<\/span>/)?.[1],
+  away: head.match(/<button type="button" class="flag f-now away away-([lr])( low)?" data-act="backnow" aria-label="Back to now">now<\/button>/),
+});
+const linesOf = (rows, kind) => [...rows.matchAll(new RegExp(`<div class="vl ${kind}" style="left:([-\\d.]+)%">`, 'g'))].map((m) => +m[1]);
+const barsOf = (rows) => new Map(rowsOf(rows).map((r) => [r.id, { left: r.html.match(/class="dbar" style="left:([-\d.]+)%/)?.[1], ghost: r.html.match(/class="dbar ghost" style="left:([-\d.]+)%/)?.[1], cut: r.html.match(/class="dtrack((?: cut-[lr])*)"/)[1].trim() }]));
+const served = (plan) => plan.courses.map((c) => mins(c.servedAt));
+
+test('the window opens at now, and moved, the axis, the flags, the lines and every bar are placed by where it starts', () => {
+  const d = fresh('13:20'), now = 13 * 60 + 20, opens = cookDayHTML(d.plan, d.P, { showing: true });
+  assert.equal(opens.lo, now - 20);
+  assert.deepEqual(cookDayHTML(d.plan, d.P, { showing: true, start: null }).head, opens.head);
+  const all = new Map(cookRows(d.plan, d.P, { showing: true }).rows.map((r) => [r.tick, r]));
+  for (const by of [0, 10, 75, 90, -15, -120]) {
+    const lo = opens.lo + by, day = cookDayHTML(d.plan, d.P, { showing: true, start: lo }), axis = axisOf(day.head), bars = barsOf(day.rows);
+    assert.equal(day.lo, lo);
+    // The half-hours in the window, each at its place; none outside it.
+    assert.ok(axis.times.length >= 2, `${by}: ${axis.times}`);
+    for (const [m, at] of axis.times) assert.ok(m % 30 === 0 && m > lo && m < lo + SPAN && near(at, share(m, lo)), `${by}: ${m} at ${at}`);
+    // A serving time in the window has its flag and its line there; one outside has neither.
+    const inside = served(d.plan).filter((m) => m >= lo && m <= lo + SPAN);
+    assert.deepEqual(axis.serves.map(([m]) => m), inside);
+    for (const [m, at] of axis.serves) assert.ok(near(at, share(m, lo)));
+    assert.deepEqual(linesOf(day.rows, 'serve').map((x) => x.toFixed(2)), inside.map((m) => share(m, lo).toFixed(2)));
+    // Now, while it is in the window: the flag as it always is, and its line.
+    const seen = now >= lo && now <= lo + SPAN;
+    assert.equal(axis.now != null, seen);
+    assert.equal(linesOf(day.rows, 'now').length, seen ? 1 : 0);
+    if (seen) assert.ok(near(+axis.now, share(now, lo)) && near(linesOf(day.rows, 'now')[0], share(now, lo)));
+    // Every row has its bar or its mark where its time is, and one the window's edge cuts fades there.
+    assert.equal(bars.size, all.size);
+    for (const [id, bar] of bars) {
+      const r = all.get(id);
+      if (r.kind !== 'reminder') assert.ok(near(+bar.left, share(r.start, lo)), `${by}: ${r.name} at ${bar.left}`);
+      assert.equal(bar.cut, [r.start < lo && r.end > lo ? 'cut-l' : '', r.end > lo + SPAN && r.start < lo + SPAN ? 'cut-r' : ''].filter(Boolean).join(' '), r.name);
+    }
+    // The list is the same rows in the same order, wherever the window is.
+    assert.deepEqual(rowsOf(day.rows).map((r) => r.id), rowsOf(opens.rows).map((r) => r.id));
+  }
+  const marks = (day) => rowsOf(day.rows).filter((r) => all.get(r.id).kind === 'reminder').map((r) => +r.html.match(/class="mk-ck" style="left:([-\d.]+)%/)[1]);
+  assert.ok(marks(opens).length > 0);
+  marks(cookDayHTML(d.plan, d.P, { showing: true, start: opens.lo + 10 })).forEach((at, i) => assert.ok(near(at, marks(opens)[i] - 10 / SPAN * 100)));
+});
+
+test('the window goes no further than the day\'s first row and its last end or course, each with 20 minutes of margin', () => {
+  const d = fresh('13:20'), opens = cookDayHTML(d.plan, d.P), all = cookRows(d.plan, d.P, { showing: true }).rows;
+  const first = Math.min(...all.map((r) => r.start)), last = Math.max(...all.map((r) => r.end), ...served(d.plan));
+  assert.deepEqual([opens.min, opens.max], [first - 20, last + 20 - SPAN]);
+  assert.ok(opens.min < opens.lo && opens.lo < opens.max);
+  // Asked for more, it stops at the end; the folded rows count though they aren't drawn.
+  const early = cookDayHTML(d.plan, d.P, { start: -5000 }), late = cookDayHTML(d.plan, d.P, { start: 5000 });
+  assert.deepEqual([early.lo, late.lo], [first - 20, last + 20 - SPAN]);
+  assert.deepEqual([early.min, early.max, late.min, late.max], [opens.min, opens.max, opens.min, opens.max]);
+  assert.ok(near(+barsOf(cookDayHTML(d.plan, d.P, { showing: true, start: -5000 }).rows).get(all.find((r) => r.start === first).tick).left, 20 / SPAN * 100));
+  // Where it opens is always within reach: before the first row, and after the last.
+  for (const time of ['06:00', '23:00']) {
+    const P = d.at(time), day = cookDayHTML(d.plan, P), now = mins(time);
+    assert.equal(day.lo, now - 20);
+    assert.ok(day.min <= day.lo && day.lo <= day.max, time);
+    assert.equal(cookDayHTML(d.plan, P, { start: day.lo }).head, day.head);
+  }
+});
+
+test('now out of view: its flag at that edge of the axis, a button that says "Back to now"; in view it is no button', () => {
+  const d = fresh('13:20'), now = 13 * 60 + 20, at = (start) => cookDayHTML(d.plan, d.P, { start });
+  const later = at(now + 30), earlier = at(now - SPAN - 30), seen = at(now - 60);
+  assert.deepEqual([later.lo, earlier.lo], [now + 30, now - SPAN - 30]);
+  assert.equal(axisOf(later.head).away?.[1], 'l');
+  assert.equal(axisOf(earlier.head).away?.[1], 'r');
+  for (const day of [later, earlier]) {
+    assert.equal(axisOf(day.head).now, undefined);
+    assert.equal(day.head.match(/f-now/g).length, 1);
+    assert.equal(linesOf(day.rows, 'now').length, 0);
+  }
+  assert.equal(axisOf(seen.head).away, null);
+  assert.ok(near(+axisOf(seen.head).now, 60 / SPAN * 100));
+  assert.doesNotMatch(seen.head, /backnow|<button/);
+  // At the very edge of the window, now is still in view.
+  assert.equal(axisOf(at(now).head).away, null);
+  assert.equal(axisOf(at(now - SPAN).head).away, null);
+  assert.equal(axisOf(at(now + 1).head).away[1], 'l');
+  // The axis takes the focus, and keeps its place in the page whether or not the button is in it.
+  for (const day of [later, seen]) assert.match(day.head, /<div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="Timeline\. The left and right arrow keys move it\.">/);
+});
+
+test('the flag goes under a serving flag that is in its way, and the axis has no time there', () => {
+  const d = fresh('16:00'), [main] = served(d.plan), at = (start) => cookDayHTML(d.plan, d.P, { start });
+  assert.ok(main < 16 * 60 - 20);
+  // The main's flag is 45 minutes from the right-hand end, where the "now" flag is; then 60, which leaves it room.
+  const close = at(main + 45 - SPAN), clear = at(main + 60 - SPAN);
+  assert.deepEqual([axisOf(close.head).away?.slice(1), axisOf(clear.head).away?.slice(1)], [['r', ' low'], ['r', undefined]]);
+  assert.deepEqual(axisOf(close.head).serves.map(([m]) => m), [main]);
+  const half = (day) => axisOf(day.head).times.map(([m]) => m).includes(main + 30);
+  assert.deepEqual([half(close), half(clear)], [false, true]);
+});
+
+test('a plan with no now, off its day and not rehearsed: the window moves, and there is no flag', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm');
+  plan.rehearsalTime = null;
+  const P = compute(doc, plan, OFF_DAY), opens = cookDayHTML(plan, P), all = cookRows(plan, P, { showing: true }).rows;
+  assert.equal(P.now, null);
+  assert.equal(opens.lo, Math.min(...all.map((r) => r.due)) - 20);
+  for (const by of [60, 200, 5000]) {
+    const day = cookDayHTML(plan, P, { start: opens.lo + by }), lo = Math.min(opens.max, opens.lo + by);
+    assert.equal(day.lo, lo);
+    assert.doesNotMatch(day.head + day.rows, /f-now|backnow|vl now/);
+    for (const [id, bar] of barsOf(day.rows)) assert.ok(near(+bar.left, share(all.find((r) => r.tick === id).start, lo)));
+  }
+  assert.ok(opens.max > opens.lo + 200);
+});
+
+test('Placido\'s fix previewed with the window moved: the old bars and the new are both placed by where it starts', () => {
+  const { plan, P, fix } = wrong(), opts = { before: { plan, P }, showing: true };
+  const opens = cookDayHTML(fix.plan, fix.P, opts), was = barsOf(opens.rows);
+  for (const by of [45, -90]) {
+    const day = cookDayHTML(fix.plan, fix.P, { ...opts, start: opens.lo + by }), bars = barsOf(day.rows), moved = by / SPAN * 100;
+    assert.equal(day.lo, opens.lo + by);
+    let ghosts = 0;
+    for (const [id, bar] of bars) {
+      assert.ok(near(+bar.left, +was.get(id).left - moved), id);
+      assert.equal(bar.ghost == null, was.get(id).ghost == null);
+      if (bar.ghost == null) continue;
+      ghosts++;
+      assert.ok(near(+bar.ghost, +was.get(id).ghost - moved), id);
+    }
+    assert.ok(ghosts > 5);
+    // The serving time that would go, and the one that would come.
+    const flag = (head, re) => +head.match(re)[1];
+    for (const re of [/f-serve gone[^"]*" style="left:([-\d.]+)%/, /f-serve low[^"]*" style="left:([-\d.]+)%/]) {
+      if (re.test(opens.head) && re.test(day.head)) assert.ok(near(flag(day.head, re), flag(opens.head, re) - moved));
+    }
+    assert.deepEqual(rowsOf(day.rows).map((r) => r.id), rowsOf(opens.rows).map((r) => r.id));
+  }
 });

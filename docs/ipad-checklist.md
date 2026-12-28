@@ -63,8 +63,9 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | # | Question | Answer |
 |---|---|---|
 | 15 | With the iPad on its side, does the screen come in two parts: a tinted column on the left, about a third of the width, with a pink line down its right edge, and the day on the right? Is anything cut off at any edge? | |
-| 15a | In the left column: can you see Placido's face and the clock, the row **Cook / Plan / Food / Kitchen** with **Key** beside it, the yellow "to confirm in the list" band, one big card under NEXT with smaller cards under it, the **Any time** button, and "Main on the table" at the foot, all without scrolling? | |
+| 15a | In the left column: can you see Placido's face, an **Exit cook mode** button and the clock, the row **Cook / Plan / Food / Kitchen** with **Key** beside it, the yellow "to confirm in the list" band, one big card under NEXT with smaller cards under it, the **Any time** button, and "Main on the table" at the foot, all without scrolling? | |
 | 15a2 | Is **Cook** the dark one in that row? Are the four easy to hit, one at a time? | |
+| 15a3 | Tap **Exit cook mode**. Are you on Plan? Tap **Cook**, first in the header. Are you back in cook mode, with every stop as you left it? | |
 | 15b | Try to scroll the left column. It should not move. Does it? | |
 | 15b2 | Scroll the day on the right. The left column should stay still, and so should the line at the top of the day with the plan's name and the times. Do they? | |
 | 15c | Every row in the day starts with three stops in one pill: To do, Going, Finished. Under the "To confirm" rows, find a row whose big circle is at the left (To do) and tap its middle stop. How long until the big circle moves there, half blue: at once, a beat, or about how many seconds? | |
@@ -91,6 +92,13 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 20a | The rows in the day are shorter than they were, and their words smaller. Find a row whose title takes two lines with a line of detail under it. Is any of it cut off, or touching the row above or below? | |
 | 21 | With a wet or floury finger, do the stops work first time? Do you ever hit the one beside the one you meant? | |
 | 21a | Scroll the day down, then leave it alone for a minute. Does it go back to the top by itself? | |
+| 21a2 | Put a finger on a row's bar, or on the line of times at the top of the day, and drag it to the left. Do the times, the bars and the lines all move together, with the list staying as it is? Does a blue "now" flag with an arrowhead appear at the left end of the line of times? Did any sheet open, or any stop change? | |
+| 21a3 | Drag it to the right, past where it started. Does it stop a little before the day's first bar? Is the "now" flag at the right end now? Tap the flag. Does the day jump back to now? | |
+| 21a4 | Drag it to the left again and leave it alone for a minute. Does it go back to now by itself? | |
+| 21a5 | Start on a row's bar and drag up and down. Does the list scroll as it always did? Is it ever hard to scroll the list without moving the times, or to move the times without scrolling the list? | |
+| 21a6 | In Chrome, not the app, with the iPad on its side, open cook mode. Does the screen come in two parts, as it does in the app, with **Exit cook mode**, the pages, the big card under NEXT and "Main on the table" all in the left column without scrolling? Is anything in the column cut off? | |
+| 21a7 | Still in Chrome, turn the iPad upright and scroll to the bottom of the page. Is the row **Cook / Plan / Food / Kitchen** with **Key** still at the top of the screen, with the line of times under it? Does it cover a row's stops or its time? Tap **Plan**. Does it leave cook mode? | |
+| 21a8 | Drag the times sideways with a finger, lift it while it's still moving, and at once tap a row's **Finished**. Does the tick land every time? | |
 | 21b | Press **Key**. Does it open over the day, with Light / Auto / Dark beside **Close** at the top and the version as its last line, all on screen without scrolling? Is that version the same as the one in Save and load? | |
 | 21c | Turn the iPad upright. The column's contents should sit above the day, with the big card across the top and the smaller ones side by side under it, and the page should scroll. Is anything cut off or on top of anything else? Open **Any time** like this: does the panel take the column's place, above the day? Close it and turn the iPad back: do the two parts come back side by side? | |
 | 21d | Tap **Food** in the row of pages. Is **Cook** first in the header there, before Plan? Tap it. Are you back in cook mode, with every stop as you left it? The same by **Kitchen**. | |
