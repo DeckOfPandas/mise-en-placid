@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from .conftest import ON_THE_DAY, ROOT, plan_of
+from .conftest import ON_THE_DAY, count_compute, plan_of
 
 UNDO = '#undoBar [data-act=undo]'
 OPEN = '.drow.s-unconfirmed'
@@ -309,11 +309,7 @@ def test_a_proposal_survives_a_redraw_and_not_now_puts_it_away(wrong):
 
 def test_each_tap_works_the_plan_out_once(app, calm, base):
     a = app(calm, at=ON_THE_DAY)
-    source = (ROOT / 'js/model/compute.js').read_text()
-    name = 'export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {}) {'
-    assert name in source
-    a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
-        body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
+    count_compute(a.context)
     page = a.open('#plan')
     for what in (f'#dayRows {GO}', '#undoBar [data-act=whenback]', '#nextUp [data-to=notStarted]', f'#dayRows {OPEN} {AT}', '[data-act=confirmall]', UNDO):
         page.evaluate('globalThis.worked = 0')

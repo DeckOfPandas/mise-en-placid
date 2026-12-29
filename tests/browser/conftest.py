@@ -13,6 +13,7 @@ import copy
 import functools
 import http.server
 import json
+import re
 import threading
 import time
 from datetime import datetime
@@ -31,6 +32,16 @@ ANOTHER_DAY = datetime(2026, 12, 14, 19, 0, tzinfo=LONDON)
 # The longest a run of these may take, in minutes, before it says so: one foreground command's worth.
 BUDGET = 10
 STARTED = time.monotonic()
+
+
+def count_compute(context):
+    """Serves js/model/compute.js with compute() counting its calls in globalThis.worked. It finds the function by its
+    name, whatever options it takes."""
+    source = (ROOT / 'js/model/compute.js').read_text()
+    heads = re.findall(r'^export function compute\(.*\) \{$', source, flags=re.M)
+    assert len(heads) == 1, heads
+    body = source.replace(heads[0], heads[0] + ' globalThis.worked = (globalThis.worked || 0) + 1;')
+    context.route('**/js/model/compute.js', lambda r: r.fulfill(body=body, content_type='text/javascript'))
 
 
 def pytest_collection_modifyitems(config, items):

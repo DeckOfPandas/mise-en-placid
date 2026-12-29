@@ -140,7 +140,7 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 
 ## 4c. Typing, heating times and the logo
 
-These came with the small fixes. If an oven on Kitchen has no **Heats up from cold in (mins)** field, this version doesn't have them yet: skip this part.
+These came with the small fixes.
 
 | # | Question | Answer |
 |---|---|---|
