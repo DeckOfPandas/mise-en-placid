@@ -65,10 +65,10 @@ def example(browser, base):
 class App:
     """One browser context (one person's browser) with saved data already in it."""
 
-    def __init__(self, browser, base, saved=None, at=ANOTHER_DAY, size=(1366, 1024)):
+    def __init__(self, browser, base, saved=None, at=ANOTHER_DAY, size=(1366, 1024), **context):
         self.base = base
         self.context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, timezone_id='Europe/London',
-                                           locale='en-GB', service_workers='block', accept_downloads=True)
+                                           locale='en-GB', service_workers='block', accept_downloads=True, **context)
         self.context.clock.install(time=at)
         self.errors = []
         if saved is not None:
