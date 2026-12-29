@@ -119,14 +119,17 @@ test('each row says "Not confirmed" and has a dotted stop, the band counts them,
   assert.ok(flagged.length > 8);
   const strip = nextStrip(plan, P);
   assert.deepEqual(strip.late, []);
-  // Reminders have no row of their own.
-  assert.equal(strip.unticked.length, flagged.length + P.reminders.filter((r) => r.unconfirmed).length);
+  // A reminder's row is "Order by time"'s own: planRows() has none.
+  const reminders = P.reminders.filter((r) => r.unconfirmed).length, all = flagged.length + reminders;
+  assert.equal(reminders, 2);
+  assert.equal(strip.unticked.length, all);
   const html = nextHTML(plan, P), day = dayHTML(plan, P, { planOrder: 'time', planWindow: 'near' }).rows;
   assert.ok(html.includes(`<b>${strip.unticked.length} not confirmed</b>`), html);
   assert.equal((html.match(/class="nextline/g) || []).length, 1);
   assert.match(html.split('class="nextline')[1], /class="mark m-(started|done) on imp"/);
-  assert.equal((day.match(/class="drow [^"]*s-unconfirmed/g) || []).length, flagged.length);
-  assert.equal((day.match(/Not confirmed · assumed/g) || []).length, flagged.length);
-  assert.equal((day.match(/class="mark m-\w+ on imp"/g) || []).length, flagged.length, 'one dotted stop a row');
+  assert.equal((day.match(/class="drow [^"]*s-unconfirmed/g) || []).length, all);
+  assert.equal((day.match(/class="drow k-reminder s-unconfirmed/g) || []).length, reminders);
+  assert.equal((day.match(/Not confirmed · assumed/g) || []).length, all);
+  assert.equal((day.match(/class="mark m-\w+ on imp"/g) || []).length, all, 'one dotted stop a row');
   assert.deepEqual(Object.keys(states(P)).length, P.blocks.length);
 });

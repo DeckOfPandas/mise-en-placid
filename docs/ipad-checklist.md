@@ -107,6 +107,9 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 22a | Before 15h there should be no LATE card and no striped box. The day should start with a yellow header, "To confirm: … jobs since …", and under it every job nobody has confirmed, each with a dotted circle. Is that what you saw? Can you tell a dotted circle from a solid one at arm's length? | |
 | 22b | Press **All … went to plan** at the right of that header, then **Undo** on the bottom line. It should wait for you. Then tap one dotted circle: that job alone should be confirmed, and leave the group after 8 seconds. Is 8 seconds long enough to find that Undo? | |
 | 22c | Scroll the hours in a **Serving time** picker, then go back to the time it had and leave it. Are the table jobs' times the same as before? | |
+| 22d | In cook mode's list, every reminder ("Turkey: baste") should have a row of its own at its time, with two stops and, once the line of times reaches it, a dot on its track. Are there too many rows now, on the iPad or on the phone? Tap **Finished** on one that also has a card on the left: do the card and the row both show it? | |
+| 22e | On Plan, **Order by time**: is each reminder's dot right under or over the dot on its step's bar? Tap the row's name: does its step's sheet open? In **Order by oven** a reminder should be only the dot on its bar. | |
+| 22f | On Food with the iPad on its side, open a step: does its row run into the editor beside it, with no gap and no line between them? | |
 
 Set the date back when you've finished.
 

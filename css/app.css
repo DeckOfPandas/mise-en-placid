@@ -1007,7 +1007,7 @@ button.dhead .dn { padding-block: var(--space-2); }
   .editing .rds, .editing .rds:has(> .rkind:only-child) { display: block; font: 400 var(--type-small) var(--font-text); }
   .editing .rkind { display: inline; }
   .editing .rds::before { content: none; }
-  .editing .prow.is-open { position: relative; z-index: 1; margin-right: calc(-1 * (var(--space-3) + var(--border-strong))); }
+  .editing .prow.is-open { position: relative; z-index: 1; width: auto; margin-right: calc(-1 * (var(--space-3) + var(--border-strong))); }
   .editing .prow.is-open .pbox, .editing .prow.is-open:is(:hover, :active) .pbox { padding-right: calc(2 * var(--space-3)); border: var(--border-strong) solid var(--ink); border-right: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); background: var(--panel); }
   .editing .pfoot { flex-direction: column; align-items: flex-start; }
   .editing .pready { order: -1; padding: var(--space-1) var(--space-3); }

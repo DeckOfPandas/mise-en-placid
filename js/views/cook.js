@@ -2,10 +2,9 @@
 // are Plan's own (plan.js). Everything here returns HTML but fitColumn(), which measures it.
 import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
-import { whereText } from '../model/events.js';
 import { problems } from '../model/fix.js';
 import { dueTimes, findTickable } from '../model/progress.js';
-import { badge, barHTML, couldDo, esc, flagsHTML, markHTML, momentStatus, nextStrip, planRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
+import { badge, barHTML, couldDo, esc, flagsHTML, markHTML, MARK_PX, nextStrip, planRows, reminderRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
 import { BOT } from './sheet.js';
 
 // The axis: this many minutes back from now, and ahead.
@@ -14,8 +13,6 @@ export const BACK = 20, AHEAD = 120;
 const AWAY_PX = 72;
 // The Next cards at most: one full card, and a queue of four.
 export const MOST_CARDS = 5;
-// A reminder's mark on a row's track, from edge to edge.
-const MARK_PX = 12;
 // The pages cook mode's toggle leaves for, after Cook itself.
 const PAGES = ['plan', 'food', 'kitchen'];
 const CHEVRON = '<span class="chev" aria-hidden="true">›</span>';
@@ -270,12 +267,9 @@ export const nextCourse = (plan, now) => plan.courses.filter((c) => toMin(c.serv
 
 const isDone = (r) => r.state === 'done';
 
-// A reminder has a row only while it's not confirmed: in the "To confirm" group, or held from when it was there.
-const reminderRows = (P, hold) => P.reminders.filter((r) => r.unconfirmed || hold?.has(r.id)).map((r) => {
-  const p = P.place.get(r.block.step.id);
-  return { kind: 'reminder', tick: r.id, key: r.block.key, name: r.text, title: r.text, detail: p ? whereText(p) : '', due: r.due, start: r.at, end: r.at,
-    moment: true, said: null, state: r.state, implicit: r.implicit, unconfirmed: r.unconfirmed, late: r.late, stat: momentStatus(r) };
-});
+// When the plan expects each row, by id: dueTimes(), and each reminder's time. A fix that's only proposed places
+// the rows by these, from the plan as it was.
+const placesOf = (P) => new Map([...dueTimes(P), ...P.reminders.map((r) => [r.id, r.due])]);
 
 // The day's rows, and which of them are folded away. First the "To confirm" group (grouped): on the day itself, every
 // row that's not confirmed, in time order, in view until someone confirms or answers it. Then the rest, in the order
@@ -285,8 +279,8 @@ const reminderRows = (P, hold) => P.reminders.filter((r) => r.unconfirmed || hol
 // stops off. showing: the fold is open.
 // before: the plan and P from before a fix that's only proposed. They set the order, so that previewing it moves no row.
 export function cookRows(plan, P, { hold = null, showing = false, before = null } = {}) {
-  const rows = [...planRows(plan, P).filter((r) => r.tick), ...reminderRows(P, hold)];
-  const spots = new Map([...(hold?.keys() || [])].map((id, i) => [id, i])), old = before && dueTimes(before.P);
+  const rows = [...planRows(plan, P).filter((r) => r.tick), ...reminderRows(P)];
+  const spots = new Map([...(hold?.keys() || [])].map((id, i) => [id, i])), old = before && placesOf(before.P);
   const place = (r) => old?.get(r.tick) ?? r.due;
   const still = new Set(rows.map((r) => r.tick));
   for (const [id, r] of hold || []) if (!still.has(id)) rows.push({ ...r, gone: true });
@@ -355,8 +349,8 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
     const cut = [r.start < lo && r.end > lo ? ' cut-l' : '', r.end > hi && r.start < hi ? ' cut-r' : ''].join('');
     const act = r.key ? `data-act="bar" data-k="${esc(r.key)}"` : `data-act="row" data-id="${esc(r.tick)}"`;
     // A reminder's mark is the dot it has on its step's bar, at its time. At either end of the window it is drawn
-    // whole, just inside the track.
-    const bar = r.kind === 'reminder' ? `<i class="mk-ck" style="left:${(inside(r.due) ? Math.max(half, Math.min(100 - half, at(r.due))) : at(r.due)).toFixed(3)}%"></i>` : barHTML(r, pct, span, lo, before && was != null ? places.get(r.tick)?.start : null);
+    // whole, just inside the track. With its time outside the window it has none: part of one would show at an edge.
+    const bar = r.kind === 'reminder' ? (inside(r.due) ? `<i class="mk-ck" style="left:${Math.max(half, Math.min(100 - half, at(r.due))).toFixed(3)}%"></i>` : '') : barHTML(r, pct, span, lo, before && was != null ? places.get(r.tick)?.start : null);
     return `<li class="ckrow k-${r.kind}${status ? ' s-' + status : ''}${toConfirm ? ' toconfirm' : ''}${when === r.tick ? ' s-when' : ''}" data-id="${esc(r.tick)}" data-due="${r.due}"${hold?.get(r.tick)?.tall ? ` style="height:${hold.get(r.tick).tall}px"` : ''}>`
       + `${stopsHTML({ ...r, id: r.tick }, r.name, r.gone ? null : now)}${timeHTML(r.due)}`
       + `<div class="ckmain"><span class="cklabel"><button type="button" class="row-btn ckopen" ${act}><span class="cktitle">${toConfirm ? '' : rowBadge(status)}${esc(r.name)}</span></button>`
@@ -401,7 +395,7 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
   const line = (kind, m) => (inside(m) ? `<div class="vl ${kind}" style="left:${pct(m)}"></div>` : '');
   const lines = standing.concat(fresh).map((m) => line('serve', m)).join('') + gone.map((m) => line('serve gone', m)).join('') + (now == null ? '' : line('now', now));
 
-  const course = nextCourse(plan, now), left = planRows(plan, P).filter((r) => r.tick && !isDone(r) && (!course || r.due < toMin(course.servedAt))).length;
+  const course = nextCourse(plan, now), left = [...planRows(plan, P), ...reminderRows(P)].filter((r) => r.tick && !isDone(r) && (!course || r.due < toMin(course.servedAt))).length;
   const last = undo || `<span class="togo">${esc(course ? t(left ? 'cook.toGo' : 'cook.noneToGo', { n: left, course: course.name }) : t('cook.toGoEnd', { n: left }))}</span>`;
   // The axis takes the focus, for Left and Right to move the window.
   return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${axis.join('')}${flags}</div>`, rows: `${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div>`, last };
