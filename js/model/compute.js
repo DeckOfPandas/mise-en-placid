@@ -1,10 +1,11 @@
 // Everything a page needs for one plan, in the order that matters:
-// timing → hands → progress → placing → events. Reads the plan; never changes it.
+// timing → hands → progress → placing (ovens, then the hob) → events. Reads the plan; never changes it.
 import { timeBlocks, reminderMoments } from './schedule.js';
 import { fitHands } from './hands.js';
 import { project, nowOf, projectMoments } from './progress.js';
-import { solve, pickOf, inOven, usesKit, kitIsLeft, BUDGET } from './planner.js';
-import { placementIssues, heldTooLong, ovenEvents, hobClashes, kitEvents, TURN } from './events.js';
+import { solve, pickOf, inOven, usesKit, kitIsLeft, hasBegun, BUDGET } from './planner.js';
+import { placeHob, hobPickOf, zoneIsLeft } from './hob.js';
+import { placementIssues, hobIssues, heldTooLong, ovenEvents, hobClashes, kitEvents, TURN } from './events.js';
 
 export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.kitchenId) || doc.kitchens[0];
 
@@ -31,17 +32,23 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
   const { blocks, units, late, jobs, itemReady } = timing(plan, now, issue);
   const solution = solve(kitchen, kit, blocks, budget);
   const place = solution.place;
+  const hobs = placeHob(kitchen, kit, blocks, { place, piece: kitById });
 
   // Placido's choices to keep as lastPlacement: for steps that leave something to him, and for any that has
-  // begun, whose shelf must not change now.
+  // begun, whose shelf, zone and pan must not change now.
   const picks = {};
   for (const b of blocks) {
-    const p = place.get(b.step.id);
-    if (inOven(b.step) && p && (b.step.ovenId === 'auto' || (usesKit(b.step) && kitIsLeft(b.step)) || b.state !== 'notStarted')) picks[b.step.id] = pickOf(p);
+    const s = b.step, p = place.get(s.id), h = hobs.on.get(s.id);
+    if (inOven(s) && p && (s.ovenId === 'auto' || (usesKit(s) && kitIsLeft(s)) || hasBegun(b))) picks[s.id] = pickOf(p);
+    if (h && (h.zone || h.kit) && (zoneIsLeft(s, kitchen) || s.kitId === 'auto' || hasBegun(b))) picks[s.id] = hobPickOf(h);
   }
 
-  const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, picks, issues, turn };
+  // onHob(step): the zone and the piece of kit a hob step cooks on and in, by hand or by Placido's choice: { zone,
+  // kit }, either null where there is none.
+  const onHob = (step) => hobs.on.get(step.id) || { zone: null, kit: null };
+  const P = { doc, plan, kitchen, kit, oven, hob, kitById, blocks, units, now, late, jobs, itemReady, solution, place, hobs, onHob, picks, issues, turn };
   placementIssues(P, issue);
+  hobIssues(P, issue);
   P.reminders = blocks.flatMap(reminderMoments);
   heldTooLong(units, issue);
   P.extras = [...ovenEvents(P, issue)];
@@ -52,6 +59,8 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
 }
 
 export const samePlace = (a, b) => (a && b ? pickOf(a) === pickOf(b) : !a && !b);
+// The same zone and the same pan: for a hob step, as onHob() gives them.
+export const sameOnHob = (a, b) => hobPickOf(a) === hobPickOf(b);
 
 // "Keep it here": pin the oven and kit Placido chose for a step. The shelf follows from lastPlacement. A step in the
 // same dish as the step before keeps saying so: its dish is already settled.

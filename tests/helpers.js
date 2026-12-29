@@ -162,8 +162,8 @@ const step = ([label, kind, mins, more = {}]) => ({
   ...more,
 });
 
-// Foods: [name, servedAt, steps, { cm, finish }], each of one part. finish: its finishing steps.
-export function meal(foods, { ovens = [plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]], { grills: true })], kit = TINS } = {}) {
+// Foods: [name, servedAt, steps, { cm, finish }], each of one part. finish: its finishing steps. zones: the hob's.
+export function meal(foods, { ovens = [plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]], { grills: true })], kit = TINS, zones = [{ id: 'h1', name: 'Front left', note: '' }] } = {}) {
   const times = [...new Set(foods.map((f) => f[1]))];
   const plan = {
     id: 'p', name: 'Meal', date: '2026-12-25', kitchenId: 'k', cooks: 1, rehearsalTime: null, progress: {}, rehearsalProgress: {}, jobs: [],
@@ -175,7 +175,7 @@ export function meal(foods, { ovens = [plainOven('main', 'Main oven', [['Upper',
     })),
   };
   const doc = load({ app: 'mise-en-placid', schema: SCHEMA, currentPlanId: 'p', kit, plans: [plan],
-    kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: [{ id: 'h1', name: 'Front left', note: '' }] }],
+    kitchens: [{ id: 'k', name: 'Kitchen', ovens, hobZones: zones }],
     ui: { planOrder: 'time', planWindow: 'all', openItems: {}, kitchenShown: 'k' } });
   return { doc, plan: doc.plans[0] };
 }

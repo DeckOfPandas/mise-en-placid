@@ -163,7 +163,9 @@ test('a proposal left on screen is checked again as the clock moves, and goes on
 
 test('a clash that stays is said to stay', () => {
   const { doc, plan, at, clock, block } = realDay();
-  itemOf(plan, 'Gravy').parts[0].steps.find((s) => s.kind === 'hob').hobZoneId = null;
+  // The gravy and the pancetta are both set to zone 2, and are on the hob together whenever the main is served.
+  itemOf(plan, 'Gravy').parts[0].steps.find((s) => s.kind === 'hob').hobZoneId = 'z2';
+  stepOf(plan, 'Cabbage with pancetta and chestnuts', 'Fry until crisp').hobZoneId = 'z2';
   untick(plan, at('13:20'), block(at('13:20'), 'Roast potatoes', 'Parboil').step.id, 'notStarted');
   at('13:20');
   const fix = proposeFix(doc, plan, clock('13:20'));

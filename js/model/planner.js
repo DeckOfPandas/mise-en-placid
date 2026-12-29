@@ -7,8 +7,11 @@ import { fits } from './geometry.js';
 export const SIZES = ['small', 'medium', 'large'];
 export const BUDGET = 25000;
 
+// A saucepan or a frying pan: kit for the hob that never goes in an oven. Of the two, Placido chooses only a 'pan'.
+export const isPan = (kind) => kind === 'pan' || kind === 'fryingPan';
+
 export const accepts = (needs, kind) =>
-  needs === 'any' ? kind !== 'pan' : needs === 'tinOrTray' ? kind === 'roastingTin' || kind === 'bakingTray' : needs === kind;
+  needs === 'any' ? !isPan(kind) : needs === 'tinOrTray' ? kind === 'roastingTin' || kind === 'bakingTray' : needs === kind;
 
 // oven|shelf|kit; a microwave step has neither shelf nor kit.
 export const pickOf = (c) => `${c.oven.id}|${c.shelf?.id ?? ''}|${c.kit?.id ?? ''}`;
@@ -25,8 +28,19 @@ export const PREVIOUS = 'previous';
 export const kitIsLeft = (step) => step.kitId === 'auto' || step.kitId === PREVIOUS;
 export const can = (oven, mode) => (mode === 'roast' ? !!oven.kind && oven.kind !== 'none' : mode === 'grill' ? !!oven.grills : !!oven.microwaves);
 // Whether a step's food is in a dish that can go in an oven: an oven or grill step's is, and a hob step's unless it's
-// in a pan, or in nothing. kitById: a Map of the plan's kit.
-export const inDish = (step, kitById) => usesKit(step) || (step.kind === 'hob' && !!step.kitId && !!kitById.get(step.kitId) && kitById.get(step.kitId).kind !== 'pan');
+// in a pan, in nothing, or in whichever pan Placido chooses. kitById: a Map of the plan's kit.
+export const inDish = (step, kitById) => usesKit(step) || (step.kind === 'hob' && !!step.kitId && !!kitById.get(step.kitId) && !isPan(kitById.get(step.kitId).kind));
+// Whether a step has begun: started or done, ticked or assumed.
+export const hasBegun = (block) => !!block.state && block.state !== 'notStarted';
+// What a hob step's lastPlacement names: "zone||kit", either half empty.
+export const lastOnHob = (step) => { const [zone = '', , kit = ''] = String(step.lastPlacement || '').split('|'); return { zone, kit }; };
+// The piece of kit a hob step is kept to: the one it names or, for one that has begun with its pan left to Placido,
+// the one it was last in. null for a step in nothing, and for one whose pan is still his to choose.
+export const heldOnHob = (block, kitById) => {
+  const s = block.step;
+  if (s.kitId !== 'auto') return s.kitId || null;
+  return hasBegun(block) && kitById.has(lastOnHob(s).kit) ? lastOnHob(s).kit : null;
+};
 // The nearest step before steps[i] that has a dish, or null: by-hand, resting and microwave steps are passed over.
 export const dishBefore = (steps, i, kitById) => { for (let k = i - 1; k >= 0; k--) if (inDish(steps[k], kitById)) return steps[k]; return null; };
 
@@ -332,7 +346,8 @@ function sameDish(kitchen, kit, blocks, kitById) {
 // mode. Cost is hard × 1000 + soft, so fewer hard always wins.
 export function solve(kitchen, kit, blocks, budget = BUDGET) {
   const kitById = new Map(kit.map((x) => [x.id, x]));
-  const placed = blocks.filter((b) => b.step.kind === 'hob' && b.step.kitId).map((b) => ({ b, oven: null, shelf: null, kitId: b.step.kitId }));
+  // Kit already in use on the hob. A pan Placido has yet to choose isn't: it never goes in an oven.
+  const placed = blocks.filter((b) => b.step.kind === 'hob' && heldOnHob(b, kitById)).map((b) => ({ b, oven: null, shelf: null, kitId: heldOnHob(b, kitById) }));
   const { cands, groups } = sameDish(kitchen, kit, blocks, kitById);
   const order = blocks.filter((b) => inOven(b.step)).map((b) => ({ b, c: cands.get(b) || candidates(kitchen, kit, b), group: groups.get(b) || null }))
     .sort((x, y) => x.c.length - y.c.length || (y.b.end - y.b.start) - (x.b.end - x.b.start));

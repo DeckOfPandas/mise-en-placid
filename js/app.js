@@ -5,7 +5,7 @@ import { saver } from './model/saving.js';
 import { addFrom, isStarter } from './model/adding.js';
 import { COPY_KEY, printsOf, changedSince } from './model/copy.js';
 import { inIOSTab } from './model/device.js';
-import { compute, applyPicks, pin, kitOf } from './model/compute.js';
+import { compute, applyPicks, pin, kitOf, kitchenOf } from './model/compute.js';
 import { idOf, nowOf, useRealTime, rehearse, setStop, setWhen, whenOf, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
@@ -143,6 +143,7 @@ function drawPage(settled) {
   const draw = (sel, html) => patch($(sel), html, settled);
   const plan = currentPlan(), v = view(), now = clock();
   edit.settleDishes(plan, kitOf(doc, plan));
+  edit.settleZones(plan, kitchenOf(doc, plan));
   const P = compute(doc, plan, now);
   drawn = { plan, P };
   applyPicks(plan, P.picks);

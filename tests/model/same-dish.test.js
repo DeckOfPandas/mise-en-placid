@@ -90,12 +90,13 @@ test('a new oven or grill step starts in the dish before it, and so does a step 
   // With nothing before it that has a dish, it's left to Placido.
   kind(steps(plan, 1)[0], 'oven');
   assert.equal(steps(plan, 1)[0].kitId, 'auto');
-  // After a casserole on the hob, yes; a saucepan between them is passed over. A hob step loses what isn't a pan.
+  // After a casserole on the hob, yes; a saucepan between them is passed over. Made a hob step, straight after a hob
+  // step, it is in that step's pan.
   const braise = addStep(plan, 'part-Stew');
   kind(braise, 'oven');
   assert.equal(braise.kitId, 'previous');
   kind(braise, 'hob');
-  assert.equal(braise.kitId, null);
+  assert.equal(braise.kitId, 'saucepan');
   // From oven to grill it keeps what it had.
   steps(plan, 0)[0].kitId = 'tin2';
   kind(steps(plan, 0)[0], 'grill');
@@ -208,7 +209,7 @@ test('schema 4: a document saved before it loads and plans the same: placements,
   for (const plan of doc.plans) assert.deepEqual(plain(oldSnapshot(doc, plan)), was[plan.id], plan.name);
   // No example plan has two steps with a dish in one part, so the migration changes no step in them.
   const stepsOf = (d) => JSON.stringify(d.plans.map((p) => p.items));
-  assert.equal(stepsOf(doc), stepsOf(JSON.parse(text)));
+  assert.equal(stepsOf(MIGRATIONS[3](JSON.parse(text))), stepsOf(JSON.parse(text)));
   assert.equal(serialize(load(fixtureText)), serialize(doc), 'expected the prototype\'s v4 export to come to the same document');
 });
 

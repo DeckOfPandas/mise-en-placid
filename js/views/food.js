@@ -2,8 +2,9 @@
 import { t, within } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { wattsText, whereText } from '../model/events.js';
-import { can, dishBefore, inOven, kitIsLeft, modeOf, usesKit, PREVIOUS } from '../model/planner.js';
+import { can, dishBefore, inOven, isPan, kitIsLeft, modeOf, usesKit, PREVIOUS } from '../model/planner.js';
 import { canMove, findStep, findPart, kitOnlyFor, unitIdOf } from '../model/edit.js';
+import { zoneIsLeft } from '../model/hob.js';
 import { badge, bareRemoval, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
 import { BOT, fixHTML } from './sheet.js';
 
@@ -90,7 +91,7 @@ function stepWhere(P, s) {
   if (s.kind === 'oven') return p ? [whereText(p), `${s.tempC}°C`, within(p.kit.name)].join(DOT) : t('step.noFit');
   if (s.kind === 'grill') return p ? [whereText(p), within(p.kit.name)].join(DOT) : t('cook.grillNowhere').toLowerCase();
   if (s.kind === 'microwave') return p ? [p.oven.name, wattsText(p.oven)].filter(Boolean).join(DOT) : t('cook.microwaveNowhere').toLowerCase();
-  if (s.kind === 'hob') return [P.hob(s.hobZoneId)?.name, within(P.kitById(s.kitId)?.name || '')].filter(Boolean).join(DOT);
+  if (s.kind === 'hob') return [P.onHob(s).zone?.name, within(P.onHob(s).kit?.name || '')].filter(Boolean).join(DOT);
   return '';
 }
 const remindersText = (s) => s.reminders.map((r) => t(r.everyMins ? 'reminder.every' : 'reminder.at', { label: r.label, n: r.everyMins || r.afterMins })).join('; ');
@@ -136,23 +137,38 @@ function ovenGroup(P, s) {
 // of kit. What kind and how big are his to go by, so they show only when it's his choice.
 function kitGroup(c, s, steps, index) {
   const { P } = c, a = (f) => at('step', s.id, f), before = dishBefore(steps, index, c.kitMap);
-  const dish = before && (before.kind === 'hob' ? P.kitById(before.kitId) : P.place.get(before.id)?.kit), n = steps.indexOf(before) + 1;
+  const dish = before && (before.kind === 'hob' ? P.onHob(before).kit : P.place.get(before.id)?.kit), n = steps.indexOf(before) + 1;
   const same = !before ? '' : opt(PREVIOUS, dish ? t('step.same', { n, name: dish.name }) : t('step.sameUnknown', { n }), s.kitId);
-  return group('kit', select(t('step.kit'), a('kitId'), same + opt('auto', t('step.placido'), s.kitId) + P.kit.filter((k) => k.kind !== 'pan').map((k) => opt(k.id, k.name, s.kitId)).join(''), 'grow')
+  return group('kit', select(t('step.kit'), a('kitId'), same + opt('auto', t('step.placido'), s.kitId) + P.kit.filter((k) => !isPan(k.kind)).map((k) => opt(k.id, k.name, s.kitId)).join(''), 'grow')
     + (s.kitId !== 'auto' ? '' : select(t('step.needs'), a('needs'), NEEDS.map((x) => opt(x, t('needs.' + x), s.needs)).join(''))
       + select(t('step.size'), a('minSize'), SIZES.map((x) => opt(x, cap(t('size.' + x)), s.minSize)).join(''))),
   s.kitId === PREVIOUS ? t('step.sameHint') : '');
 }
 
+// "Which zone": Placido's choice, or a zone, bridges too. "Cooks in": nothing, Placido's choice of saucepan, or a pan,
+// frying pan or casserole by name. How big is his to go by, so it shows only when the pan is his choice.
 function hobGroups(P, s) {
-  const a = (f) => at('step', s.id, f), pans = P.kit.filter((k) => k.kind === 'pan' || k.kind === 'casserole');
-  return group('hob', select(t('step.whichHob'), a('hobZoneId'), opt('', t('step.choose'), s.hobZoneId) + P.kitchen.hobZones.map((h) => opt(h.id, h.name + (h.note ? ` (${h.note})` : ''), s.hobZoneId)).join(''), 'grow'))
-    + group('kit', select(t('step.kit'), a('kitId'), opt('', t('step.none'), s.kitId) + pans.map((k) => opt(k.id, k.name, s.kitId)).join(''), 'grow'));
+  const a = (f) => at('step', s.id, f), pans = P.kit.filter((k) => isPan(k.kind) || k.kind === 'casserole');
+  const zone = zoneIsLeft(s, P.kitchen) ? 'auto' : s.hobZoneId;
+  return group('hob', select(t('step.whichHob'), a('hobZoneId'), opt('auto', t('step.placido'), zone) + P.kitchen.hobZones.map((h) => opt(h.id, h.name + (h.note ? ` (${h.note})` : ''), zone)).join(''), 'grow'))
+    + group('kit', select(t('step.kit'), a('kitId'), opt('', t('step.none'), s.kitId) + opt('auto', t('step.placido'), s.kitId) + pans.map((k) => opt(k.id, k.name, s.kitId)).join(''), 'grow')
+      + (s.kitId !== 'auto' ? '' : select(t('step.size'), a('minSize'), SIZES.map((x) => opt(x, cap(t('size.' + x)), s.minSize)).join(''))));
+}
+
+// Where a hob step cooks, by hand or by Placido's choice: its zone, and its pan if it has one. With no zone, or no
+// pan where he was to choose one, the issue that says why.
+function goesOn(P, x, s) {
+  const { zone, kit } = P.onHob(s), key = `${x.id}/${s.id}`;
+  const why = !zone || (s.kitId === 'auto' && !kit) ? P.issues.find((i) => i.lvl === 'bad' && i.ids.includes(key) && P.hobs.told.has(i)) : null;
+  if (why) return `<p class="goes">${issueHTML(why)}</p>`;
+  if (!zone) return `<p class="goes">${badge('broken')}<span><b>${esc(t('moment.noHob'))}</b></span></p>`;
+  return `<p class="goes">${badge('fine')}<span><b>${esc(t('step.goesOn'))}</b> ${esc(kit ? t('step.goesOnPan', { hob: zone.name, kit: kit.name }) : zone.name)}</span></p>`;
 }
 
 // Where Placido put the step, or why nowhere fits.
 const NOWHERE = { oven: 'step.nowhere', grill: 'cook.grillNowhere', microwave: 'cook.microwaveNowhere' };
 function goesIn(P, x, s) {
+  if (s.kind === 'hob') return goesOn(P, x, s);
   if (!modeOf(s)) return '';
   const p = P.place.get(s.id);
   if (p) return `<p class="goes">${badge('fine')}<span><b>${esc(t('step.goesIn'))}</b> ${esc(usesKit(s) ? `${whereText(p)}, ${within(p.kit.name)}` : [p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '))}</span></p>`;

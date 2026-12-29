@@ -6,7 +6,7 @@ import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
 import { accepts, SIZES, PREVIOUS } from './planner.js';
 
 export const APP = 'mise-en-placid';
-export const SCHEMA = 5;
+export const SCHEMA = 6;
 export const STORAGE_KEY = 'mise-en-placid';
 
 // What an oven of each old kind could do: how it roasted, and whether it microwaved.
@@ -37,6 +37,25 @@ function followDishes(doc, plan) {
       if (both.length) s.kitId = PREVIOUS;
       before = both.length ? both : kit.filter((x) => suits(s, x));
     }
+  }
+  return plan;
+}
+
+// For migration 5. Every hob step is left to Placido, and stays on the zone it had unless two clash there: that zone
+// becomes where he last put it. A step on a bridge stays set by hand, since he never chooses one. A step on a zone
+// its kitchen doesn't have is his, with nowhere it was. Its pan is as it was. Changes the plan it's given. What isn't
+// a list is left for isWhole() to refuse.
+function leaveHobToPlacido(doc, plan) {
+  const list = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : []);
+  const kitchens = list(doc.kitchens), kitchen = kitchens.find((k) => k.id === plan.kitchenId) || kitchens[0];
+  const zones = list(kitchen?.hobZones);
+  for (const item of list(plan.items)) for (const part of list([...list(item.parts), item.finish])) for (const s of list(part.steps)) {
+    if (s.kind !== 'hob' || s.hobZoneId === 'auto') continue;
+    const zone = zones.find((z) => z.id === s.hobZoneId);
+    if (zone && Array.isArray(zone.occupies) && zone.occupies.length) continue;
+    s.hobZoneId = 'auto';
+    if (zone) s.lastPlacement = `${zone.id}||${typeof s.kitId === 'string' ? s.kitId : ''}`;
+    else delete s.lastPlacement;
   }
   return plan;
 }
@@ -76,6 +95,12 @@ export const MIGRATIONS = {
     ...doc,
     schema: 5,
     kitchens: ovens(doc, (o) => ('heatMins' in o ? o : { ...o, heatMins: 10 })),
+  }),
+  // Placido chooses the hob zone. A plan made before this has every hob step left to him, on the zone it was on.
+  5: (doc) => ({
+    ...doc,
+    schema: 6,
+    plans: !Array.isArray(doc.plans) ? doc.plans : doc.plans.map((p) => (!p || typeof p !== 'object' ? p : leaveHobToPlacido(doc, structuredClone(p)))),
   }),
 };
 
@@ -228,7 +253,7 @@ export function skeletonPlan(kitchen) {
       id: uid('i'), name: t('skeleton.item'), courseId: 'main', serveIn: '', recipeUrl: '', notes: '', finish: null,
       parts: [{ id: uid('c'), name: '', holdMins: 0, readyEarlyMins: 0, heightCm: null, whereToFind: '', madeAheadAs: '', steps: [
         step('handsOn', 'skeleton.peel', 20),
-        step('hob', 'skeleton.parboil', 10, { hobZoneId: kitchen?.hobZones?.[0]?.id ?? null, kitId: null }),
+        step('hob', 'skeleton.parboil', 10, { hobZoneId: 'auto', kitId: null }),
         step('rest', 'skeleton.steamDry', 10),
         step('oven', 'skeleton.roast', 50, { ovenId: 'auto', kitId: 'auto', tempC: 200, needs: 'roastingTin', minSize: 'medium', wantsCrisping: true,
           reminders: [{ id: uid('r'), label: t('skeleton.shake'), afterMins: 25, everyMins: null }] }),

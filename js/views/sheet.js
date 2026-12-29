@@ -24,7 +24,7 @@ function stepLine(P, s) {
       : t('sheet.lineMicrowave', { step, where: [p.oven.name, wattsText(p.oven)].filter(Boolean).join(', '), mins });
   }
   if (s.kind === 'hob') {
-    const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
+    const { zone: h, kit: k } = P.onHob(s);
     return t('sheet.lineHob', { step: s.label || t('step.hob'), hob: h ? h.name : t('moment.noHob'), kit: k ? ', ' + within(k.name) : '', mins });
   }
   return t('sheet.lineOther', { step: s.label || t('step.' + s.kind), mins });
@@ -57,7 +57,7 @@ export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
     if (p && wattsText(p.oven)) facts.push([t('sheet.power'), esc(wattsText(p.oven))]);
   }
   if (s.kind === 'hob') {
-    const h = P.hob(s.hobZoneId), k = P.kitById(s.kitId);
+    const { zone: h, kit: k } = P.onHob(s);
     facts.push([t('sheet.hob'), esc(h ? h.name + (h.note ? ` (${h.note})` : '') : t('moment.noHob'))]);
     facts.push([t('sheet.pan'), esc(k ? k.name : t('sheet.panNone'))]);
   }

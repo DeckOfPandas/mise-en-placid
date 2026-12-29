@@ -406,7 +406,11 @@ export const STRINGS = {
   'issue.nowhereKit': '{needs|lower} ({size} or bigger)',
   'issue.nowhereHeight': ' and {cm}cm of headroom',
   'issue.noCrisp': '{unit} won\'t crisp much on the {shelf|within} of the {oven}',
-  'issue.noHobZone': '{unit}: pick a hob zone',
+  'issue.noZone': 'No hob zone is free {from|time}–{to|time}: {what}', // temporary
+  'issue.zoneTaken': '{hob} isn’t free {from|time}–{to|time}: {what}', // temporary
+  'issue.noPan': 'No {size} or bigger pan is free {from|time}–{to|time}: {what}', // temporary
+  'issue.noPanThatBig': 'The kit has no {size} or bigger pan: {what}', // temporary
+  'issue.hobStep': '{unit} ({step|lower})', // temporary
   'issue.heldTooLong': '{unit} is ready {early} mins before it\'s needed but only holds for {hold}',
   'issue.tempClash': '{oven}: {a} at {ta}°C and {b} at {tb}°C overlap {from|time}–{to|time}',
   'issue.tempCompromise': '{oven}: {a} ({ta}°C) and {b} ({tb}°C) share {from|time}–{to|time}; a compromise temperature might do',
@@ -611,10 +615,11 @@ export const STRINGS = {
   'step.size': 'At least',
   'step.crisp': 'Wants crisping',
   'step.goesIn': 'Goes in:',
+  'step.goesOn': 'Goes on:', // temporary
+  'step.goesOnPan': '{hob}, in the {kit|within}', // temporary
   'step.nowhere': 'Nowhere fits yet',
   'step.noFit': 'no shelf fits yet',
   'step.whichHob': 'Which zone',
-  'step.choose': 'Choose…',
   'step.none': 'Nothing',
   'step.addReminder': '+ Add a reminder',
   'step.undo': 'Undo changes',
@@ -736,6 +741,7 @@ export const STRINGS = {
   'kitGroup.casserole': 'Casseroles',
   'kitGroup.plates': 'Plates',
   'kitGroup.pan': 'Pans',
+  'kitGroup.fryingPan': 'Frying pans', // temporary
   // "Is that one tin?"
   'kitOne.roastingTin': 'tin',
   'kitOne.bakingTray': 'tray',
@@ -743,6 +749,7 @@ export const STRINGS = {
   'kitOne.casserole': 'casserole',
   'kitOne.plates': 'set of plates',
   'kitOne.pan': 'pan',
+  'kitOne.fryingPan': 'frying pan', // temporary
   'twice.label': 'The same piece of kit, twice',
   'twice.ask': 'is here twice, {a} and {b}. Is that one {thing}?',
   'twice.askSame': 'is here twice. Is that one {thing}?',
@@ -807,6 +814,7 @@ export const STRINGS = {
   'kitKind.casserole': 'Casserole',
   'kitKind.plates': 'Plate',
   'kitKind.pan': 'Pan',
+  'kitKind.fryingPan': 'Frying pan', // temporary
   'ph.ovenW': 'wall to wall',
   'ph.ovenD': 'door to back wall',
   'ph.setupHow': 'e.g. Both racks in, second and fourth runners',

@@ -34,10 +34,10 @@ test('turning a step into an oven step gives it what Placido needs to place it',
     { ovenId: 'auto', kitId: 'auto', tempC: 180, needs: 'tinOrTray', minSize: 'small', wantsCrisping: false });
 });
 
-test('turning an oven step into a hob step puts it on the first zone, with no pan', () => {
+test('turning an oven step into a hob step leaves its zone to Placido, with no pan', () => {
   const { doc, plan } = fresh(), step = plan.items[0].parts[0].steps[3];
   edit.setField(plan, 'step', step.id, 'kind', 'hob', null, doc.kitchens[0]);
-  assert.equal(step.hobZoneId, doc.kitchens[0].hobZones[0].id);
+  assert.equal(step.hobZoneId, 'auto');
   assert.equal(step.kitId, null);
 });
 

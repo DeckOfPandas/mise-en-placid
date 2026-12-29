@@ -112,7 +112,7 @@ What it costs:
 - **Sharing:** two grill steps at once share that shelf if their kit fits side by side (+4, as for roasting), and clash if it doesn't. "Wants crisping" doesn't apply.
 - Kit reuse, kit size and `lastPlacement` cost what they do for roasting.
 
-**One dish through a part.** The step before, for this, is the nearest earlier step of the same part (or the same finishing steps) whose food is in a dish that can go in an oven: an oven or grill step, or a hob step in anything but a pan. By-hand, resting and microwave steps are passed over, and so is a hob step in a saucepan: a saucepan then a tin is no change. The +2 only breaks ties. Closeness to the grill can outweigh it: a food 2 cm tall, baked in a tin 6 cm deep, still moves to a tray for a grill shelf 6 cm closer. `tests/model/one-dish.test.js` has a test for each of these.
+**One dish through a part.** The step before, for this, is the nearest earlier step of the same part (or the same finishing steps) whose food is in a dish that can go in an oven: an oven or grill step, or a hob step in anything but a pan or a frying pan. By-hand, resting and microwave steps are passed over, and so is a hob step in a saucepan or a frying pan: a saucepan then a tin is no change. The +2 only breaks ties. Closeness to the grill can outweigh it: a food 2 cm tall, baked in a tin 6 cm deep, still moves to a tray for a grill shelf 6 cm closer. `tests/model/one-dish.test.js` has a test for each of these.
 
 **A microwave step** has minutes and an oven: no shelf, no kit, no temperature. Its candidates are the ovens that microwave (`microwaves`), or the pinned one if it does. It takes the whole oven for its length.
 
@@ -122,6 +122,34 @@ What it costs:
 **A roast after either.** After a grill or microwave step an oven counts as off for roasting. A roast that goes in sooner after one ends in that oven than the oven takes to heat from cold (its `heatMins`, 10 unless Kitchen says otherwise) pays **+3**, and is a "Check this" (section 4). The step it's measured from is the last one out before the roast goes in; a roast already in the oven means there's nothing to heat.
 
 `tests/model/grill-microwave.test.js` has a test for each of these numbers.
+
+## 2c. The hob: a zone and a saucepan
+
+Placido chooses the zone of every hob step left to him, and the saucepan of every hob step that asks for his choice (`js/model/hob.js`). A pan never goes in an oven, so this isn't part of `solve()`: it runs once the ovens are settled, first the zones, then the pans. Each is a small depth-first search that is bounded (`HOB_BUDGET`, 2,000 arrangements each) and always gives the same answer for the same plan. Where nothing is short, the first arrangement tried is the answer.
+
+**Runs.** Back-to-back hob steps are a run: hob steps next to each other in one part's list of steps, or in one food's finishing steps, with no step of another kind between them (`hobRuns()`).
+
+**Kept steps.** A step whose zone was set by hand is on that zone and never moved. A hob step that has begun stays on the zone and in the pan of its `lastPlacement`, unless it has been set elsewhere by hand since. One that has begun with no `lastPlacement`, or one that names a zone the kitchen no longer has, is left to him like any other.
+
+**Zones.**
+
+- Never two steps on one zone at once. A bridge takes up every zone in its `occupies`.
+- He never chooses a bridge. A step is on a bridge only by hand, or because it follows one that is.
+- The steps of a run that are left to him share one zone. Where a step of the run is kept, the others follow the first kept step's zone, a step at a time: one whose time there is taken has nowhere to go. Where none is, the run takes one zone that is free from its first start to its last end, and is never split.
+- Then, in order: the fewest steps with nowhere to go; the fewest steps moved off the zone in their `lastPlacement`; the first zone in the kitchen's order.
+- Runs are taken earliest first, and of two that start together the one first on the menu. So when there are more steps at once than zones, the ones left out are the last by that order, a single step before a longer run.
+
+**Pans.** Only for a step whose pan is "Placido decides" (`kitId: "auto"`); "Nothing" stays nothing.
+
+- A piece of `kind: "pan"`, at least the step's `minSize`. Never a frying pan or a casserole.
+- Never one pan in two parts or foods at once, counting every use of it: hob steps set to it by hand, and oven steps.
+- The steps of a run share one pan, big enough for the largest `minSize` among them, free for the run's whole length. If a step of the run names a piece by hand, or has begun in one, the others are in that, whatever its kind and size.
+- Costs, as for tins: **+2** for each other part or food that uses the same pan before or after, and **+5** more where there is under 10 minutes between them; **+0.3** for each size step bigger than needed; **+0.5** for leaving the pan in `lastPlacement`; then the kit's own order. Using a pan again within one part is free.
+- Fewest steps with no pan comes before any cost.
+
+**What it gives.** `P.onHob(step)` is `{ zone, kit }`, whoever chose, with `null` for either there is none of. Every page reads a hob step's zone and pan from it. `P.picks` carries `"zoneId||kitId"` for each hob step whose zone or pan is his, or that has begun, and a page that draws writes it to `lastPlacement`.
+
+`tests/model/hob.test.js` has a test for each rule.
 
 ## 3. Does this kit fit on this shelf?
 
@@ -181,14 +209,15 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - two temperatures more than 15°C apart in one oven
 - kit that doesn't fit side by side on a shelf
 - kit needed in two places at once
-- two steps on the same hob zone at once (a bridge occupies its two zones)
+- two steps on the same hob zone at once, where both are there by hand or have begun (a bridge occupies its two zones): "Hob clash"
 - no oven shelf has room for a step; when the only ovens with room don't go hot enough, it says so: "no oven with room for it goes up to 230°C fan"
 - a step pinned to an oven that doesn't go hot enough
 - an oven that can't be set for two foods at once: "The Bottom oven can't be set for both Turkey and Roast potatoes at 13:10"
 - an oven doing two things at once: "The Top oven can't grill Toast while Ham roasts", "The Top oven can't microwave Peas while Ham is in it"
 - a step pinned to an oven that can't do it: one that doesn't roast, "can't grill" or "can't microwave"
 - a grill step with no oven that grills, or no top shelf with room; a microwave step with no oven that microwaves
-- a hob step with no zone
+- a hob step with nowhere to go: "No hob zone is free 12:50–13:00: Beans (boil beans)". Back-to-back steps of one part with nowhere to go are one issue, from the first one's start to the last one's end, named by the part alone. Where the steps follow a zone set by hand, or one a step has begun on, it names the zone: "Back left isn't free 12:50–13:00: Sauce (finish)". The step shows "hob?" where its zone would be.
+- a hob step with no pan: "No large or bigger pan is free 13:20–13:30: Pasta (cook)", or, when the kit has none that big at all, "The kit has no large or bigger pan: Stock (simmer)". The step keeps its zone.
 
 **Check this** ("?"):
 
@@ -235,7 +264,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 - **What's at stake** (`stake.js`): for each unconfirmed step, the same walk is done again as if someone had said "Not started", without placing anything in an oven (`timing()`). If that makes its course later than it already is, the step is that many minutes late. If not, its time to spare is what's left before the course's serving time (or before the time it's already running to), less the step and everything after it in its food. Next asks about the step that's most late or, failing that, has the least to spare. A part's latest oven, grill, microwave or hob step always counts, until it's answered: its first step would always look worst, and ticking the later one settles it. Any other step counts only while it's assumed under way and would make its course later.
 - **Ticking a step** also marks the earlier steps of its part done and, for a finishing step, every part's steps. They keep the times they were assumed or really had, cut off where the next step starts. One nobody said had begun gets no length, so it can't clash with what happened.
 - Timed jobs work the same way on their own: due at `doneBy − mins`.
-- **Placing:** a started or done oven, grill or microwave step keeps the oven, shelf and kit it had (`lastPlacement`), unless someone has since pinned it elsewhere.
+- **Placing:** a started or done oven, grill or microwave step keeps the oven, shelf and kit it had (`lastPlacement`), unless someone has since pinned it elsewhere. A started or done hob step keeps its zone and pan the same way (section 2c).
 
 ## 6c. Placido, please fix this
 
@@ -243,7 +272,7 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 - **Otherwise, if there's a clash:** section 6's single suggestion.
 - **Otherwise:** no fix; say so.
 - **Trying one out:** copy the plan; keep every current placement; write down the times of everything that's assumed (`assumed` in `progress`), because they're worked out from the serving time; make the change; run everything with the same clock. It passes if:
-  - every step that has begun, ticked or assumed, has the same times, oven, shelf and kit as before
+  - every step that has begun, ticked or assumed, has the same times, oven, shelf and kit as before, and a hob step the same zone and pan
   - no other step now starts before now, where it would be taken to have happened
   - nothing is late, the first problem is gone, and no clash is new
 - What's offered has been tried with the full placing budget, so it's what the page will show. The proposal carries that plan (`plan`) and its timing (`P`), for a view to draw before and after.

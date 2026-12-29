@@ -49,7 +49,7 @@ From `js/app.js`, `js/views/*.js`, `index.html` and `css/app.css`.
 - "On the menu", + Add a food, Open all food / Close all food. Foods, folded or open (the hazard edge and "!" when something’s broken, "?" when it’s a "Check this"); the open food’s header pins at the top, with its name edited in place and ↑ ↓ to move it.
 - Parts as tabs joined to their panel: a number, the name, start and ready times, a mark for each step; finishing steps are the last tab, "LAST"; + Add a part. A food of one part has no tabs: + Split into parts and + Add a finishing step under its rows.
 - Rows: "About the …" first, then each step with its time, mark, name and details; + Add a step and when it’s ready. One thing open at a time: the rows become a column with the editor beside them, or under its row below 900px.
-- Editors, by kind, in groups: WHAT; OVEN or HOB; KIT ("Cooks in": the same dish as the step before, Placido decides, or a piece of kit); reminders; "Goes in" or why nowhere fits; Done, + Add a reminder, Undo changes, Remove; ↑ ↓ to move the step. About the part: its details, ← → to move it.
+- Editors, by kind, in groups: WHAT; OVEN or HOB; KIT ("Cooks in": the same dish as the step before, Placido decides, or a piece of kit; on the hob nothing, Placido decides with "At least", or a pan, frying pan or casserole); reminders; "Goes in", or "Goes on" for the hob, or why nowhere fits; Done, + Add a reminder, Undo changes, Remove; ↑ ↓ to move the step. About the part: its details, ← → to move it.
 - Table and drinks jobs, as a table: job, for (a course, or "Whichever is next"), finished by, takes, note, a bare "✕"; + Add a job.
 
 **Kitchen** (`js/views/kitchen.js`): kitchens as tabs with the plans that cook there, + Add a kitchen; the name typed in place, Copy, Remove; ovens as cards that fold (folded: one line and a small picture of each shelf setup; open: its fields, its setups' pictures as tabs, the chosen setup's shelves as a table, and the question a new setup starts with; a microwave-only oven's note replaces its shelves); the hob's zones as a table; the kit as one table grouped by type, and the band that asks about the same tin twice.
@@ -130,10 +130,12 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-step-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, ordered by oven: a step's sheet, which starts with its row and its stops, with their words. |
 | `kitchen-grill-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven that roasts, grills and microwaves at 900 W. |
 | `food-step-grill-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a grill step (the pigs in blankets). |
+| `food-step-hob-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a hob step, its zone and its pan left to Placido (the roast potatoes' parboil). |
 | `food-step-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a microwave step (reheating the bread sauce). |
 | `plan-grill-microwave-key-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan: the Key, with the grill and microwave bars. |
 | `plan-grill-microwave-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven: grill and microwave bars in their oven’s lane. |
 | `kitchen-kit-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit, one table grouped by type. |
+| `kitchen-kit-frying-pan-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the kit with a frying pan, in its own group after Pans. |
 | `kitchen-kit-twice-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: the same tin twice, asked about above the kit. |
 | `backup-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, with no copy yet. |
 | `backup-copied-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Save, just after "Download a copy": when the last copy was, and that nothing has changed since. |

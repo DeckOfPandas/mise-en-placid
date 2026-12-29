@@ -1,7 +1,7 @@
 // Changes made on the Kitchen page. Kitchens hold ovens, each with its shelf setups, and hob zones; kit is shared by
 // every kitchen.
 import { uid } from './time.js';
-import { setupsOf, shelvesOf, usesKit, HEAT } from './planner.js';
+import { isPan, setupsOf, shelvesOf, usesKit, HEAT } from './planner.js';
 import { insideOf, placesOfOven } from './ovens.js';
 import { plainName, unloaded } from './adding.js';
 import { t } from '../strings.js';
@@ -139,8 +139,10 @@ export function addKit(doc, kind) {
 
 const everyStep = (doc) => doc.plans.flatMap((p) => p.items.flatMap((i) => [...i.parts.flatMap((c) => c.steps), ...(i.finish?.steps || [])]));
 
-// kind: kitchen, oven, setup and shelf (with ovenId), hob, kit. An oven keeps its last setup. Steps pinned to an oven or zone that goes stay
-// pinned, and the plan flags them; steps that used kit that goes ask Placido for the same kind and size.
+// kind: kitchen, oven, setup and shelf (with ovenId), hob, kit. An oven keeps its last setup. Steps pinned to an oven
+// that goes stay pinned, and the plan flags them. Steps set to a zone that goes are Placido's to place (settleZones()
+// in edit.js). Oven and grill steps that used kit that goes ask him for the same kind and size; hob steps cook in
+// nothing.
 export function remove(doc, kitchenId, kind, id, ovenId = null) {
   const kitchen = kitchenOf(doc, kitchenId);
   if (kind === 'kitchen' && doc.kitchens.length > 1) {
@@ -166,7 +168,7 @@ export function remove(doc, kitchenId, kind, id, ovenId = null) {
       if (step.kitId !== id) continue;
       if (usesKit(step)) {
         step.kitId = 'auto';
-        if (piece.kind !== 'pan') { step.needs = piece.kind; step.minSize = piece.size; }
+        if (!isPan(piece.kind)) { step.needs = piece.kind; step.minSize = piece.size; }
       } else step.kitId = null;
     }
   }

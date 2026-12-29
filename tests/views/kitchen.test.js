@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kitchenHTML, kitchenRemovalText, KIT_KINDS } from '../../js/views/kitchen.js';
 import { placesOfOven } from '../../js/model/ovens.js';
+import * as kitchens from '../../js/model/kitchens.js';
 import { t } from '../../js/strings.js';
 import { christmas, homeKit, homeOvens, roasts } from '../helpers.js';
 
@@ -240,6 +241,29 @@ test('the hob is a table of zones: name, note, what a bridged zone also takes up
   assert.equal(count(table, 'data-kedit="hob" data-id="bridge" data-field="occupies"'), 0, 'expected what a bridged zone covers to be read only');
   assert.match(table, /<td class="x"><button type="button" class="quiet bare" data-act="kdel" data-kind="hob" data-id="tr" aria-label="Remove Top right"><span aria-hidden="true">✕<\/span><\/button><\/td>/);
   assert.match(html, /<\/table><\/div>\s*<p class="addrow"><button class="btn add" type="button" data-act="addhob">\+ Add a cooking zone<\/button><\/p>/);
+});
+
+test('the Type list has "Frying pan", and frying pans have their own group after Pans: a name, a type and a size only', () => {
+  const { doc, plan } = home();
+  doc.kit.push({ id: 'fry', name: 'Large frying pan', kind: 'fryingPan', size: 'large' }, { id: 'pan1', name: 'Small saucepan', kind: 'pan', size: 'small' });
+  const html = kitchenHTML(doc, plan), table = html.slice(html.indexOf('<table class="tbl kittbl">'), html.indexOf('</table>', html.indexOf('<table class="tbl kittbl">')));
+  const groups = table.split('<tbody>').slice(1).map((g) => [all(g, /<tr class="rowgroup"><th colspan="8" scope="rowgroup">(.*?)<\/th>/g)[0], all(g, /data-field="name" aria-label="Name" value="([^"]*)"/g)]);
+  assert.deepEqual(groups.slice(-2), [['Pans', ['Big saucepan', 'Small saucepan']], ['Frying pans', ['Large frying pan']]]);
+  const row = (name) => { const at = table.indexOf(`value="${name}"`); return table.slice(table.lastIndexOf('<tr', at), table.indexOf('</tr>', at)); };
+  assert.deepEqual(all(row('Large frying pan'), /<select [^>]*data-field="kind"[^>]*>(.*?)<\/select>/g).length, 1);
+  assert.deepEqual([...row('Large frying pan').match(/data-field="kind"[^>]*>(.*?)<\/select>/)[1].matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]),
+    ['Roasting tin', 'Baking tray', 'Ovenproof dish', 'Casserole', 'Plate', 'Pan', 'Frying pan']);
+  assert.match(row('Large frying pan'), /<option value="fryingPan" selected>Frying pan<\/option>/);
+  // A frying pan's row is a pan's row.
+  assert.match(row('Large frying pan'), /^<tr data-row="fry" class="pan">/);
+  assert.deepEqual(all(row('Large frying pan'), /<(?:input|select)[^>]*data-field="(\w+)"/g), ['name', 'kind', 'size']);
+  assert.match(row('Large frying pan'), /<td class="gap" colspan="4"><\/td>\s*<td class="x"><button type="button" class="quiet bare" data-act="kdel" data-kind="kit" data-id="fry" aria-label="Remove Large frying pan">/);
+  // "+ Add a pan" is the one button for both, and adds a "Pan".
+  assert.equal(count(html, 'data-act="addkit"'), 2);
+  assert.equal(kitchens.addKit(doc, 'pan').kind, 'pan');
+  // Two entries of one name that are both frying pans are asked about as a frying pan.
+  doc.kit.push({ id: 'fry2', name: 'large frying pan', kind: 'fryingPan', size: 'large' });
+  assert.match(text(kitchenHTML(doc, plan)), /\? Large frying pan is here twice\. Is that one frying pan\?/);
 });
 
 test('the kit is one table grouped by type, in the order of the types, and a pan has a name, type and size only', () => {

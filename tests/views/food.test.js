@@ -219,7 +219,7 @@ test('an editor\'s fields are in groups, and a group with nothing in it is left 
   assert.match(text(ed('Crisp')), /Only ovens that grill are listed\./);
   assert.match(text(ed('Zap')), /Only ovens that microwave are listed\./);
   // On the hob: a zone, and pans and casseroles to cook in.
-  assert.deepEqual(options(ed('Brown'), 'kitId'), ['Nothing', 'saucepan', 'pot']);
+  assert.deepEqual(options(ed('Brown'), 'kitId'), ['Nothing', 'Placido decides', 'saucepan', 'pot']);
   // A by-hand step has no reminders to add.
   assert.equal(count(ed('Chop'), 'data-act="addreminder"'), 0);
   assert.equal(count(ed('Braise'), 'data-act="addreminder"'), 1);
@@ -246,10 +246,90 @@ test('"Goes in" is a line under the fields: a tick and where, or the broken badg
   const { doc, plan } = meal([['Gratin', '13:00', [['Bake', 'oven', 30, { kitId: 'tin1' }], ['Brown the top', 'grill', 6, { kitId: 'previous' }], ['Boil', 'hob', 5]], { cm: 4 }]], { kit: [...TINS, piece('tray', 'bakingTray', 'small', 2)] });
   const fits = { doc, plan, P: compute(doc, plan, OFF_DAY) }, goes = (day, id) => { const ed = editor(card(day, 'Gratin', { opened: { kind: 'step', id } })); return ed.includes('<p class="goes">') ? ed.slice(ed.indexOf('<p class="goes">'), ed.indexOf('<div class="edacts">')) : ''; };
   assert.match(goes(fits, 'Brown the top'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes in:<\/b> Main oven, upper, tin1<\/span><\/p>/);
-  assert.equal(goes(fits, 'Boil'), '', 'expected none for a step Placido doesn\'t place');
+  assert.match(goes(fits, 'Boil'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes on:<\/b> Front left<\/span><\/p>/);
+  assert.equal(goes(fits, 'Bake').includes('Goes on'), false);
   doc.kitchens[0].ovens[0].setups[0].shelves[0].headroomCm = 5.5;
   const none = { doc, plan, P: compute(doc, plan, OFF_DAY) };
   assert.match(goes(none, 'Brown the top'), /^<p class="goes"><span class="badge b-broken" aria-hidden="true">!<\/span><span><span class="vh">Clash: <\/span>Nowhere fits Gratin: the tin1 suits bake but not brown the top<\/span><\/p>/);
+});
+
+// A kitchen of three zones and a bridge, with a frying pan, a casserole and two saucepans.
+const ZONES = [{ id: 'tl', name: 'Top left', note: 'low power' }, { id: 'tr', name: 'Top right', note: '' }, { id: 'both', name: 'Bridge', note: '', occupies: ['tl', 'tr'] }];
+const HOB_KIT = [...TINS, { id: 'fry', name: 'Large frying pan', kind: 'fryingPan', size: 'large' }, piece('pot', 'casserole', 'small', 12),
+  { id: 'medium', name: 'Medium Ingenio saucepan', kind: 'pan', size: 'medium' }, { id: 'large', name: 'Large stock pot', kind: 'pan', size: 'large' }];
+const hobDay = (foods) => { const { doc, plan } = meal(foods, { zones: ZONES, kit: HOB_KIT }); return { doc, plan, P: compute(doc, plan, OFF_DAY) }; };
+const goesLine = (day, name, id) => { const ed = editor(card(day, name, { opened: { kind: 'step', id } })); return ed.slice(ed.indexOf('<p class="goes">'), ed.indexOf('<div class="edacts">')).trim(); };
+
+test('the hob groups: "Which zone" starts with "Placido decides", then every zone; "Cooks in" is nothing, his choice, or a pan, frying pan or casserole', () => {
+  const day = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'auto', kitId: null }], ['Warm', 'hob', 5, { hobZoneId: 'both', kitId: 'fry' }], ['Roast', 'oven', 20]]]]);
+  const ed = (id) => editor(card(day, 'Sauce', { opened: { kind: 'step', id } }));
+  const groups = (id) => ed(id).split('<h5 class="gname">').slice(1).map((g) => [g.slice(0, g.indexOf('<')), ...[...g.matchAll(/data-field="(\w+)"/g)].map((m) => m[1])]);
+  assert.deepEqual(groups('Sweat').slice(1), [['Hob', 'hobZoneId'], ['Kit', 'kitId']]);
+  assert.match(ed('Sweat'), /<label class="f grow">Which zone<select data-edit="step" data-id="Sweat" data-field="hobZoneId"><option value="auto" selected>Placido decides<\/option><option value="tl">Top left \(low power\)<\/option>/);
+  // Every zone by its name and note, the bridge too, and no "Choose…".
+  assert.deepEqual(options(ed('Sweat'), 'hobZoneId'), ['Placido decides', 'Top left (low power)', 'Top right', 'Bridge']);
+  assert.deepEqual([chosen(ed('Sweat'), 'hobZoneId'), chosen(ed('Warm'), 'hobZoneId')], ['Placido decides', 'Bridge']);
+  // In the kit's own order. A tin isn't offered on the hob, and a pan or frying pan isn't offered in an oven.
+  assert.deepEqual(options(ed('Sweat'), 'kitId'), ['Nothing', 'Placido decides', 'Large frying pan', 'pot', 'Medium Ingenio saucepan', 'Large stock pot']);
+  assert.match(ed('Sweat'), /<label class="f grow">Cooks in<select data-edit="step" data-id="Sweat" data-field="kitId"><option value="" selected>Nothing<\/option><option value="auto">Placido decides<\/option>/);
+  assert.deepEqual([chosen(ed('Sweat'), 'kitId'), chosen(ed('Warm'), 'kitId')], ['Nothing', 'Large frying pan']);
+  // Nor is a frying pan a dish for the oven step after it to stay in.
+  assert.deepEqual(options(ed('Roast'), 'kitId'), ['Placido decides', 'tin1', 'tin2', 'pot']);
+  // A zone the kitchen doesn't have shows as his to choose, which is how it is planned.
+  const gone = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'portable', kitId: null }]]]]);
+  assert.equal(chosen(editor(card(gone, 'Sauce', { opened: { kind: 'step', id: 'Sweat' } })), 'hobZoneId'), 'Placido decides');
+});
+
+test('"At least" shows beside "Cooks in" only while it says "Placido decides", and there is no "What kind"', () => {
+  const day = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'auto', kitId: 'auto', minSize: 'medium' }], ['Warm', 'hob', 5, { hobZoneId: 'auto', kitId: 'medium', minSize: 'large' }], ['Stir', 'hob', 5, { hobZoneId: 'auto', kitId: null, minSize: 'large' }]]]]);
+  const ed = (id) => editor(card(day, 'Sauce', { opened: { kind: 'step', id } })), kit = (id) => { const g = ed(id).split('<h5 class="gname">').at(-1); return [...g.matchAll(/data-field="(\w+)"/g)].map((m) => m[1]); };
+  assert.deepEqual([kit('Sweat'), kit('Warm'), kit('Stir')], [['kitId', 'minSize'], ['kitId'], ['kitId']]);
+  assert.match(ed('Sweat'), /<label class="f">At least<select data-edit="step" data-id="Sweat" data-field="minSize"><option value="small">Small<\/option><option value="medium" selected>Medium<\/option><option value="large">Large<\/option><\/select><\/label>/);
+  assert.equal(count(ed('Sweat'), 'data-field="needs"'), 0);
+  // Drawn as the oven's kit group draws it: the same label and the same choices.
+  const oven = hobDay([['Roast', '13:00', [['Roast', 'oven', 20, { minSize: 'medium' }]]]]);
+  const size = (html) => html.match(/<label class="f">At least<select [^>]*data-field="minSize">.*?<\/select><\/label>/)[0].replace(/data-id="[^"]*"/, '');
+  assert.equal(size(ed('Sweat')), size(editor(card(oven, 'Roast', { opened: { kind: 'step', id: 'Roast' } }))));
+});
+
+test('"Goes on" is the result line of every hob step: the zone, and the pan if it has one, whoever chose', () => {
+  const day = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'auto', kitId: 'auto', minSize: 'small' }], ['Cool', 'rest', 5], ['Warm', 'hob', 5, { hobZoneId: 'auto', kitId: null }]]],
+    ['Sprouts', '13:00', [['Char', 'hob', 5, { hobZoneId: 'tr', kitId: 'fry' }]]], ['Fish', '13:30', [['Poach', 'hob', 5, { hobZoneId: 'both', kitId: null }]]]]);
+  const line = (words) => `<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Goes on:</b> ${words}</span></p>`;
+  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, in the medium Ingenio saucepan'));
+  assert.equal(goesLine(day, 'Sauce', 'Warm'), line('Top left'));
+  assert.equal(goesLine(day, 'Sprouts', 'Char'), line('Top right, in the large frying pan'));
+  assert.equal(goesLine(day, 'Fish', 'Poach'), line('Bridge'));
+  // Nothing in the editor, or in its row, says who chose.
+  for (const [name, id] of [['Sauce', 'Sweat'], ['Sprouts', 'Char']]) assert.doesNotMatch(text(goesLine(day, name, id)), /Placido|pinned|by hand/i);
+  const rows = (name) => [...card(day, name).matchAll(/<span class="rd(?: rkind)?">(.*?)<\/span>/g)].map((m) => text(m[1])).filter(Boolean);
+  assert.deepEqual([rows('Sauce'), rows('Sprouts')], [['Top left · medium Ingenio saucepan', 'Resting or waiting', 'Top left'], ['Top right · large frying pan']]);
+});
+
+test('with nowhere to go or no pan, the issue is in the result line\'s place, and at the top of the food', () => {
+  const auto = { hobZoneId: 'auto', kitId: 'auto', minSize: 'large' };
+  // The bridge is taken by hand, so nothing else has a zone; and both foods want the one large saucepan.
+  const day = hobDay([['Fish', '13:00', [['Poach', 'hob', 10, { hobZoneId: 'both', kitId: null }]]], ['Stock', '13:00', [['Simmer', 'hob', 10, auto]]], ['Ham', '13:30', [['Boil', 'hob', 10, auto], ['Glaze', 'hob', 5, { ...auto, kitId: null }]]],
+    ['Pasta', '13:30', [['Cook', 'hob', 10, auto]]]]);
+  // The broken badge and the issue's words, with its times as times.
+  const said = (line) => { assert.match(line, /^<p class="goes"><span class="badge b-broken" aria-hidden="true">!<\/span><span><span class="vh">Clash: <\/span>.*<\/span><\/p>$/); return bare(line); };
+  const bare = (html) => html.replace(/<[^>]+>/g, ''), issue = (words) => `!Clash: ${words}`;
+  assert.equal(said(goesLine(day, 'Stock', 'Simmer')), issue('No hob zone is free 12:50–13:00: Stock (simmer)'));
+  assert.match(goesLine(day, 'Stock', 'Simmer'), /<time class="time">12:50<\/time>–<time class="time">13:00<\/time>/);
+  // It has its zone, and no pan: the pan's issue is what the line says.
+  assert.equal(day.P.onHob(itemOf(day.plan, 'Pasta').parts[0].steps[0]).zone.name, 'Top right');
+  assert.equal(said(goesLine(day, 'Pasta', 'Cook')), issue('No large or bigger pan is free 13:20–13:30: Pasta (cook)'));
+  assert.equal(goesLine(day, 'Ham', 'Glaze'), '<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Goes on:</b> Top left</span></p>');
+  const stock = card(day, 'Stock');
+  assert.equal(bare(stock.slice(stock.indexOf('<ul class="issuelist">'), stock.indexOf('<div class="parts'))).trim(), issue('No hob zone is free 12:50–13:00: Stock (simmer)'));
+  assert.match(card(day, 'Stock', {}), /^<article class="dish open is-broken">/);
+  // Its row says its pan, and nothing of a zone it hasn't got.
+  assert.match(stock, /<span class="rds"><span class="rd">large stock pot<\/span><\/span>/);
+  // No pan that big at all says so.
+  const none = hobDay([['Stock', '13:00', [['Simmer', 'hob', 10, auto]]]]);
+  none.doc.kit = none.doc.kit.filter((x) => x.id !== 'large');
+  none.P = compute(none.doc, none.plan, OFF_DAY);
+  assert.equal(said(goesLine(none, 'Stock', 'Simmer')), issue('The kit has no large or bigger pan: Stock (simmer)'));
 });
 
 test('reminders are under the groups, each a row that ends in a bare "✕"', () => {

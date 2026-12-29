@@ -452,3 +452,52 @@ def test_a_field_in_the_editor_keeps_the_cursor_while_its_change_is_drawn(food):
     page.clock.run_for(31_000)
     assert takes.input_value() == typed and page.evaluate(ACTIVE)['field'] == 'mins'
     assert a.errors == []
+
+
+def test_a_hob_steps_zone_and_pan_are_left_to_placido_and_the_result_line_says_where_it_goes(food):
+    """"Which zone" and "Cooks in" each redraw the editor: the field stays the one with the focus, "At least" comes and
+    goes with "Placido decides", and "Goes on" says his choice."""
+    a, page = food('Roast potatoes')
+    page.locator(f'{OPEN} .prow:has(.k-hob)').first.click()
+    editor = page.locator('.editor')
+    zone, pan, least = (editor.locator(f'[data-field={f}]') for f in ('hobZoneId', 'kitId', 'minSize'))
+    goes = lambda: ' '.join(editor.locator('.goes').inner_text().split())
+    step = lambda: saved_item(a, page, 'Roast potatoes')['parts'][0]['steps'][1]
+    assert zone.locator('option').all_inner_texts()[:2] == ['Placido decides', 'Zone 1 (high)']
+    assert pan.locator('option').all_inner_texts()[:2] == ['Nothing', 'Placido decides']
+    assert zone.input_value() == 'auto' and least.count() == 0
+    assert goes().endswith('Goes on: Zone 1, in the big saucepan')
+    # A zone by hand is where it goes.
+    zone.focus()
+    zone.select_option('z4')
+    page.clock.run_for(50)
+    assert page.evaluate(ACTIVE)['field'] == 'hobZoneId'
+    assert goes().endswith('Goes on: Zone 4, in the big saucepan') and step()['hobZoneId'] == 'z4'
+    # Both left to him: "At least" shows, on Small, and the line says the zone and the pan he chose.
+    zone.select_option('auto')
+    page.clock.run_for(50)
+    pan.focus()
+    pan.select_option('auto')
+    page.clock.run_for(50)
+    assert page.evaluate(ACTIVE)['field'] == 'kitId'
+    assert least.count() == 1 and least.input_value() == 'small'
+    assert editor.locator('.gname').last.locator('xpath=..').locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)') == ['kitId', 'minSize']
+    said = goes()
+    assert said.endswith('Goes on: Zone 1, in the big saucepan'), said
+    saved = step()
+    assert [saved['hobZoneId'], saved['kitId'], saved['minSize'], saved['lastPlacement']] == ['auto', 'auto', 'small', 'z1||bigpan']
+    # The row above the editor says the same.
+    assert 'Zone 1 · big saucepan' in ' '.join(page.locator(f'{OPEN} .prow:has(.k-hob)').first.inner_text().split())
+    # A field typed in keeps its text and the focus through a redraw, with "At least" beside it.
+    takes = editor.locator('[data-field=mins]')
+    takes.click()
+    takes.press('End')
+    page.keyboard.type('5')
+    typed = takes.input_value()
+    page.clock.run_for(31_000)
+    assert takes.input_value() == typed and page.evaluate(ACTIVE)['field'] == 'mins'
+    # With nothing to cook in, "At least" goes and the line is the zone alone.
+    pan.select_option('')
+    page.clock.run_for(50)
+    assert least.count() == 0 and goes().endswith('Goes on: Zone 1')
+    assert a.errors == []
