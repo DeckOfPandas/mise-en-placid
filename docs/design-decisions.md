@@ -215,7 +215,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - **"Order by oven" becomes lanes on Plan:** each oven is drawn from the inside, to scale. See Plan page below. It replaces the right-hand side of [C · Jobs and lanes](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-Lanes).
 - **Oven on, oven off and wash-up rows are tickable,** and a late one raises "? late" like any other job.
 - **Placido's fix is previewed before it is applied** and can be undone after. It moves only steps that have not started: never one that is ticked, and never one assumed to have happened.
-- **No accounts.** A plan moves from laptop to iPad as a downloaded file, loaded inside the Home Screen app. The app shows when the plan was last backed up and prompts for Add to Home Screen.
+- **No passwords, names or email addresses.** Changed on 29 December: plans will save online, encrypted. See “Saving online and sharing” below. Until that is built, a plan moves from laptop to iPad as a downloaded file, loaded inside the Home Screen app, and the app prompts for Add to Home Screen. The app shows when the plan was last backed up.
 - **Unreadable saved data is announced,** with a way to download the unreadable copy. The app never falls back to the starter plan in silence.
 - **A rehearsal is loud:** the solid pink "REHEARSAL" tag in cook mode and an equivalent on Plan.
 
@@ -330,8 +330,35 @@ Decided on 23 December. References: [Plan by oven](https://claude.ai/artifact/Jy
 
 Decided on 23 December. References: [First visit](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FirstRun) and [Back up and restore](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-BackUp).
 
-- **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first. It shows when the app is opened and nothing has been touched: there is only the starter plan and kitchen. “Look at an example” adds the Christmas example and opens its plan.
+- **The first visit** has the full logo with the tagline large, then Placido’s bubble with three numbered links, “Load a saved plan” and “Look at an example”. On an iPad in a browser tab it says to add the app to the Home Screen first, until plans save online. It shows when the app is opened and nothing has been touched: there is only the starter plan and kitchen. “Look at an example” adds the Christmas example and opens its plan.
 - **“Save and load” becomes “Save”,** a page of its own, with the same name in the menu. It has three blocks: Keep a copy, Bring a copy back, Start again. Keep a copy says when the last copy was made and which plans have changed since. Choosing a file brings its plans in straight away, because nothing already here changes. The Christmas example can be added from Bring a copy back, by a link in a sentence: the one add that is not a dashed button. Saved data that can’t be read can be downloaded from Save, and removed there after asking. The version is in the footer only. Both ways of starting over ask first.
+
+### Saving online and sharing
+
+Decided on 29 December and not built yet. This replaces “No accounts” and “No share link”. Until a part of it is built, the app goes on working as it does now. The reasons, risks and user flows are in [Saving, sharing and privacy](https://claude.ai/artifact/4nr5LPBZpHi6JKqH3pMeNx). Where the two differ, this page wins.
+
+- **Plans save online, and the server can’t read them.** Plans, kitchens and kit are encrypted on the owner’s device with the browser’s own encryption, and the key is never sent. Nothing home-made, and no code loaded from other companies.
+- **No personal details.** No passwords, names, email addresses, analytics or adverts. The server still sees a random account number, and the size and time of each save.
+- **People get in with a passkey:** a face, a fingerprint or a PIN. A spare key, kept by the owner, gets them back in if every device is lost, and is the way in on a device that can’t unlock with a passkey. The Save page keeps reminding until the spare key has been kept somewhere.
+- **“Add a device”** shows a code on a device that is already unlocked. The new device scans it and has the plan, even mid-cook. “Remove a device” locks a lost one out, and says that it can’t wipe what is already on it.
+- **Helping with a meal takes one link and no account.** The link is the same for everyone helping. It opens that meal’s job names, times and ticks, and never kitchens, kit or other meals. The cook chooses whether people can tick jobs or only look. It ends a week after the meal, or as soon as the cook stops sharing.
+- **The helpers’ page is the one exception to “No job board”.** Ticks stay anonymous. Starting a job shows it as Going, so nobody else does the same one, and never says who.
+- **Saving online needs an invite from Helen.** Each invite works once. Invites are built when somebody asks to plan a meal of their own.
+- **Everything can end.** “Delete everything online” works at once and offers a download first.
+- **The app still works without the server.** Every device keeps its own copy, so a cook carries on without Wi-Fi. Downloading and loading a copy stays.
+- **Nothing is overwritten in silence.** If a plan changed on two devices, the app asks which to keep. The last 10 saves are kept.
+- **An ordinary web page on every device.** Once plans save online, the advice to add the app to the Home Screen goes.
+- **The app moves to its own address on deckofpandas.com** before the first passkey is made, because a passkey works only at the address it was made at. The app warns people to download their plans before the move.
+- **The server is one small Cloudflare Worker,** with a separate store for each person and each shared meal. The app itself stays a static site with no framework, published by hand.
+
+Build order: the passkey test on each device; the address, saving online, the spare key and meal links; passkeys and “Add a device”; invites. The Save page and the sharing screens need drawing again before they are built, because the first drawings came before passkeys and the spare key.
+
+Still to decide:
+
+- [ ] The exact address. Suggested: placid.deckofpandas.com.
+- [ ] The helpers’ page: A, B or C on [the sharing canvas](https://claude.ai/artifact/Cr1TmPhBQjGuzKbzJzqX7o). Suggested: B, spare hands first.
+- [ ] Whether helpers see which oven a job uses. Suggested: no.
+- [ ] Whether people without an invite can still plan on their own device. Suggested: yes, as now.
 
 ### Header
 
@@ -340,7 +367,7 @@ Decided on 23 December. One line, 60px tall: his face, then MISE EN and placid s
 ### Unchanged from the brief
 
 - No names or "who's doing what"; ticks are anonymous.
-- No job board, run sheet, packing list or shopping list.
+- No job board, run sheet, packing list or shopping list. The one exception is the helpers’ page, decided on 29 December.
 - No red, no green.
 
 ## Still open
@@ -355,7 +382,7 @@ Raised by the code, and decided on 16 December:
 
 - **Unticked steps on the real day.** A step whose time has passed with no tick is treated as having happened, and flagged yellow as "? not confirmed". The plan is not rebuilt around it until someone says "Not started".
 - **Catching up.** The “To confirm” group’s button, “All 4 went to plan”, confirms every job in the group at its planned times. Ticking a step also settles the earlier steps of the same part.
-- **Laptop to iPad.** No share link. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad. Checked on the iPad on 17 December: the app was added from Chrome, which is the only browser used there, it started with its own empty storage as expected, and a file downloaded in Chrome loaded into it. The app keeps the screen awake, ticks are easy to hit and feel instant, and time fields show no seconds.
+- **Laptop to iPad.** Changed on 29 December: plans will save online and a meal will have a link to share, so this holds only until those are built. A downloaded file is loaded inside the Home Screen app, and loading adds its plans without replacing the rest. The Home Screen app is the one place plans live on the iPad. Checked on the iPad on 17 December: the app was added from Chrome, which is the only browser used there, it started with its own empty storage as expected, and a file downloaded in Chrome loaded into it. The app keeps the screen awake, ticks are easy to hit and feel instant, and time fields show no seconds.
 - **Times in sentences.** Standalone times are mono now; times inside sentences follow in the Plan details step.
 - **Build order.** Small fixes, tick and fix logic, tokens, status and cook mode were all built by 18 December. Work carries on before Christmas with shelves that can move mid-cook, then Food, Kitchen and Plan details. The freeze is the end of Wednesday 23 December: after it, only fixes from rehearsals.
 
@@ -390,10 +417,10 @@ Kept for reference only: A · Now column, B · Top band, the left half of C, Bro
 
 ## Notes from cooking on Christmas Day 2026
 
-Helen’s notes from using the app for the real meal. None of these is a decision yet. Each needs options drawn before anything is built.
+Helen’s notes from using the app for the real meal. None of these is a decision unless it says so. Each needs options drawn before anything is built.
 
 - **A step that was started before the app knew.** A step was already under way when it was added to its food mid-cook. There was no way to say it had started half an hour earlier, so the plan counted it from now and pushed serving back. Wanted: a way to say when a step really started.
-- **Moving to the iPad mid-cook.** Not possible in a way that works during a cook. Helen raised keeping state somewhere and a login as worth considering, which reopens “no accounts, no share link”. Her family is keener to use the app than she expected.
+- **Moving to the iPad mid-cook.** Not possible in a way that works during a cook. Helen raised keeping state somewhere and a login as worth considering, which reopens “no accounts, no share link”. Her family is keener to use the app than she expected. Decided on 29 December: see “Saving online and sharing”.
 - **Jobs that can be done at any time, in cook mode.** They should be easy to see while cooking, so there is something to hand to a helper who is in the way.
 
 * **What happened with the iPad move, as far as Helen could tell mid-cook.** Loading the file into Chrome on the iPad seemed to work. Deleting the Home Screen app and adding it again did not bring the plan into it. Not tested carefully. It fits what is already known: the Home Screen app keeps its own plans, apart from the Chrome tab’s, so a file has to be loaded inside the app itself.
