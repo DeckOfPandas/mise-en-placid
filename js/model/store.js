@@ -6,7 +6,7 @@ import { isWhole, isUndo, isUndoAll, isIds } from './damage.js';
 import { accepts, SIZES, PREVIOUS } from './planner.js';
 
 export const APP = 'mise-en-placid';
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 export const STORAGE_KEY = 'mise-en-placid';
 
 // What an oven of each old kind could do: how it roasted, and whether it microwaved.
@@ -102,6 +102,9 @@ export const MIGRATIONS = {
     schema: 6,
     plans: !Array.isArray(doc.plans) ? doc.plans : doc.plans.map((p) => (!p || typeof p !== 'object' ? p : leaveHobToPlacido(doc, structuredClone(p)))),
   }),
+  // A part can say what it's needed for: a step of another part of its food. One that never said is needed for
+  // serving, so nothing but the number changes.
+  6: (doc) => ({ ...doc, schema: 7 }),
 };
 
 export class LoadError extends Error {}

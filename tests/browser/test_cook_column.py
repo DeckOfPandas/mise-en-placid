@@ -270,3 +270,30 @@ def test_one_column_has_no_box_that_scrolls_and_the_page_scrolls_as_it_did(colum
     page.mouse.wheel(0, 300)
     page.wait_for_function('scrollY > 0')
     assert look(page)['fades'] == []
+
+
+def test_a_reminder_at_the_windows_left_edge_has_its_mark_inside_the_track_on_arriving(app, example_doc):
+    """11:45 with nothing ticked: the turkey was to be basted at 11:25, where the window starts. The track is under
+    480 px wide here, and the mark is placed by the track's own width from the first draw, measured before any other."""
+    doc = copy.deepcopy(example_doc)
+    doc['currentPlanId'] = 'calm'
+    shots.ticked_until(0)(doc, 'calm')
+    a = app(doc, at=shots.ON_THE_DAY.replace(hour=11, minute=45), size=LAPTOP)
+    page = a.open('#plan')
+    edges = """() => { const row = document.querySelector('.ckrow.k-reminder[data-due="685"]');
+        const t = row.querySelector('.dtrack').getBoundingClientRect(), m = row.querySelector('.mk-ck').getBoundingClientRect();
+        return { title: row.querySelector('.cktitle').textContent, track: t.left, wide: t.width, mark: m.left }; }"""
+    first = page.evaluate("""async (edges) => {
+        const arrived = new Promise((done) => addEventListener('hashchange', () => done(), { once: true }));
+        location.hash = '#cook';
+        await arrived;
+        return new Function('return (' + edges + ')()')();
+    }""", edges)
+    assert first['title'] == 'Turkey: baste'
+    assert first['wide'] < 480, 'a track narrower than the width the rows are drawn for with no axis'
+    assert first['mark'] >= first['track'] - 0.05, first
+    assert first['mark'] - first['track'] < 1, 'whole, and just inside'
+    # The next redraw leaves it where it is.
+    page.clock.run_for(1_000)
+    assert page.evaluate(edges) == first
+    assert a.errors == []

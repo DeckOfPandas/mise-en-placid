@@ -3,7 +3,7 @@ import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
 import { can, dishBefore, inOven, isPan, modeOf, usesKit, PREVIOUS } from './planner.js';
 import { t } from '../strings.js';
-import { moveCourses } from './schedule.js';
+import { moveCourses, neededFor } from './schedule.js';
 
 const NUMBERS = new Set(['holdMins', 'readyEarlyMins', 'heightCm', 'mins', 'tempC', 'afterMins', 'everyMins', 'cooks']);
 // Blank means "none" for these, not 0.
@@ -103,12 +103,35 @@ export function settleDishes(plan, kit) {
   }
 }
 
+// A part's "needed for" that doesn't count is taken away: the step, reminder or part it names has gone, or it leads
+// back to the part. The planner already takes such a part as needed for serving.
+export function settleNeeds(plan) {
+  for (const item of plan.items) {
+    const stale = item.parts.filter((p) => 'neededFor' in p && !neededFor(item, p));
+    for (const p of stale) delete p.neededFor;
+  }
+}
+
+// What a part's "Needed for" list gives for a step, or one of its reminders, and what that says: null for serving.
+export const needValue = (stepId, reminderId = null) => JSON.stringify(reminderId == null ? [stepId] : [stepId, reminderId]);
+function needOf(raw) {
+  let x = raw;
+  if (typeof raw === 'string') { try { x = JSON.parse(raw); } catch { return null; } }
+  const [stepId, reminderId] = Array.isArray(x) ? x : [x?.stepId, x?.reminderId];
+  return typeof stepId !== 'string' ? null : typeof reminderId === 'string' ? { stepId, reminderId } : { stepId };
+}
+
 // Sets one field from a form value. stepId: for a reminder. kitchen, kit: the plan's, for a step's kind.
 export function setField(plan, kind, id, field, raw, stepId = null, kitchen = null, kit = []) {
   const obj = target(plan, kind, id, stepId);
   if (!obj) return;
   // A job for "whichever course is next" names none: its course is worked out from its time.
   if (kind === 'job' && field === 'courseId' && !String(raw ?? '').trim()) { delete obj.courseId; return; }
+  if (kind === 'part' && field === 'neededFor') {
+    const need = needOf(raw);
+    if (need) obj.neededFor = need; else delete obj.neededFor;
+    return;
+  }
   // A course is always served at some time: with none, everything for it would be planned for midnight.
   if (field === 'servedAt' && !String(raw).trim()) return;
   let value = raw;
@@ -179,16 +202,36 @@ export function move(plan, kind, id, by) {
   return true;
 }
 
+// The parts needed for a step, or for one of its reminders, or for any step of a part: [{ item, part }].
+export const neededBy = (plan, { stepId = null, reminderId = null, partId = null }) => plan.items.flatMap((item) => item.parts.map((part) => ({ item, part, need: neededFor(item, part) }))
+  .filter(({ need }) => need && (partId != null ? need.part.id === partId : need.step.id === stepId && (reminderId == null || need.reminder?.id === reminderId))));
+
 // What "Undo changes" puts back: a step with its reminders, or a part's own details (or the finishing steps'), not
 // its steps. id: a step's or a part's, or a food's + '~fin'. Where Placido last put a step isn't a change to undo.
+// With a step goes what each part needed for it, or for one of its reminders, said (neededBy: [[partId, neededFor]]):
+// removing the reminder takes that away, and it comes back with the reminder where it counts again.
 const unitOf = (plan, id) => (id.endsWith('~fin') ? plan.items.find((i) => i.id + '~fin' === id)?.finish : findPart(plan, id).part);
 const own = (kind, x) => { if (!x) return null; const { steps, lastPlacement, ...rest } = x; return kind === 'step' ? { steps, ...rest } : rest; };
-export const kept = (plan, kind, id) => JSON.stringify(own(kind, kind === 'step' ? findStep(plan, id).step : unitOf(plan, id)));
+export function kept(plan, kind, id) {
+  if (kind !== 'step') return JSON.stringify(own(kind, unitOf(plan, id)));
+  const { step } = findStep(plan, id), needs = step ? neededBy(plan, { stepId: id }).map(({ part }) => [part.id, part.neededFor]) : [];
+  return JSON.stringify(step ? { ...own(kind, step), ...(needs.length && { neededBy: needs }) } : null);
+}
 export function putBack(plan, kind, id, was) {
   const x = kind === 'step' ? findStep(plan, id).step : unitOf(plan, id);
   if (!x || !was) return;
+  const { neededBy: needs = [], ...fields } = JSON.parse(was);
   for (const k of Object.keys(own(kind, x))) delete x[k];
-  Object.assign(x, JSON.parse(was));
+  Object.assign(x, fields);
+  if (kind !== 'step') return;
+  for (const [partId, need] of needs) {
+    const { item, part } = findPart(plan, partId);
+    if (!part) continue;
+    const now = part.neededFor;
+    part.neededFor = need;
+    if (neededFor(item, part)) continue;
+    if (now === undefined) delete part.neededFor; else part.neededFor = now;
+  }
 }
 
 export function addCourse(plan) {

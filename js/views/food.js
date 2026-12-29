@@ -3,7 +3,8 @@ import { t, within } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { wattsText, whereText } from '../model/events.js';
 import { can, dishBefore, inOven, isPan, kitIsLeft, modeOf, usesKit, PREVIOUS } from '../model/planner.js';
-import { canMove, findStep, findPart, kitOnlyFor, unitIdOf } from '../model/edit.js';
+import { canMove, findStep, findPart, kitOnlyFor, neededBy, needValue, unitIdOf } from '../model/edit.js';
+import { leadsTo, neededFor, needName } from '../model/schedule.js';
 import { zoneIsLeft } from '../model/hob.js';
 import { badge, bareRemoval, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
 import { BOT, fixHTML } from './sheet.js';
@@ -104,9 +105,19 @@ const unitWord = (item, x) => (x.fin ? t('fin.unit') : t('part.the', { name: x.p
 
 // The row for a part's own details: when it's ready, how long it sits, how tall it is and where to find it.
 function aboutLine(item, x) {
-  const { readyEarlyMins: early, holdMins: hold, heightCm, whereToFind } = x.own;
-  return [early ? t('part.early', { n: early }) : item.finish && !x.fin ? t('part.straight') : '', hold ? t('part.holds', { n: hold }) : '',
-    heightCm ? t('part.tall', { n: heightCm }) : '', whereToFind || ''].filter(Boolean).join(DOT);
+  const { readyEarlyMins: early, holdMins: hold, heightCm, whereToFind } = x.own, need = x.fin ? null : neededFor(item, x.part);
+  return [need ? t('part.neededFor', { what: needName(need, item, true) }) : '', early ? t('part.early', { n: early }) : item.finish && !x.fin && !need ? t('part.straight') : '',
+    hold ? t('part.holds', { n: hold }) : '', heightCm ? t('part.tall', { n: heightCm }) : '', whereToFind || ''].filter(Boolean).join(DOT);
+}
+
+// What a part can be needed for: serving, or a step of another part of its food, or one of that step's reminders.
+// One that would lead back to the part isn't offered.
+function needList(item, part) {
+  const need = neededFor(item, part), chosen = need ? needValue(need.step.id, need.reminder?.id) : '';
+  const others = item.parts.filter((p) => p !== part && !leadsTo(item, p, part));
+  const options = others.flatMap((p) => p.steps.flatMap((step) => [{ part: p, step, reminder: null }, ...step.reminders.map((reminder) => ({ part: p, step, reminder }))]))
+    .map((x) => opt(needValue(x.step.id, x.reminder?.id), needName(x, item), chosen));
+  return `<label class="f wide">${esc(t('part.need'))}<select ${at('part', part.id, 'neededFor')}>${opt('', t('need.serving'), chosen)}${options.join('')}</select></label>`;
 }
 
 const row = (kind, id, open, inside) => `<button type="button" class="row-btn prow${kind === 'about' ? ' pabout' : ''}${open ? ' is-open' : ''}" data-act="open" data-kind="${kind}" data-id="${esc(id)}" aria-expanded="${open}">${inside}</button>`;
@@ -206,7 +217,8 @@ function aboutEditor(c, item, x) {
   const a = (f) => (x.fin ? at('finish', item.id, f) : at('part', x.id, f));
   const fields = x.fin ? number(t('fin.readyEarly'), a('readyEarlyMins'), x.own.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.own.holdMins)
     : (many ? input(t('part.name'), a('name') + ` placeholder="${esc(t('ph.part'))}"`, x.part.name) : '') + input(t('part.where'), a('whereToFind') + ' ' + optional(), x.part.whereToFind)
-      + number(t('part.readyEarly'), a('readyEarlyMins'), x.part.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.part.holdMins)
+      + (many ? needList(item, x.part) : '')
+      + number(t(neededFor(item, x.part) ? 'part.readyEarlyNeed' : 'part.readyEarly'), a('readyEarlyMins'), x.part.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.part.holdMins)
       + input(t('part.ahead'), a('madeAheadAs') + ' ' + optional(), x.part.madeAheadAs) + number(t('part.height'), a('heightCm') + ' ' + optional(), x.part.heightCm, '', 1);
   return `<section class="editor about" aria-labelledby="edTitle"><div class="edhead"><h4 id="edTitle">${esc(aboutTitle(item, x))}</h4>
       ${many && !x.fin ? arrow(plan, 'part', x.id, -1, '←', t('part.left', { name })) + arrow(plan, 'part', x.id, 1, '→', t('part.right', { name })) : ''}</div>
@@ -301,22 +313,28 @@ export function foodHTML(doc, plan, P, ui, proposal) {
 // What a removal names, and its knock-on effect, for the Remove / Keep it box.
 export function removalText(doc, plan, kind, id, stepId) {
   const unitName = (item, partOrNull) => partOrNull ? (partOrNull.name || item.name) : t('remove.finishing', { item: item.name });
+  // The parts needed for what's going, which will be needed for serving instead: "The glaze and the marmalade". One
+  // part whose name ends in "s" reads as several: "The chestnuts are".
+  const needNote = (what) => {
+    const names = neededBy(plan, what).map(({ item, part }) => t('part.the', { name: part.name || item.name }));
+    return names.length ? { note: t('remove.needNote', { n: names.length > 1 || /s$/.test(names[0]) ? 2 : 1, parts: cap(names.length < 2 ? names[0] : t('backup.and', { most: names.slice(0, -1).join(', '), last: names.at(-1) })) }) } : {};
+  };
   switch (kind) {
     case 'step': {
       const { item, list, step, index } = findStep(plan, id);
       if (!step) return null;
       const part = item.parts.find((p) => p.steps === list) || null;
-      return { what: t(step.label ? 'remove.stepNamed' : 'remove.step', { n: index + 1, label: step.label, unit: unitName(item, part) }) };
+      return { what: t(step.label ? 'remove.stepNamed' : 'remove.step', { n: index + 1, label: step.label, unit: unitName(item, part) }), ...needNote({ stepId: id }) };
     }
     case 'reminder': {
       const { item, list, step } = findStep(plan, stepId);
       const r = step?.reminders.find((x) => x.id === id);
       if (!r) return null;
-      return { what: t('remove.reminder', { label: r.label, unit: unitName(item, item.parts.find((p) => p.steps === list) || null) }) };
+      return { what: t('remove.reminder', { label: r.label, unit: unitName(item, item.parts.find((p) => p.steps === list) || null) }), ...needNote({ stepId, reminderId: id }) };
     }
     case 'part': {
-      const { item, part } = findPart(plan, id);
-      return part ? { what: t('remove.part', { part: part.name || item.name, item: item.name }), note: t('remove.partNote') } : null;
+      const { item, part } = findPart(plan, id), needs = needNote({ partId: id }).note;
+      return part ? { what: t('remove.part', { part: part.name || item.name, item: item.name }), note: t('remove.partNote') + (needs ? ' ' + needs : '') } : null;
     }
     case 'item': {
       const item = plan.items.find((i) => i.id === id);

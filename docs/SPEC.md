@@ -218,7 +218,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
   - **A drag is not a tap.** After a sideways drag no sheet opens and nothing is ticked, wherever it started and wherever it ends. A press that moves less than 6 px is still a tap.
   - **While now is out of view,** a "now" flag sits at that edge of the axis, the left edge when now is to the left and the right when it's to the right, with an arrowhead pointing that way. It is a button, "Back to now", and a tap brings the window back. Where a serving flag is in its way it sits under it, and the axis has no time there.
   - **The "now" flag in view gives way to a serving flag in the same way:** for the minutes after a course is served, when its flag has no room on either side of the serving flag, it sits a row down, among the axis's times, and the axis has no time under it.
-  - **A reminder's mark is never cut by the window's edge:** one due in the window's first or last minutes is drawn whole, just inside the edge.
+  - **A reminder's mark is never cut by the window's edge:** one due in the window's first or last minutes is drawn whole, just inside the edge, from the first draw on arriving in cook mode.
   - **On a phone,** where each row's time and name are over its bar, the now line passes behind the times, the names and the folded row, and crosses no words.
   - **It comes back by itself** 60 seconds after it was last moved, and it opens at now whenever cook mode is opened and after a reload. Coming back is a jump, with no animation.
   - **Until then it stays where it was put:** through a tick, a sheet opening and closing, and the half-minute redraw. Where it is, is never saved.
@@ -306,7 +306,18 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **Goes on:** the same line for a hob step: "Top left, in the medium Ingenio saucepan", or "Top left" for a step in nothing, or the "!" badge and the issue when there is no zone or no pan for it. The line, the step's row, the Plan and the Cook page say the zone and the pan in the same words whoever chose them: nothing marks which.
 - **Done** (the editor's one primary button), **+ Add a reminder**, **Undo changes**, **✕ Remove this step**.
 
-**About the part:** **Name**, **Where is it?**, **Ready this many mins before it's needed**, **Can sit for (mins)**, **Made ahead as**, **How tall is it? (cm)**, with ← → to move the part along the tabs, and **✕ Remove this part**. A food of one part has no name for it, no arrows and no removal. Finishing steps have only when they're ready and how long they sit.
+**About the part:** **Name**, **Where is it?**, **Needed for**, **Required this many mins before serving**, **Can sit for (mins)**, **Made ahead as**, **How tall is it? (cm)**, with ← → to move the part along the tabs, and **✕ Remove this part**. A food of one part has no name for it, no "Needed for", no arrows and no removal. Finishing steps have only when they're ready and how long they sit.
+
+**Needed for** is a list on a row of its own, in a food with more than one part. It says what the part is needed for:
+
+- **Serving** comes first and is what every part starts as. It says "Serving" whether or not the food has finishing steps.
+- Then each other part in the food's order, each of its steps in order, and under each step each of its reminders: "Ham: roast", "Ham: roast, at Glaze". A part is named as its tab names it. A step is named as titles name it, without its first capital, and one with no name takes its kind's word. A reminder with no name is "Check".
+- A choice that would lead back to the part is left out: with the glaze needed for the ham, the ham's list offers nothing of the glaze's.
+- With anything but "Serving" chosen, the field after it reads **Required this many mins before it's needed**, and the About row starts with what the part is needed for: "Needed for ham: roast, at Glaze · holds 10". "Straight to the finish" is said only of a part needed for serving.
+- The part's tab, and the food's own times, follow: a glaze needed at 15:15 and warmed for 15 minutes reads "15:00 → 15:15".
+- "Undo changes" puts it back with the part's other details. Removing the step, the reminder or the part it names puts the part back on "Serving", and the question says so first (see Removing things).
+- "Undo changes" in a step's editor also puts back what every part needed for that step, or for one of its reminders, said when the editor was opened, where it counts again. So removing a reminder that the glaze is needed for, then undoing, leaves the glaze needed for it as before.
+- Nothing joins the two parts on Plan or in cook mode. A part that won't be ready for its moment on the day is a "Check this" wherever one shows, and Next's line for its unconfirmed step counts to the moment (PLANNER.md, section 6b).
 
 **Undo changes** puts the open step, reminders included, or the open part's details, back as they were when it was opened. It's off until something has changed, and it doesn't undo a move.
 
@@ -418,6 +429,7 @@ Once it has loaded, the app opens with no network. Online, it looks for a newer 
 Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Keep it**, first and pink, or **Remove**. Focus starts on **Keep it**. The word is always "remove". Examples:
 
 - "Remove step 2 ("Roast") from Turkey?"
+- "Remove the “Glaze” reminder on Ham? The glaze is needed for it, and will be needed for serving instead." A step, a reminder or a part that another part is needed for says so, naming each part: "The glaze and the marmalade are needed for it, …". For a part, that is any of its steps or reminders, after "All its steps go with it."
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
 - "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
 - "Remove Medium roasting tin from the kit? Steps that used it go back to letting Placido choose."

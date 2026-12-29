@@ -4,14 +4,14 @@ One JSON document holds everything. It lives in localStorage under `mise-en-plac
 
 **The non-negotiable:** every saved document carries a `schema` number. Every change to the shape adds a numbered migration, which is a pure function from version N to N+1, with tests. Helen's real use is importing last year's Christmas into a fresh browser, so a plan saved today must still load in December 2027. Unknown fields are kept, not dropped.
 
-## Schema 6
+## Schema 7
 
 All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minutes. All sizes are centimetres. All temperatures are °C **fan**: a conventional oven displays +20°C, and that conversion is presentation, never stored. Ids are short random strings, unique within their list.
 
 ```js
 {
   app: "mise-en-placid",
-  schema: 5,
+  schema: 7,
   lastDownloaded: "2026-12-16T14:05" | undefined,            // local time
   currentPlanId: "p_x1",
 
@@ -55,6 +55,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       parts: [{
         id, name,                                             // name optional when there's one part
         holdMins, readyEarlyMins,
+        neededFor: undefined | { stepId, reminderId },        // what it's needed for when that isn't serving; no reminderId: the step's start
         heightCm,                                             // of the food; blank = low
         whereToFind, madeAheadAs,
         steps: [Step]
@@ -157,6 +158,14 @@ They are written at each download and compared with the document as it is now, t
 - It's the planner's choice, not a pin: steps joined this way get one dish between them, which must suit them all. The step's own `needs` and `minSize` are kept and not used.
 - With no such step before it, the planner treats it as "auto", and the app sets it back to "auto" the next time it draws a page.
 
+## A part needed for another part
+
+- A part with no `neededFor` is needed for serving, or for the food's finishing steps when it has them. Only a part has the field: finishing steps don't.
+- `neededFor: { stepId }` says the part is needed when that step starts, and `{ stepId, reminderId }` when that reminder first comes (PLANNER.md, section 1). "Required this many mins before" (`readyEarlyMins`) then counts back from that moment.
+- It counts only when `stepId` is a step of another part of the same food (not a finishing step, and not another food's), `reminderId`, if there is one, is one of that step's reminders, and following `neededFor` from part to part never comes back to this part. One that doesn't count is planned as if it were absent, whatever it holds, and never stops a document loading. The app takes it away the next time it draws a page, as it settles a "same dish" step with no dish before it.
+- A step and a reminder keep their ids when they move, when a plan is copied and when a file is loaded beside a plan with the same id, so the field needs nothing then.
+- A change to it is a change to the plan since the last copy.
+
 ## Shelf setups and the maximum temperature
 
 - An oven is in one setup at a time. A shelf id is unique within its oven, across setups, so `lastPlacement` (`oven|shelf|kit`) names the setup as well.
@@ -185,9 +194,11 @@ They are written at each download and compared with the document as it is now, t
 
 | 5 | 6 | Every hob step's zone is left to Placido, but for a bridge. A step on a bridged zone (one with `occupies`) is unchanged. Any other hob step gets `hobZoneId: "auto"`, and `lastPlacement: "<its old zone>||<its kitId, or empty>"` when its old zone is one of its plan's kitchen's; with no such zone it gets no `lastPlacement`. `kitId` is unchanged and no `minSize` is added. A step already on `"auto"` is left as it is. Nothing else changes. Placido keeps a step on the zone in `lastPlacement` where he can, so a plan with no hob clash comes out with every hob step on its old zone. |
 
+| 6 | 7 | Nothing but the number. A part can now say what it's needed for (`neededFor`), and one that doesn't is needed for serving as it always was, so a plan made before this plans the same. |
+
 A `combi` roasts as a fan oven does, so after the migration its temperatures read "180°C fan", as any fan oven's do.
 
-`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, `tests/fixtures/saved-by-schema-4.json` as schema 4 saved it, `tests/fixtures/saved-by-schema-5.json` as schema 5 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Every one must keep loading and matching, with every hob step on the zone it had. The plans were made when every oven took 15 minutes to heat, 10 to turn up and 5 to turn down, so the tests that match them give the planner those times (`oldSnapshot()` in `tests/helpers.js`); `tests/model/heating.test.js` shows that by today's times only the ovens' own rows move.
+`tests/fixtures/saved-by-schema-1.json` is the Christmas example as schema 1 saved it, `tests/fixtures/saved-by-schema-2.json` as schema 2 saved it, `tests/fixtures/saved-by-schema-3.json` as schema 3 saved it, `tests/fixtures/saved-by-schema-4.json` as schema 4 saved it, `tests/fixtures/saved-by-schema-5.json` as schema 5 saved it, `tests/fixtures/saved-by-schema-6.json` as schema 6 saved it, and `tests/fixtures/plans-on-schema-1.json` is what the planner made of its four plans then: placements, rows and issues. Every one must keep loading and matching, with every hob step on the zone it had. The plans were made when every oven took 15 minutes to heat, 10 to turn up and 5 to turn down, so the tests that match them give the planner those times (`oldSnapshot()` in `tests/helpers.js`); `tests/model/heating.test.js` shows that by today's times only the ovens' own rows move.
 
 ## Importing prototype exports (`v: 4`)
 

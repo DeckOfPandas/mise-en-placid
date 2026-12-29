@@ -385,8 +385,8 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
   const day = calm(), cabbage = itemOf(day.plan, CABBAGE), fields = (html) => [...html.matchAll(/data-edit="(\w+)"[^>]*data-field="(\w+)"/g)].map((m) => m.slice(1).join('.'));
   const ed = editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }));
   assert.match(ed, /<h4 id="edTitle">About the chestnuts<\/h4>/);
-  assert.deepEqual(fields(ed), ['part.name', 'part.whereToFind', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
-  assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Required this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
+  assert.deepEqual(fields(ed), ['part.name', 'part.whereToFind', 'part.neededFor', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
+  assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Needed for', 'Required this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
   assert.deepEqual(arrows(ed), [['part', -1, 'Move the chestnuts part earlier', false], ['part', 1, 'Move the chestnuts part later', true]]);
   assert.match(text(ed), /Done Undo changes ✕ Remove this part$/);
   assert.match(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }), /<div class="panel editing from-top"/);
@@ -399,6 +399,65 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
   const fin = editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.id + '~fin' } }));
   assert.match(fin, /<h4 id="edTitle">About finishing<\/h4>/);
   assert.deepEqual([fields(fin), arrows(fin)], [['finish.readyEarlyMins', 'finish.holdMins'], []]);
+});
+
+test('"Needed for" is a list on a part\'s About, on a row of its own: serving, then each other part\'s steps and their reminders, in the food\'s order', () => {
+  const day = calm(), cabbage = itemOf(day.plan, CABBAGE), [chestnuts, pancetta, greens] = cabbage.parts, steam = greens.steps[1];
+  const about = (part) => editor(card({ ...day, P: compute(day.doc, day.plan, OFF_DAY) }, CABBAGE, { opened: { kind: 'about', id: part.id } }));
+  steam.reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }, { id: 'blank', label: '', afterMins: 8, everyMins: null }];
+  assert.deepEqual(options(about(chestnuts), 'neededFor'), ['Serving', 'Pancetta: fry until crisp', 'Cabbage: shred', 'Cabbage: steam', 'Cabbage: steam, at Stir', 'Cabbage: steam, at Check']);
+  assert.deepEqual(options(about(greens), 'neededFor'), ['Serving', 'Chestnuts: roast', 'Pancetta: fry until crisp']);
+  assert.equal(chosen(about(chestnuts), 'neededFor'), 'Serving');
+  // The list has the whole row, between the name and where it is, and the minutes it's required before.
+  const ed = about(chestnuts), list = ed.indexOf('<label class="f wide">Needed for<select data-edit="part" data-id="c02346" data-field="neededFor"><option value="" selected>Serving</option>');
+  assert.ok(ed.indexOf('data-field="whereToFind"') < list && list < ed.indexOf('</select></label><label class="f">Required this many mins before serving'), ed);
+  // A step with no name takes its kind's word, and a part with no name is named as its tab names it: by its food.
+  pancetta.steps[0].label = '';
+  assert.equal(options(about(chestnuts), 'neededFor')[1], 'Pancetta: on the hob');
+  pancetta.name = '';
+  assert.equal(options(about(chestnuts), 'neededFor')[1], 'Cabbage with pancetta and chestnuts: on the hob');
+  // A food of one part has no list, and nor have finishing steps.
+  assert.doesNotMatch(editor(card(day, 'Sprouts', { opened: { kind: 'about', id: itemOf(day.plan, 'Sprouts').parts[0].id } })), /neededFor|Needed for/);
+  assert.doesNotMatch(editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.id + '~fin' } })), /neededFor|Needed for/);
+});
+
+test('a part needed for another: the list says so, the field after it reads "before it’s needed", and its row and tab follow', () => {
+  const day = calm(), cabbage = itemOf(day.plan, CABBAGE), [chestnuts, , greens] = cabbage.parts, steam = greens.steps[1];
+  const draw = (ui) => card({ ...day, P: compute(day.doc, day.plan, OFF_DAY) }, CABBAGE, ui), about = () => editor(draw({ opened: { kind: 'about', id: chestnuts.id } }));
+  const labels = (html) => [...html.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(tabs(draw())[0], ['1 Chestnuts 13:35 → 13:55', true, 0]);
+  steam.reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }];
+  chestnuts.neededFor = { stepId: steam.id, reminderId: 'stir' };
+  assert.equal(chosen(about(), 'neededFor'), 'Cabbage: steam, at Stir');
+  assert.deepEqual(labels(about()), ['Name', 'Where is it?', 'Needed for', 'Required this many mins before it’s needed', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
+  // The steam starts at 14:15 and is stirred at 14:20: the chestnuts are ready 30 minutes before that.
+  assert.deepEqual(tabs(draw())[0], ['1 Chestnuts 13:30 → 13:50', true, 0]);
+  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam, at Stir · Ready 30 mins early · holds 60 · Vacuum packs, larder/);
+  chestnuts.readyEarlyMins = 0;
+  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam, at Stir · holds 60 · Vacuum packs, larder/);
+  assert.deepEqual(tabs(draw())[0], ['1 Chestnuts 14:00 → 14:20', true, 0]);
+  // Needed for a step's start; and "Straight to the finish" is said only of a part needed for serving.
+  chestnuts.neededFor = { stepId: steam.id };
+  assert.equal(chosen(about(), 'neededFor'), 'Cabbage: steam');
+  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam · holds 60/);
+  assert.doesNotMatch(text(draw()).match(/About the chestnuts .*? ›/)[0], /Straight to the finish/);
+  delete chestnuts.neededFor;
+  assert.match(text(draw()), /About the chestnuts Straight to the finish · holds 60/);
+  assert.deepEqual(labels(about())[3], 'Required this many mins before serving');
+});
+
+test('a choice that would lead back to the part is left out', () => {
+  const day = calm(), cabbage = itemOf(day.plan, CABBAGE), [chestnuts, pancetta, greens] = cabbage.parts;
+  const list = (part) => options(editor(card({ ...day, P: compute(day.doc, day.plan, OFF_DAY) }, CABBAGE, { opened: { kind: 'about', id: part.id } })), 'neededFor');
+  chestnuts.neededFor = { stepId: greens.steps[1].id };
+  assert.deepEqual(list(greens), ['Serving', 'Pancetta: fry until crisp'], 'the chestnuts are needed for the cabbage');
+  assert.deepEqual(list(pancetta), ['Serving', 'Chestnuts: roast', 'Cabbage: shred', 'Cabbage: steam']);
+  assert.deepEqual(list(chestnuts), ['Serving', 'Pancetta: fry until crisp', 'Cabbage: shred', 'Cabbage: steam']);
+  // The pancetta for the chestnuts, the chestnuts for the cabbage: the cabbage can be needed for neither.
+  pancetta.neededFor = { stepId: chestnuts.steps[0].id };
+  assert.deepEqual(list(greens), ['Serving']);
+  assert.deepEqual(list(chestnuts), ['Serving', 'Cabbage: shred', 'Cabbage: steam']);
+  assert.deepEqual(list(pancetta), ['Serving', 'Chestnuts: roast', 'Cabbage: shred', 'Cabbage: steam']);
 });
 
 /* ---------- table and drinks jobs ---------- */
@@ -441,6 +500,35 @@ test('a removal names the step, its part and its item, and says what else goes',
   const r = removalText(doc, plan, 'part', part.id);
   assert.equal(r.what, `the ${part.name} part of ${cabbage.name}`);
   assert.ok(r.note, 'expected a part\'s removal to say its steps go too');
+});
+
+test('removing a step, a reminder or a part that another part is needed for says so, naming each part', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm'), cabbage = itemOf(plan, CABBAGE), [chestnuts, pancetta, greens] = cabbage.parts, [shred, steam] = greens.steps;
+  const note = (kind, id, stepId) => removalText(doc, plan, kind, id, stepId).note;
+  steam.reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }, { id: 'taste', label: 'Taste', afterMins: 8, everyMins: null }];
+  // Nothing is needed for anything: a step and a reminder have no note, and a part only its own.
+  assert.deepEqual([note('step', steam.id), note('reminder', 'stir', steam.id), note('part', greens.id)], [undefined, undefined, 'All its steps go with it.']);
+  pancetta.neededFor = { stepId: steam.id, reminderId: 'stir' };
+  const one = 'The pancetta is needed for it, and will be needed for serving instead.';
+  assert.equal(note('reminder', 'stir', steam.id), one);
+  assert.equal(note('reminder', 'taste', steam.id), undefined, 'the other reminder of the same step');
+  assert.equal(note('step', steam.id), one, 'the step goes, and its reminders with it');
+  assert.equal(note('step', shred.id), undefined);
+  assert.equal(note('part', greens.id), 'All its steps go with it. ' + one);
+  assert.equal(note('part', chestnuts.id), 'All its steps go with it.');
+  // Several are each named; one whose name ends in "s" reads as several.
+  chestnuts.neededFor = { stepId: steam.id };
+  const two = 'The chestnuts and the pancetta are needed for it, and will be needed for serving instead.';
+  assert.equal(note('step', steam.id), two);
+  assert.equal(note('part', greens.id), 'All its steps go with it. ' + two);
+  assert.equal(note('reminder', 'stir', steam.id), one, 'only the pancetta is needed for the reminder');
+  delete pancetta.neededFor;
+  assert.equal(note('step', steam.id), 'The chestnuts are needed for it, and will be needed for serving instead.');
+  cabbage.parts.push({ ...structuredClone(pancetta), id: 'butter', name: 'Butter', neededFor: { stepId: shred.id }, steps: [] });
+  assert.equal(note('part', greens.id), 'All its steps go with it. The chestnuts and the butter are needed for it, and will be needed for serving instead.');
+  // A "needed for" that doesn't count says nothing.
+  chestnuts.neededFor = { stepId: steam.id, reminderId: 'gone' };
+  assert.equal(note('step', steam.id), undefined);
 });
 
 test('time fields never offer seconds', () => {

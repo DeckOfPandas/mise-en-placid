@@ -144,6 +144,7 @@ function drawPage(settled) {
   const plan = currentPlan(), v = view(), now = clock();
   edit.settleDishes(plan, kitOf(doc, plan));
   edit.settleZones(plan, kitchenOf(doc, plan));
+  edit.settleNeeds(plan);
   const P = compute(doc, plan, now);
   drawn = { plan, P };
   applyPicks(plan, P.picks);
@@ -359,10 +360,12 @@ function renderCook(plan, P, draw, shown) {
 function drawDay(plan, P, draw = (sel, html) => patch($(sel), html)) {
   const see = cookView(plan, P), axis = () => $('#cookAxis')?.offsetWidth || undefined;
   const dayOn = (width) => cookDayHTML(see.plan, see.P, { ...see.opts, width, start: away, undo: undoLine(plan, P) });
-  const on = axis(), day = dayOn(on);
+  const on = axis();
+  let day = dayOn(on);
   draw('#cookHead', day.head);
-  // A flag takes its side from the axis's width, which is known only once the axis is drawn.
-  if (axis() !== on) draw('#cookHead', dayOn(axis()).head);
+  // A flag takes its side, and a reminder's mark its place at the window's edge, from the axis's width, which is
+  // known only once the axis is drawn.
+  if (axis() !== on) { day = dayOn(axis()); draw('#cookHead', day.head); }
   draw('#cookRows', day.rows);
   draw('#cookLast', day.last);
   win = { lo: day.lo, min: day.min, max: day.max };

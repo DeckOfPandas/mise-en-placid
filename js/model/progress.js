@@ -4,7 +4,7 @@
 // finished is the same: assumed to have ended on time, unless someone says it's still going.
 import { toMin } from './time.js';
 import { t } from '../strings.js';
-import { courseOf } from './schedule.js';
+import { courseOf, neededAt, needName } from './schedule.js';
 
 const NOT_STARTED = { state: 'notStarted' };
 
@@ -222,11 +222,22 @@ export function project(plan, blocks, units, now, issue) {
     const serve = toMin(courseOf(plan, item.courseId)?.servedAt) ?? 0;
     const mine = units.filter((u) => u.item === item), fin = mine.find((u) => u.finish);
     let ready = -1e9, allDone = true;
+    // A part needed for another part's step isn't what the food waits for: the finishing steps go ahead without it.
     for (const u of mine.filter((x) => !x.finish)) {
       const r = run(blocks.filter((b) => b.unit === u), -1e9, true);
-      u.projectedReady = r.end; ready = Math.max(ready, r.end); allDone = allDone && r.done;
+      u.projectedReady = r.end;
+      if (!u.need) { ready = Math.max(ready, r.end); allDone = allDone && r.done; }
     }
     if (fin) ready = run(blocks.filter((b) => b.unit === fin), ready, allDone).end;
+    // It's needed when that step starts, or its reminder first comes, as things stand. Late for that is something to
+    // check, and never a late food.
+    for (const u of mine.filter((x) => x.need)) {
+      u.projectedNeeded = neededAt(u.need.block, u.need.reminder);
+      const left = blocks.filter((b) => b.unit === u && b.state !== 'done');
+      if (u.projectedReady > u.projectedNeeded && left.length) {
+        issue('warn', t('issue.partNotReady', { unit: u.full, ready: u.projectedReady, at: u.projectedNeeded, what: needName(u.need, item, true) }), left.map((b) => b.key));
+      }
+    }
     itemReady.set(item.id, ready);
     if (ready > serve) {
       late.push({ item, ready, serve, course: courseOf(plan, item.courseId) });
