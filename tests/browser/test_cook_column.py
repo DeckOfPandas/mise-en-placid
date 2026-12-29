@@ -89,6 +89,9 @@ def test_a_column_too_full_for_a_laptop_window_scrolls_under_its_top_line_and_it
     assert page.locator('.ckserve').evaluate(SEEN), 'the serving band is reached by scrolling'
     assert end['foot'] == 0, 'and at the end it sits where the column ends'
     assert (end['list'], end['page']) == (was['list'], was['page'])
+    # What has scrolled up is under the rows that stay put: every button in them is still the one a tap reaches.
+    stay = page.locator('.cktop a, .ckcontrols a, .ckcontrols button')
+    assert stay.count() == 6 and all(stay.nth(n).evaluate("(e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }") for n in range(stay.count()))
 
     # Part way, both edges fade. The half-minute redraw doesn't move it.
     mid = scroll_to(page, 40)
