@@ -89,7 +89,7 @@ Cook mode is its own layout: a fixed "now" column on the left and the timeline o
 
 About 440px wide, tinted custard, with a 4px pink right edge. It never grows. From the top:
 
-1. **Face and clock.** Placido’s face on the left, with no wordmark; the clock on the right at 52px mono with a pink colon. A solid pink “REHEARSAL” tag sits between them when the time is simulated.
+1. **Face and clock.** Placido’s face on the left, with no wordmark; the clock on the right at 52px mono with a pink colon. A solid pink “REHEARSAL” tag sits between them when the time is simulated. “Exit cook mode” is a button straight after the face, and leaves for Plan (added on 27 December). In a rehearsal, where the line has less room, it says “Exit”.
 2. **Pages and Key.** A joined toggle of the app’s pages, Cook, Plan, Food and Kitchen, with Cook chosen, then "Key". A tap on a page leaves cook mode for that page. Where cook mode is one column, this row stays at the top of the screen while the page scrolls, so the way out is always in view (changed on 27 December). On a day that is not the plan's day, a banner says so, and when the plan has no date it offers “It’s today”, which sets the date and starts.
 3. **Status slot.** The broken box, or the late card, or both by the rule under Status. Empty on a calm day.
 4. **Next.** One full card, then a queue. The full card is cream with a 3px ink outline: time in 26px mono, title in 26px bold, one line of reason, and the three stops with their words across its foot. The queue is up to four smaller cards with a 2px ink outline: time in 19px mono, title in 20px bold, and the three stops as shapes on the right. Cards go to food jobs first. Oven, shelf and wash-up jobs have no card while any food job has one: a line under the queue counts them, “Oven and wash-up: 2 jobs, next at 13:39”, and opens a sheet of their rows. An oven job that is due now stays in the line and gets no card: kept on 27 December 2026, to see how it cooks. The risk is reaching an oven that is not hot enough.
@@ -115,7 +115,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 - No "Show next 4 hours / Show whole day" or "Order by" toggles; those stay on Plan.
 - No floating buttons. The pages toggle and Key live in the column, so nothing covers a tick.
 - The plan name is not editable here.
-- The pages toggle is the only way out of cook mode to an editing page; an issue opens in a sheet.
+- “Exit cook mode” and the pages toggle are the only ways out of cook mode to an editing page; an issue opens in a sheet.
 
 ### The day going wrong
 
@@ -134,7 +134,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 
 * **A row’s place is the time it can now happen.** Ticking a row never moves that row, but a late start can move later steps of the same food down the list. Those moves wait until the Undo has gone, then slide.
 * **Placido’s bubble gives the number that moves:** “17 steps move 20 minutes later.” It is always true, where “everything not yet started” sometimes is not.
-* **When the column is tight, words are trimmed before anything is dropped,** in this order: card reasons, then Next titles, then late band titles. The broken sentence, the line about what is at stake and every time of day are never trimmed. Screens under 800px tall use the one-column layout, so a Chrome tab on a 13-inch iPad, about 887px tall, gets two columns.
+* **When the column is tight, words are trimmed before anything is dropped,** in this order: card reasons, then Next titles, then late band titles. The broken sentence, the line about what is at stake and every time of day are never trimmed. Screens under 560px tall use the one-column layout, so a laptop window about 640px tall and a Chrome tab on an 11-inch iPad, about 715px tall, get two columns. Changed on 27 December: it was 800. A screen big enough for two columns always has two. Where the column can’t hold everything, even with the queue gone, it scrolls. The face, “Exit cook mode”, the clock and the pages row stay put, and the rest scrolls under them in its usual order: trouble first, then Next, then the serving band. The column’s edge fades while there is more beyond it. Words are trimmed only where that is enough to stop it scrolling. Decided on 28 December: until it is built, such a screen goes to one column instead.
 
 - **Anything ticked holds for 8 seconds:** rows, Next cards, the late card and late bands. Nothing moves under a finger while an Undo is showing.
 - **The step sheet in cook mode cannot change the plan.** It shows the step’s details and the same three stops with their words, so a job is ticked there exactly as on its row or card. A tap on the stops at the top of a sheet closes the sheet, in cook mode and on Plan, so the row, the “when” line and Undo are in view. An oven lane’s sheet of rows stays open.
@@ -271,7 +271,7 @@ Decided on 27 December. Nothing new is drawn: the hob group in the step editor c
 Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodPage), [card just opened](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardOpen), [a step open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardStep), [the part itself open](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-FoodCardAbout).
 
 - **Parts are tabs joined to their panel.** The chosen tab and the panel share the tinted fill and one 3px ink outline. Tabs are their own look, outside the six control styles, like ticks and menu links. A tab has an outlined number, the part’s name, its times and a small mark for each step. Finishing steps are the last tab, marked LAST. “+ Add a part” follows the tabs.
-- **A food with one part has no tabs,** only the panel, unless it has finishing steps. “+ Split into parts” gives it a second part, and “+ Add a finishing step” its first finishing step.
+- **A food with one part has no tabs,** only the panel, unless it has finishing steps. “+ Add a part” gives it a second part: the steps it has become its first part, and the new, empty part opens with the cursor in its name. “+ Add a finishing step” gives it its first finishing step. Changed on 28 December (issue 62): the button said “+ Split into parts” and opened the first part’s name.
 - **A card opens on its steps,** one full-width row each, with “About the …” first. Opening a step or About narrows the rows to a column on the left and puts the editor on the right, joined to its row. “Done” goes back to the full-width rows. Below 900px wide the editor opens under its row instead, and the tabs scroll sideways.
 - **The step editor** is headed with the step and the part: “Step 1 of the chestnuts: Roast”. Its fields are in groups: What, Oven or Hob, and Kit. A group with nothing in it is left out. “Goes in” is a result line under the fields, and “Goes on” is a hob step’s.
 - **Names are edited in place.** An editable name has a solid 2px underline in the edge colour, like a field. It is never dashed, because dashed means add.
