@@ -40,9 +40,10 @@ def test_one_thing_is_open_at_a_time_and_done_gives_the_focus_back_to_its_row(fo
     row.click()
     assert page.locator('.editor').count() == 1 and cabbage.locator('.panel.editing .editor').count() == 1
     assert row.get_attribute('aria-expanded') == 'true'
-    # The editor is beside the rows, which are a column; the open row runs into it.
-    rows, editor = row.evaluate(BOX), cabbage.locator('.editor').evaluate(BOX)
-    assert rows['width'] <= 300 and editor['left'] >= rows['right'] - 4 and editor['top'] <= rows['top']
+    # The editor is beside the rows, which are a column; the open row runs into it, over the gap between them.
+    rows, editor, shut = row.evaluate(BOX), cabbage.locator('.editor').evaluate(BOX), cabbage.locator('.prow:not(.is-open)').first.evaluate(BOX)
+    assert shut['width'] <= 300 and editor['left'] > shut['right'] and rows['left'] == shut['left']
+    assert editor['left'] >= rows['right'] - 4 and editor['top'] <= rows['top']
     cabbage.locator('.prow.pabout').click()
     assert page.locator('.editor').count() == 1 and cabbage.locator('.editor.about').count() == 1
     # Opening something in another food closes this one.
@@ -445,6 +446,33 @@ def test_a_dot_in_a_steps_row_stays_with_the_words_before_it_when_the_row_wraps(
     found = [rows.nth(i).evaluate(DOTS) for i in range(rows.count())]
     assert len(found) >= 8 and sum(1 for f in found if f['lines'] > 1) >= 3, 'some rows wrap, or this proves nothing'
     assert [f['apart'] for f in found if f['apart']] == []
+    assert a.errors == []
+
+
+@pytest.mark.parametrize('width', [900, 1366])
+@pytest.mark.parametrize('kind', ['about', 'step'])
+def test_from_900_wide_the_open_row_runs_into_its_editor(food, width, kind):
+    """The open row is joined to its editor: its box reaches the editor, over the gap between the two columns. It is a
+    button the width of its column, so only its right edge is anywhere else than a shut row's."""
+    a, page = food(CABBAGE, size=(width, 1100))
+    row = page.locator(f'{OPEN} .prow.pabout' if kind == 'about' else f'{OPEN} .prow:not(.pabout)').first
+    row.click()
+    assert row.get_attribute('aria-expanded') == 'true'
+    box, pbox, editor = row.evaluate(BOX), row.locator('.pbox').evaluate(BOX), page.locator('.editor').evaluate(BOX)
+    assert pbox['right'] >= editor['left'], f'the open row stops {editor["left"] - pbox["right"]}px short of its editor'
+    assert pbox['right'] <= editor['left'] + 4, 'and goes no further than the editor\'s own edge'
+    assert page.evaluate(SIDEWAYS) <= 0 and page.evaluate('scrollX') == 0, 'the page never scrolls sideways'
+    # Held at its column's width, as a shut row is, it is the same on its left, its top and its bottom.
+    held = page.add_style_tag(content='.editing .prow.is-open { width: 100% !important; }')
+    narrow, shut = row.evaluate(BOX), page.locator(f'{OPEN} .prow:not(.is-open)').first.evaluate(BOX)
+    held.evaluate('(e) => e.remove()')
+    assert [narrow[k] for k in ('left', 'top', 'bottom')] == [box[k] for k in ('left', 'top', 'bottom')]
+    assert narrow['right'] == shut['right'] and abs(box['left'] - shut['left']) < 0.01 and box['right'] > shut['right']
+    # It lies over the editor where the two meet, so the editor cuts neither it nor its focus ring.
+    row.focus()
+    over = "([x, y]) => document.elementFromPoint(x, y)?.closest('.prow, .editor')?.className"
+    assert 'is-open' in page.evaluate(over, [box['right'] - 1, (box['top'] + box['bottom']) / 2])
+    assert row.evaluate("(e) => getComputedStyle(e).zIndex") == '1' and page.locator('.editor').evaluate("(e) => getComputedStyle(e).zIndex") == 'auto'
     assert a.errors == []
 
 
