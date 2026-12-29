@@ -721,6 +721,17 @@ test('through the whole day no two flags overlap, none runs off the axis, and no
   assert.ok(low > 20, 'expected the flag to be a row down for a while after each course');
 });
 
+test('on a narrow axis the "now" flag stays left of its line while it fits there, and goes a row down only when it can\'t', () => {
+  // 13:20 with the window at home: now is a seventh of the way along, and the main's flag is in the way on its right.
+  const d = fresh('13:20'), nowFlag = (width) => cookDayHTML(d.plan, d.P, { width }).head.match(/<span class="flag f-now([^"]*)"/)[1].trim();
+  // A laptop window's axis is about 290 px: a seventh of it holds the flag, as it always did.
+  assert.equal(nowFlag(290), 'left');
+  // At 250 the flag would be cut by the axis's start, so it is a row down, right of its line.
+  assert.equal(nowFlag(250), 'low');
+  // Where the right is clear the flag is there, at any width.
+  for (const width of [290, 250]) assert.equal(cookDayHTML(d.plan, d.at('12:20'), { width }).head.match(/<span class="flag f-now([^"]*)"/)[1].trim(), '');
+});
+
 test('a reminder at either end of the window has its mark whole, just inside the track; out of the window it is where its time is', () => {
   const d = fresh('13:20'), reminder = d.P.reminders.find((r) => hm(r.at) === '12:25'), WIDTH = 480, half = 6 / WIDTH * 100;
   const mark = (start) => +rowsOf(cookDayHTML(d.plan, d.P, { showing: true, start, width: WIDTH }).rows).find((r) => r.id === reminder.id).html.match(/class="mk-ck" style="left:([-\d.]+)%/)[1];

@@ -378,7 +378,7 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
 
   const times = (p) => [...new Set(p.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null && inside(m)))];
   const serves = times(plan), gone = before ? times(before.plan).filter((m) => !serves.includes(m)) : [], fresh = before ? serves.filter((m) => !times(before.plan).includes(m)) : [];
-  const size = { now: 52 / width * 100, serve: 128 / width * 100 };
+  const size = { now: 52 / width * 100, serve: 128 / width * 100, own: 41 / width * 100 };
   const standing = serves.filter((m) => !fresh.includes(m));
   // A proposed time hangs a line below the flags, beside the old one that it would replace.
   const low = fresh.map((m) => `<span class="flag f-serve low${at(m) > size.serve ? ' left' : ''}" style="left:${pct(m)}">${timed('day.serveFlag', { at: m })}</span>`).join('');

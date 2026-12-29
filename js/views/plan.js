@@ -301,13 +301,14 @@ export const sheetSaid = (r) => (r.tick && r.said ? `<p class="saidat">${saidHTM
 // is so for a while after every course, whose flag has no room to the left of its line near the axis's start.
 // Widths are shares of the axis on the narrowest iPad.
 const FLAG = { now: 8, serve: 18 };
-// size: those widths, where the axis is another length. key: what the serving flags say.
+// size: those widths, where the axis is another length; `own` is now's flag with no gap beside it, which is all
+// the room it needs between its line and the axis's start. key: what the serving flags say.
 export function flagsHTML(served, now, at, size = FLAG, key = 'day.serveFlag') {
   const n = now != null && at(now) >= 0 && at(now) <= 100 ? at(now) : null;
   const serves = served.map((m) => ({ m, x: at(m) })).filter(({ x }) => x >= 0 && x <= 100)
     .map((f) => ({ ...f, left: f.x > 100 - size.serve || (n != null && n >= f.x && n < f.x + size.serve && f.x > size.serve) }));
   const free = (from, to) => !serves.some(({ x, left }) => from < (left ? x : x + size.serve) && to > (left ? x - size.serve : x));
-  const nowLeft = n > 100 - size.now || (!free(n, n + size.now) && n >= size.now && free(n - size.now, n));
+  const nowLeft = n > 100 - size.now || (!free(n, n + size.now) && n >= (size.own ?? size.now) && free(n - size.now, n));
   const low = n != null && !(nowLeft ? free(n - size.now, n) : free(n, n + size.now));
   const flag = (kind, x, left, text) => `<span class="flag f-${kind}${left ? ' left' : ''}" style="left:${x.toFixed(3)}%">${text}</span>`;
   return serves.map(({ m, x, left }) => flag('serve', x, left, timed(key, { at: m }))).join('') + (n == null ? '' : flag(low ? 'now low' : 'now', n, nowLeft, esc(t('day.nowFlag'))));
