@@ -6,6 +6,7 @@ import { compute, applyPicks } from '../../js/model/compute.js';
 import { setStop, tick, untick } from '../../js/model/progress.js';
 import { hm, toMin } from '../../js/model/time.js';
 import { axisHTML, dayHTML, keyHTML, mealHTML, mono, nextHTML, planRows, reminderRows, timeWindow } from '../../js/views/plan.js';
+import { cookDayHTML } from '../../js/views/cook.js';
 import { lanesHTML, ovenSheetHTML, laneRowSheetHTML, barLabel } from '../../js/views/lanes.js';
 import { stepSheetHTML } from '../../js/views/sheet.js';
 import { realDay, roasts, christmas, OFF_DAY } from '../helpers.js';
@@ -80,13 +81,13 @@ test('by time: every reminder has a row at its time, with two stops, where its s
     // Among the others at its time.
     assert.ok(rows.slice(0, at).every((x) => x.time <= row.time) && rows.slice(at + 1).every((x) => x.time >= row.time), row.text);
   }
-  assert.equal(mine[2].text, '✓ 13:35 Roast potatoes: baste and turn Single oven, upper shelf');
-  assert.equal(mine[5].text, '✓ 15:10 Christmas pudding: top up the water Standalone hob');
+  assert.equal(mine[2].text, '✓ 13:35 Roast potatoes Baste and turn · Single oven, upper shelf');
+  assert.equal(mine[5].text, '✓ 15:10 Christmas pudding Top up the water · Standalone hob');
   // Not confirmed, it reads as any one-tap row does; said "To do" after its time, it is late.
-  assert.deepEqual(mine.slice(0, 2).map((r) => [r.status, r.text]), [['unconfirmed', '✓ 11:25 ? Turkey: baste Not confirmed · assumed finished Double oven, lower shelf'], ['unconfirmed', '✓ 12:25 ? Turkey: baste Not confirmed · assumed finished Double oven, lower shelf']]);
+  assert.deepEqual(mine.slice(0, 2).map((r) => [r.status, r.text]), [['unconfirmed', '✓ 11:25 ? Turkey Not confirmed · assumed finished Baste · Double oven, lower shelf'], ['unconfirmed', '✓ 12:25 ? Turkey Not confirmed · assumed finished Baste · Double oven, lower shelf']]);
   untick(day.plan, P, mine[1].id, 'notStarted');
   const late = dayRows(dayHTML(day.plan, day.at('13:20'), BY_TIME).rows).find((r) => r.id === mine[1].id && r.kind === 'reminder');
-  assert.deepEqual([late.status, late.text], ['late', '✓ 12:25 ? Turkey: baste Should have been finished at 12:25 Double oven, lower shelf']);
+  assert.deepEqual([late.status, late.text], ['late', '✓ 12:25 ? Turkey Should have been finished at 12:25 Baste · Double oven, lower shelf']);
   // Each step's bar has a dot for each of its reminders, as it had.
   for (const step of all.filter((r) => r.reminders?.length)) {
     const bar = rows.find((r) => r.key === step.key && r.kind !== 'reminder');
@@ -94,6 +95,43 @@ test('by time: every reminder has a row at its time, with two stops, where its s
     assert.equal(count(bar.html, 'title="'), step.reminders.length, step.title);
   }
   assert.equal(count(html, '<i class="mk-ck"'), 14, 'seven dots and seven marks');
+});
+
+const lineOf = (row, cls) => text(row.html.match(new RegExp(`<span class="${cls}">(.*?)</span>(?=<span class="d|</span><span class="dtrack">)`))?.[1] ?? '');
+const stopsName = (html) => html.match(/role="group" aria-label="([^"]+)"/)[1];
+
+test('by time: a reminder\'s row reads as the rows around it: its step\'s title, then the reminder as typed and where its step is', () => {
+  const day = realDay(), P = day.at('13:20'), rows = dayRows(dayHTML(day.plan, P, BY_TIME).rows), mine = rows.filter((r) => r.kind === 'reminder');
+  assert.deepEqual(mine.map((r) => [r.time, lineOf(r, 'dtitle'), lineOf(r, 'dsub')]), [
+    ['11:25', '? Turkey', 'Baste · Double oven, lower shelf'], ['12:25', '? Turkey', 'Baste · Double oven, lower shelf'],
+    ['13:35', 'Roast potatoes', 'Baste and turn · Single oven, upper shelf'], ['13:55', 'Roast potatoes', 'Baste and turn · Single oven, upper shelf'],
+    ['14:17', 'Sprouts', 'Shake · Double oven, upper shelf'],
+    // A hob step's: the zone it is on.
+    ['15:10', 'Christmas pudding', 'Top up the water · Standalone hob'], ['15:50', 'Christmas pudding', 'Top up the water · Standalone hob']]);
+  // The top line is the one its step's own row has, whatever that is.
+  for (const r of mine) assert.equal(lineOf(r, 'dtitle').replace(/^\? /, ''), lineOf(rows.find((x) => x.key === r.key && x.kind !== 'reminder'), 'dtitle').replace(/^\? /, ''), r.text);
+  // Its stops go by the name it has everywhere else, and cook mode's row for the same reminder reads as it did.
+  assert.deepEqual(mine.map((r) => stopsName(r.html)), ['Turkey: baste', 'Turkey: baste', 'Roast potatoes: baste and turn', 'Roast potatoes: baste and turn', 'Sprouts: shake', 'Christmas pudding: top up the water', 'Christmas pudding: top up the water']);
+  const cook = cookDayHTML(day.plan, P, { showing: true }).rows.split('<li class="ckrow ').slice(1).filter((h) => h.startsWith('k-reminder')).map((h) => [text('<li class="' + h), stopsName(h)]);
+  assert.deepEqual(cook, [['✓ 11:25 Turkey: baste Double oven, lower shelf', 'Turkey: baste'], ['✓ 12:25 Turkey: baste Double oven, lower shelf', 'Turkey: baste'],
+    ['✓ 13:35 Roast potatoes: baste and turn Single oven, upper shelf', 'Roast potatoes: baste and turn'], ['✓ 13:55 Roast potatoes: baste and turn Single oven, upper shelf', 'Roast potatoes: baste and turn'],
+    ['✓ 14:17 Sprouts: shake Double oven, upper shelf', 'Sprouts: shake'],
+    ['✓ 15:10 Christmas pudding: top up the water Standalone hob', 'Christmas pudding: top up the water'], ['✓ 15:50 Christmas pudding: top up the water Standalone hob', 'Christmas pudding: top up the water']]);
+  assert.deepEqual(reminderRows(P).map((r) => [r.name, r.detail]), P.reminders.map((r, n) => [r.text, cook[n][0].slice(`✓ ${hm(r.at)} ${r.text} `.length)]));
+});
+
+test('by time: a reminder with no name says "Check", and one whose step has nowhere says the reminder alone', () => {
+  const day = realDay(), kitchen = day.doc.kitchens.find((k) => k.id === day.plan.kitchenId);
+  day.block(day.at('13:20'), 'Sprouts', null, 'oven').step.reminders[0].label = '';
+  const named = dayRows(dayHTML(day.plan, day.at('13:20'), BY_TIME).rows).find((r) => r.kind === 'reminder' && r.time === '14:17');
+  assert.deepEqual([lineOf(named, 'dtitle'), lineOf(named, 'dsub'), stopsName(named.html)], ['Sprouts', 'Check · Double oven, upper shelf', 'Sprouts: check']);
+  // No oven for any roast, and no zone on the hob: nowhere to say, and no " · " left hanging.
+  kitchen.ovens = [];
+  kitchen.hobZones = [];
+  const P = day.at('13:20'), mine = dayRows(dayHTML(day.plan, P, BY_TIME).rows).filter((r) => r.kind === 'reminder');
+  assert.equal(mine.length, 7);
+  assert.deepEqual([...new Set(mine.map((r) => `${lineOf(r, 'dtitle').replace(/^\? /, '')} / ${lineOf(r, 'dsub')}`))], ['Turkey / Baste', 'Roast potatoes / Baste and turn', 'Sprouts / Check', 'Christmas pudding / Top up the water']);
+  assert.ok(reminderRows(P).every((r) => r.detail === '' && !r.sub.includes('·')));
 });
 
 test('by time: in "Show next 4 hours" a reminder outside the window has its row and no mark, and off the plan\'s day its stops are off', () => {

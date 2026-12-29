@@ -442,10 +442,13 @@ def test_by_time_a_reminder_has_a_row_whose_tap_opens_its_steps_sheet_and_a_tick
     a, page = day
     rows = page.locator('#dayRows .drow.k-reminder')
     assert rows.count() == 7, 'one for each reminder of the day, whatever has happened to it'
-    row = rows.filter(has_text='Roast potatoes: baste and turn').first
+    row = rows.filter(has_text='Baste and turn').first
     id, key = row.locator('.stop').first.get_attribute('data-id'), row.locator('.dmain').get_attribute('data-k')
     assert id.startswith('check:') and row.locator('.stop').count() == 2
-    assert row.locator('.dt').inner_text() == '13:35' and row.locator('.dsub').inner_text() == 'Single oven, upper shelf'
+    assert row.locator('.dt').inner_text() == '13:35'
+    # It reads as the rows around it: the food, then the reminder and where its step is. Its stops keep its whole name.
+    assert [row.locator('.dtitle').inner_text(), row.locator('.dsub').inner_text()] == ['Roast potatoes', 'Baste and turn · Single oven, upper shelf']
+    assert row.locator('.stops').get_attribute('aria-label') == 'Roast potatoes: baste and turn'
     # Its mark is the dot, at the dot's place: its step's bar has both its dots still, and the first is right above or below.
     middle = "(e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2; }"
     step = page.locator(f'#dayRows .drow:not(.k-reminder) .dmain[data-k="{key}"]')
