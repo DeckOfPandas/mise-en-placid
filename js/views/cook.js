@@ -397,6 +397,8 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
 
   const course = nextCourse(plan, now), left = [...planRows(plan, P), ...reminderRows(P)].filter((r) => r.tick && !isDone(r) && (!course || r.due < toMin(course.servedAt))).length;
   const last = undo || `<span class="togo">${esc(course ? t(left ? 'cook.toGo' : 'cook.noneToGo', { n: left, course: course.name }) : t('cook.toGoEnd', { n: left }))}</span>`;
-  // The axis takes the focus, for Left and Right to move the window.
-  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${axis.join('')}${flags}</div>`, rows: `${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div>`, last };
+  // The axis takes the focus, for Left and Right to move the window. The rows are in one box, which the day's
+  // lines take their height from. It has an id so that a redraw keeps it whatever comes first inside it: without
+  // one, patch() goes by that, and rebuilds every row when the fold or the group's header comes or goes.
+  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${axis.join('')}${flags}</div>`, rows: `<div id="ckAll" class="ckall">${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div></div>`, last };
 }

@@ -663,6 +663,9 @@ body.panning :is(.ckhead .ax, .ckopen) { cursor: grabbing; }
 .flag.away-r::after { inset-inline: calc(-1 * var(--space-2)) 0; }
 .gone { opacity: .45; }
 .ckrows { position: relative; overflow-y: auto; overscroll-behavior: contain; }
+/* Everything in the list, in one box as tall as the list and never shorter than the space it scrolls in: the day's
+   lines are measured from it, so they run the whole list wherever it is scrolled. */
+.ckall { position: relative; min-height: 100%; }
 .cklist { list-style: none; margin: 0; padding: 0; }
 .ckfold { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ck-fold); padding: 0 var(--space-3); border-bottom: var(--border-hair) solid var(--line); background: var(--paper); }
 .ckfold .mark { --m: var(--ck-fold-mark); margin: 0; }

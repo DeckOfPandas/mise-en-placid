@@ -849,6 +849,57 @@ def test_the_counts_agree_with_the_list_now_that_every_reminder_has_a_row(state,
     assert sum(has for _, has, _ in marks) == 4
 
 
+LINES = """() => { const list = document.querySelector('#cookRows'), box = list.getBoundingClientRect();
+    return { top: box.top, bottom: box.bottom, at: list.scrollTop, lines: [...list.querySelectorAll('.vlines .vl')].map((l) => { const b = l.getBoundingClientRect(); return [l.className, b.top, b.bottom]; }) }; }"""
+
+
+def test_in_two_columns_the_now_and_serve_lines_run_the_whole_list_wherever_it_is_scrolled(state):
+    """The list scrolls inside its own box in two columns. The now line and the serve line are as tall as the whole
+    list, not as what shows of it: scrolled to the middle and to the end, each still crosses the box from top to bottom."""
+    page = state('at-stake', size=(1195, 780))
+    assert page.evaluate("document.body.classList.contains('two')")
+    tall, shows = page.locator('#cookRows').evaluate('(e) => [e.scrollHeight, e.clientHeight]')
+    assert tall > 3 * shows, 'a list longer than the screen'
+    for y in (0, (tall - shows) // 2, tall - shows):
+        page.locator('#cookRows').evaluate('(e, y) => e.scrollTo(0, y)', y)
+        got = page.evaluate(LINES)
+        assert abs(got['at'] - y) <= 1 and sorted(l[0] for l in got['lines']) == ['vl now', 'vl serve']
+        for name, top, bottom in got['lines']:
+            assert top <= got['top'] + 0.5 and bottom >= got['bottom'] - 0.5, f'scrolled {y} px, "{name}" runs from {top} to {bottom}, and the list from {got["top"]} to {got["bottom"]}'
+    # Every row is still found in the list, and it still scrolls a row into view.
+    assert page.locator('#cookRows .cklist .ckrow').count() == page.locator('.ckrow').count() > 40
+    assert page.evaluate("document.querySelector('.ckday').scrollTop") == 0 and page.evaluate('scrollY') == 0
+
+
+def test_the_lists_box_and_its_rows_are_kept_when_the_group_goes_and_the_fold_comes(state):
+    """A redraw changes what differs and keeps the rest, so a press, a drag or the focus on a row survives it. The box
+    the rows are in is the same element whatever comes first inside it: the group's header here, then the fold."""
+    page = state('at-stake')
+    assert page.evaluate("document.querySelector('#cookRows').firstElementChild.firstElementChild.className") == 'ckgroup'
+    page.evaluate("globalThis.kept = { box: document.querySelector('#cookRows').firstElementChild, row: [...document.querySelectorAll('.cklist:not(.toconfirm) .ckrow')].at(-1), lines: document.querySelector('#cookRows .vlines') }")
+    page.locator('.ckgroup [data-act=confirmall]').click()
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert page.locator('.ckgroup').count() == 0
+    assert page.evaluate("document.querySelector('#cookRows').firstElementChild.firstElementChild.className") == 'row-btn ckfold'
+    same = page.evaluate("""() => ({ box: kept.box === document.querySelector('#cookRows').firstElementChild, row: kept.row.isConnected && kept.row === [...document.querySelectorAll('.ckrow')].at(-1),
+        lines: kept.lines === document.querySelector('#cookRows .vlines'), only: document.querySelector('#cookRows').children.length })""")
+    assert same == {'box': True, 'row': True, 'lines': True, 'only': 1}
+
+
+def test_in_two_columns_the_lines_reach_the_bottom_of_a_list_shorter_than_its_space(state):
+    page = state('calm', size=(1366, 3000))
+    assert page.evaluate("document.body.classList.contains('two')")
+    tall, shows = page.locator('#cookRows').evaluate('(e) => [e.scrollHeight, e.clientHeight]')
+    assert tall == shows, 'the list fits, with room under it'
+    under = page.evaluate("document.querySelector('#cookRows').getBoundingClientRect().bottom - [...document.querySelectorAll('.ckrow')].at(-1).getBoundingClientRect().bottom")
+    assert under > 100
+    got = page.evaluate(LINES)
+    assert sorted(l[0] for l in got['lines']) == ['vl now', 'vl serve']
+    for name, top, bottom in got['lines']:
+        assert top <= got['top'] + 0.5 and bottom >= got['bottom'] - 0.5, f'"{name}" runs from {top} to {bottom}, and the list from {got["top"]} to {got["bottom"]}'
+
+
 def test_an_answer_takes_a_job_out_of_the_group_too(state):
     page = state('at-stake')
     n = page.locator('.cklist.toconfirm .ckrow').count()
