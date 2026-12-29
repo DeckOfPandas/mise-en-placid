@@ -93,7 +93,7 @@ test('each oven goes by its own time, so two ovens for one course are turned on 
 test('a hot oven is turned up 5 minutes before the next food, and turned down at the moment it goes in', () => {
   const UP = [['Ham', '11:00', '12:30', { cm: 9, tempC: 160 }], ['Potatoes', '12:30', '13:30', { cm: 6, tempC: 200 }]];
   const DOWN = [['Potatoes', '11:00', '12:30', { cm: 6, tempC: 200 }], ['Meringue', '12:30', '13:30', { cm: 6, tempC: 120 }]];
-  assert.deepEqual(TURN, { up: 5, down: 0 });
+  assert.deepEqual([TURN.up, TURN.down], [5, 0]);
   assert.deepEqual(rows(planned(UP, [oven()])), ['10:50 Turn the Main oven on to 160°C fan', '12:25 Turn the Main oven up to 200°C fan', '13:30 Turn the Main oven off']);
   assert.deepEqual(rows(planned(DOWN, [oven()])), ['10:50 Turn the Main oven on to 200°C fan', '12:30 Turn the Main oven down to 120°C fan', '13:30 Turn the Main oven off']);
   // How long the oven takes from cold has no say in either.
@@ -128,13 +128,13 @@ test('too little time to heat after a grill step is measured by the oven\'s own 
   assert.deepEqual([on(10), on(15)], ['12:50 Turn the Main oven on to 180°C fan', '12:48 Turn the Main oven on to 180°C fan']);
 });
 
-test('shelves that nothing else decides are set 5 minutes before the oven is turned on, by its own time', () => {
+test('shelves that nothing else decides are set at the minute the oven is turned on, by its own time, and before that row', () => {
   const two = (heatMins) => ({ ...oven({ heatMins }), setups: [
     { id: 'a', name: 'Two shelves', how: '', shelves: [{ id: 'a-up', name: 'Upper', headroomCm: 12, crisps: true }, { id: 'a-low', name: 'Lower', headroomCm: 12, crisps: true }] },
     { id: 'b', name: 'One shelf', how: '', shelves: [{ id: 'b-low', name: 'Lower', headroomCm: 26, crisps: true }] }] });
   const first = (heatMins) => rows(planned([['Turkey', '10:00', '13:00', { cm: 20 }]], [two(heatMins)])).slice(0, 2);
-  assert.deepEqual(first(10), ['09:45 Set the Main oven shelves to one shelf', '09:50 Turn the Main oven on to 180°C fan']);
-  assert.deepEqual(first(20), ['09:35 Set the Main oven shelves to one shelf', '09:40 Turn the Main oven on to 180°C fan']);
+  assert.deepEqual(first(10), ['09:50 Set the Main oven shelves to one shelf', '09:50 Turn the Main oven on to 180°C fan']);
+  assert.deepEqual(first(20), ['09:40 Set the Main oven shelves to one shelf', '09:40 Turn the Main oven on to 180°C fan']);
 });
 
 test('a new oven, a new kitchen and the starter plan each have an oven that heats in 10 minutes', () => {
