@@ -2,12 +2,19 @@
 
 Runs in WebKit (the engine nearest Safari) and Chromium. Needs Playwright, which the container has
 (WITH_PLAYWRIGHT=1). CI runs only the Node tests.
+
+    python3 -m pytest tests/browser -n 8                    all of it, eight at a time
+    python3 -m pytest tests/browser/test_cook.py --engine webkit   one file in one engine, while working
+    python3 -m pytest tests/browser -n 8 --lf               only what failed last time
+
+Every test has its own context, server port and temp folder, so they run side by side: keep it so.
 """
 import copy
 import functools
 import http.server
 import json
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -21,6 +28,30 @@ KEY = 'mise-en-placid'
 LONDON = ZoneInfo('Europe/London')
 ON_THE_DAY = datetime(2026, 12, 25, 13, 20, tzinfo=LONDON)
 ANOTHER_DAY = datetime(2026, 12, 14, 19, 0, tzinfo=LONDON)
+# The longest a run of these may take, in minutes, before it says so: one foreground command's worth.
+BUDGET = 10
+STARTED = time.monotonic()
+
+
+def pytest_collection_modifyitems(config, items):
+    """--engine webkit (or chromium) leaves the other engine's tests out."""
+    engine = config.getoption('engine')
+    if engine == 'both':
+        return
+    other = [i for i in items if getattr(i, 'callspec', None) and i.callspec.params.get('browser', engine) != engine]
+    if other:
+        config.hook.pytest_deselected(items=other)
+        items[:] = [i for i in items if i not in other]
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    took = (time.monotonic() - STARTED) / 60
+    if took <= BUDGET:
+        return
+    alone = not config.getoption('numprocesses', None)
+    terminalreporter.write_sep('=', f'OVER BUDGET: the browser tests took {took:.0f} minutes, and their budget is {BUDGET}', red=True, bold=True)
+    terminalreporter.write_line('This run was one test at a time: run it with -n 8.' if alone else
+                                'Report this before anything else, with the slowest tests (--durations=20) and a way to bring it back under.')
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -71,14 +102,15 @@ class App:
                                            locale='en-GB', service_workers='block', accept_downloads=True, **context)
         self.context.clock.install(time=at)
         self.errors = []
+        # The page the saved data goes in through is the one the first open() uses: a page costs WebKit over half a second.
+        self.seeded = None
         if saved is not None:
-            page = self.context.new_page()
-            page.goto(base + 'tests/')
-            page.evaluate('([k, v]) => localStorage.setItem(k, v)', [KEY, saved])
-            page.close()
+            self.seeded = self.context.new_page()
+            self.seeded.goto(base + 'tests/')
+            self.seeded.evaluate('([k, v]) => localStorage.setItem(k, v)', [KEY, saved])
 
     def open(self, hash='#plan', before=''):
-        page = self.context.new_page()
+        page, self.seeded = self.seeded or self.context.new_page(), None
         page.on('pageerror', lambda e: self.errors.append(str(e)))
         if before:
             page.add_init_script(before)

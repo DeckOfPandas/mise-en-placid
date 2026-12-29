@@ -19,13 +19,25 @@ says so: "this project overrides the kit's <rule>: …".
 - `docs/design-decisions.md` is Helen's export of the design decisions page.
   Never edit it: it changes only by being replaced, whole, with a newer
   export.
-- Kit tests: `python3 -m pytest`.
+- Kit tests: `python3 -m pytest tests/kit`. A bare `python3 -m pytest` runs the
+  browser tests as well.
 - App tests: `node --test 'tests/**/*.test.js'` (Node's built-in runner; no
   npm packages). `tests/model/parity.test.js` runs the prototype in
   `docs/prototype-v0.10.html` as the reference for the planner.
-- Browser tests: `python3 -m pytest tests/browser` (WebKit and Chromium through
-  Playwright): typing, two tabs, saving and the service worker. CI doesn't run
-  them, so run them before a PR that touches `js/app.js` or `sw.js`.
+- Browser tests: `python3 -m pytest tests/browser -n 8` (WebKit and Chromium
+  through Playwright): typing, two tabs, saving and the service worker. CI
+  doesn't run them, so run them before a PR that touches `js/app.js` or
+  `sw.js`. While working, run the file for what you changed, in one engine:
+  `python3 -m pytest tests/browser/test_cook.py --engine webkit`. After a
+  failure, `--lf` runs only what failed: never pass `-p no:cacheprovider`.
+- **The browser tests have a budget of 10 minutes**, and a run over it says so
+  in its last lines. Tell me when it does, with the slowest tests
+  (`--durations=20`) and what would bring it back under; don't wait to be
+  asked. A test that opens the app goes through `App` in
+  `tests/browser/conftest.py`, and shares no port, file or folder with
+  another test.
+- A Python package the tests or tools need goes in
+  `.devcontainer/requirements.txt`, pinned. Add it and tell me to rebuild.
 - `.github/workflows/pages.yml` runs the app tests on every PR and push.
   **Publishing to GitHub Pages is by hand:** Helen runs that workflow, "Test
   and publish", on `main` (Actions → Test and publish → Run workflow). A merge
