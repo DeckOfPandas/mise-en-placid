@@ -156,11 +156,13 @@ const when = (r) => r.at ?? r.start, byTime = (a, b) => when(a) - when(b) || (a.
 
 // A row for each reminder, at its time. Cook mode's list and "Order by time" add them to planRows(): nothing else
 // that reads planRows() has them, so a reminder is only a dot on its step's bar in a lane, a sheet and a window's
-// limits. key: its step's, so that a tap on the row opens the step's sheet. Its line says where its step is: the
-// shelf, the microwave or the hob's zone.
+// limits. key: its step's, so that a tap on the row opens the step's sheet. where: the shelf, the microwave or the
+// hob's zone its step is on. name and detail are cook mode's words, and the name its stops go by everywhere. title
+// and sub are Plan's: its step's row's title, then the reminder as it was typed and where.
 export const reminderRows = (P) => P.reminders.map((r) => {
   const s = r.block.step, p = P.place.get(s.id), where = p ? whereText(p) : (s.kind === 'hob' && P.onHob(s).zone?.name) || '';
-  return { kind: 'reminder', tick: r.id, key: r.block.key, name: r.text, title: r.text, detail: where, sub: where, due: r.due, start: r.at, end: r.at,
+  const label = r.reminder.label || t('moment.reminderDefault');
+  return { kind: 'reminder', tick: r.id, key: r.block.key, name: r.text, title: r.block.unit.full, detail: where, sub: where ? t('day.stepSub', { step: label, where }) : label, due: r.due, start: r.at, end: r.at,
     moment: true, said: null, state: r.state, implicit: r.implicit, unconfirmed: r.unconfirmed, late: r.late, stat: momentStatus(r) };
 });
 
