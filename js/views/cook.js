@@ -203,12 +203,12 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const rehearsing = plan.rehearsalTime != null;
   const exit = `<a class="btn secondary ckexit" href="#plan"${rehearsing ? ` aria-label="${esc(t('cook.exit'))}"` : ''}>${esc(t(rehearsing ? 'cook.exitShort' : 'cook.exit'))}</a>`;
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
-    <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
-    ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
+    <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>`;
+  const notes = `${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
     ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
   const serve = course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : '';
   if (any) {
-    return `${top}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
+    return `${top}${notes}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
       <p class="d">${esc(t('cook.anyLead'))}</p>${anytime.length ? `<ol class="ckanylist">${anytime.map((a) => anyHTML(a, P)).join('')}</ol>` : ''}${serve}</section>`;
   }
   const live = cookSlot(plan, P, proposal), slot = (held?.slot ? heldSlot(held.slot, live) : live.blocks).map((b) => slotHTML(b, P)).join('');
@@ -216,17 +216,19 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const upto = cards.at(-1)?.at ?? -Infinity, was = held?.cards ? held.kitchen : undefined;
   const kitchen = was === undefined ? kitchenHTML(next.kitchen, upto)
     : was ? kitchenHTML(was.jobs.filter((j) => findTickable(P, j.id)?.state === 'notStarted'), Infinity, was) : '';
-  return `${top}
+  // Everything under the pages row is in one box: in two columns it is what scrolls when the column is too full.
+  return `${top}<div class="ckscroll" id="ckScroll">${notes}
     ${slot ? `<div class="ckslot">${slot}</div>` : ''}
     <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.map((c, i) => cardHTML(c, P, !i)).join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
     ${kitchen}
     ${anytime.length ? `<button type="button" class="btn secondary ckanybtn" data-act="anytime" aria-expanded="false"><span>${esc(t('cook.anyButton', { n: anytime.length }))}</span>${CHEVRON}</button>` : ''}
-    ${serve}`;
+    ${serve}</div>`;
 }
 
 // What gives way when the column is full: the queue's cards from the last, then the kitchen line. The full card and
 // the "Any time" button never do. If that's not enough, words are cut to one line, in this order and only as far as
-// they must be: the card's reason, its title, the late bands'. Returns how many pixels too tall it still is.
+// they must be: the card's reason, its title, the late bands'. They are cut only where that makes everything fit:
+// where it doesn't, none is, and the column scrolls. Returns how many pixels too tall it still is.
 // The kitchen line counts its jobs up to the last card that shows, and goes when that's none of them.
 // roomy: nothing has to give way. The any-time panel scrolls inside itself, so with it open nothing does either.
 const TRIMS = ['trim-reason', 'trim-title', 'trim-late'];
@@ -251,11 +253,13 @@ export function fitColumn(col, roomy = false) {
   };
   count();
   if (roomy || col.querySelector('.ckany')) return 0;
-  const foot = parseFloat(getComputedStyle(col).paddingBottom);
-  const over = () => Math.ceil([...col.children].findLast((e) => !e.hidden).getBoundingClientRect().bottom - (col.getBoundingClientRect().bottom - foot) - 0.5);
+  // Measured in the box that scrolls, from its last block to its foot, wherever it is scrolled to.
+  const box = col.querySelector('.ckscroll'), foot = parseFloat(getComputedStyle(box).paddingBottom);
+  const over = () => Math.ceil([...box.children].findLast((e) => !e.hidden).getBoundingClientRect().bottom - (box.getBoundingClientRect().bottom - foot) + box.scrollTop - 0.5);
   for (let n = cards.length - 1; n > 0 && over() > 0; n--) { cards[n].hidden = true; count(); }
   if (line && over() > 0) line.hidden = true;
   for (const trim of TRIMS) if (over() > 0) col.classList.add(trim);
+  if (over() > 0) col.classList.remove(...TRIMS);
   return Math.max(0, over());
 }
 

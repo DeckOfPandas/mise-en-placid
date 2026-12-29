@@ -22,7 +22,7 @@ import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { ovenSheetHTML, laneRowSheetHTML } from './views/lanes.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, fitTop, kitchenShown, BACK, AHEAD } from './views/cook.js';
+import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, kitchenShown, BACK, AHEAD } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -333,12 +333,19 @@ function renderCook(plan, P, draw, shown) {
   if (P.now == null) anyOpen = false;
   const slide = watchRows();
   draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
-  // A held slot that no longer fits is let go, rather than the screen changing to one column for it.
+  // A held slot that no longer fits is let go where that makes the column fit. Where it doesn't, the column scrolls
+  // either way, and keeps the slot as it was held.
   if (fit() && held?.slot) {
+    const slot = held.slot;
     held = { ...held, slot: null };
     draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
-    fit();
+    if (fit()) {
+      held = { ...held, slot };
+      draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
+      fit();
+    }
   }
+  rest();
   drawDay(plan, P, draw);
   slide();
   // Where its buttons wrap, the "when" line is taller than the line it took the place of. The row it's about, if
@@ -454,19 +461,42 @@ ckDay.addEventListener('keydown', (e) => {
   win.lo = away;
 });
 
-// Two columns where there's room, and where the now column's contents fit its height. Otherwise one, and the page
-// scrolls. The column has that height only under .two, so .two goes on before anything is measured.
+// Two columns on a screen big enough for them; otherwise one, and the page scrolls. In two, a now column that can't
+// hold everything scrolls under its pages row: fit() says whether it does. The column has its height only under
+// .two, so .two goes on before anything is measured.
 const bigEnough = matchMedia('(width >= 1100px) and (height >= 560px)');
+// Where the now column is scrolled to, which a redraw must not change, and the broken box and late bands it had.
+let colTop = 0, urgent = new Set();
 function fit() {
   if (!isCook()) return false;
-  // The any-time panel scrolls inside itself, so it has the columns the screen had when it opened.
-  if (anyOpen && bigEnough.matches) { fitTop($('#nowCol')); return false; }
+  const col = $('#nowCol'), box = $('#ckScroll');
   document.body.classList.toggle('two', bigEnough.matches);
-  const over = bigEnough.matches && fitColumn($('#nowCol')) > 0;
-  if (over) document.body.classList.remove('two');
-  if (!document.body.classList.contains('two')) fitColumn($('#nowCol'), true);
+  const over = fitColumn(col, !bigEnough.matches) > 0;
+  if (box && box.scrollTop !== colTop) box.scrollTop = colTop;
+  fade();
   return over;
 }
+// Where the column rests once it is drawn: at its top for a broken box or a late band that wasn't there before, and
+// otherwise where it was, or at its end if it has got shorter than that. With the any-time panel open there is no
+// box that scrolls, and nothing is forgotten.
+function rest() {
+  const box = $('#ckScroll');
+  if (!box || !document.body.classList.contains('two')) return;
+  const now = new Set([...box.querySelectorAll('.ckslot > :is([data-id=broken], [data-id^="late "], [data-id=more])')].map((e) => e.dataset.id));
+  if ([...now].some((id) => !urgent.has(id))) box.scrollTop = 0;
+  urgent = now;
+  colTop = box.scrollTop;
+  fade();
+}
+// The column's cue that there is more: its edge under the pages row fades while there is more above, and its bottom
+// edge while there is more below.
+function fade() {
+  const col = $('#nowCol'), box = $('#ckScroll'), two = document.body.classList.contains('two');
+  col.classList.toggle('more-above', !!box && two && box.scrollTop > 0);
+  col.classList.toggle('more-below', !!box && two && box.scrollTop + box.clientHeight < box.scrollHeight - 1);
+}
+// A scroll doesn't bubble, so it is heard on its way down.
+document.addEventListener('scroll', (e) => { if (e.target.id === 'ckScroll') { colTop = e.target.scrollTop; fade(); } }, true);
 addEventListener('resize', () => { if (isCook() || view() === 'plan') render(); else placeAdds(); });
 // Words are measured in the page's own faces, which arrive after the first draw: each arrival lays Plan out again.
 const fontsIn = () => { widths.clear(); placeAdds(); if (view() === 'plan') render(); else if (isCook()) fit(); };
@@ -1187,6 +1217,8 @@ addEventListener('hashchange', () => {
   welcomeSaid = '';
   window.scrollTo(0, 0);
   showing = anyOpen = false;
+  colTop = 0;
+  urgent = new Set();
   clearTimeout(homeward);
   away = null;
   release();

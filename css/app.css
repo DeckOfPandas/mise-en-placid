@@ -536,9 +536,11 @@ body.cook > :is(header, #clockBar, .site-footer, .undobar) { display: none; }
 body.cook .rehearsal { font: 400 var(--type-cook-row) var(--font-display); letter-spacing: .04em; }
 body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 
-/* ---- the now column: it never scrolls and never grows, so fitColumn() drops what there's no room for */
+/* ---- the now column: it never grows, so fitColumn() drops what there's no room for. .ckscroll is everything under
+   the pages row: its blocks are the column's own, laid out as if it weren't there, but in two columns (below). */
 .nowcol { display: flex; flex-direction: column; gap: var(--space-3); background: var(--paper); padding: var(--gutter) var(--ck-pad) var(--space-4); }
-.nowcol > * { flex: none; margin: 0; }
+.nowcol > *, .ckscroll > * { flex: none; margin: 0; }
+.ckscroll { display: contents; }
 .nowcol :is(h2, h3, ol) { margin: 0; padding: 0; }
 .nowcol ol { list-style: none; display: grid; gap: var(--space-2); }
 .cktop, .ckcontrols, .ckserve { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -716,6 +718,16 @@ body.two {
   .nowcol { height: 100dvh; overflow: hidden; border-right: var(--ck-edge) solid var(--pink); }
   .ckday { height: 100dvh; }
   .modal { left: var(--ck-column); }
+  /* Under the pages row the column scrolls, where it can't hold everything: the top line and the pages stay put.
+     The box reaches the column's sides and its foot, and a little above its first block, so a ring or a tap area
+     that stands out from a block isn't cut. Its fades are the only cue: app.js says when there is more. */
+  .ckscroll { --ring: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); flex: 1 1 auto; min-height: 0;
+    margin: calc(-1 * var(--ring)) calc(-1 * var(--ck-pad)) calc(-1 * var(--space-4)); padding: var(--ring) var(--ck-pad) var(--space-4);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding: var(--ck-fade) 0 calc(2 * var(--ck-fade)); }
+  .ckscroll::-webkit-scrollbar { display: none; }
+  .more-above .ckscroll { mask-image: linear-gradient(to bottom, transparent, var(--ink-fixed) var(--ck-fade)); }
+  .more-below .ckscroll { mask-image: linear-gradient(to top, transparent, var(--ink-fixed) calc(2 * var(--ck-fade))); }
+  .more-above.more-below .ckscroll { mask-image: linear-gradient(to bottom, transparent, var(--ink-fixed) var(--ck-fade), var(--ink-fixed) calc(100% - 2 * var(--ck-fade)), transparent); }
 }
 /* One: the column's contents, then the day, and the page scrolls. The axis and the last line stay in view. */
 body.cook:not(.two) {

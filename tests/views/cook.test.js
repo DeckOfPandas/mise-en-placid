@@ -170,6 +170,19 @@ test('at the foot: the next course, and nothing once they’re all served', () =
   assert.equal(nextCourse(plan, 1000), null);
 });
 
+test('everything under the pages row is in one box, the one that scrolls in two columns: the top line and the pages are outside it', () => {
+  const { doc, plan, P } = fresh('13:20'), halves = (html) => html.split('<div class="ckscroll" id="ckScroll">');
+  const [head, under] = halves(columnHTML(plan, P));
+  assert.ok(under.trimEnd().endsWith('</div>'));
+  for (const stays of ['class="cktop', 'class="ckcontrols', 'data-act="cookkey"']) assert.ok(head.includes(stays) && !under.includes(stays), stays);
+  for (const scrolls of ['class="ckslot', 'class="ckcard', 'data-act="anytime"', 'class="ckserve']) assert.ok(under.includes(scrolls) && !head.includes(scrolls), scrolls);
+  // What the column says of another day scrolls with the rest.
+  const [, off] = halves(columnHTML(plan, compute(doc, plan, OFF_DAY), { shown: OFF_DAY.minutes }));
+  assert.match(off, /class="[^"]*notday/);
+  // The any-time panel scrolls inside itself, and has no such box.
+  assert.doesNotMatch(columnHTML(plan, P, { any: true }), /ckscroll/);
+});
+
 test('on another day: the plan’s date, a way to rehearse, and every stop off', () => {
   const { doc, plan } = realDay(), P = compute(doc, plan, OFF_DAY), column = columnHTML(plan, P, { shown: OFF_DAY.minutes });
   assert.match(text(column), /Not today\. This plan is for 25 Dec\. Rehearse it/);
