@@ -306,7 +306,17 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **Goes on:** the same line for a hob step: "Top left, in the medium Ingenio saucepan", or "Top left" for a step in nothing, or the "!" badge and the issue when there is no zone or no pan for it. The line, the step's row, the Plan and the Cook page say the zone and the pan in the same words whoever chose them: nothing marks which.
 - **Done** (the editor's one primary button), **+ Add a reminder**, **Undo changes**, **✕ Remove this step**.
 
-**About the part:** **Name**, **Where is it?**, **Ready this many mins before it's needed**, **Can sit for (mins)**, **Made ahead as**, **How tall is it? (cm)**, with ← → to move the part along the tabs, and **✕ Remove this part**. A food of one part has no name for it, no arrows and no removal. Finishing steps have only when they're ready and how long they sit.
+**About the part:** **Name**, **Where is it?**, **Needed for**, **Required this many mins before serving**, **Can sit for (mins)**, **Made ahead as**, **How tall is it? (cm)**, with ← → to move the part along the tabs, and **✕ Remove this part**. A food of one part has no name for it, no "Needed for", no arrows and no removal. Finishing steps have only when they're ready and how long they sit.
+
+**Needed for** is a list on a row of its own, in a food with more than one part. It says what the part is needed for:
+
+- **Serving** comes first and is what every part starts as. It says "Serving" whether or not the food has finishing steps.
+- Then each other part in the food's order, each of its steps in order, and under each step each of its reminders: "Ham: roast", "Ham: roast, at Glaze". A part is named as its tab names it. A step is named as titles name it, without its first capital, and one with no name takes its kind's word. A reminder with no name is "Check".
+- A choice that would lead back to the part is left out: with the glaze needed for the ham, the ham's list offers nothing of the glaze's.
+- With anything but "Serving" chosen, the field after it reads **Required this many mins before it's needed**, and the About row starts with what the part is needed for: "Needed for ham: roast, at Glaze · holds 10". "Straight to the finish" is said only of a part needed for serving.
+- The part's tab, and the food's own times, follow: a glaze needed at 15:15 and warmed for 15 minutes reads "15:00 → 15:15".
+- "Undo changes" puts it back with the part's other details. Removing the step, the reminder or the part it names puts the part back on "Serving".
+- Nothing joins the two parts on Plan or in cook mode. A part that won't be ready for its moment on the day is a "Check this" wherever one shows, and Next's line for its unconfirmed step counts to the moment (PLANNER.md, section 6b).
 
 **Undo changes** puts the open step, reminders included, or the open part's details, back as they were when it was opened. It's off until something has changed, and it doesn't undo a move.
 
