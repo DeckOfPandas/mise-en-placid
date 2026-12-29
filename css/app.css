@@ -746,12 +746,15 @@ body.cook:not(.two) {
   .ckmain { display: contents; }
   .cklabel { grid-area: label; align-self: start; padding-top: 0; background: var(--bg); z-index: 3; }
   .ckmain .dtrack { grid-area: track; min-height: calc(var(--ck-bar) + var(--space-2)); margin-left: calc(-1 * var(--space-3)); }
-  /* The lines run the whole width here, so behind everything but the bars. The stops stay over the row's own tap. */
+  /* The lines run the whole width here, so behind everything but the bars: a time and a label each have the row's
+     colour behind them, and no line crosses their words. The stops stay over the row's own tap. */
   #v-cook :is(.ckrow > .time, .ckfold) { position: relative; z-index: 3; }
+  #v-cook .vl.now { z-index: 2; }
+  .ckrow > .time { background: var(--bg); }
   .ckrow > .stops { grid-area: stops; z-index: 4; margin: var(--space-1) 0; }
-  .toconfirm .cklabel { background: var(--confirm-tint); }
-  .s-late .cklabel { background: var(--late-tint); }
-  .s-when .cklabel { background: var(--okbg); }
+  .toconfirm :is(.cklabel, .ckrow > .time) { background: var(--confirm-tint); }
+  .s-late :is(.cklabel, .ckrow > .time) { background: var(--late-tint); }
+  .s-when :is(.cklabel, .ckrow > .time) { background: var(--okbg); }
   .cklabel :is(.d, .cut) { display: inline; white-space: normal; }
   .ckgroup { flex-wrap: wrap; }
 }
