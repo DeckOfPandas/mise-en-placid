@@ -863,6 +863,7 @@ body.cook:not(.two) {
 #v-food .menuhead h3 { margin: 0; }
 .allbar { display: flex; gap: var(--space-3); margin-left: auto; }
 .comps { display: grid; gap: var(--space-3); }
+.menufoot { margin-top: var(--space-3); }
 
 /* A food's card. Its header's corners, inside its edge. */
 .dish { --inside: calc(var(--radius-card) - var(--border)); border: var(--border) solid var(--edge); border-radius: var(--radius-card); background: var(--panel); }

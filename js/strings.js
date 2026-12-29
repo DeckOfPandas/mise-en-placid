@@ -542,7 +542,6 @@ export const STRINGS = {
   'item.notes': 'Notes',
   'item.parts': { one: '1 part', other: '{n} parts' },
   'item.tabs': 'Parts of {item}',
-  'item.split': '+ Split into parts',
   'item.addPart': '+ Add a part',
   'item.addFinish': '+ Add a finishing step',
   'item.remove': 'Remove {item} from the menu',

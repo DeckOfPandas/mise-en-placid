@@ -260,7 +260,7 @@ function itemHTML(c, item) {
       ${input(t('item.notes'), a('notes') + ' ' + optional(), item.notes)}</div>
     ${issues.length ? `<ul class="issuelist">${issues.map((i) => `<li>${issueHTML(i)}</li>`).join('')}</ul>` : ''}
     <div class="parts${tabbed ? ' tabbed' : ''}${tabbed && chosen === sides[0] ? ' first' : ''}">${tabs}${panelHTML(c, item, chosen, tabbed)}</div>
-    <div class="itemacts"><span>${tabbed ? '' : `<button class="btn add" type="button" data-act="split" data-id="${esc(item.id)}">${esc(t('item.split'))}</button>${addFinish}`}</span>
+    <div class="itemacts"><span>${tabbed ? '' : `<button class="btn add" type="button" data-act="addpart" data-id="${esc(item.id)}">${esc(t('item.addPart'))}</button>${addFinish}`}</span>
       ${del('item', item.id, t('item.remove', { item: item.name }))}</div></div></article>`;
 }
 
@@ -293,7 +293,8 @@ export function foodHTML(doc, plan, P, ui, proposal) {
   return verdictHTML(P, proposal) + planHTML(doc, plan)
     + `<div class="menuhead"><h3>${esc(t('food.menu'))}</h3><button class="btn add" type="button" data-act="additem">${esc(t('food.add'))}</button>
       <span class="allbar"><button type="button" class="quiet" data-act="openall" data-v="1">${esc(t('food.openAll'))}</button><button type="button" class="quiet" data-act="openall" data-v="">${esc(t('food.closeAll'))}</button></span></div>
-    <div class="comps">${plan.items.map((item) => itemHTML(c, item)).join('')}</div>`
+    <div class="comps">${plan.items.map((item) => itemHTML(c, item)).join('')}</div>
+    ${plan.items.length ? `<div class="menufoot"><button class="btn add" type="button" data-act="additem">${esc(t('food.add'))}</button></div>` : ''}`
     + jobsHTML(plan);
 }
 

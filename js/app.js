@@ -978,11 +978,6 @@ document.addEventListener('click', (e) => {
       focus = `[data-act=move][data-kind=${b.dataset.kind}][data-id="${CSS.escape(b.dataset.id)}"][data-v="${b.dataset.v}"]`;
       edit.move(plan, b.dataset.kind, b.dataset.id, +b.dataset.v);
       break;
-    case 'split': {
-      const first = edit.splitParts(plan, b.dataset.id);
-      if (first) { openThing('about', first.id); focus = '.editor [data-field=name]'; }
-      break;
-    }
     case 'addstep': openThing('step', edit.addStep(plan, b.dataset.owner).id); focus = '.editor [data-field=label]'; select = byEnter; break;
     case 'addreminder': { const r = edit.addReminder(plan, b.dataset.id); if (byEnter && r) { focus = edited('reminder', r.id, 'label'); select = true; } break; }
     case 'addpart': openThing('about', edit.addPart(plan, b.dataset.id).id); focus = '.editor [data-field=name]'; break;

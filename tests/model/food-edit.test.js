@@ -75,12 +75,13 @@ test('a ticked step moved after an unticked one keeps its tick, and the plan tak
   assert.deepEqual(after.issues.filter((i) => i.lvl === 'bad'), []);
 });
 
-test('"+ Split into parts" gives a food a second part, and hands back the first: the one that now needs a name', () => {
-  const { plan } = calm(), spuds = itemOf(plan, 'Roast potatoes'), steps = spuds.parts[0].steps.length;
-  const first = edit.splitParts(plan, spuds.id);
-  assert.equal(first, spuds.parts[0]);
-  assert.deepEqual([spuds.parts.length, first.steps.length, spuds.parts[1].steps.length, spuds.parts[1].name], [2, steps, 1, '']);
-  assert.equal(edit.splitParts(plan, 'gone'), null);
+test('"+ Add a part" gives a food of one part a second, empty one after it, and leaves the first as it was', () => {
+  const { plan } = calm(), spuds = itemOf(plan, 'Roast potatoes'), first = spuds.parts[0], was = structuredClone(first);
+  const added = edit.addPart(plan, spuds.id);
+  assert.deepEqual(spuds.parts, [first, added]);
+  assert.deepEqual(first, was, 'expected the steps the food had to be its first part, unchanged');
+  assert.deepEqual([added.name, added.steps.length, added.steps[0].label], ['', 1, '']);
+  assert.equal(edit.splitParts, undefined, 'expected nothing left of "+ Split into parts"');
 });
 
 test('finding a step\'s unit, and a unit\'s food', () => {
