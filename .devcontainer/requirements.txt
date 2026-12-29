@@ -7,3 +7,7 @@
 pyyaml==6.0.3
 # Images: crop, slice, measure a screenshot.
 pillow==12.3.0
+# Runs the browser tests several at a time: python3 -m pytest tests/browser -n 8.
+# execnet is what it runs them through, pinned here so the image never takes a newer one unasked.
+pytest-xdist==3.8.0
+execnet==2.1.1

@@ -1,6 +1,6 @@
 # Mise en Placid — tests
 
-Two kinds. The logic modules, which never touch the page, and the views, as the HTML they return, run in Node's built-in runner with no npm packages: `node --test 'tests/**/*.test.js'`, which CI runs on every PR and push. What only a browser can show (typing, taps, two tabs, saving, offline, what's drawn in cook mode) runs in WebKit and Chromium through Playwright: `python3 -m pytest tests/browser`. CI doesn't run those.
+Two kinds. The logic modules, which never touch the page, and the views, as the HTML they return, run in Node's built-in runner with no npm packages: `node --test 'tests/**/*.test.js'`, which CI runs on every PR and push. What only a browser can show (typing, taps, two tabs, saving, offline, what's drawn in cook mode) runs in WebKit and Chromium through Playwright: `python3 -m pytest tests/browser -n 8`, eight tests at a time, or one file in one engine with `--engine webkit`. CI doesn't run those.
 
 As in Helen's other projects, tests are **experiments**: write down how it should work, then make it work. Prefer a few precise tests with failure messages that explain themselves ("expected the medium roasting tin and the enamel tray to share a 46×40 shelf") over many vague ones.
 
