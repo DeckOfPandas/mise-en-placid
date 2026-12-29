@@ -486,7 +486,8 @@ test('the "To confirm" group: every job that’s not confirmed, at the top in ti
   // An ordinary row: no "?" badge, and no "Not confirmed" in its words. The header and the dotted stop say it.
   for (const r of group) assert.doesNotMatch(r.html, /class="badge|Not confirmed/, r.text);
   const html = cookDayHTML(plan, P).rows;
-  assert.match(html, /^<div id="ckGroup" class="ckgroup">.*?<\/div><ol id="ckToConfirm" class="cklist toconfirm">.*?<\/ol><ol id="ckRows" class="cklist">/s);
+  // All in one box, with the day's lines last in it: they take their height from it.
+  assert.match(html, /^<div id="ckAll" class="ckall"><div id="ckGroup" class="ckgroup">.*?<\/div><ol id="ckToConfirm" class="cklist toconfirm">.*?<\/ol><ol id="ckRows" class="cklist">.*<\/ol><div class="vlines">.*?<\/div><\/div>$/s);
   assert.equal(text(groupHead(plan, P)), `? To confirm: ${open.length} jobs since ${hm(group[0].due)} All ${open.length} went to plan`);
   assert.match(groupHead(plan, P), /<button type="button" class="btn secondary" data-act="confirmall">/);
 });
