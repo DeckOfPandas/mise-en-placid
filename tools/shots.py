@@ -170,8 +170,8 @@ def moving_shelves(until=NOW):
         turkey = roast('Turkey')
         was = turkey['lastPlacement'].split('|')
         turkey['lastPlacement'] = '|'.join([was[0], 'one-low', was[2]])
-        # The cook set the shelves when the plan said to: 20 minutes before the turkey went in.
-        start = AS_PLANNED[turkey['id']][0] - 20
+        # The cook set the shelves when the plan said to: as the oven was turned on, 10 minutes before the turkey went in.
+        start = AS_PLANNED[turkey['id']][0] - 10
         if start <= until: p['progress'][f"setup:{oven['id']}:{turkey['id']}:one"] = {'state': 'done', 'startedAt': start, 'doneAt': start}
     return setup
 

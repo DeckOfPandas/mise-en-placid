@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
 import { proposeFix } from '../../js/model/fix.js';
 import { foodHTML, removalText } from '../../js/views/food.js';
+import { STRINGS } from '../../js/strings.js';
 import { christmas, meal, planOf, itemOf, piece, PANS, TINS, OFF_DAY } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -103,6 +104,23 @@ test('the plan panel: name, date, cooks and kitchen, then the courses, and every
   assert.match(text(html), /On the menu \+ Add a food Open all food Close all food/);
 });
 
+test('"+ Add a food" is there a second time after the last food, whenever the menu has a food, and not when it has none', () => {
+  const { doc, plan, P } = calm(), BUTTON = '<button class="btn add" type="button" data-act="additem">+ Add a food</button>';
+  const html = foodHTML(doc, plan, P, {}, null), last = html.lastIndexOf('<article class="dish');
+  assert.equal(count(html, BUTTON), 2, 'expected the same button, with the same action, twice');
+  assert.ok(html.indexOf(BUTTON) < html.indexOf('<article class="dish'), 'expected the first in the heading');
+  const after = html.slice(html.indexOf('</article>', last));
+  assert.match(after, new RegExp(`^</article></div>\\s*<div class="menufoot">${BUTTON.replace(/[+]/g, '\\+')}</div>`), 'expected the second straight after the last food');
+  assert.ok(after.indexOf(BUTTON) < after.indexOf('data-act="addjob"'), 'expected it before the jobs');
+  // One food is enough, however short the page.
+  plan.items.length = 1;
+  assert.equal(count(foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null), BUTTON), 2);
+  plan.items.length = 0;
+  const none = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null);
+  assert.equal(count(none, BUTTON), 1);
+  assert.doesNotMatch(none, /menufoot/);
+});
+
 /* ---------- a card ---------- */
 
 test('a folded card is one row to press; open, its name is a field in the same place that wraps as the name does, with arrows to move it', () => {
@@ -154,11 +172,18 @@ test('a tab says when its part is broken or has a "Check this", before its name'
   assert.match(html, /<article class="dish open is-broken">/);
 });
 
-test('a food of one part has no tabs: only its panel, with "+ Split into parts" and "+ Add a finishing step" under it', () => {
+test('a food of one part has no tabs: only its panel, with "+ Add a part" and "+ Add a finishing step" under it, and no "+ Split into parts"', () => {
   const day = calm(), html = card(day, 'Roast potatoes');
   assert.doesNotMatch(html, /role="tab|class="ptabs"/);
   assert.match(html, /<div class="parts"><div class="panel" id="panel-[^"]+" style/);
-  assert.match(text(html.slice(html.indexOf('<div class="itemacts">'))), /^\+ Split into parts \+ Add a finishing step ✕ Remove Roast potatoes from the menu$/);
+  const acts = html.slice(html.indexOf('<div class="itemacts">'));
+  assert.match(text(acts), /^\+ Add a part \+ Add a finishing step ✕ Remove Roast potatoes from the menu$/);
+  // The same button, with the same action, as a food that has parts already.
+  const spuds = day.plan.items.find((i) => i.name === 'Roast potatoes');
+  assert.ok(acts.includes(`<button class="btn add" type="button" data-act="addpart" data-id="${spuds.id}">+ Add a part</button>`));
+  assert.ok(card(day, 'Turkey').includes(`<span class="ptabadd"><button class="btn add" type="button" data-act="addpart" data-id="${day.plan.items.find((i) => i.name === 'Turkey').id}">+ Add a part</button>`));
+  assert.doesNotMatch(foodHTML(day.doc, day.plan, day.P, { openItems: Object.fromEntries(day.plan.items.map((i) => [i.id, true])) }), /Split into parts|data-act="split"/);
+  assert.equal(STRINGS['item.split'], undefined);
   // With finishing steps it has two tabs, and "+ Add a part" after them.
   const turkey = card(day, 'Turkey');
   assert.deepEqual(tabs(turkey).map((t) => t[0].replace(/ \d.*/, '')), ['1 Turkey', 'Last Finish and serve']);

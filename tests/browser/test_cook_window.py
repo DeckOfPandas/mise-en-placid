@@ -509,3 +509,31 @@ def test_a_tap_on_exit_cook_mode_leaves_cook_mode_for_plan(cook, size, rehearsal
     page.wait_for_function("document.body.classList.contains('cook')", timeout=3000)
     assert page.locator('.cktop .ckexit').count() == 1
     assert a.errors == []
+
+
+# What the now line reaches, of a row's time, a row's label and the folded row, that it would cross: anything not
+# above it, or with nothing behind its words but the line.
+CROSSED = """() => {
+    const now = document.querySelector('#cookRows .vl.now'), line = now.getBoundingClientRect(), z = (e) => +getComputedStyle(e).zIndex || 0;
+    const clear = 'rgba(0, 0, 0, 0)', bg = (e) => getComputedStyle(e).backgroundColor, crossed = [], reached = [];
+    for (const e of document.querySelectorAll('.ckrow > .time, .ckfold, .cklabel')) {
+        const b = e.getBoundingClientRect(), row = e.closest('.ckrow');
+        if (b.left > line.right || b.right < line.left || b.bottom < line.top || b.top > line.bottom) continue;
+        reached.push(e.className.split(' ')[0]);
+        if (z(e) <= z(now) || bg(e) === clear || (row && bg(row) !== clear && bg(e) !== bg(row))) crossed.push(e.textContent.trim().slice(0, 30));
+    }
+    return { crossed, reached: [...new Set(reached)].sort() };
+}"""
+
+
+def test_at_390_wide_the_now_line_crosses_no_time_no_label_and_not_the_folded_row(cook):
+    a, page = cook(PHONE)
+    # As it opens the line is in the times' column.
+    home = page.evaluate(CROSSED)
+    assert 'time' in home['reached'] and home['crossed'] == []
+    # With the window dragged back, it is where the labels are.
+    drag(page, 150, 0)
+    page.clock.run_for(100)
+    moved = page.evaluate(CROSSED)
+    assert 'cklabel' in moved['reached'] and moved['crossed'] == []
+    assert a.errors == []

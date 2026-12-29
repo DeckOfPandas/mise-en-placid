@@ -97,6 +97,7 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 21a4 | Drag it to the left again and leave it alone for a minute. Does it go back to now by itself? | |
 | 21a5 | Start on a row's bar and drag up and down. Does the list scroll as it always did? Is it ever hard to scroll the list without moving the times, or to move the times without scrolling the list? | |
 | 21a6 | In Chrome, not the app, with the iPad on its side, open cook mode. Does the screen come in two parts, as it does in the app, with **Exit cook mode**, the pages, the big card under NEXT and "Main on the table" all in the left column without scrolling? Is anything in the column cut off? | |
+| 21a6b | Still in Chrome with the iPad on its side, tap **To do** on a row that's going, so that a job is late. Are there still two parts? If the left column now holds more than fits, does its bottom edge fade, and does it scroll under a finger while **Exit cook mode** and the pages stay where they are, as far as "Main on the table"? Does the list on the right stay still while it does? Tap the row's **Going** again to put it back. | |
 | 21a7 | Still in Chrome, turn the iPad upright and scroll to the bottom of the page. Is the row **Cook / Plan / Food / Kitchen** with **Key** still at the top of the screen, with the line of times under it? Does it cover a row's stops or its time? Tap **Plan**. Does it leave cook mode? | |
 | 21a8 | Drag the times sideways with a finger, lift it while it's still moving, and at once tap a row's **Finished**. Does the tick land every time? | |
 | 21b | Press **Key**. Does it open over the day, with Light / Auto / Dark beside **Close** at the top and the version as its last line, all on screen without scrolling? Is that version the same as the one in Save and load? | |
@@ -140,7 +141,7 @@ On Kitchen, with **Home** chosen, find the **Single oven**. Leave the calm day's
 
 ## 4c. Typing, heating times and the logo
 
-These came with the small fixes. If an oven on Kitchen has no **Heats up from cold in (mins)** field, this version doesn't have them yet: skip this part.
+These came with the small fixes.
 
 | # | Question | Answer |
 |---|---|---|

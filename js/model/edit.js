@@ -163,14 +163,6 @@ export function addItem(doc, plan) {
   return item;
 }
 
-// Gives a food of one part a second, and returns the first: the one that now needs a name.
-export function splitParts(plan, itemId) {
-  const item = plan.items.find((i) => i.id === itemId);
-  if (!item) return null;
-  addPart(plan, itemId);
-  return item.parts[0];
-}
-
 // The list a food, part or step is in, and where: a step stays in its part, and finishing steps in theirs.
 function placeOf(plan, kind, id) {
   const list = kind === 'item' ? plan.items : kind === 'part' ? findPart(plan, id).item?.parts : findStep(plan, id).list;

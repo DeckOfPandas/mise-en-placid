@@ -61,8 +61,9 @@ const CHANGE = 2;
 
 // The costs of moving an oven's shelves: more than sharing a shelf once, less than sharing one twice or a crisping
 // miss; and with under SHORT_MOVE minutes to do it in, enough more that a rushed move costs more than that miss.
+// `short`, where a function takes it, is that many minutes for a caller that plans by another number.
 const MOVE = 5, RUSHED = 4;
-export const SHORT_MOVE = 5;
+export const SHORT_MOVE = 2;
 
 export const setupsOf = (oven) => oven.setups || [];
 export const shelvesOf = (oven) => setupsOf(oven).flatMap((x) => x.shelves || []);
@@ -114,7 +115,7 @@ export function shelfMoves(at, inOven) {
   return out;
 }
 
-const movesCost = (at, inOven) => shelfMoves(at, inOven).reduce((sum, m) => sum + MOVE + (m.last && m.b.start - m.last.end < SHORT_MOVE ? RUSHED : 0), 0);
+const movesCost = (at, inOven, short) => shelfMoves(at, inOven).reduce((sum, m) => sum + MOVE + (m.last && m.b.start - m.last.end < short ? RUSHED : 0), 0);
 
 // options.anyTemp: as if no oven had a maximum, to find out whether that's what leaves a step nowhere.
 // options.only: the dishes a "same dish" step may be in. Without them such a step is placed as one left to Placido.
@@ -163,7 +164,7 @@ export function candidates(kitchen, kit, block, { anyTemp = false, only = null }
 // list: what's in the oven, each { b, fit, own } as candidates() gives them. Hard: a food still in that can't stay
 // when another goes in under a different setup. Soft: each move, a rushed one a little more, and each step's own.
 // It tries every setup for each food in turn, keeping the best way of reaching each.
-export function setupsFor(oven, list, labels = false) {
+export function setupsFor(oven, list, labels = false, short = SHORT_MOVE) {
   const k = setupsOf(oven).length, order = [...list].sort((p, q) => (earlier(p.b, q.b) ? -1 : 1)), from = [];
   let cost = new Array(k).fill(0);
   for (let i = 0; i < order.length; i++) {
@@ -177,7 +178,7 @@ export function setupsFor(oven, list, labels = false) {
         if (r.b.end > x.b.start) stuck++;
         else if (r.b.end > lastOut) lastOut = r.b.end;
       }
-      const move = i ? MOVE + (x.b.start - lastOut < SHORT_MOVE ? RUSHED : 0) : 0;
+      const move = i ? MOVE + (x.b.start - lastOut < short ? RUSHED : 0) : 0;
       let best = Infinity;
       for (let was = 0; was < k; was++) {
         const v = cost[was] + (was === s ? 0 : move);
@@ -211,7 +212,7 @@ const betweenModes = (list, heat) => list.reduce((sum, x) => sum
 
 // [hard, soft] for putting block b at candidate c, given what's already placed. base: Map(oven → what its setups
 // cost without b), kept by the caller for as long as `placed` stays the same.
-export function costOf(kitById, b, c, placed, base = new Map()) {
+export function costOf(kitById, b, c, placed, base = new Map(), short = SHORT_MOVE) {
   let hard = 0, soft = 0, mixed = c.mode !== 'roast';
   const T = +b.step.tempC || 0, sameShelf = [];
   for (const p of placed) {
@@ -266,15 +267,15 @@ export function costOf(kitById, b, c, placed, base = new Map()) {
     return [hard, soft];
   }
   // An oven with more than one setup: what its setups cost with this step in it, less what they cost without.
-  if (!base.has(c.oven)) { const on = placed.filter((p) => p.oven === c.oven && p.own); base.set(c.oven, [on, setupsFor(c.oven, on)[0]]); }
-  const [on, without] = base.get(c.oven), more = setupsFor(c.oven, [...on, { b, fit: c.fit, own: c.own }])[0] - without;
+  if (!base.has(c.oven)) { const on = placed.filter((p) => p.oven === c.oven && p.own); base.set(c.oven, [on, setupsFor(c.oven, on, false, short)[0]]); }
+  const [on, without] = base.get(c.oven), more = setupsFor(c.oven, [...on, { b, fit: c.fit, own: c.own }], false, short)[0] - without;
   const moreHard = Math.floor(more / 1000 + 1e-6);
   return [hard + moreHard, soft + Math.round((more - 1000 * moreHard) * 1e6) / 1e6];
 }
 
 // A food that could as well go in after a move as before it goes in after: the shelves move as early as they can,
 // which is when the last food that can't stay comes out. Changes `place`; costs nothing, and breaks nothing.
-function moveEarly(oven, places, place, blocks) {
+function moveEarly(oven, places, place, blocks, short) {
   const list = blocks.filter((b) => place.get(b.step.id)?.oven === oven && place.get(b.step.id).shelf).map((b) => ({ ...place.get(b.step.id), b })).sort((p, q) => (earlier(p.b, q.b) ? -1 : 1));
   for (let again = true, tries = 0; again && tries < 100; tries++) {
     again = false;
@@ -285,7 +286,7 @@ function moveEarly(oven, places, place, blocks) {
       if (p.mode === 'grill' && (+shelf.headroomCm || 0) > (+p.shelf.headroomCm || 0)) continue;
       if (here.some((r) => r.setup !== m.setup && !canStay(places, r, m.setup))) continue;
       const next = list.map((x) => (x === p ? { ...p, setup: m.setup, shelf } : x));
-      if (movesCost(places, next) > movesCost(places, list)) continue;
+      if (movesCost(places, next, short) > movesCost(places, list, short)) continue;
       const { b, ...choice } = next[i];
       list[i] = next[i];
       place.set(b.step.id, choice);
@@ -296,15 +297,15 @@ function moveEarly(oven, places, place, blocks) {
 }
 
 // Gives every step in an oven with more than one setup its setup and its shelf there. Changes `place`.
-function settleSetups(kitchen, place, blocks) {
+function settleSetups(kitchen, place, blocks, short) {
   const places = placesOf(kitchen);
   for (const oven of kitchen.ovens) {
     if (setupsOf(oven).length < 2) continue;
     const list = blocks.filter((b) => place.get(b.step.id)?.oven === oven && place.get(b.step.id).own).map((b) => ({ ...place.get(b.step.id), b }));
-    for (const [x, s] of setupsFor(oven, list, true)[1]) {
+    for (const [x, s] of setupsFor(oven, list, true, short)[1]) {
       place.set(x.b.step.id, { oven, setup: setupsOf(oven)[s], shelf: x.ways[s], kit: x.kit, place: x.place, need: x.need, mode: x.mode });
     }
-    moveEarly(oven, places, place, blocks);
+    moveEarly(oven, places, place, blocks, short);
   }
 }
 
@@ -344,7 +345,7 @@ function sameDish(kitchen, kit, blocks, kitById) {
 
 // place: Map(stepId → {oven, setup, shelf, kit, place, need, mode} | null); a microwave step's has only its oven and
 // mode. Cost is hard × 1000 + soft, so fewer hard always wins.
-export function solve(kitchen, kit, blocks, budget = BUDGET) {
+export function solve(kitchen, kit, blocks, budget = BUDGET, short = SHORT_MOVE) {
   const kitById = new Map(kit.map((x) => [x.id, x]));
   // Kit already in use on the hob. A pan Placido has yet to choose isn't: it never goes in an oven.
   const placed = blocks.filter((b) => b.step.kind === 'hob' && heldOnHob(b, kitById)).map((b) => ({ b, oven: null, shelf: null, kitId: heldOnHob(b, kitById) }));
@@ -360,7 +361,7 @@ export function solve(kitchen, kit, blocks, budget = BUDGET) {
     const { b, group } = order[i], c = group?.kit ? order[i].c.filter((x) => x.kit.id === group.kit) : order[i].c;
     if (!c.length) { choice.set(b.step.id, null); dfs(i + 1, h + 5, s); choice.delete(b.step.id); return; }
     const base = new Map(), first = group && !group.kit;
-    const opts = c.map((x) => { const [dh, ds] = costOf(kitById, b, x, placed, base); return { x, v: dh * 1000 + ds, dh, ds }; }).sort((p, q) => p.v - q.v);
+    const opts = c.map((x) => { const [dh, ds] = costOf(kitById, b, x, placed, base, short); return { x, v: dh * 1000 + ds, dh, ds }; }).sort((p, q) => p.v - q.v);
     for (const { x, dh, ds } of opts) {
       if (first) group.kit = x.kit.id;
       placed.push({ b, oven: x.oven, place: x.place, kitId: x.kit?.id, fit: x.fit, own: x.own, mode: x.mode });
@@ -372,6 +373,6 @@ export function solve(kitchen, kit, blocks, budget = BUDGET) {
       if (nodes > budget && best) break;
     }
   })(0, 0, 0);
-  if (best) settleSetups(kitchen, best.place, blocks);
+  if (best) settleSetups(kitchen, best.place, blocks, short);
   return { ...(best || { cost: 0, hard: 0, soft: 0, place: new Map() }), nodes };
 }

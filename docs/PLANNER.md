@@ -56,7 +56,7 @@ Three kinds of step go in an oven: **oven** steps (roasting), **grill** steps an
 | Changing an oven's temperature within 10 mins of a dish coming out | +3 | No time to reach heat |
 | Wants crisping, but on a shelf that doesn't crisp | +8 | The double oven's lower shelf doesn't crisp much |
 | Moving an oven's shelves to another setup (the first setup of the day is free) | +5 | It's a job with a hot oven: worth it to crisp something or to save two lots of shelf-sharing, not one |
-| …with under 5 mins since the last food that can't stay came out | +4 more | Barely time to do it: a rushed move (9) costs more than a crisping miss (8) |
+| …with under 2 mins since the last food that can't stay came out | +4 more | Barely time to do it: a rushed move (9) costs more than a crisping miss (8) |
 | Reusing kit a step of another part or food has finished with | +2 | Creates washing up |
 | …with less than 10 mins between the two uses | +5 more | Barely time to wash |
 | Using the same kit again within one part, or within one food's finishing steps | 0 | The food stays in its dish: there's nothing to wash |
@@ -89,7 +89,7 @@ An oven has one or more **shelf setups**: ways its racks can be arranged, each w
 - **What a candidate names.** In an oven with one setup, a candidate is oven, shelf and kit, and everything is as it was before setups: the same placements, costs and search order. In an oven with more, a candidate is oven, **place** and kit, with the shelf it would be on under each setup that has room for it.
 - **Choosing the setups.** For each oven, given the places chosen so far, `setupsFor()` works out the setup the oven is in as each food goes in, for the least cost. It goes through the foods in the order they go in (two that go in together: the one first on the menu), trying every setup for each and keeping the cheapest way of reaching each. The cost of putting a step somewhere in that oven is what that total rises by.
   - **Hard:** 1 for each food still in that can't stay in the setup the next one goes in under.
-  - **Soft:** +5 for each change of setup, +4 more when the last food that can't stay came out under 5 minutes before the food that needs the move goes in; and each step's own costs under the setup it goes in under (crisping is judged on that shelf; `lastPlacement` names a shelf, so it names a setup too).
+  - **Soft:** +5 for each change of setup, +4 more when the last food that can't stay came out under 2 minutes before the food that needs the move goes in (`SHORT_MOVE` in `js/model/planner.js`); and each step's own costs under the setup it goes in under (crisping is judged on that shelf; `lastPlacement` names a shelf, so it names a setup too).
 - **A step that's started or done** keeps its shelf, so its setup: only that one is offered for it.
 - **After the search,** every step gets its setup and shelf. A food that could as well go in after a move as before it (it fits both, crisps no worse, and strands nothing) is counted as after, so the shelves move as early as they can.
 
@@ -170,7 +170,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 
 - First use: **turn on** as long before as the oven takes to heat from cold: its `heatMins`, which Kitchen sets, or 10 minutes for an oven that says nothing.
 - A new temperature: **turn up** 5 mins before. **Turn down** at the moment the next food goes in: it takes no time, and nothing still in the oven is left too cool.
-- `compute()` takes other turn-up and turn-down times as `{ turn: { up, down } }`. Only the tests use it: the prototype allows 15 minutes from cold, 10 to turn up and 5 to turn down, and `tests/model/parity.test.js` gives the model the same.
+- `compute()` takes other numbers as `{ turn: { up, down, shelves, move } }`: the minutes to turn up and to turn down, the minutes the shelves are set before the oven is turned on, and the minutes under which a move of the shelves is short. `TURN` in `js/model/events.js` has the ones above. Only the tests use it: the prototype allows 15 minutes from cold, 10 to turn up and 5 to turn down, the plans saved before now allowed 5 for the shelves and called a move short under 5, and `tests/model/parity.test.js` and the old snapshots give the model the same (`OLD_TURN` in `tests/helpers.js`).
 - More than 45 mins idle after the last step ends: **turn off** at that end, and the next use turns it on again.
 - After the last use: **turn off**.
 - A conventional oven shows the fan temperature +20°C, e.g. "220°C (conventional; recipe says 200°C fan)".
@@ -185,15 +185,15 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - **A roast, then a microwave step:** the roast gets its turn-off row when it ends, however soon the microwave step starts.
 - **A roast after a grill or microwave step** gets its usual turn-on row: the oven's heating time before, and no earlier than that step ends. Less than the heating time between them raises a "Check this": "Only 5 mins to heat the Top oven after Toast".
 - A microwave step has no heat rows of its own.
-- Shelves for a grill step are set 5 mins before the grill's turn-on row, so 10 mins before the food goes in.
+- Shelves for a grill step are set as the grill is turned on, so 5 mins before the food goes in. Its row has the turn-on row's minute and comes before it.
 
 **Shelf events,** for an oven with more than one setup, from its placed steps in the order they go in:
 
-- **Set the shelves** for the first food: 5 mins before the oven is turned on, so 20 mins before the food goes in.
-- **Move the shelves** before each food that goes in under a different setup from the one before it: when the last food that can't stay comes out (never before the food before it went in). If the oven was turned off in between, 5 mins before it's turned on again.
+- **Set the shelves** for the first food: as the oven is turned on, so 15 mins before the food goes in for an oven that heats in 15. Setting them takes no time of its own: the row has the turn-on row's minute, wherever that row is, and comes before it.
+- **Move the shelves** before each food that goes in under a different setup from the one before it: when the last food that can't stay comes out (never before the food before it went in). If the oven was turned off in between, as it's turned on again.
 - Each runs until its food goes in. Its detail is what it's for, then the setup's "how" line: "Before Roast potatoes go in at 13:10. Upper rack on the middle runner."
 - An oven's shelf events come before its heat events, so at one time the order is: food out, the shelves, then turn up or down.
-- Under 5 mins between that last food coming out and the next going in raises a "Check this": "Only 3 mins to move the Bottom oven shelves between Turkey and Roast potatoes".
+- Under 2 mins between that last food coming out and the next going in raises a "Check this": "Only 1 mins to move the Bottom oven shelves between Turkey and Roast potatoes". With 2 or more there is none.
 - An oven with one setup has none of these.
 
 **Washing:** when steps of two different parts or foods use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a "Check this": "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
@@ -225,7 +225,7 @@ These are shown at the top of Food, and flagged on rows and folded items. Each o
 - wants crisping but placed on a shelf that doesn't crisp
 - held longer than it holds
 - under 10 mins to wash kit
-- under 5 mins to move an oven's shelves
+- under 2 mins to move an oven's shelves
 - under 15 mins to heat an oven for a roast after a grill or microwave step
 
 ## 6. When nothing fits: one suggestion

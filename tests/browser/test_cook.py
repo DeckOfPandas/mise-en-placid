@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from .conftest import ANOTHER_DAY, ON_THE_DAY, ROOT, App
+from .conftest import ANOTHER_DAY, ON_THE_DAY, ROOT, App, count_compute
 
 sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
@@ -97,7 +97,8 @@ COVERED = """() => {
     apart([...document.querySelectorAll('.ckrow')], 'row on row');
     // In one column the pages stay at the top of the screen while the page scrolls: the column's blocks are measured where none has.
     scrollTo(0, 0);
-    apart([...document.querySelectorAll('#nowCol > *')].filter((e) => e.checkVisibility()), 'block on block');
+    apart([...document.querySelectorAll('#nowCol > :not(.ckscroll), #ckScroll > *')].filter((e) => e.checkVisibility()), 'block on block');
+    if (!document.querySelector('#ckScroll > *')) out.push('no blocks under the pages');
     const head = box(document.querySelector('#cookHead'));
     for (const f of document.querySelectorAll('#cookHead .flag')) if (box(f).bottom > head.bottom + .5) out.push('flag ' + named(f));
     if (document.documentElement.scrollWidth > innerWidth) out.push('wider than the screen');
@@ -153,10 +154,10 @@ MIXES = """async ([text, long]) => {
         col.innerHTML = columnHTML(tag ? { ...plan, rehearsalTime: 800 } : plan, P, { proposal, shown: 800, awake });
         if (long) for (const e of col.querySelectorAll('.ckband .a, .ckcard h3, .ckq h3, .reason .cut')) e.textContent = long;
         const over = fitColumn(col), name = JSON.stringify({ broken, late, ticked, awake, tag }), slot = [...(col.querySelector('.ckslot')?.children || [])].map((e) => e.classList[0]);
-        const shown = (sel) => [...col.querySelectorAll(sel)].filter((e) => !e.hidden && e.checkVisibility()), cards = shown('.ckcard, .ckq'), end = col.lastElementChild.getBoundingClientRect().bottom;
+        const shown = (sel) => [...col.querySelectorAll(sel)].filter((e) => !e.hidden && e.checkVisibility()), cards = shown('.ckcard, .ckq'), box = col.querySelector('.ckscroll'), end = box.lastElementChild.getBoundingClientRect().bottom + box.scrollTop;
         const cut = [...col.querySelectorAll('.problem, .why span:last-child, .time, .keep, .bubble p')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent);
         out.push({ name, over, slot, cards: cards.length, full: shown('.ckcard').length, queue: shown('.ckq').length, line: shown('button.ckmore').length, any: shown('.ckanybtn').length,
-            past: end > innerHeight - 24 + .5 || col.scrollHeight > col.clientHeight, cut, trims: col.className.replace('nowcol', '').trim() });
+            past: end > innerHeight - 24 + .5, cut, trims: col.className.replace(/nowcol|more-\w+/g, '').trim() });
     }
     return out;
 }"""
@@ -184,6 +185,25 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     assert len(trims) > 1 if long else all(full(m) for m in mixes if m['trims'])
 
 
+@pytest.mark.parametrize('height', [750, 642, 585])
+@pytest.mark.parametrize('long', ['', 'Honey-roast carrots and parsnips with thyme, garlic and orange: turn over and baste well with the fat'])
+def test_a_column_that_cannot_hold_a_mix_scrolls_with_nothing_trimmed_and_one_that_trimming_makes_fit_does_not_scroll(state, example_doc, height, long):
+    """A laptop window is about 642 tall, and Chrome on an iPad in landscape about 750."""
+    page = state('calm', (1366, height))
+    mixes = page.evaluate(MIXES, [json.dumps(example_doc), long])
+    scrolls, trimmed = [m for m in mixes if m['over']], [m for m in mixes if m['trims']]
+    assert scrolls and len(scrolls) < len(mixes), 'some mixes fit this height and some do not'
+    assert [m for m in mixes if bool(m['over']) != m['past']] == [], 'what fitColumn() says is what the column measures'
+    # Words are cut only where that makes everything fit: a column that scrolls has none cut.
+    assert [m for m in scrolls if m['trims']] == [] and [m for m in trimmed if m['over']] == []
+    if long and height > 585: assert trimmed, 'and with long words, some mixes fit only by cutting them'
+    # Before it scrolls, everything that gives way has: the queue and the oven and wash-up line.
+    assert [m for m in scrolls if m['queue'] or m['line']] == []
+    # The full card and "Any time" are always there, and nothing that mustn't be cut is.
+    assert [m for m in mixes if m['full'] != 1 or m['any'] != 1 or m['cut']] == []
+    assert {m['trims'] for m in mixes} <= {'', 'trim-reason', 'trim-reason trim-title', 'trim-reason trim-title trim-late'}, 'words give way in this order'
+
+
 @pytest.mark.parametrize('size, two', [((1366, 560), True), ((1366, 559), False), ((1100, 1000), True), ((1099, 1000), False), ((1194, 834), True), ((1194, 715), True)])
 def test_a_screen_too_short_or_narrow_has_one_column(state, size, two):
     """1194 by 834 is an 11-inch iPad as an app, and by 715 about what a Chrome tab on it has: both have two."""
@@ -199,13 +219,14 @@ def test_a_screen_too_short_or_narrow_has_one_column(state, size, two):
 # The column as "Start cooking" leaves it: whether it's one of two, what in it is cut off by its foot or by the
 # screen's, and what is showing.
 OPENED = """() => {
-    const col = document.querySelector('#nowCol'), box = (e) => e.getBoundingClientRect();
+    const col = document.querySelector('#nowCol'), under = col.querySelector('#ckScroll'), box = (e) => e.getBoundingClientRect();
     const foot = Math.min(box(col).bottom - parseFloat(getComputedStyle(col).paddingBottom), innerHeight) + .5;
-    const shown = [...col.children].filter((e) => e.checkVisibility());
+    const shown = [...col.querySelectorAll(':scope > :not(.ckscroll), #ckScroll > *')].filter((e) => e.checkVisibility());
     return { two: document.body.classList.contains('two'), cut: shown.filter((e) => box(e).bottom > foot).map((e) => e.className),
         serve: !!col.querySelector('.ckserve')?.checkVisibility(), notday: !!col.querySelector('.notday'),
         slot: [...(col.querySelector('.ckslot')?.children || [])].map((e) => e.classList[0]), cards: [...col.querySelectorAll('.ckcard')].filter((e) => !e.hidden).length,
-        scrolls: col.scrollHeight > col.clientHeight };
+        scrolls: !!under && under.scrollHeight > under.clientHeight + 1, trims: col.className.replace(/nowcol|more-\w+/g, '').trim(),
+        fades: ['more-above', 'more-below'].filter((c) => col.classList.contains(c)) };
 }"""
 
 
@@ -228,21 +249,23 @@ def test_start_cooking_on_a_screen_under_560_tall_opens_one_column(state):
     assert page.evaluate('document.documentElement.scrollHeight > innerHeight'), 'and the page scrolls'
 
 
-# What the status slot holds when the column is opened by the button. Two columns wherever what must stay can fit, as
-# all of these do at 887 tall. Where it can't, at 800 with something broken, late and not confirmed at once, one column
-# is the right answer, and not a column that's cut off.
-@pytest.mark.parametrize('name, height, slot, two', [
-    ('one-late', 887, ['latecard'], True),
-    ('two-late', 887, ['ckband', 'ckband'], True),
-    ('broken-late-unconfirmed', 887, ['fixbox', 'ckband', 'band'], True),
-    ('at-stake', 887, ['band'], True),
-    ('broken-late-unconfirmed', 800, ['fixbox', 'ckband', 'band'], False),
+# What the status slot holds when the column is opened by the button. Two columns always, and what must stay fits, as
+# all of these do at 887 tall. Where it can't, at 800 with something broken, late and not confirmed at once, the column
+# scrolls: nothing in it is trimmed, and its bottom edge fades.
+@pytest.mark.parametrize('name, height, slot, scrolls', [
+    ('one-late', 887, ['latecard'], False),
+    ('two-late', 887, ['ckband', 'ckband'], False),
+    ('broken-late-unconfirmed', 887, ['fixbox', 'ckband', 'band'], False),
+    ('at-stake', 887, ['band'], False),
+    ('broken-late-unconfirmed', 800, ['fixbox', 'ckband', 'band'], True),
 ])
-def test_start_cooking_with_the_slot_full(state, name, height, slot, two):
+def test_start_cooking_with_the_slot_full(state, name, height, slot, scrolls):
     page = state(name, (1366, height), tap=True)
     was = page.evaluate(OPENED)
-    assert was['slot'] == slot and was['two'] is two and was['serve'] and was['cards'] >= 1
-    if two: assert was['cut'] == [] and not was['scrolls']
+    assert was['slot'] == slot and was['two'] and was['serve'] and was['cards'] >= 1
+    assert was['scrolls'] is scrolls and was['fades'] == (['more-below'] if scrolls else [])
+    if scrolls: assert was['trims'] == '' and was['cut'] != []
+    else: assert was['cut'] == []
     page.evaluate("dispatchEvent(new Event('resize'))")
     assert page.evaluate(OPENED) == was
 
@@ -261,7 +284,7 @@ IN_COLUMN = """() => { const col = document.querySelector('#nowCol'), box = (s) 
 def test_a_low_wide_screen_has_two_columns_with_the_full_card_and_the_serving_band_in_view(state, name, size, tap):
     page = state(name, size, tap=tap)
     was, seen = page.evaluate(OPENED), page.evaluate(IN_COLUMN)
-    assert was['two'] and was['cut'] == [] and not was['scrolls'], 'two columns, and nothing in the column is cut'
+    assert was['two'] and was['cut'] == [] and not was['scrolls'] and was['fades'] == [], 'two columns, and nothing in the column is cut'
     assert seen['card'] and seen['serve'] and seen['pages'] and seen['exit'], 'the way out, the pages, the full card and the serving band are all in view'
     assert seen['stops'] >= 2 and seen['worded'], 'the card has its stops, with their words whole'
     assert seen['page'], 'the page itself does not scroll'
@@ -269,20 +292,26 @@ def test_a_low_wide_screen_has_two_columns_with_the_full_card_and_the_serving_ba
     assert page.evaluate(OPENED) == was, 'a redraw has nothing to put right'
 
 
-# With more in the column than a low screen can hold, one column is the answer, and never a column that is cut. Chrome
-# on an iPad in landscape, 750 px tall, still holds a late job or a job at stake beside the full card.
+# With more in the column than a low screen can hold there are still two columns, and the column scrolls: never one
+# column, and never a column that is cut with no way to the rest. Chrome on an iPad in landscape, 750 px tall, still
+# holds a late job or a job at stake beside the full card.
 @pytest.mark.parametrize('size', LOW, ids=lambda s: f'{s[0]}x{s[1]}')
 @pytest.mark.parametrize('name', ['one-late', 'two-late', 'at-stake', 'rehearsal', 'placido', 'broken-late-unconfirmed'])
-def test_a_low_wide_screen_with_a_full_column_has_two_columns_or_one_and_never_a_cut_one(state, name, size):
+def test_a_low_wide_screen_with_a_full_column_has_two_columns_and_the_column_scrolls_where_it_must(state, name, size):
     page = state(name, size)
     was, seen = page.evaluate(OPENED), page.evaluate(IN_COLUMN)
-    if size == (1180, 750) and name in ('one-late', 'two-late', 'at-stake'): assert was['two']
-    if was['two']:
-        assert was['cut'] == [] and not was['scrolls'] and seen['card'] and seen['serve'] and seen['page']
+    assert was['two'] and seen['page'], 'two columns, and the page itself does not scroll'
+    if size == (1180, 750) and name in ('one-late', 'two-late', 'at-stake'): assert not was['scrolls']
+    if was['scrolls']:
+        assert was['trims'] == '' and was['fades'] == ['more-below'], 'nothing is trimmed, and the bottom edge says there is more'
+        # The serving band comes after the Next card, and scrolling reaches it.
+        page.evaluate("document.querySelector('#ckScroll').scrollTo(0, 1e6)")
+        page.wait_for_function("document.querySelector('#nowCol').classList.contains('more-above')")
+        end = page.evaluate(IN_COLUMN)
+        assert end['serve'] and end['exit'] and end['pages'] and page.evaluate(OPENED)['fades'] == ['more-above']
     else:
-        assert not seen['page'], 'one column, and the page scrolls'
-        assert page.locator('.ckcontrols').evaluate("(e) => getComputedStyle(e).position") == 'sticky'
-    assert seen['exit'] and seen['pages'], 'the way out and the pages are in view as it opens, either way'
+        assert was['cut'] == [] and was['fades'] == [] and seen['card'] and seen['serve']
+    assert seen['exit'] and seen['pages'], 'the way out and the pages are in view as it opens'
 
 
 def test_cook_mode_uses_its_six_sizes_and_no_others(state):
@@ -503,11 +532,7 @@ def test_it_says_so_when_the_screen_cant_be_kept_awake(state):
 
 def test_each_tap_works_the_plan_out_once(app, calm):
     a = app(calm, at=ON_THE_DAY)
-    source = (ROOT / 'js/model/compute.js').read_text()
-    name = 'export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {}) {'
-    assert name in source
-    a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
-        body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
+    count_compute(a.context)
     page = a.open('#cook', WAKE)
     for what in (f'.ckrow {GO}', '#cookLast [data-act=whenback]', '.ckcard [data-to=notStarted]', f'.ckrow.toconfirm {AT}', '[data-act=confirmall]', UNDO):
         page.evaluate('globalThis.worked = 0')

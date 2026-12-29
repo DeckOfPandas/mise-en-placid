@@ -75,7 +75,7 @@ export function planSnapshot(doc, plan, clock = OFF_DAY, options = {}) {
 // The heating times the prototype plans by, and the plans in tests/fixtures/plans-on-schema-1.json were made with:
 // every oven 15 minutes from cold, 10 to turn up and 5 to turn down. The app's own are an oven's heatMins and TURN
 // in js/model/events.js. oldHeat(): a copy of a document whose every oven takes 15 minutes.
-export const OLD_TURN = { up: 10, down: 5 };
+export const OLD_TURN = { up: 10, down: 5, shelves: 5, move: 5 };
 export function oldHeat(doc) {
   const copy = structuredClone(doc);
   for (const k of copy.kitchens) for (const o of k.ovens) o.heatMins = 15;

@@ -19,8 +19,8 @@ export function timing(plan, now, issue = () => ({})) {
   return { blocks, units, ...project(plan, blocks, units, now, issue) };
 }
 
-// clock: { today: 'YYYY-MM-DD', minutes }. turn: how long before its food a hot oven is turned up and down, for a
-// caller that must plan by other numbers than the app's.
+// clock: { today: 'YYYY-MM-DD', minutes }. turn: any of TURN's numbers (turning an oven up and down, setting its
+// shelves, a short move), for a caller that must plan by other numbers than the app's.
 export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {}) {
   const kitchen = kitchenOf(doc, plan), kit = kitOf(doc, plan);
   const byId = (list) => (id) => list.find((x) => x.id === id);
@@ -30,7 +30,7 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
 
   const now = nowOf(plan, clock);
   const { blocks, units, late, jobs, itemReady } = timing(plan, now, issue);
-  const solution = solve(kitchen, kit, blocks, budget);
+  const solution = solve(kitchen, kit, blocks, budget, turn.move);
   const place = solution.place;
   const hobs = placeHob(kitchen, kit, blocks, { place, piece: kitById });
 

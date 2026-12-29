@@ -284,25 +284,60 @@ def test_undo_changes_puts_the_step_back_as_it_was_opened(food):
     assert a.errors == []
 
 
-def test_split_into_parts_opens_the_first_parts_about_with_its_name_ready(food):
+def test_add_a_part_on_a_food_of_one_part_adds_a_second_and_opens_its_about_with_the_cursor_in_its_name(food):
     a, page = food('Roast potatoes')
-    assert page.locator(f'{OPEN} [role=tab]').count() == 0
-    page.locator(f'{OPEN} [data-act=split]').click()
-    assert page.locator(f'{OPEN} [role=tab]').count() == 2 and page.locator('.editor.about').count() == 1
+    before = saved_item(a, page, 'Roast potatoes')['parts']
+    assert len(before) == 1 and page.locator(f'{OPEN} [role=tab]').count() == 0
+    assert page.locator(f'{OPEN} .itemacts [data-act=addpart]').inner_text() == '+ Add a part'
+    assert page.locator('[data-act=split]').count() == 0 and 'Split into parts' not in page.locator('#v-food').inner_text()
+    page.locator(f'{OPEN} .itemacts [data-act=addpart]').click()
+    page.clock.run_for(50)
+    # Two tabs, the new part's chosen, its About open and the cursor in its name.
+    tabs = page.locator(f'{OPEN} [role=tab]')
+    assert tabs.count() == 2 and [t.get_attribute('aria-selected') for t in tabs.all()] == ['false', 'true']
+    assert page.locator('.editor.about').count() == 1
+    parts = saved_item(a, page, 'Roast potatoes')['parts']
     assert page.evaluate("document.activeElement.matches('.editor [data-edit=part][data-field=name]')")
-    page.keyboard.type('Spuds')
+    assert page.evaluate('document.activeElement.dataset.id') == parts[1]['id']
+    # The steps the food had are its first part, as they were, with no name; the new part has one empty step.
+    strip = lambda part: {**part, 'steps': [{k: v for k, v in s.items() if k != 'lastPlacement'} for s in part['steps']]}
+    assert strip(parts[0]) == strip(before[0]) and parts[0]['name'] == '' and len(parts[0]['steps']) == 4
+    assert parts[1]['name'] == '' and len(parts[1]['steps']) == 1
+    page.keyboard.type('Gravy')
     page.keyboard.press('Tab')
     page.clock.run_for(50)
-    parts = saved_item(a, page, 'Roast potatoes')['parts']
-    assert [p['name'] for p in parts] == ['Spuds', ''] and len(parts[0]['steps']) == 4
-    assert page.locator(f'{OPEN} [role=tab]').first.locator('.tname').inner_text() == 'Spuds'
-    assert page.locator(f'{OPEN} [data-act=split]').count() == 0
-    # "+ Add a finishing step" follows the tabs now, and opens the new step in a last tab.
+    assert [p['name'] for p in saved_item(a, page, 'Roast potatoes')['parts']] == ['', 'Gravy']
+    assert tabs.nth(1).locator('.tname').inner_text() == 'Gravy'
+    # The button follows the tabs now, where it is for any food with parts, and adds a third.
+    assert page.locator(f'{OPEN} .itemacts [data-act=addpart]').count() == 0
+    page.locator(f'{OPEN} .ptabadd [data-act=addpart]').click()
+    page.clock.run_for(50)
+    assert tabs.count() == 3 and page.evaluate("document.activeElement.matches('.editor [data-edit=part][data-field=name]')")
+    # "+ Add a finishing step" follows the tabs too, and opens the new step in a last tab.
     page.locator(f'{OPEN} .ptabadd [data-act=addstep]').click()
-    assert page.locator(f'{OPEN} [role=tab]').count() == 3
+    assert page.locator(f'{OPEN} [role=tab]').count() == 4
     assert page.locator(f'{OPEN} [role=tab]').last.get_attribute('aria-selected') == 'true'
     assert page.locator('#edTitle').inner_text().startswith('Step 1 of finishing')
     assert page.locator(f'{OPEN} .ptabadd [data-act=addstep]').count() == 0
+    assert a.errors == []
+
+
+@pytest.mark.parametrize('which', ['first', 'last'])
+def test_each_add_a_food_adds_one_food_at_the_end_with_its_name_ready(food, which):
+    a, page = food()
+    buttons = page.locator('#v-food [data-act=additem]')
+    assert buttons.count() == 2 and [b.inner_text() for b in buttons.all()] == ['+ Add a food', '+ Add a food']
+    # The first is in the menu's heading, the second after the last food and before the jobs.
+    boxes = [b.evaluate(BOX) for b in buttons.all()]
+    assert boxes[0]['bottom'] <= page.locator('.dish').first.evaluate(BOX)['top'] and boxes[1]['top'] >= page.locator('.dish').last.evaluate(BOX)['bottom']
+    assert boxes[1]['bottom'] <= page.locator('[data-act=addjob]').evaluate(BOX)['top'] and boxes[1]['left'] == page.locator('.dish').last.evaluate(BOX)['left']
+    count = len(plan_of(json.loads(a.saved(page)))['items'])
+    getattr(buttons, which).click()
+    page.clock.run_for(50)
+    items = plan_of(json.loads(a.saved(page)))['items']
+    assert len(items) == count + 1 and items[-1]['name'] == 'New food'
+    assert page.evaluate(ACTIVE)['field'] == 'name' and page.evaluate('document.activeElement.dataset.id') == items[-1]['id']
+    assert page.locator('#v-food [data-act=additem]').count() == 2
     assert a.errors == []
 
 

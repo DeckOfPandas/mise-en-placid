@@ -252,12 +252,13 @@ test('grill closeness is 1 a spare cm: he moves the shelves (5) to bring the foo
   const after = (far, hamOut) => planned([['Ham', '11:00', hamOut, { cm: far }], ['Toast', '12:00', '12:10', TOAST]], [nearAndFar(far)]);
   const six = after(11, '11:50');
   assert.equal(where(six, 'Toast'), 'Top oven: near, upper, small1');
-  assert.deepEqual(shelfRows(six), ['10:45 Set the Top oven shelves to far', '11:50 Move the Top oven shelves to near']);
+  assert.deepEqual(shelfRows(six), ['10:50 Set the Top oven shelves to far', '11:50 Move the Top oven shelves to near']);
   const four = after(9, '11:50');
   assert.equal(where(four, 'Toast'), 'Top oven: far, upper, small1');
-  assert.deepEqual(shelfRows(four), ['10:45 Set the Top oven shelves to far']);
-  const rushed = after(11, '11:58');
-  assert.equal(where(rushed, 'Toast'), 'Top oven: far, upper, small1', 'expected 6 cm closer not to be worth a move with 2 minutes to do it in');
+  assert.deepEqual(shelfRows(four), ['10:50 Set the Top oven shelves to far']);
+  const rushed = after(11, '11:59');
+  assert.equal(where(rushed, 'Toast'), 'Top oven: far, upper, small1', 'expected 6 cm closer not to be worth a move with 1 minute to do it in');
+  assert.equal(where(after(11, '11:58'), 'Toast'), 'Top oven: near, upper, small1', 'expected 2 minutes to be time enough');
   assert.deepEqual(rushed.issues, []);
 });
 
@@ -265,7 +266,7 @@ test('grill closeness stops at 8, under a rushed move (9): he never rushes a mov
   // Toast 5 cm tall is right under the grill in the near setup.
   const tall = { ...TOAST, cm: 5 };
   const after = (far, hamOut) => planned([['Ham', '11:00', hamOut, { cm: far }], ['Toast', '12:00', '12:10', tall]], [nearAndFar(far)]);
-  for (const far of [13, 15, 40, 200]) assert.equal(where(after(far, '11:58'), 'Toast'), 'Top oven: far, upper, small1', `expected ${far - 5} cm closer not to be worth a rushed move`);
+  for (const far of [13, 15, 40, 200]) assert.equal(where(after(far, '11:59'), 'Toast'), 'Top oven: far, upper, small1', `expected ${far - 5} cm closer not to be worth a rushed move`);
   assert.equal(where(after(40, '11:50'), 'Toast'), 'Top oven: near, upper, small1', 'expected the same move to be made with 10 minutes to do it in');
   // Past 8 cm a shelf costs a hundredth a cm more, for 50 cm: enough to keep the least headroom first, never enough to
   // move for, and never as much as a rushed move.

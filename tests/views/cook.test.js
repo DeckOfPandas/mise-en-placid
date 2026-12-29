@@ -170,6 +170,19 @@ test('at the foot: the next course, and nothing once they’re all served', () =
   assert.equal(nextCourse(plan, 1000), null);
 });
 
+test('everything under the pages row is in one box, the one that scrolls in two columns: the top line and the pages are outside it', () => {
+  const { doc, plan, P } = fresh('13:20'), halves = (html) => html.split('<div class="ckscroll" id="ckScroll">');
+  const [head, under] = halves(columnHTML(plan, P));
+  assert.ok(under.trimEnd().endsWith('</div>'));
+  for (const stays of ['class="cktop', 'class="ckcontrols', 'data-act="cookkey"']) assert.ok(head.includes(stays) && !under.includes(stays), stays);
+  for (const scrolls of ['class="ckslot', 'class="ckcard', 'data-act="anytime"', 'class="ckserve']) assert.ok(under.includes(scrolls) && !head.includes(scrolls), scrolls);
+  // What the column says of another day scrolls with the rest.
+  const [, off] = halves(columnHTML(plan, compute(doc, plan, OFF_DAY), { shown: OFF_DAY.minutes }));
+  assert.match(off, /class="[^"]*notday/);
+  // The any-time panel scrolls inside itself, and has no such box.
+  assert.doesNotMatch(columnHTML(plan, P, { any: true }), /ckscroll/);
+});
+
 test('on another day: the plan’s date, a way to rehearse, and every stop off', () => {
   const { doc, plan } = realDay(), P = compute(doc, plan, OFF_DAY), column = columnHTML(plan, P, { shown: OFF_DAY.minutes });
   assert.match(text(column), /Not today\. This plan is for 25 Dec\. Rehearse it/);
@@ -663,6 +676,72 @@ test('the flag goes under a serving flag that is in its way, and the axis has no
   assert.deepEqual(axisOf(close.head).serves.map(([m]) => m), [main]);
   const half = (day) => axisOf(day.head).times.map(([m]) => m).includes(main + 30);
   assert.deepEqual([half(close), half(clear)], [false, true]);
+});
+
+// Every flag in the axis's top row and every one a row down, each as [from, to] in shares of the axis, 480 px wide.
+const NOW_W = 52 / 480 * 100, SERVE_W = 128 / 480 * 100;
+function flagBoxes(head) {
+  const all = [...head.matchAll(/<span class="flag f-(serve|now)([^"]*)" style="left:([-\d.]+)%">/g)].map((m) => {
+    const wide = m[1] === 'now' ? NOW_W : SERVE_W, x = +m[3], left = / left\b/.test(m[2]);
+    return { kind: m[1], low: / low\b/.test(m[2]), from: left ? x - wide : x, to: left ? x : x + wide, x };
+  });
+  return { top: all.filter((f) => !f.low), low: all.filter((f) => f.low) };
+}
+const overlaps = (a, b) => a.from < b.to - 0.001 && b.from < a.to - 0.001;
+
+test('the last course just passed: the "now" flag is a row down, clear of the serve flag, and no time is under it', () => {
+  // Ten minutes after the pudding. Its flag has no room left of its line, so "now", which is inside it, goes under.
+  const d = fresh('16:40'), [, pudding] = served(d.plan), day = cookDayHTML(d.plan, d.P), { top, low } = flagBoxes(day.head);
+  assert.equal(pudding, mins('16:30'));
+  assert.deepEqual(top.map((f) => `${f.kind} ${f.x.toFixed(1)}`), [`serve ${share(pudding, day.lo).toFixed(1)}`]);
+  assert.deepEqual(low.map((f) => `${f.kind} ${f.x.toFixed(1)}`), [`now ${share(mins('16:40'), day.lo).toFixed(1)}`]);
+  assert.match(day.head, /<span class="flag f-now low" style="left:[\d.]+%">now<\/span>/);
+  assert.ok(top[0].from >= 0 && top[0].to <= 100 && low[0].from >= 0 && low[0].to <= 100, 'expected neither to run off the axis');
+  // The flag is among the axis's times, so the time it would cover is left out: 17:00, and 17:30 is the first.
+  assert.deepEqual(axisOf(day.head).times.map(([m]) => hm(m)), ['17:30', '18:00', '18:30']);
+  // Before the pudding goes out, "now" is beside its line in the top row, as it always was.
+  for (const time of ['16:00', '16:20', '16:29']) assert.equal(flagBoxes(cookDayHTML(d.plan, d.at(time)).head).low.length, 0, time);
+});
+
+test('through the whole day no two flags overlap, none runs off the axis, and no time sits under a flag that is a row down', () => {
+  const d = realDay();
+  let low = 0;
+  for (let now = mins('09:00'); now <= mins('17:30'); now += 2) {
+    const P = d.at(hm(now));
+    for (const start of [null, now - 100, now - 3]) {
+      const day = cookDayHTML(d.plan, P, { start }), { top, low: under } = flagBoxes(day.head), where = `${hm(now)} from ${hm(day.lo)}`;
+      for (const [i, a] of top.entries()) for (const b of top.slice(i + 1)) assert.ok(!overlaps(a, b), `${where}: ${a.kind} on ${b.kind}`);
+      for (const f of [...top, ...under]) assert.ok(f.from >= -0.001 && f.to <= 100.001, `${where}: ${f.kind} runs off`);
+      // A flag's line: no other flag in its row covers it.
+      for (const a of top) for (const b of top) assert.ok(a === b || !(a.x > b.from + 0.001 && a.x < b.to - 0.001), `${where}: ${b.kind} over the ${a.kind} line`);
+      for (const f of under) for (const [m, x] of axisOf(day.head).times) assert.ok(x < f.from - 4 || x > f.to + 4, `${where}: ${hm(m)} under the flag`);
+      low += under.length;
+    }
+  }
+  assert.ok(low > 20, 'expected the flag to be a row down for a while after each course');
+});
+
+test('on a narrow axis the "now" flag stays left of its line while it fits there, and goes a row down only when it can\'t', () => {
+  // 13:20 with the window at home: now is a seventh of the way along, and the main's flag is in the way on its right.
+  const d = fresh('13:20'), nowFlag = (width) => cookDayHTML(d.plan, d.P, { width }).head.match(/<span class="flag f-now([^"]*)"/)[1].trim();
+  // A laptop window's axis is about 290 px: a seventh of it holds the flag, as it always did.
+  assert.equal(nowFlag(290), 'left');
+  // At 250 the flag would be cut by the axis's start, so it is a row down, right of its line.
+  assert.equal(nowFlag(250), 'low');
+  // Where the right is clear the flag is there, at any width.
+  for (const width of [290, 250]) assert.equal(cookDayHTML(d.plan, d.at('12:20'), { width }).head.match(/<span class="flag f-now([^"]*)"/)[1].trim(), '');
+});
+
+test('a reminder at either end of the window has its mark whole, just inside the track; out of the window it is where its time is', () => {
+  const d = fresh('13:20'), reminder = d.P.reminders.find((r) => hm(r.at) === '12:25'), WIDTH = 480, half = 6 / WIDTH * 100;
+  const mark = (start) => +rowsOf(cookDayHTML(d.plan, d.P, { showing: true, start, width: WIDTH }).rows).find((r) => r.id === reminder.id).html.match(/class="mk-ck" style="left:([-\d.]+)%/)[1];
+  // In the middle of the window it is at its time.
+  assert.ok(near(mark(reminder.at - 60), share(reminder.at, reminder.at - 60)));
+  // At the window's first minute and its last, it is half its own width inside.
+  assert.ok(near(mark(reminder.at), half), `at the start: ${mark(reminder.at)}`);
+  assert.ok(near(mark(reminder.at - SPAN), 100 - half), `at the end: ${mark(reminder.at - SPAN)}`);
+  // A minute before the window it is out of sight, to the left.
+  assert.ok(mark(reminder.at + 1) < 0);
 });
 
 test('a plan with no now, off its day and not rehearsed: the window moves, and there is no flag', () => {

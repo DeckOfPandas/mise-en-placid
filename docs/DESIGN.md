@@ -277,6 +277,8 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 
 **The now column:** `--paper`, 440 px, a 4 px `--pink` right edge, padding 20 px 28 px 24 px, 16 px between blocks.
 
+**Where it scrolls** (SPEC.md says when): everything under the pages row moves, and the top line and the pages row don't. There is no scrollbar. The cue is a fade to nothing at the edge with more beyond it: 24 px (`--ck-fade`) under the pages row while there is more above, and 48 px at the column's foot while there is more below. The serving block follows the block before it, 16 px under it, in place of sitting at the foot.
+
 - **Top:** Placido's face at 48 px on the left; the **clock** on the right in mono at `--cook-clock`, with the **colon in Rhubarb, blinking** once a second (`steps(1)`, 2 s cycle). No blink under reduced motion. No wordmark. When rehearsing, **REHEARSAL** is between them (a solid `--pink` tag, Anton, `--ink-fixed` text).
 - **The pages and Key:** the pages are one joined toggle in the Toggle style, 44 px tall (`--control-small`), the column's width less Key: "Cook", chosen (ink fill), then "Plan", "Food" and "Kitchen", each a link. "Key" is beside it, secondary, 48 px tall.
 - **The broken box** as on Plan, with its sentence at `--cook-queue` and the button the box's full width.

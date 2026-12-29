@@ -14,6 +14,8 @@ export const BACK = 20, AHEAD = 120;
 const AWAY_PX = 72;
 // The Next cards at most: one full card, and a queue of four.
 export const MOST_CARDS = 5;
+// A reminder's mark on a row's track, from edge to edge.
+const MARK_PX = 12;
 // The pages cook mode's toggle leaves for, after Cook itself.
 const PAGES = ['plan', 'food', 'kitchen'];
 const CHEVRON = '<span class="chev" aria-hidden="true">›</span>';
@@ -201,12 +203,12 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const rehearsing = plan.rehearsalTime != null;
   const exit = `<a class="btn secondary ckexit" href="#plan"${rehearsing ? ` aria-label="${esc(t('cook.exit'))}"` : ''}>${esc(t(rehearsing ? 'cook.exitShort' : 'cook.exit'))}</a>`;
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
-    <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>
-    ${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
+    <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>`;
+  const notes = `${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
     ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
   const serve = course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : '';
   if (any) {
-    return `${top}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
+    return `${top}${notes}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
       <p class="d">${esc(t('cook.anyLead'))}</p>${anytime.length ? `<ol class="ckanylist">${anytime.map((a) => anyHTML(a, P)).join('')}</ol>` : ''}${serve}</section>`;
   }
   const live = cookSlot(plan, P, proposal), slot = (held?.slot ? heldSlot(held.slot, live) : live.blocks).map((b) => slotHTML(b, P)).join('');
@@ -214,17 +216,19 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const upto = cards.at(-1)?.at ?? -Infinity, was = held?.cards ? held.kitchen : undefined;
   const kitchen = was === undefined ? kitchenHTML(next.kitchen, upto)
     : was ? kitchenHTML(was.jobs.filter((j) => findTickable(P, j.id)?.state === 'notStarted'), Infinity, was) : '';
-  return `${top}
+  // Everything under the pages row is in one box: in two columns it is what scrolls when the column is too full.
+  return `${top}<div class="ckscroll" id="ckScroll">${notes}
     ${slot ? `<div class="ckslot">${slot}</div>` : ''}
     <section class="cknext" aria-live="polite"><h2 class="ckcaps">${esc(t('cook.next'))}</h2>${cards.length ? `<ol>${cards.map((c, i) => cardHTML(c, P, !i)).join('')}</ol>` : `<p class="ckdone">${esc(t('day.done'))}</p>`}</section>
     ${kitchen}
     ${anytime.length ? `<button type="button" class="btn secondary ckanybtn" data-act="anytime" aria-expanded="false"><span>${esc(t('cook.anyButton', { n: anytime.length }))}</span>${CHEVRON}</button>` : ''}
-    ${serve}`;
+    ${serve}</div>`;
 }
 
 // What gives way when the column is full: the queue's cards from the last, then the kitchen line. The full card and
 // the "Any time" button never do. If that's not enough, words are cut to one line, in this order and only as far as
-// they must be: the card's reason, its title, the late bands'. Returns how many pixels too tall it still is.
+// they must be: the card's reason, its title, the late bands'. They are cut only where that makes everything fit:
+// where it doesn't, none is, and the column scrolls. Returns how many pixels too tall it still is.
 // The kitchen line counts its jobs up to the last card that shows, and goes when that's none of them.
 // roomy: nothing has to give way. The any-time panel scrolls inside itself, so with it open nothing does either.
 const TRIMS = ['trim-reason', 'trim-title', 'trim-late'];
@@ -249,11 +253,13 @@ export function fitColumn(col, roomy = false) {
   };
   count();
   if (roomy || col.querySelector('.ckany')) return 0;
-  const foot = parseFloat(getComputedStyle(col).paddingBottom);
-  const over = () => Math.ceil([...col.children].findLast((e) => !e.hidden).getBoundingClientRect().bottom - (col.getBoundingClientRect().bottom - foot) - 0.5);
+  // Measured in the box that scrolls, from its last block to its foot, wherever it is scrolled to.
+  const box = col.querySelector('.ckscroll'), foot = parseFloat(getComputedStyle(box).paddingBottom);
+  const over = () => Math.ceil([...box.children].findLast((e) => !e.hidden).getBoundingClientRect().bottom - (box.getBoundingClientRect().bottom - foot) + box.scrollTop - 0.5);
   for (let n = cards.length - 1; n > 0 && over() > 0; n--) { cards[n].hidden = true; count(); }
   if (line && over() > 0) line.hidden = true;
   for (const trim of TRIMS) if (over() > 0) col.classList.add(trim);
+  if (over() > 0) col.classList.remove(...TRIMS);
   return Math.max(0, over());
 }
 
@@ -337,6 +343,8 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
   const lo = start == null ? home : Math.max(min, Math.min(max, start)), hi = lo + span;
   const at = (m) => (m - lo) / span * 100, pct = (m) => at(m).toFixed(3) + '%', inside = (m) => m >= lo && m <= hi;
   const places = before && new Map(planRows(before.plan, before.P).map((r) => [r.tick, r]));
+  // Half a reminder's mark, as a share of the track.
+  const half = MARK_PX / 2 / width * 100;
 
   // The row's title opens its sheet from anywhere on the row; its stops and its time link sit above that.
   const rowHTML = (r) => {
@@ -346,8 +354,9 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
     const says = lineOf(r, status, { was, stays, oven: IN_OVEN.has(r.kind) && !!places && places.get(r.tick)?.detail !== r.detail });
     const cut = [r.start < lo && r.end > lo ? ' cut-l' : '', r.end > hi && r.start < hi ? ' cut-r' : ''].join('');
     const act = r.key ? `data-act="bar" data-k="${esc(r.key)}"` : `data-act="row" data-id="${esc(r.tick)}"`;
-    // A reminder's mark is the dot it has on its step's bar, at its time.
-    const bar = r.kind === 'reminder' ? `<i class="mk-ck" style="left:${pct(r.due)}"></i>` : barHTML(r, pct, span, lo, before && was != null ? places.get(r.tick)?.start : null);
+    // A reminder's mark is the dot it has on its step's bar, at its time. At either end of the window it is drawn
+    // whole, just inside the track.
+    const bar = r.kind === 'reminder' ? `<i class="mk-ck" style="left:${(inside(r.due) ? Math.max(half, Math.min(100 - half, at(r.due))) : at(r.due)).toFixed(3)}%"></i>` : barHTML(r, pct, span, lo, before && was != null ? places.get(r.tick)?.start : null);
     return `<li class="ckrow k-${r.kind}${status ? ' s-' + status : ''}${toConfirm ? ' toconfirm' : ''}${when === r.tick ? ' s-when' : ''}" data-id="${esc(r.tick)}" data-due="${r.due}"${hold?.get(r.tick)?.tall ? ` style="height:${hold.get(r.tick).tall}px"` : ''}>`
       + `${stopsHTML({ ...r, id: r.tick }, r.name, r.gone ? null : now)}${timeHTML(r.due)}`
       + `<div class="ckmain"><span class="cklabel"><button type="button" class="row-btn ckopen" ${act}><span class="cktitle">${toConfirm ? '' : rowBadge(status)}${esc(r.name)}</span></button>`
@@ -369,7 +378,7 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
 
   const times = (p) => [...new Set(p.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null && inside(m)))];
   const serves = times(plan), gone = before ? times(before.plan).filter((m) => !serves.includes(m)) : [], fresh = before ? serves.filter((m) => !times(before.plan).includes(m)) : [];
-  const size = { now: 52 / width * 100, serve: 128 / width * 100 };
+  const size = { now: 52 / width * 100, serve: 128 / width * 100, own: 41 / width * 100 };
   const standing = serves.filter((m) => !fresh.includes(m));
   // A proposed time hangs a line below the flags, beside the old one that it would replace.
   const low = fresh.map((m) => `<span class="flag f-serve low${at(m) > size.serve ? ' left' : ''}" style="left:${pct(m)}">${timed('day.serveFlag', { at: m })}</span>`).join('');
@@ -378,11 +387,15 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
   const side = now == null || inside(now) ? '' : now < lo ? 'l' : 'r', wide = AWAY_PX / width * 100;
   const under = !!side && [...serves, ...gone].some((m) => (side === 'l' ? at(m) < wide : at(m) > 100 - wide - size.serve));
   const away = side && `<button type="button" class="flag f-now away away-${side}${under ? ' low' : ''}" data-act="backnow" aria-label="${esc(t('cook.backToNow'))}">${esc(t('day.nowFlag'))}</button>`;
-  const flags = flagsHTML(standing, now, at, size) + (gone.length ? flagsHTML(gone, null, at, size, 'cook.wasFlag').replaceAll('f-serve', 'f-serve gone') : '') + low + away;
+  const upper = flagsHTML(standing, now, at, size), nowLow = /f-now low( left)?"/.exec(upper);
+  // Now's own flag, a row down among the times: from where to where, for the times it hides.
+  const lowFrom = !nowLow ? null : nowLow[1] ? at(now) - size.now : at(now);
+  const flags = upper + (gone.length ? flagsHTML(gone, null, at, size, 'cook.wasFlag').replaceAll('f-serve', 'f-serve gone') : '') + low + away;
   const near = 26 / width * span, axis = [];
   for (let m = Math.ceil(lo / 30) * 30; m <= hi; m += 30) {
     const hidden = [...serves, ...gone, ...(now == null ? [] : [now])].some((x) => Math.abs(x - m) < near) || fresh.some((x) => m > x - size.serve / 100 * span - near && m < x + near)
-      || (under && (side === 'l' ? at(m) < wide + near / span * 100 : at(m) > 100 - wide - near / span * 100));
+      || (under && (side === 'l' ? at(m) < wide + near / span * 100 : at(m) > 100 - wide - near / span * 100))
+      || (nowLow && at(m) > lowFrom - near / span * 100 && at(m) < lowFrom + size.now + near / span * 100);
     if (m - near >= lo && m + near <= hi && !hidden) axis.push(timeHTML(m).replace('class="time"', `class="time" style="left:${pct(m)}"`));
   }
   const line = (kind, m) => (inside(m) ? `<div class="vl ${kind}" style="left:${pct(m)}"></div>` : '');
