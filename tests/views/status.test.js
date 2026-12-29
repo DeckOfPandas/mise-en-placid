@@ -146,7 +146,8 @@ test('the Key has every mark the timeline can draw, in four groups', () => {
   const key = keyHTML();
   assert.deepEqual([...key.matchAll(/<h4>([^<]*)/g)].length, 4);
   const drawn = new Set(scenes().flatMap(({ plan, P }) => [...dayHTML(plan, P, ALL).rows.matchAll(/class="([^"]*)"/g)].flatMap(([, c]) => c.split(' '))));
-  const marks = [...drawn].filter((c) => /^(k-|mk-|t-|s-|b-|over$|dwin$|imp$)/.test(c) && !['s-done', 's-unconfirmed', 's-worth'].includes(c));
+  // A reminder's row (k-reminder) draws the reminder's mark, mk-ck, which the Key has.
+  const marks = [...drawn].filter((c) => /^(k-|mk-|t-|s-|b-|over$|dwin$|imp$)/.test(c) && !['s-done', 's-unconfirmed', 's-worth', 'k-reminder'].includes(c));
   assert.ok(marks.length > 18, marks.join());
   assert.deepEqual(marks.filter((c) => !new RegExp(`class="[^"]*(?<![\\w-])${c}(?![\\w-])`).test(key)), []);
   for (const c of ['f-now', 'f-serve', 'vl now', 'vl serve', 'b-fine', 'off']) assert.ok(key.includes(c), c);

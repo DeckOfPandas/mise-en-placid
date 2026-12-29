@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hm } from '../../js/model/time.js';
 import { compute } from '../../js/model/compute.js';
-import { confirmAll, dueTimes, setStop, tick, untick } from '../../js/model/progress.js';
+import { confirmAll, dueTimes, MOMENT_MINS, setStop, tick, untick } from '../../js/model/progress.js';
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
 import { planRows } from '../../js/views/plan.js';
 import { columnHTML, cookAny, cookCards, cookDayHTML, cookNext, cookRows, cookSlot, MOST_CARDS, nextCourse } from '../../js/views/cook.js';
@@ -31,7 +31,7 @@ test('after any tick the group and the rest are each in the order of the plan’
   assert.ok(ids.length > 30);
   assert.ok(inOrder(before));
   for (const id of ids) {
-    const d = fresh('13:20'), was = dueTimes(d.P).get(id);
+    const d = fresh('13:20'), was = dueTimes(d.P).get(id) ?? d.P.reminders.find((r) => r.id === id).due;
     tick(d.plan, d.P, id, { yes: true });
     const rows = list(d.plan, d.at('13:20'), { showing: true });
     assert.ok(inOrder(rows), `out of order after ticking ${id}`);
@@ -491,8 +491,8 @@ test('the "To confirm" group: every job that’s not confirmed, at the top in ti
   assert.match(groupHead(plan, P), /<button type="button" class="btn secondary" data-act="confirmall">/);
 });
 
-test('a reminder that’s not confirmed has a row in the group, with two stops and its dot at its time', () => {
-  const d = fresh('13:20'), { plan, P } = d, reminders = P.reminders.filter((r) => r.unconfirmed), rows = list(plan, P);
+test('a reminder that’s not confirmed has a row in the group, with two stops and its dot at its time; confirmed, it folds; said "To do", it stays', () => {
+  const d = fresh('13:20'), { plan, P } = d, reminders = P.reminders.filter((r) => r.unconfirmed), rows = list(plan, P, { start: 11 * 60 });
   assert.deepEqual(reminders.map((r) => `${hm(r.at)} ${r.text}`), ['11:25 Turkey: baste', '12:25 Turkey: baste']);
   for (const r of reminders) {
     const row = rows.find((x) => x.id === r.id);
@@ -501,14 +501,99 @@ test('a reminder that’s not confirmed has a row in the group, with two stops a
     assert.match(row.html, /<span class="dtrack[^"]*"><i class="mk-ck" style="left:[-\d.]+%"><\/i><\/span>/);
     assert.equal(row.text, `✓ ${hm(r.at)} Turkey: baste Double oven, lower shelf`);
   }
-  // Confirmed or answered, it has no row: a reminder has one only in the group.
+  // Confirmed, it is finished, and folds with the rest. Said "To do", it is a row still to do, out of the group.
   tick(plan, P, reminders[0].id, { yes: true });
   untick(plan, P, reminders[1].id, 'notStarted');
-  const after = cookRows(plan, d.at('13:20'), { showing: true }).rows.map((r) => r.tick);
-  for (const r of reminders) assert.ok(!after.includes(r.id));
-  // While the tap can be undone, it keeps its row.
+  const after = cookRows(plan, d.at('13:20'));
+  assert.ok(after.folded.some((r) => r.tick === reminders[0].id) && !after.rows.some((r) => r.tick === reminders[0].id));
+  const todo = after.rows.find((r) => r.tick === reminders[1].id);
+  assert.ok(todo && todo.state === 'notStarted' && todo.late && !todo.grouped && !after.folded.includes(todo));
+  assert.equal(list(plan, d.at('13:20')).find((r) => r.id === todo.tick).text, '✓ 12:25 ? Turkey: baste Should have been finished at 12:25');
+  // While the tap can be undone, it keeps its row where it was.
   const held = cookRows(plan, d.at('13:20'), { hold: new Map(cookRows(fresh('13:20').plan, P).rows.map((r) => [r.tick, r])) }).rows;
   for (const r of reminders) assert.ok(held.some((x) => x.tick === r.id && x.grouped));
+});
+
+test('every reminder has a row: one still ahead is at its time, with two stops and its mark', () => {
+  const d = fresh('13:20'), { plan, P } = d, { rows, folded } = cookRows(plan, P);
+  assert.equal(P.reminders.length, 7);
+  assert.deepEqual([...rows, ...folded].filter((r) => r.kind === 'reminder').map((r) => r.tick).sort(), P.reminders.map((r) => r.id).sort());
+  const ahead = P.reminders.filter((r) => r.at > P.now), drawn = list(plan, P, { start: 13 * 60 + 30 });
+  assert.deepEqual(ahead.map((r) => `${hm(r.at)} ${r.text}`), ['13:35 Roast potatoes: baste and turn', '13:55 Roast potatoes: baste and turn', '14:17 Sprouts: shake', '15:10 Christmas pudding: top up the water', '15:50 Christmas pudding: top up the water']);
+  for (const r of ahead) {
+    const at = drawn.findIndex((x) => x.id === r.id), row = drawn[at];
+    assert.ok(!row.grouped && !row.dotted && row.chosen === 'notStarted', row.text);
+    assert.equal(row.due, r.at);
+    assert.deepEqual([...row.html.matchAll(/data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
+    // Among the others at its time: none before it is later, and none after it earlier.
+    assert.ok(drawn.slice(0, at).every((x) => x.grouped || x.due <= r.at) && drawn.slice(at + 1).every((x) => x.due >= r.at), row.text);
+    // Its mark, at its time: the window here runs from 13:30 to 15:50, and the last of them is whole at its end.
+    const mark = row.html.match(/<span class="dtrack[^"]*"><i class="mk-ck" style="left:([-\d.]+)%"><\/i><\/span>/);
+    assert.ok(near(+mark[1], Math.min(100 - 6 / 480 * 100, share(r.at, 13 * 60 + 30))), row.text);
+  }
+  assert.equal(drawn.find((r) => r.id === ahead[0].id).text, '✓ 13:35 Roast potatoes: baste and turn Single oven, upper shelf');
+  assert.equal(drawn.find((r) => r.id === ahead[3].id).text, '✓ 15:10 Christmas pudding: top up the water Standalone hob');
+  // At one minute the rows are in name order.
+  const same = drawn.filter((r) => !r.grouped && r.due === ahead[1].at).map((r) => r.text.replace(/^✓ [\d:]+ (\? )?/, ''));
+  assert.ok(same.length > 1 && same.some((x) => x.startsWith('Roast potatoes: baste and turn')), same.join());
+  assert.deepEqual(same, [...same].sort((a, b) => a.localeCompare(b)));
+});
+
+test('a reminder whose step is over folds with it, and one whose step is only assumed over stays to be confirmed', () => {
+  const d = settled('15:00'), { plan, P } = d, { rows, folded } = cookRows(plan, P);
+  const of = (name) => P.reminders.filter((r) => r.text === name);
+  // The turkey is out and confirmed: both its reminders are finished, and fold.
+  for (const r of of('Turkey: baste')) assert.ok(folded.some((x) => x.tick === r.id && x.state === 'done') && !rows.some((x) => x.tick === r.id));
+  // The pudding is still steaming: its reminders are rows still to do.
+  for (const r of of('Christmas pudding: top up the water')) assert.ok(rows.some((x) => x.tick === r.id && x.state === 'notStarted') && !folded.some((x) => x.tick === r.id));
+  // Nobody has said the turkey went in or came out: nothing of it is dropped, and each reminder is in the group.
+  const open = fresh('15:00'), unsaid = cookRows(open.plan, open.P);
+  for (const r of open.P.reminders.filter((x) => x.text === 'Turkey: baste')) assert.ok(unsaid.rows.some((x) => x.tick === r.id && x.grouped && x.unconfirmed) && !unsaid.folded.some((x) => x.tick === r.id));
+});
+
+test('in a rehearsal a reminder is a row still to do until the clock has passed it, then folds as any one-tap row does', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm'), at = (m) => { plan.rehearsalTime = m; return compute(doc, plan, OFF_DAY); };
+  const shake = at(11 * 60).reminders.find((r) => r.text === 'Sprouts: shake'), heat = at(11 * 60).extras.find((x) => x.type === 'on');
+  const where = (P, id) => { const { rows, folded } = cookRows(plan, P); return rows.some((r) => r.tick === id) ? (rows.find((r) => r.tick === id).grouped ? 'group' : 'row') : folded.some((r) => r.tick === id) ? 'folded' : 'none'; };
+  // The same on either side of its time as an oven to turn on: a row until its minutes are up, never in a group.
+  for (const x of [shake, heat]) {
+    assert.deepEqual([x.at - 30, x.at, x.at + MOMENT_MINS - 1, x.at + MOMENT_MINS, x.at + 60].map((m) => where(at(m), x.id)), ['row', 'row', 'row', 'folded', 'folded'], x.id);
+  }
+  // Back before it, it is a row again.
+  assert.equal(where(at(shake.at - 1), shake.id), 'row');
+  assert.doesNotMatch(cookDayHTML(plan, at(shake.at + 60)).rows, /class="ckgroup|toconfirm/);
+});
+
+test('"to go" counts a reminder that isn’t finished and comes before the course, and none after it', () => {
+  const { plan, P } = settled('13:20'), main = 14 * 60 + 30, last = (p) => text(cookDayHTML(plan, p).last);
+  const before = P.reminders.filter((r) => r.state !== 'done' && r.at < main), after = P.reminders.filter((r) => r.at >= main);
+  assert.deepEqual([before.length, after.length], [3, 2]);
+  const steps = planRows(plan, P).filter((r) => r.tick && r.state !== 'done' && r.due < main).length;
+  assert.equal(last(P), `${steps + 3} to go before the main goes out`);
+  // One of them finished is one fewer; one after the course finished changes nothing.
+  const d = settled('13:20');
+  setStop(d.plan, d.P, before[0].id, 'done');
+  assert.equal(text(cookDayHTML(d.plan, d.at('13:20')).last), `${steps + 2} to go before the main goes out`);
+  setStop(d.plan, d.at('13:20'), after[0].id, 'done');
+  assert.equal(text(cookDayHTML(d.plan, d.at('13:20')).last), `${steps + 2} to go before the main goes out`);
+  // The count is the rows still to do before the course, as the list has them.
+  const rows = cookRows(d.plan, d.at('13:20')).rows.filter((r) => r.state !== 'done' && r.due < main);
+  assert.equal(rows.length, steps + 2);
+  assert.equal(rows.filter((r) => r.kind === 'reminder').length, 2);
+});
+
+test('a fix that’s only proposed moves no reminder’s row: it keeps its place, and says its new time', () => {
+  const { plan, P, fix } = wrong(), was = list(plan, P, { showing: true }), rows = list(fix.plan, fix.P, { before: { plan, P }, showing: true });
+  const moved = P.reminders.filter((r) => fix.P.reminders.find((x) => x.id === r.id).at !== r.at);
+  assert.ok(moved.length >= 2, 'the fix moves reminders with their steps');
+  assert.deepEqual(rows.map((r) => r.id), was.map((r) => r.id));
+  for (const r of moved) {
+    const row = rows.find((x) => x.id === r.id), then = fix.P.reminders.find((x) => x.id === r.id).at;
+    assert.equal(row.time, hm(then), row.text);
+    assert.doesNotMatch(row.html, /ghost| Was /, row.text);
+  }
+  // Without the plan as it was, the same rows are in the order of the new times, which is another order.
+  assert.notDeepEqual(list(fix.plan, fix.P, { showing: true }).map((r) => r.id), was.map((r) => r.id));
 });
 
 test('a job assumed finished stays in the group, unfolded, until it’s confirmed or answered', () => {
@@ -621,9 +706,14 @@ test('the window opens at now, and moved, the axis, the flags, the lines and eve
     // The list is the same rows in the same order, wherever the window is.
     assert.deepEqual(rowsOf(day.rows).map((r) => r.id), rowsOf(opens.rows).map((r) => r.id));
   }
-  const marks = (day) => rowsOf(day.rows).filter((r) => all.get(r.id).kind === 'reminder').map((r) => +r.html.match(/class="mk-ck" style="left:([-\d.]+)%/)[1]);
-  assert.ok(marks(opens).length > 0);
-  marks(cookDayHTML(d.plan, d.P, { showing: true, start: opens.lo + 10 })).forEach((at, i) => assert.ok(near(at, marks(opens)[i] - 10 / SPAN * 100)));
+  // A reminder's mark moves with the window, while its time is in both and at neither's edge.
+  const marks = (day) => new Map(rowsOf(day.rows).filter((r) => all.get(r.id).kind === 'reminder').map((r) => [r.id, r.html.match(/class="mk-ck" style="left:([-\d.]+)%/)?.[1]]));
+  const there = marks(opens), on = marks(cookDayHTML(d.plan, d.P, { showing: true, start: opens.lo + 10 }));
+  const both = [...there].filter(([id, at]) => at != null && on.get(id) != null && all.get(id).due > opens.lo + 12);
+  assert.ok(both.length >= 3);
+  for (const [id, at] of both) assert.ok(near(+on.get(id), +at - 10 / SPAN * 100), id);
+  // One whose time is out of the window has no mark.
+  for (const [id, at] of there) assert.equal(at != null, all.get(id).due >= opens.lo && all.get(id).due <= opens.lo + SPAN, id);
 });
 
 test('the window goes no further than the day\'s first row and its last end or course, each with 20 minutes of margin', () => {
@@ -732,16 +822,17 @@ test('on a narrow axis the "now" flag stays left of its line while it fits there
   for (const width of [290, 250]) assert.equal(cookDayHTML(d.plan, d.at('12:20'), { width }).head.match(/<span class="flag f-now([^"]*)"/)[1].trim(), '');
 });
 
-test('a reminder at either end of the window has its mark whole, just inside the track; out of the window it is where its time is', () => {
+test('a reminder at either end of the window has its mark whole, just inside the track; with its time out of the window it has none', () => {
   const d = fresh('13:20'), reminder = d.P.reminders.find((r) => hm(r.at) === '12:25'), WIDTH = 480, half = 6 / WIDTH * 100;
-  const mark = (start) => +rowsOf(cookDayHTML(d.plan, d.P, { showing: true, start, width: WIDTH }).rows).find((r) => r.id === reminder.id).html.match(/class="mk-ck" style="left:([-\d.]+)%/)[1];
+  const row = (start) => rowsOf(cookDayHTML(d.plan, d.P, { showing: true, start, width: WIDTH }).rows).find((r) => r.id === reminder.id).html;
+  const mark = (start) => +row(start).match(/class="mk-ck" style="left:([-\d.]+)%/)[1];
   // In the middle of the window it is at its time.
   assert.ok(near(mark(reminder.at - 60), share(reminder.at, reminder.at - 60)));
   // At the window's first minute and its last, it is half its own width inside.
   assert.ok(near(mark(reminder.at), half), `at the start: ${mark(reminder.at)}`);
   assert.ok(near(mark(reminder.at - SPAN), 100 - half), `at the end: ${mark(reminder.at - SPAN)}`);
-  // A minute before the window it is out of sight, to the left.
-  assert.ok(mark(reminder.at + 1) < 0);
+  // A minute outside the window, at either end, there is no mark: part of one would show at the edge.
+  for (const start of [reminder.at + 1, reminder.at - SPAN - 1]) assert.match(row(start), /<span class="dtrack"><\/span>/);
 });
 
 test('a plan with no now, off its day and not rehearsed: the window moves, and there is no flag', () => {
@@ -754,7 +845,9 @@ test('a plan with no now, off its day and not rehearsed: the window moves, and t
     const day = cookDayHTML(plan, P, { start: opens.lo + by }), lo = Math.min(opens.max, opens.lo + by);
     assert.equal(day.lo, lo);
     assert.doesNotMatch(day.head + day.rows, /f-now|backnow|vl now/);
-    for (const [id, bar] of barsOf(day.rows)) assert.ok(near(+bar.left, share(all.find((r) => r.tick === id).start, lo)));
+    // A reminder's row has a mark, not a bar.
+    for (const [id, bar] of barsOf(day.rows)) if (bar.left != null) assert.ok(near(+bar.left, share(all.find((r) => r.tick === id).start, lo)));
+    assert.deepEqual([...barsOf(day.rows)].filter(([, bar]) => bar.left == null).map(([id]) => id).sort(), P.reminders.map((r) => r.id).sort());
   }
   assert.ok(opens.max > opens.lo + 200);
 });
@@ -767,6 +860,8 @@ test('Placido\'s fix previewed with the window moved: the old bars and the new a
     assert.equal(day.lo, opens.lo + by);
     let ghosts = 0;
     for (const [id, bar] of bars) {
+      // A reminder's row has a mark, not a bar.
+      if (bar.left == null) { assert.ok(fix.P.reminders.some((r) => r.id === id), id); continue; }
       assert.ok(near(+bar.left, +was.get(id).left - moved), id);
       assert.equal(bar.ghost == null, was.get(id).ghost == null);
       if (bar.ghost == null) continue;

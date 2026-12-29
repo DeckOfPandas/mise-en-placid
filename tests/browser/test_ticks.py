@@ -433,3 +433,48 @@ def test_the_stops_are_buttons_in_a_group_named_for_the_job_and_the_keyboard_wor
     page.keyboard.press('Enter')
     assert [s.get_attribute('aria-pressed') for s in stops.locator('.stop').all()] == ['false', 'true', 'false']
     assert page.evaluate("document.activeElement.dataset.to") == 'started', 'the stop keeps the focus across the redraw'
+
+
+def test_by_time_a_reminder_has_a_row_whose_tap_opens_its_steps_sheet_and_a_tick_on_it_holds(day):
+    """Every reminder has a row of its own in "Order by time", with its mark where the dot is on its step's bar. A tap
+    on the row opens its step's sheet; a tick on its stops is the reminder's own, and is kept through the half-minute
+    redraw and a reload. "Order by oven" has no such row."""
+    a, page = day
+    rows = page.locator('#dayRows .drow.k-reminder')
+    assert rows.count() == 7, 'one for each reminder of the day, whatever has happened to it'
+    row = rows.filter(has_text='Roast potatoes: baste and turn').first
+    id, key = row.locator('.stop').first.get_attribute('data-id'), row.locator('.dmain').get_attribute('data-k')
+    assert id.startswith('check:') and row.locator('.stop').count() == 2
+    assert row.locator('.dt').inner_text() == '13:35' and row.locator('.dsub').inner_text() == 'Single oven, upper shelf'
+    # Its mark is the dot, at the dot's place: its step's bar has both its dots still, and the first is right above or below.
+    middle = "(e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2; }"
+    step = page.locator(f'#dayRows .drow:not(.k-reminder) .dmain[data-k="{key}"]')
+    assert row.locator('.dtrack .mk-ck').count() == 1 and row.locator('.dtrack .dbar').count() == 0 and step.locator('.dbar .mk-ck').count() == 2
+    assert abs(row.locator('.mk-ck').evaluate(middle) - step.locator('.dbar .mk-ck').first.evaluate(middle)) <= 1
+    look = "(e) => { const s = getComputedStyle(e); return [s.width, s.height, s.backgroundColor, s.borderTopWidth, s.borderTopColor, s.borderRadius]; }"
+    assert row.locator('.mk-ck').evaluate(look) == step.locator('.dbar .mk-ck').first.evaluate(look), 'drawn as the dot is'
+    # A tap on the row opens the sheet of the step it belongs to.
+    row.locator('.dtitle').click()
+    assert page.locator('#modal').is_visible() and 'Roast potatoes' in page.locator('#modalTitle').inner_text()
+    assert page.locator('#modalBox .stops.worded').get_attribute('aria-label') == step.locator('xpath=..').locator('.stops').get_attribute('aria-label'), 'the step\'s own stops, not the reminder\'s'
+    page.keyboard.press('Escape')
+    assert page.locator('#modal').is_hidden()
+    # A tick on the row is the reminder's, and nothing else's.
+    before = progress(a, page)
+    row.locator('.stop[data-to=done]').click()
+    assert page.locator('.modal').is_hidden(), 'no tap on a stop opens a box'
+    after = progress(a, page)
+    assert after[id]['state'] == 'done' and {k: v for k, v in after.items() if k != id} == before
+    assert 'Roast potatoes: baste and turn Finished' in ' '.join(page.locator('#undoBar').inner_text().split())
+    # It holds: through the half-minute redraw, and a reload.
+    for again in (lambda: page.clock.run_for(31_000), lambda: (page.reload(), page.wait_for_function("document.querySelector('#clockTime').textContent !== '--:--'"))):
+        again()
+        held = page.locator(f'#dayRows .drow.k-reminder:has(.stop[data-id="{id}"])')
+        assert held.count() == 1 and held.locator(AT).get_attribute('data-to') == 'done' and held.locator(f'{AT} .mark.imp').count() == 0
+        assert page.locator('#dayRows .drow.k-reminder').count() == 7
+    assert progress(a, page)[id]['state'] == 'done'
+    # By oven there is no row for a reminder: only the dots on the bars.
+    page.locator('[data-act=order][data-v=oven]').click()
+    assert page.locator('#dayRows .lanes').count() == 1 and page.locator('#dayRows .k-reminder').count() == 0
+    assert page.locator(f'#dayRows [data-id="{id}"]').count() == 0 and page.locator('#dayRows .lbar .mk-ck').count() >= 2
+    assert a.errors == []

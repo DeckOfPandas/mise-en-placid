@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compute, applyPicks } from '../../js/model/compute.js';
-import { setStop, tick } from '../../js/model/progress.js';
-import { toMin } from '../../js/model/time.js';
-import { axisHTML, dayHTML, keyHTML, mealHTML, mono, nextHTML, planRows } from '../../js/views/plan.js';
+import { setStop, tick, untick } from '../../js/model/progress.js';
+import { hm, toMin } from '../../js/model/time.js';
+import { axisHTML, dayHTML, keyHTML, mealHTML, mono, nextHTML, planRows, reminderRows, timeWindow } from '../../js/views/plan.js';
 import { lanesHTML, ovenSheetHTML, laneRowSheetHTML, barLabel } from '../../js/views/lanes.js';
 import { stepSheetHTML } from '../../js/views/sheet.js';
 import { realDay, roasts, christmas, OFF_DAY } from '../helpers.js';
@@ -58,6 +58,75 @@ test('by oven: a step with nowhere to go is a by-time row above the lanes, with 
   assert.match(above, /b-broken/);
   assert.match(text(above), /Tower/);
   assert.doesNotMatch(lanes, /Tower/);
+});
+
+/* ---------- a row for each reminder, in "Order by time" only ---------- */
+
+const BY_TIME = { planOrder: 'time', planWindow: 'all' };
+const dayRows = (html) => html.split('<div class="drow ').slice(1).map((h) => ({ html: h, kind: h.match(/^k-(\w+)/)[1], status: h.match(/^k-\w+ s-(\w+)/)?.[1] ?? '', start: +h.match(/data-start="(\d+)"/)[1],
+  key: h.match(/data-act="bar" data-k="([^"]+)"/)?.[1], id: h.match(/data-act="stop" data-id="([^"]+)"/)?.[1], time: h.match(/<time class="time">([\d:]+)/)[1], text: text('<div class="' + h) }));
+
+test('by time: every reminder has a row at its time, with two stops, where its step is and its mark, and its step\'s bar keeps its dots', () => {
+  const day = realDay(), P = day.at('13:20'), all = planRows(day.plan, P), html = dayHTML(day.plan, P, BY_TIME).rows, rows = dayRows(html);
+  const { lo, hi } = timeWindow(all, P.now, 'all'), mine = rows.filter((r) => r.kind === 'reminder');
+  assert.equal(P.reminders.length, 7);
+  assert.deepEqual(mine.map((r) => r.id), [...P.reminders].sort((a, b) => a.at - b.at).map((r) => r.id));
+  assert.equal(rows.length, all.length + 7, 'the rows there were, and one for each reminder');
+  for (const r of P.reminders) {
+    const at = rows.findIndex((x) => x.id === r.id && x.kind === 'reminder'), row = rows[at];
+    assert.deepEqual([row.start, row.time, row.key], [r.at, hm(r.at), r.block.key], row.text);
+    assert.deepEqual([...row.html.matchAll(/data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done'], 'two stops');
+    assert.match(row.html, new RegExp(`<span class="dtrack"><i class="mk-ck" style="left:clamp\\(6px, ${((r.at - lo) / (hi - lo) * 100).toFixed(3)}%, calc\\(100% - 6px\\)\\)"></i></span></button></div>`), row.text);
+    // Among the others at its time.
+    assert.ok(rows.slice(0, at).every((x) => x.time <= row.time) && rows.slice(at + 1).every((x) => x.time >= row.time), row.text);
+  }
+  assert.equal(mine[2].text, '✓ 13:35 Roast potatoes: baste and turn Single oven, upper shelf');
+  assert.equal(mine[5].text, '✓ 15:10 Christmas pudding: top up the water Standalone hob');
+  // Not confirmed, it reads as any one-tap row does; said "To do" after its time, it is late.
+  assert.deepEqual(mine.slice(0, 2).map((r) => [r.status, r.text]), [['unconfirmed', '✓ 11:25 ? Turkey: baste Not confirmed · assumed finished Double oven, lower shelf'], ['unconfirmed', '✓ 12:25 ? Turkey: baste Not confirmed · assumed finished Double oven, lower shelf']]);
+  untick(day.plan, P, mine[1].id, 'notStarted');
+  const late = dayRows(dayHTML(day.plan, day.at('13:20'), BY_TIME).rows).find((r) => r.id === mine[1].id && r.kind === 'reminder');
+  assert.deepEqual([late.status, late.text], ['late', '✓ 12:25 ? Turkey: baste Should have been finished at 12:25 Double oven, lower shelf']);
+  // Each step's bar has a dot for each of its reminders, as it had.
+  for (const step of all.filter((r) => r.reminders?.length)) {
+    const bar = rows.find((r) => r.key === step.key && r.kind !== 'reminder');
+    assert.equal(count(bar.html, '<i class="mk-ck" style="left:'), step.reminders.length, step.title);
+    assert.equal(count(bar.html, 'title="'), step.reminders.length, step.title);
+  }
+  assert.equal(count(html, '<i class="mk-ck"'), 14, 'seven dots and seven marks');
+});
+
+test('by time: in "Show next 4 hours" a reminder outside the window has its row and no mark, and off the plan\'s day its stops are off', () => {
+  const day = realDay(), P = day.at('13:20'), rows = dayRows(dayHTML(day.plan, P, { planOrder: 'time', planWindow: 'near' }).rows).filter((r) => r.kind === 'reminder');
+  const { lo, hi } = timeWindow(planRows(day.plan, P), P.now, 'near');
+  assert.deepEqual([hm(lo), hm(hi)], ['12:00', '16:00']);
+  assert.equal(rows.length, 7);
+  for (const r of rows) assert.equal(count(r.html, 'class="mk-ck"'), r.start >= lo && r.start <= hi ? 1 : 0, r.text);
+  assert.match(rows[0].html, /<span class="dtrack"><\/span>/);
+  // The window is the one the other rows give: a reminder is inside its step, and widens nothing.
+  const whole = timeWindow(planRows(day.plan, P), P.now, 'all');
+  assert.deepEqual(timeWindow([...planRows(day.plan, P), ...reminderRows(P)], P.now, 'all'), whole);
+  const doc = christmas(), away = doc.plans.find((p) => p.id === 'xmas-away'), off = compute(doc, away, OFF_DAY);
+  assert.equal(off.now, null);
+  const there = dayRows(dayHTML(away, off, BY_TIME).rows).filter((r) => r.kind === 'reminder');
+  assert.equal(there.length, 4);
+  for (const r of there) assert.ok(count(r.html, ' disabled>') === 2 && count(r.html, 'class="mk-ck"') === 1 && r.status === '', r.text);
+});
+
+test('by oven: a plan with reminders has no row, lane or mark for them: the lanes are drawn from planRows(), which has none', () => {
+  const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P);
+  assert.equal(P.reminders.length, 7);
+  assert.ok(!rows.some((r) => r.kind === 'reminder' || String(r.tick).startsWith('check:')));
+  for (const planWindow of ['all', 'near']) {
+    const html = dayHTML(day.plan, P, { planOrder: 'oven', planWindow }).rows, { lo, hi } = timeWindow(rows, P.now, planWindow);
+    // The whole of it: the lanes from planRows(), and the lines.
+    const lanes = lanesHTML(day.plan, P, rows, { lo, hi, px: 1150, measure: undefined, above: 0 });
+    assert.ok(html.startsWith(lanes + '<div class="vlines">'), planWindow);
+    assert.doesNotMatch(html, /k-reminder|data-id="check:/);
+    // A dot on a step's bar for each reminder in the window, and nothing else of them.
+    const inside = rows.flatMap((r) => r.reminders || []).filter((c) => c.at > lo && c.at < hi).length;
+    assert.equal(count(html, '<i class="mk-ck"'), inside, planWindow);
+  }
 });
 
 test('a step\'s sheet on Plan starts with its row, then its stops with their words, then has what it had', () => {

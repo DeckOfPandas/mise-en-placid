@@ -147,10 +147,22 @@ export function planRows(plan, P) {
     if (at != null) rows.push({ kind: 'serve', start: at, end: at, title: t('moment.served', { course: c.name }), sub: '', lane: 'serve' });
   }
   // At one time an oven's shelves row comes before its turn up or down, whichever of the two ends first.
-  const when = (r) => r.at ?? r.start;
   for (const r of rows) if (r.kind === 'setup') r.order = Math.min(r.end, ...rows.filter((h) => h.kind === 'heat' && h.lane === r.lane && when(h) === when(r)).map((h) => h.end - 0.5));
-  return rows.sort((a, b) => when(a) - when(b) || (a.order ?? a.end) - (b.order ?? b.end));
+  return rows.sort(byTime);
 }
+// A reminder's mark on a row's track, from edge to edge.
+export const MARK_PX = 12;
+const when = (r) => r.at ?? r.start, byTime = (a, b) => when(a) - when(b) || (a.order ?? a.end) - (b.order ?? b.end);
+
+// A row for each reminder, at its time. Cook mode's list and "Order by time" add them to planRows(): nothing else
+// that reads planRows() has them, so a reminder is only a dot on its step's bar in a lane, a sheet and a window's
+// limits. key: its step's, so that a tap on the row opens the step's sheet. Its line says where its step is: the
+// shelf, the microwave or the hob's zone.
+export const reminderRows = (P) => P.reminders.map((r) => {
+  const s = r.block.step, p = P.place.get(s.id), where = p ? whereText(p) : (s.kind === 'hob' && P.onHob(s).zone?.name) || '';
+  return { kind: 'reminder', tick: r.id, key: r.block.key, name: r.text, title: r.text, detail: where, sub: where, due: r.due, start: r.at, end: r.at,
+    moment: true, said: null, state: r.state, implicit: r.implicit, unconfirmed: r.unconfirmed, late: r.late, stat: momentStatus(r) };
+});
 
 // A row's one status: the worst of what's true of it. `now` is for the rows with no tick, a course being served.
 export function rowStatus(r, now) {
@@ -282,8 +294,12 @@ export function rowHTML(r, now, pct, span, lo) {
   return `<div class="drow k-${r.kind}${status ? ' s-' + status : ''}" data-start="${r.start}" data-end="${r.end}">${tick}${open}`
     + `<span class="dl"><span class="dt">${timeHTML(r.at ?? r.start)}${r.from != null ? `<small class="dfrom">${timed('day.from', { at: r.from })}</small>` : ''}</span>`
     + `<span class="dtitle">${ico}${esc(r.title)}</span>${says ? `<span class="dstat">${mono(says)}</span>` : ''}${r.sub ? `<span class="dsub">${mono(r.sub)}</span>` : ''}</span>`
-    + `<span class="dtrack">${barHTML(r, pct, span, lo)}</span>${r.key ? '</button>' : '</div>'}</div>`;
+    + `<span class="dtrack">${r.kind === 'reminder' ? markAt(r.start, lo, span) : barHTML(r, pct, span, lo)}</span>${r.key ? '</button>' : '</div>'}</div>`;
 }
+// A reminder's mark on its own row's track: the dot it is on its step's bar, at its time. In the window it is drawn
+// whole, however near an edge. With its time outside the window it has none: part of one would show at an edge.
+const markAt = (m, lo, span) => (m < lo || m > lo + span ? ''
+  : `<i class="mk-ck" style="left:clamp(${MARK_PX / 2}px, ${((m - lo) / span * 100).toFixed(3)}%, calc(100% - ${MARK_PX / 2}px))"></i>`);
 
 // A row as "Order by time" draws it, without its bar: the head of a sheet, and each line of an oven's sheet.
 // titled: it heads the sheet, so its title is the sheet's and its stops come under it, with their words.
@@ -358,7 +374,7 @@ export function dayHTML(plan, P, ui) {
   const span = hi - lo, pct = (m) => ((m - lo) / span * 100).toFixed(3) + '%';
   let body;
   if (ui.planOrder === 'oven') body = lanesHTML(plan, P, rows, { lo, hi, px: ui.trackPx || TRACK, measure: ui.measure, above: ui.labelsAbove ? LABEL_ABOVE : 0 });
-  else body = rows.map((r) => rowHTML(r, now, pct, span, lo)).join('');
+  else body = [...rows, ...reminderRows(P)].sort(byTime).map((r) => rowHTML(r, now, pct, span, lo)).join('');
   const servedAt = [...new Set(plan.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null))];
   const axis = axisHTML(servedAt, now, lo, hi, ui.trackPx || TRACK, !!ui.labelsAbove);
   const served = servedAt.map((m) => `<div class="vl serve" style="left:${pct(m)}"></div>`).join('');

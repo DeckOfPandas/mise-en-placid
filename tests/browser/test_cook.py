@@ -768,10 +768,11 @@ def test_all_n_went_to_plan_confirms_the_group_which_holds_still_then_folds_and_
 def test_a_tap_on_a_dotted_stop_confirms_that_one_job_and_it_leaves_the_group_after_the_hold(state):
     page = state('at-stake')
     was, before = page.evaluate(GROUP), page.evaluate(TOPS)
-    # A reminder that's not confirmed has a row here, with two stops and its dot at its time.
+    # A reminder that's not confirmed has its row here, with two stops. It was due at 11:25, before the window
+    # starts, so its track has no mark.
     row = page.locator('.cklist.toconfirm .ckrow.k-reminder').first
     id = row.get_attribute('data-id')
-    assert row.locator('.cktitle').inner_text() == 'Turkey: baste' and row.locator('.stop').count() == 2 and row.locator('.dtrack .mk-ck').count() == 1
+    assert row.locator('.cktitle').inner_text() == 'Turkey: baste' and row.locator('.stop').count() == 2 and row.locator('.dtrack .mk-ck').count() == 0
     row.locator(AT).click()
     assert page.locator('#modal').is_hidden() and at(row.locator('.stops')) == ('done', False)
     assert page.evaluate(TOPS) == before, 'it holds still'
@@ -781,7 +782,71 @@ def test_a_tap_on_a_dotted_stop_confirms_that_one_job_and_it_leaves_the_group_af
     page.evaluate(END_SLIDES)
     now = page.evaluate(GROUP)
     assert now['rows'] == now['dotted'] == was['rows'] - 1
-    assert page.locator(f'.ckrow[data-id="{id}"]').count() == 0, 'a reminder has no row elsewhere'
+    assert page.locator(f'.ckrow[data-id="{id}"]').count() == 0, 'finished and confirmed, it has folded with the rest'
+    page.locator('.ckfold').click()
+    shown = page.locator(f'.cklist:not(.toconfirm) .ckrow[data-id="{id}"]')
+    assert shown.count() == 1 and at(shown.locator('.stops')) == ('done', False), 'and Show has its row, at its time'
+
+
+def test_a_reminders_card_and_its_row_are_one_job_and_a_tick_on_either_shows_on_both(state):
+    """Every reminder has a row in the list, and one coming up has a card in the now column too. The two are one job
+    with one id: finished on the card, the row says so; put back, and finished on the row, the card says so. The row
+    keeps its place through the half-minute redraw while it is held, then folds, and "to go" counts one fewer."""
+    page = state('calm')
+    to_go = lambda: int(page.locator('#cookLast .togo').inner_text().split()[0])
+    card = page.locator('#nowCol .ckq[data-id^="check:"]').first
+    id = card.get_attribute('data-id')
+    row = page.locator(f'.ckrow[data-id="{id}"]')
+    assert row.count() == 1 and 'k-reminder' in row.get_attribute('class') and page.locator(f'.cklist.toconfirm .ckrow[data-id="{id}"]').count() == 0
+    assert row.locator('.cktitle').inner_text() == 'Roast potatoes: baste and turn' and row.locator('.time').inner_text() == '13:35'
+    assert card.locator('.stop').count() == 2 and row.locator('.stop').count() == 2 and row.locator('.dtrack .mk-ck').count() == 1
+    assert at(card.locator('.stops')) == at(row.locator('.stops')) == ('notStarted', False)
+    # Its mark is at its time on the axis: the window opens at 13:00, so 13:35 is 35/140 of the way along the track.
+    track, mark = row.locator('.dtrack').bounding_box(), row.locator('.mk-ck').bounding_box()
+    assert abs(mark['x'] + mark['width'] / 2 - track['x'] - track['width'] * 35 / 140) <= 1.5
+    before, tops = to_go(), page.evaluate(TOPS)
+    # The half minute comes round while the tick is held: the row neither goes nor moves, and both still say Finished.
+    page.clock.run_for(25_000)
+    card.locator('.stop[data-to=done]').click()
+    for wait in (0, 6_000):
+        page.clock.run_for(wait)
+        assert at(card.locator('.stops')) == at(row.locator('.stops')) == ('done', False), f'{wait} ms on'
+        assert row.count() == 1 and page.evaluate(TOPS) == tops, f'{wait} ms on'
+    assert 'Roast potatoes: baste and turn Finished 13:20. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
+    page.locator(UNDO).click()
+    page.evaluate(END_SLIDES)
+    assert at(card.locator('.stops')) == at(row.locator('.stops')) == ('notStarted', False) and to_go() == before
+    # Finished on the row, the card says so too; then the hold ends, the row folds and the card leaves.
+    folded = page.locator('.ckfold').inner_text()
+    row.locator('.stop[data-to=done]').click()
+    assert at(card.locator('.stops')) == at(row.locator('.stops')) == ('done', False) and page.evaluate(TOPS) == tops
+    page.clock.run_for(8_500)
+    page.evaluate(END_SLIDES)
+    assert row.count() == 0 and page.locator(f'#nowCol [data-id="{id}"]').count() == 0
+    assert page.locator('.ckfold').inner_text() != folded and to_go() == before - 1
+    # Shown, the fold has it, finished, with its mark still at its time.
+    page.locator('.ckfold').click()
+    assert at(row.locator('.stops')) == ('done', False) and row.locator('.dtrack .mk-ck').count() == 1
+
+
+@pytest.mark.parametrize('size', [(1366, 1024), (390, 844)])
+def test_the_counts_agree_with_the_list_now_that_every_reminder_has_a_row(state, size):
+    """Nothing ticked all day: the header, its button, the now column's band and the last line each count what the
+    list shows, reminders included, and no reminder's row shows a mark for a time outside the window."""
+    page = state('at-stake', size=size)
+    group = page.evaluate(GROUP)
+    n = page.locator('.cklist.toconfirm .ckrow').count()
+    assert page.locator('.cklist.toconfirm .ckrow.k-reminder').count() == 2 and page.locator('.cklist:not(.toconfirm) .ckrow.k-reminder').count() == 5
+    assert f'To confirm: {n} jobs' in group['says'] and f'All {n} went to plan' in group['says']
+    assert f'{n} to confirm in the list' in ' '.join(page.locator('#nowCol .ckslot').inner_text().split())
+    # "to go" is the rows that aren't finished and are due before the main, at 14:30.
+    left = page.locator('.ckrow').evaluate_all("(rows) => rows.filter((r) => +r.dataset.due < 870 && !r.querySelector('.stop[aria-pressed=true][data-to=done]')).length")
+    assert page.locator('#cookLast .togo').inner_text() == f'{left} to go before the main goes out'
+    # A mark only where its time is in the window, and then whole and inside its track.
+    marks = page.locator('.ckrow.k-reminder').evaluate_all("""(rows) => rows.map((r) => { const m = r.querySelector('.mk-ck'), t = r.querySelector('.dtrack').getBoundingClientRect(), b = m?.getBoundingClientRect();
+        return [+r.dataset.due, !!m, !m || (b.left >= t.left - 0.5 && b.right <= t.right + 0.5)]; })""")
+    assert [(due, has) for due, has, _ in marks] == [(due, 780 <= due <= 920) for due, _, _ in marks] and all(inside for _, _, inside in marks)
+    assert sum(has for _, has, _ in marks) == 4
 
 
 def test_an_answer_takes_a_job_out_of_the_group_too(state):
