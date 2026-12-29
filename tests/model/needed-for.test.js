@@ -365,6 +365,53 @@ test('12a. "Undo changes" puts it back, a copy of the plan keeps it, and so does
   assert.equal(times('glaze'), '15:15 → 15:30');
 });
 
+test('12c. "Undo changes" on a step puts back every "needed for" that named it or one of its reminders when it was opened, where it counts again', () => {
+  const { plan, ham, glaze, times } = hamDay(), marmalade = part('marmalade', 'Marmalade', [hand('Melt', 5)]);
+  ham.parts.push(marmalade);
+  glaze.neededFor = need('Roast', 'glaze-at');
+  marmalade.neededFor = need('Roast');
+  const was = edit.kept(plan, 'step', 'Roast');
+  assert.deepEqual(JSON.parse(was).neededBy, [['glaze', need('Roast', 'glaze-at')], ['marmalade', need('Roast')]]);
+  assert.equal('neededBy' in JSON.parse(edit.kept(plan, 'step', 'Rest')), false, 'a step nothing is needed for is kept as it always was');
+  // The reminder is removed, and the next draw takes the glaze's "needed for" away. The marmalade's names the step.
+  edit.remove(plan, 'reminder', 'glaze-at', 'Roast');
+  edit.settleNeeds(plan);
+  assert.deepEqual([glaze.neededFor, marmalade.neededFor, times('glaze')], [undefined, need('Roast'), '17:45 → 18:00']);
+  assert.notEqual(edit.kept(plan, 'step', 'Roast'), was, 'there is something to undo');
+  edit.putBack(plan, 'step', 'Roast', was);
+  assert.deepEqual(ham.parts[0].steps[1].reminders.map((r) => r.id), ['glaze-at', 'never']);
+  assert.deepEqual([glaze.neededFor, marmalade.neededFor, times('glaze')], [need('Roast', 'glaze-at'), need('Roast'), '15:15 → 15:30']);
+  assert.equal(edit.kept(plan, 'step', 'Roast'), was, 'and nothing left to undo');
+  assert.equal('neededBy' in ham.parts[0].steps[1], false, 'the step itself gains no field');
+  // Put back by hand, with the same id, the reminder alone leaves the glaze on serving until "Undo changes".
+  edit.remove(plan, 'reminder', 'glaze-at', 'Roast');
+  edit.settleNeeds(plan);
+  ham.parts[0].steps[1].reminders.unshift({ id: 'glaze-at', label: 'Glaze', afterMins: 120, everyMins: 30 });
+  assert.notEqual(edit.kept(plan, 'step', 'Roast'), was);
+  edit.putBack(plan, 'step', 'Roast', was);
+  assert.deepEqual(glaze.neededFor, need('Roast', 'glaze-at'));
+});
+
+test('12d. what "Undo changes" would put back is left out where it no longer counts', () => {
+  const day = hamDay(), { plan, ham, glaze } = day;
+  glaze.neededFor = need('Roast', 'glaze-at');
+  const was = edit.kept(plan, 'step', 'Roast');
+  edit.remove(plan, 'reminder', 'glaze-at', 'Roast');
+  edit.settleNeeds(plan);
+  // Meanwhile the ham has come to be needed for the glaze: putting the glaze's back would make a loop.
+  ham.parts[0].neededFor = need('Warm');
+  edit.putBack(plan, 'step', 'Roast', was);
+  assert.deepEqual([glaze.neededFor, ham.parts[0].neededFor], [undefined, need('Warm')]);
+  assert.equal(neededFor(ham, ham.parts[0]).step.id, 'Warm');
+  // A part that has gone is passed over.
+  const gone = hamDay();
+  gone.glaze.neededFor = need('Roast');
+  const kept = edit.kept(gone.plan, 'step', 'Roast');
+  edit.remove(gone.plan, 'part', 'glaze');
+  edit.putBack(gone.plan, 'step', 'Roast', kept);
+  assert.deepEqual(gone.ham.parts.map((p) => p.id), ['part-Ham']);
+});
+
 test('12b. a change to it is a change to the plan since the last copy; one that doesn\'t count is none', () => {
   const { doc, plan, glaze } = hamDay();
   doc.lastDownloaded = '2026-12-20T10:00';

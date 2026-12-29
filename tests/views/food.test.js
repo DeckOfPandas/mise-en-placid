@@ -502,6 +502,35 @@ test('a removal names the step, its part and its item, and says what else goes',
   assert.ok(r.note, 'expected a part\'s removal to say its steps go too');
 });
 
+test('removing a step, a reminder or a part that another part is needed for says so, naming each part', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm'), cabbage = itemOf(plan, CABBAGE), [chestnuts, pancetta, greens] = cabbage.parts, [shred, steam] = greens.steps;
+  const note = (kind, id, stepId) => removalText(doc, plan, kind, id, stepId).note;
+  steam.reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }, { id: 'taste', label: 'Taste', afterMins: 8, everyMins: null }];
+  // Nothing is needed for anything: a step and a reminder have no note, and a part only its own.
+  assert.deepEqual([note('step', steam.id), note('reminder', 'stir', steam.id), note('part', greens.id)], [undefined, undefined, 'All its steps go with it.']);
+  pancetta.neededFor = { stepId: steam.id, reminderId: 'stir' };
+  const one = 'The pancetta is needed for it, and will be needed for serving instead.';
+  assert.equal(note('reminder', 'stir', steam.id), one);
+  assert.equal(note('reminder', 'taste', steam.id), undefined, 'the other reminder of the same step');
+  assert.equal(note('step', steam.id), one, 'the step goes, and its reminders with it');
+  assert.equal(note('step', shred.id), undefined);
+  assert.equal(note('part', greens.id), 'All its steps go with it. ' + one);
+  assert.equal(note('part', chestnuts.id), 'All its steps go with it.');
+  // Several are each named; one whose name ends in "s" reads as several.
+  chestnuts.neededFor = { stepId: steam.id };
+  const two = 'The chestnuts and the pancetta are needed for it, and will be needed for serving instead.';
+  assert.equal(note('step', steam.id), two);
+  assert.equal(note('part', greens.id), 'All its steps go with it. ' + two);
+  assert.equal(note('reminder', 'stir', steam.id), one, 'only the pancetta is needed for the reminder');
+  delete pancetta.neededFor;
+  assert.equal(note('step', steam.id), 'The chestnuts are needed for it, and will be needed for serving instead.');
+  cabbage.parts.push({ ...structuredClone(pancetta), id: 'butter', name: 'Butter', neededFor: { stepId: shred.id }, steps: [] });
+  assert.equal(note('part', greens.id), 'All its steps go with it. The chestnuts and the butter are needed for it, and will be needed for serving instead.');
+  // A "needed for" that doesn't count says nothing.
+  chestnuts.neededFor = { stepId: steam.id, reminderId: 'gone' };
+  assert.equal(note('step', steam.id), undefined);
+});
+
 test('time fields never offer seconds', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const P = compute(doc, plan, OFF_DAY), openItems = allOpen(plan);

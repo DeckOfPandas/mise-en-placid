@@ -665,6 +665,7 @@ export const STRINGS = {
   'remove.reminder': 'the “{label}” reminder on {unit}',
   'remove.part': 'the {part} part of {item}',
   'remove.partNote': 'All its steps go with it.',
+  'remove.needNote': { one: '{parts} is needed for it, and will be needed for serving instead.', other: '{parts} are needed for it, and will be needed for serving instead.' }, // temporary
   'remove.item': '{item} from the menu',
   'remove.itemNote': 'All its parts and steps go with it.',
   'remove.course': 'the {course} course',

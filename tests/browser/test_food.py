@@ -601,3 +601,40 @@ def test_removing_the_step_a_part_is_needed_for_puts_the_part_back_on_serving(fo
     tabs.first.click()
     assert page.locator(f'{OPEN} .prow.pabout .rd').inner_text().startswith('Ready 30 mins early')
     assert a.errors == []
+
+
+def test_undo_changes_after_removing_a_reminder_puts_back_the_part_that_was_needed_for_it(food):
+    """The chestnuts are needed for the steam's "Stir" reminder. Removing the reminder says so, and puts them on
+    serving; "Undo changes" in the steam's editor brings back the reminder and what the chestnuts were needed for."""
+    def needed(doc):
+        parts = item_of(doc, CABBAGE)['parts']
+        parts[2]['steps'][1]['reminders'] = [{'id': 'stir', 'label': 'Stir', 'afterMins': 5, 'everyMins': None}]
+        parts[0]['neededFor'] = {'stepId': parts[2]['steps'][1]['id'], 'reminderId': 'stir'}
+    a, page = food(CABBAGE, change=needed)
+    tabs = page.locator(f'{OPEN} [role=tab]')
+    chestnuts = lambda: saved_item(a, page, CABBAGE)['parts'][0]
+    steam = lambda: saved_item(a, page, CABBAGE)['parts'][2]['steps'][1]
+    need = chestnuts()['neededFor']
+    assert tabs.first.locator('.tw').inner_text() == '13:30 → 13:50'
+    tabs.nth(2).click()
+    page.locator(f'{OPEN} .prow:not(.pabout)').nth(1).click()
+    undo = page.locator('.editor [data-act=undochanges]')
+    assert undo.get_attribute('aria-disabled') == 'true'
+    page.locator('.editor [data-act=del][data-kind=reminder]').click()
+    said = ' '.join(page.locator('.modal').inner_text().split())
+    assert 'The chestnuts are needed for it, and will be needed for serving instead.' in said
+    page.locator('.modal [data-act=delyes]').click()
+    page.clock.run_for(50)
+    assert steam()['reminders'] == [] and 'neededFor' not in chestnuts()
+    assert tabs.first.locator('.tw').inner_text() == '13:35 → 13:55'
+    assert undo.get_attribute('aria-disabled') is None
+    undo.click()
+    page.clock.run_for(50)
+    assert [r['id'] for r in steam()['reminders']] == ['stir'] and chestnuts()['neededFor'] == need
+    assert tabs.first.locator('.tw').inner_text() == '13:30 → 13:50'
+    assert undo.get_attribute('aria-disabled') == 'true', 'nothing is left to undo'
+    # A step nothing is needed for asks as it always did.
+    page.locator(f'{OPEN} .prow:not(.pabout)').first.click()
+    page.locator('.editor [data-act=del][data-kind=step]').click()
+    assert 'needed for' not in page.locator('.modal').inner_text()
+    assert a.errors == []

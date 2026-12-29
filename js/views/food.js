@@ -3,7 +3,7 @@ import { t, within } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { wattsText, whereText } from '../model/events.js';
 import { can, dishBefore, inOven, isPan, kitIsLeft, modeOf, usesKit, PREVIOUS } from '../model/planner.js';
-import { canMove, findStep, findPart, kitOnlyFor, needValue, unitIdOf } from '../model/edit.js';
+import { canMove, findStep, findPart, kitOnlyFor, neededBy, needValue, unitIdOf } from '../model/edit.js';
 import { leadsTo, neededFor, needName } from '../model/schedule.js';
 import { zoneIsLeft } from '../model/hob.js';
 import { badge, bareRemoval, esc, issueHTML, removal, timeHTML, timed } from './plan.js';
@@ -313,22 +313,28 @@ export function foodHTML(doc, plan, P, ui, proposal) {
 // What a removal names, and its knock-on effect, for the Remove / Keep it box.
 export function removalText(doc, plan, kind, id, stepId) {
   const unitName = (item, partOrNull) => partOrNull ? (partOrNull.name || item.name) : t('remove.finishing', { item: item.name });
+  // The parts needed for what's going, which will be needed for serving instead: "The glaze and the marmalade". One
+  // part whose name ends in "s" reads as several: "The chestnuts are".
+  const needNote = (what) => {
+    const names = neededBy(plan, what).map(({ item, part }) => t('part.the', { name: part.name || item.name }));
+    return names.length ? { note: t('remove.needNote', { n: names.length > 1 || /s$/.test(names[0]) ? 2 : 1, parts: cap(names.length < 2 ? names[0] : t('backup.and', { most: names.slice(0, -1).join(', '), last: names.at(-1) })) }) } : {};
+  };
   switch (kind) {
     case 'step': {
       const { item, list, step, index } = findStep(plan, id);
       if (!step) return null;
       const part = item.parts.find((p) => p.steps === list) || null;
-      return { what: t(step.label ? 'remove.stepNamed' : 'remove.step', { n: index + 1, label: step.label, unit: unitName(item, part) }) };
+      return { what: t(step.label ? 'remove.stepNamed' : 'remove.step', { n: index + 1, label: step.label, unit: unitName(item, part) }), ...needNote({ stepId: id }) };
     }
     case 'reminder': {
       const { item, list, step } = findStep(plan, stepId);
       const r = step?.reminders.find((x) => x.id === id);
       if (!r) return null;
-      return { what: t('remove.reminder', { label: r.label, unit: unitName(item, item.parts.find((p) => p.steps === list) || null) }) };
+      return { what: t('remove.reminder', { label: r.label, unit: unitName(item, item.parts.find((p) => p.steps === list) || null) }), ...needNote({ stepId, reminderId: id }) };
     }
     case 'part': {
-      const { item, part } = findPart(plan, id);
-      return part ? { what: t('remove.part', { part: part.name || item.name, item: item.name }), note: t('remove.partNote') } : null;
+      const { item, part } = findPart(plan, id), needs = needNote({ partId: id }).note;
+      return part ? { what: t('remove.part', { part: part.name || item.name, item: item.name }), note: t('remove.partNote') + (needs ? ' ' + needs : '') } : null;
     }
     case 'item': {
       const item = plan.items.find((i) => i.id === id);
