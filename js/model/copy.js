@@ -2,7 +2,7 @@
 // plan, and one of the kitchens and kit together, under a storage key of its own: they are never in the file.
 import { canonical } from './adding.js';
 import { kitOf, kitchenOf } from './compute.js';
-import { settleDishes, settleZones } from './edit.js';
+import { settleDishes, settleNeeds, settleZones } from './edit.js';
 import { STORAGE_KEY } from './store.js';
 
 export const COPY_KEY = STORAGE_KEY + '.last-copy';
@@ -25,12 +25,13 @@ function hash(text) {
   return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
 }
 
-// A plan as the page would leave it: drawing one settles its "same dish" steps, and its hob steps set to a zone that
-// has gone, which is no change of anyone's.
+// A plan as the page would leave it: drawing one settles its "same dish" steps, its hob steps set to a zone that
+// has gone, and a part needed for something that has gone, which is no change of anyone's.
 function printOf(doc, plan) {
   const copy = structuredClone(plan);
   settleDishes(copy, kitOf(doc, plan));
   settleZones(copy, kitchenOf(doc, plan));
+  settleNeeds(copy);
   return hash(canonical(copy, NOT_THE_PLAN));
 }
 

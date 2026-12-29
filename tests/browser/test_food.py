@@ -536,3 +536,68 @@ def test_a_hob_steps_zone_and_pan_are_left_to_placido_and_the_result_line_says_w
     page.clock.run_for(50)
     assert least.count() == 0 and goes().endswith('Goes on: Zone 1')
     assert a.errors == []
+
+
+@pytest.mark.parametrize('size', [(1366, 1024), (390, 844)], ids=['1366', '390'])
+def test_needed_for_is_set_on_a_parts_about_and_its_tab_follows(food, size):
+    """The chestnuts, needed for serving and ready 30 minutes early, become needed for the cabbage's steam."""
+    a, page = food(CABBAGE, size=size)
+    chestnuts = lambda: saved_item(a, page, CABBAGE)['parts'][0]
+    steam = saved_item(a, page, CABBAGE)['parts'][2]['steps'][1]
+    tab = page.locator(f'{OPEN} [role=tab]').first.locator('.tw')
+    assert tab.inner_text() == '13:35 → 13:55' and 'neededFor' not in chestnuts()
+    page.locator(f'{OPEN} .prow.pabout').click()
+    picker = page.locator('.editor.about select[data-field=neededFor]')
+    assert [o.inner_text() for o in picker.locator('option').all()] == ['Serving', 'Pancetta: fry until crisp', 'Cabbage: shred', 'Cabbage: steam']
+    assert picker.evaluate('(e) => e.selectedOptions[0].textContent') == 'Serving'
+    early = page.locator('.editor.about label:has([data-field=readyEarlyMins])')
+    assert early.inner_text().strip() == 'Required this many mins before serving'
+    # The list has a row to itself, as wide as the fields are together; on a phone every field has one.
+    grid, row, name = page.locator('.editor.about .g2').evaluate(BOX), page.locator('.editor.about label.wide').evaluate(BOX), page.locator('.editor.about label:has([data-field=name])').evaluate(BOX)
+    assert abs(row['width'] - grid['width']) <= 1 and row['top'] >= name['bottom'] and row['bottom'] <= early.evaluate(BOX)['top']
+    assert (abs(name['width'] - grid['width']) <= 1) == (size[0] == 390), 'the name shares its row but on a phone'
+
+    picker.focus()
+    picker.select_option(label='Cabbage: steam')
+    page.clock.run_for(50)
+    assert chestnuts()['neededFor'] == {'stepId': steam['id']}
+    # The steam starts at 14:15: the chestnuts are ready 30 minutes before, and their 20 minutes start at 13:25.
+    assert tab.inner_text() == '13:25 → 13:45'
+    assert early.inner_text().strip() == 'Required this many mins before it’s needed'
+    assert picker.evaluate('(e) => e.selectedOptions[0].textContent') == 'Cabbage: steam'
+    assert page.evaluate("document.activeElement.matches('.editor.about select[data-field=neededFor]')"), 'the list keeps the focus'
+    assert page.locator(f'{OPEN} .prow.pabout .rd').inner_text().replace('\xa0', ' ').startswith('Needed for cabbage: steam · Ready 30 mins early · holds 60')
+    assert page.evaluate(SIDEWAYS) == 0
+
+    # "Undo changes" puts it back, and so does choosing "Serving".
+    page.locator('.editor [data-act=undochanges]').click()
+    page.clock.run_for(50)
+    assert 'neededFor' not in chestnuts() and tab.inner_text() == '13:35 → 13:55'
+    picker.select_option(label='Cabbage: steam')
+    page.clock.run_for(50)
+    assert tab.inner_text() == '13:25 → 13:45'
+    picker.select_option(label='Serving')
+    page.clock.run_for(50)
+    assert 'neededFor' not in chestnuts() and tab.inner_text() == '13:35 → 13:55'
+    assert early.inner_text().strip() == 'Required this many mins before serving'
+    assert a.errors == []
+
+
+def test_removing_the_step_a_part_is_needed_for_puts_the_part_back_on_serving(food):
+    def needed(doc):
+        parts = item_of(doc, CABBAGE)['parts']
+        parts[0]['neededFor'] = {'stepId': parts[2]['steps'][1]['id']}
+    a, page = food(CABBAGE, change=needed)
+    tabs = page.locator(f'{OPEN} [role=tab]')
+    assert tabs.first.locator('.tw').inner_text() == '13:25 → 13:45'
+    tabs.nth(2).click()
+    page.locator(f'{OPEN} .prow:not(.pabout)').nth(1).click()
+    page.locator('.editor [data-act=del][data-kind=step]').click()
+    page.locator('.modal [data-act=delyes]').click()
+    page.clock.run_for(50)
+    saved = saved_item(a, page, CABBAGE)
+    assert len(saved['parts'][2]['steps']) == 1 and 'neededFor' not in saved['parts'][0]
+    assert tabs.first.locator('.tw').inner_text() == '13:35 → 13:55'
+    tabs.first.click()
+    assert page.locator(f'{OPEN} .prow.pabout .rd').inner_text().startswith('Ready 30 mins early')
+    assert a.errors == []

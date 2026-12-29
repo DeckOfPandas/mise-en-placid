@@ -226,7 +226,8 @@ function duration(mins) {
   return !h ? t('next.mins', { n: m }) : m ? t('next.hoursMins', { hours, mins: t('next.mins', { n: m }) }) : hours;
 }
 
-export function stakeText({ course, mins, spare, late }) {
+export function stakeText({ course, need, mins, spare, late }) {
+  if (need) return t(mins != null ? 'next.needStake' : spare ? 'next.needSpare' : 'next.needSpareNone', { part: need.unit.title, late: duration(mins), spare: duration(spare) });
   if (mins != null) return t('next.stake', { course: course.name, late: duration(mins) });
   return t(`next.spare${late ? 'Later' : ''}${spare ? '' : 'None'}`, { course: course.name, spare: duration(spare) });
 }

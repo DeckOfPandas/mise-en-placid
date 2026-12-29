@@ -144,6 +144,7 @@ function drawPage(settled) {
   const plan = currentPlan(), v = view(), now = clock();
   edit.settleDishes(plan, kitOf(doc, plan));
   edit.settleZones(plan, kitchenOf(doc, plan));
+  edit.settleNeeds(plan);
   const P = compute(doc, plan, now);
   drawn = { plan, P };
   applyPicks(plan, P.picks);

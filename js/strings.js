@@ -164,6 +164,9 @@ export const STRINGS = {
   'next.spareNone': 'If it hasn’t started, start it now or the {course|lower} will be late.',
   'next.spareLater': 'If it hasn’t started, there’s {spare} before the {course|lower} is even later.',
   'next.spareLaterNone': 'If it hasn’t started, start it now or the {course|lower} will be even later.',
+  'next.needStake': 'If it hasn’t started, it will be {late} late for the {part|lower}.', // temporary
+  'next.needSpare': 'If it hasn’t started, there’s {spare} before the {part|lower} needs it.', // temporary
+  'next.needSpareNone': 'If it hasn’t started, start it now or it will be late for the {part|lower}.', // temporary
   'next.mins': { one: '1 min', other: '{n} mins' },
   'next.hours': { one: '1 hour', other: '{n} hours' },
   'next.hoursMins': '{hours} {mins}',
@@ -349,6 +352,8 @@ export const STRINGS = {
 
   'unit.finish': '{item}: finish',
   'unit.partOf': '{part} (for {item})',
+  'need.step': '{part}: {step|lower}', // temporary
+  'need.reminder': '{part}: {step|lower}, at {label}', // temporary
 
   'needs.roastingTin': 'Roasting tin',
   'needs.tinOrTray': 'Tin or tray',
@@ -378,6 +383,7 @@ export const STRINGS = {
   'issue.handsShort': 'Not enough pairs of hands for {unit}: {step|lower} between {from|time} and {to|time}',
   'issue.noSlack': '{unit}: {step|lower} has no wiggle room left. It has to start at {at|time} to fit around other hands-on jobs.',
   'issue.notReady': '{item} won’t be ready until {ready|time}. It’s needed at {serve|time}.',
+  'issue.partNotReady': '{unit} won’t be ready until {ready|time}. It’s needed at {at|time} for {what}.', // temporary
   'issue.notReadyShort': 'Ready {ready|time}, needed {serve|time}',
   'issue.stepLate': '{unit}: {step|lower} should have started at {at|time}',
   'issue.jobLate': '{job} should have started at {at|time}',
@@ -551,6 +557,9 @@ export const STRINGS = {
   'part.rename': 'Name of this part',
   'part.early': { one: 'Ready 1 min early', other: 'Ready {n} mins early' },
   'part.straight': 'Straight to the finish',
+  'part.neededFor': 'Needed for {what}', // temporary
+  'part.need': 'Needed for', // temporary
+  'need.serving': 'Serving', // temporary
   'part.holds': 'holds {n}',
   'part.tall': '{n}cm tall',
   'part.ready': 'ready {at|time}',
@@ -558,6 +567,7 @@ export const STRINGS = {
   'part.name': 'Name',
   'part.where': 'Where is it?',
   'part.readyEarly': 'Required this many mins before serving',
+  'part.readyEarlyNeed': 'Required this many mins before it’s needed', // temporary
   'part.hold': 'Can sit for (mins)',
   'part.ahead': 'Made ahead as',
   'part.height': 'How tall is it? (cm)',

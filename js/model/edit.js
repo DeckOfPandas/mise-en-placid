@@ -3,7 +3,7 @@ import { uid, dropSeconds } from './time.js';
 import { skeletonPlan } from './store.js';
 import { can, dishBefore, inOven, isPan, modeOf, usesKit, PREVIOUS } from './planner.js';
 import { t } from '../strings.js';
-import { moveCourses } from './schedule.js';
+import { moveCourses, neededFor } from './schedule.js';
 
 const NUMBERS = new Set(['holdMins', 'readyEarlyMins', 'heightCm', 'mins', 'tempC', 'afterMins', 'everyMins', 'cooks']);
 // Blank means "none" for these, not 0.
@@ -103,12 +103,35 @@ export function settleDishes(plan, kit) {
   }
 }
 
+// A part's "needed for" that doesn't count is taken away: the step, reminder or part it names has gone, or it leads
+// back to the part. The planner already takes such a part as needed for serving.
+export function settleNeeds(plan) {
+  for (const item of plan.items) {
+    const stale = item.parts.filter((p) => 'neededFor' in p && !neededFor(item, p));
+    for (const p of stale) delete p.neededFor;
+  }
+}
+
+// What a part's "Needed for" list gives for a step, or one of its reminders, and what that says: null for serving.
+export const needValue = (stepId, reminderId = null) => JSON.stringify(reminderId == null ? [stepId] : [stepId, reminderId]);
+function needOf(raw) {
+  let x = raw;
+  if (typeof raw === 'string') { try { x = JSON.parse(raw); } catch { return null; } }
+  const [stepId, reminderId] = Array.isArray(x) ? x : [x?.stepId, x?.reminderId];
+  return typeof stepId !== 'string' ? null : typeof reminderId === 'string' ? { stepId, reminderId } : { stepId };
+}
+
 // Sets one field from a form value. stepId: for a reminder. kitchen, kit: the plan's, for a step's kind.
 export function setField(plan, kind, id, field, raw, stepId = null, kitchen = null, kit = []) {
   const obj = target(plan, kind, id, stepId);
   if (!obj) return;
   // A job for "whichever course is next" names none: its course is worked out from its time.
   if (kind === 'job' && field === 'courseId' && !String(raw ?? '').trim()) { delete obj.courseId; return; }
+  if (kind === 'part' && field === 'neededFor') {
+    const need = needOf(raw);
+    if (need) obj.neededFor = need; else delete obj.neededFor;
+    return;
+  }
   // A course is always served at some time: with none, everything for it would be planned for midnight.
   if (field === 'servedAt' && !String(raw).trim()) return;
   let value = raw;
