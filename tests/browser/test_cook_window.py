@@ -357,6 +357,41 @@ def test_the_axis_takes_the_focus_and_left_and_right_move_the_window_by_half_an_
     assert a.errors == []
 
 
+# Every flag and every time on the axis, boxed: what it is, and where, with left and right measured from the axis's start.
+ON_AXIS = """() => { const ax = document.querySelector('#cookAxis'), a = ax.getBoundingClientRect();
+    return { width: a.width, boxes: [...ax.querySelectorAll('.flag, :scope > .time')].map((e) => { const b = e.getBoundingClientRect();
+        return { what: (e.className + ' ' + e.textContent).replace(/\\s+/g, ' ').trim(), left: b.left - a.left, right: b.right - a.left, top: b.top, bottom: b.bottom }; }) }; }"""
+
+
+@pytest.mark.parametrize('size, at, low', [((1100, 800), (13, 20), True), ((1100, 800), (14, 50), True), (TWO, (14, 50), False), (PHONE, (13, 20), False)],
+                         ids=['1100 at 13:20', '1100 at 14:50', '1366 at 14:50', 'phone at 13:20'])
+def test_no_flag_covers_another_flag_or_a_time_or_runs_off_the_axis_wherever_the_window_is(app, calm, size, at, low):
+    """low: the axis is too short for two serving flags side by side, so the later is a row down at some window."""
+    a = app(copy.deepcopy(calm), at=ON_THE_DAY.replace(hour=at[0], minute=at[1]), size=size)
+    page = a.open('#cook')
+    page.evaluate('document.fonts.ready')
+    if size == PHONE:
+        page.evaluate("document.querySelector('#cookRows').scrollIntoView()")
+    page.clock.run_for(50)
+    page.locator('#cookAxis').focus()
+    seen = []
+    # Where it opens, on to the day's end, then back past where it opened towards the day's start.
+    for key in [None] + ['ArrowRight'] * 4 + ['ArrowLeft'] * 9:
+        if key:
+            page.keyboard.press(key)
+            page.clock.run_for(50)
+        got = page.evaluate(ON_AXIS)
+        boxes, wide = got['boxes'], got['width']
+        where = f'after {len(seen)} keys'
+        assert [b['what'] for b in boxes if b['left'] < -0.5 or b['right'] > wide + 0.5] == [], f'{where}: off an end of the axis'
+        assert [(b['what'], c['what']) for i, b in enumerate(boxes) for c in boxes[i + 1:]
+                if b['left'] < c['right'] - 0.5 and c['left'] < b['right'] - 0.5 and b['top'] < c['bottom'] - 0.5 and c['top'] < b['bottom'] - 0.5] == [], f'{where}: one on another'
+        seen += [b['what'] for b in boxes]
+    assert sum('f-serve' in what for what in seen) >= 6 and sum('f-now' in what for what in seen) >= 14 and sum(what.startswith('time') for what in seen) >= 20
+    assert any('f-serve low' in what for what in seen) == low
+    assert a.errors == []
+
+
 def test_the_plan_is_not_worked_out_again_while_the_window_moves(app, calm):
     a = app(calm, at=ON_THE_DAY)
     source = (ROOT / 'js/model/compute.js').read_text()
