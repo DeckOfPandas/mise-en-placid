@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from .conftest import ON_THE_DAY, count_compute, plan_of
+from .conftest import KEY, ON_THE_DAY, count_compute, plan_of
 
 UNDO = '#undoBar [data-act=undo]'
 OPEN = '.drow.s-unconfirmed'
@@ -337,6 +337,55 @@ def test_clearing_a_serving_time_shows_the_old_one_again(app, calm):
     page.clock.run_for(50)
     assert box.input_value() == '14:30'
     assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'
+
+
+def rest_of(a, page):
+    """The turkey's "Rest under foil" as the saved plan has it now: its start and its end, as minutes of the day."""
+    return page.evaluate("""async ([base, key]) => {
+        const { load } = await import(base + 'js/model/store.js'), { compute } = await import(base + 'js/model/compute.js');
+        const doc = load(localStorage.getItem(key)), plan = doc.plans.find((p) => p.id === doc.currentPlanId), d = new Date();
+        const rest = compute(doc, plan, { today: plan.date, minutes: d.getHours() * 60 + d.getMinutes() }).blocks.find((b) => b.step.label === 'Rest under foil');
+        return [rest.start, rest.end];
+    }""", [a.base, KEY])
+
+
+@pytest.mark.parametrize('ticked', [False, True], ids=['assumed', 'going'])
+def test_a_serving_time_changed_and_put_back_in_one_visit_puts_a_rest_brought_forward_back(app, calm, ticked):
+    """The turkey out at 12:45, said then: its rest runs 12:45 to 14:10. Only assumed started, or ticked "Going"."""
+    roast = next(s for i in plan_of(calm)['items'] if i['name'] == 'Turkey' for p in i['parts'] for s in p['steps'] if s['kind'] == 'oven')
+    plan_of(calm)['progress'] = {roast['id']: {'state': 'done', 'startedAt': 625, 'doneAt': 765}}
+    a = app(calm, at=ON_THE_DAY)
+    page = a.open('#plan')
+    page.locator('[data-act=zoom][data-v=all]').click()
+    row = page.locator('#dayRows .drow:has-text("Rest under foil")')
+    assert [row.get_attribute('data-start'), row.get_attribute('data-end')] == ['765', '850']
+    if ticked:
+        row.locator('.stop[data-to=started]').click()
+        assert row.locator(f'{AT}[data-to=started] .mark.imp').count() == 0, 'it is said to be going'
+    assert rest_of(a, page) == [765, 850]
+    page.evaluate("location.hash = '#food'")
+    box = page.locator('[data-field=servedAt]').first
+    box.focus()
+
+    def to(at):
+        box.evaluate("(el, at) => { el.value = at; el.dispatchEvent(new Event('change', { bubbles: true })); }", at)
+        page.clock.run_for(50)
+        return rest_of(a, page)
+    # Without leaving the box: each time is worked out from the plan as it was at the first change.
+    assert to('14:10') == [765, 830], 'the meal 20 minutes sooner brings the end of the rest in'
+    assert to('14:30') == [765, 850], 'and put back in the same visit, the rest ends when it did'
+    assert to('14:10') == [765, 830]
+    # Once the box has been left, 14:30 is a new change: the rest does not grow again.
+    page.keyboard.press('Tab')
+    box.focus()
+    assert to('14:30') == [765, 830]
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'
+    page.evaluate("location.hash = '#plan'")
+    row = page.locator('#dayRows .drow:has-text("Rest under foil")')
+    assert [row.get_attribute('data-start'), row.get_attribute('data-end')] == ['765', '830']
+    assert a.errors == []
 
 
 # ---------- saying when ----------
