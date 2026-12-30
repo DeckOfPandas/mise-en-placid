@@ -226,6 +226,37 @@ test('when not every flag has room, an old time is left out first, then "now"; a
   }
 });
 
+// Three courses with a fix that moves the last, four with a fix that moves the last two, and the example's fixes.
+const LAST_MOVES = { serves: [T('14:00'), T('14:30'), T('15:20')], gone: [T('15:00')], fresh: [T('15:20')] };
+const TWO_OF_FOUR = { serves: [T('14:00'), T('14:30'), T('16:50'), T('17:15')], gone: [T('15:05'), T('15:30')], fresh: [T('16:50'), T('17:15')] };
+
+test('what is left out is a strict order: where one flag out is not enough, an old time and "now" both go before a serving time does', () => {
+  // 1180 wide at 13:35, the window from 13:00. The serving flags at 14:00 and 14:30 and the proposed 15:20 fill both
+  // rows: with the old 15:00 and "now" drawn, as they would be if the costs were added up, 14:30 has nowhere.
+  const W = 276, html = cookAxisHTML(T('13:00'), W, { ...LAST_MOVES, now: T('13:35') });
+  assert.deepEqual(says(html, W), ['serve 14:00: low left', 'serve 14:30: left', 'serve 15:20: low left']);
+  assert.deepEqual(faults(boxes(html, W), W), []);
+  // Four courses at 1100 wide: the old 15:30 and "now" go, and both serving flags in view are drawn.
+  const four = cookAxisHTML(T('13:10'), 196, { ...TWO_OF_FOUR, now: T('14:05') });
+  assert.deepEqual(says(four, 196), ['serve 14:00: right', 'serve 14:30: low left']);
+  // Wherever the window is: a flag is out only if it would still be out with every flag that goes before it gone.
+  const drawn = (html2, wide) => new Set(flagsOf(html2, wide).map((b) => b.what));
+  let outs = 0;
+  for (const set of [LAST_MOVES, TWO_OF_FOUR, BOTH_MOVE, ONE_MOVES]) for (const wide of [196, 229, 276, 291, 342, 398]) for (const now of [T('12:30'), T('13:35'), T('14:05'), T('15:05')]) for (let lo = T('11:30'); lo <= T('17:30'); lo += 3) {
+    const inside = (m) => m >= lo && m <= lo + SPAN, where = `${wide} px, now ${hm(now)}, from ${hm(lo)}`;
+    const all = drawn(cookAxisHTML(lo, wide, { ...set, now }), wide), standing = set.serves.filter((m) => !set.fresh.includes(m) && inside(m));
+    // With no old time, and with "now" in view taken away as well: a serving time left out is left out there too.
+    const lone = drawn(cookAxisHTML(lo, wide, { serves: set.serves, fresh: set.fresh, gone: [], now: inside(now) ? null : now }), wide);
+    for (const m of standing) if (!all.has(`serve ${hm(m)}`)) { outs++; assert.ok(!lone.has(`serve ${hm(m)}`) || standing.some((o) => all.has(`serve ${hm(o)}`) && !lone.has(`serve ${hm(o)}`)), `serve ${hm(m)} is out for an old time or "now": ${where}`); }
+    // With only the proposed times: one left out is left out there too.
+    const fresh = set.fresh.filter(inside), alone = drawn(cookAxisHTML(lo, wide, { serves: set.fresh, fresh: set.fresh, gone: [], now: inside(now) ? null : now }), wide);
+    for (const m of fresh) if (!all.has(`serve ${hm(m)}`)) { outs++; assert.ok(!alone.has(`serve ${hm(m)}`) || fresh.some((o) => all.has(`serve ${hm(o)}`) && !alone.has(`serve ${hm(o)}`)), `the proposed ${hm(m)} is out for another flag: ${where}`); }
+    // With no old time: "now" in view and left out is left out there too.
+    if (inside(now) && !all.has('now')) { outs++; assert.ok(!drawn(cookAxisHTML(lo, wide, { ...set, gone: [], now }), wide).has('now'), `"now" is out for an old time: ${where}`); }
+  }
+  assert.ok(outs > 50, `the sweep meets flags left out: ${outs}`);
+});
+
 test('the day in cook mode draws its axis with the real width, the real courses and the real time', () => {
   const d = realDay(), P = d.at('14:50'), day = cookDayHTML(d.plan, P, { width: 246 });
   assert.equal(day.lo, T('14:30'));
