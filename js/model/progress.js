@@ -133,9 +133,10 @@ export function holdAssumed(plan, P, but = null) {
   const due = dueTimes(P);
   for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
     const id = idOf(x), tick = store[id];
-    // Any rest that has begun: one the plan doesn't stretch now mustn't be stretched by where it moves to.
+    // Any rest that has begun: one the plan doesn't stretch now mustn't be stretched by where it moves to. Its end as
+    // it is now: a meal moved earlier has brought it in, and it never goes back out.
     const until = x.step?.kind === 'rest' && x.state !== 'notStarted' && { until: x.until ?? x.actualStart + x.dur };
-    if (tick && !tick.assumed && x.state !== 'notStarted' && due.has(id)) { tick.due ??= due.get(id); if (until) tick.until ??= until.until; }
+    if (tick && !tick.assumed && x.state !== 'notStarted' && due.has(id)) { tick.due ??= due.get(id); if (until) tick.until = Math.min(tick.until ?? Infinity, until.until); }
     // One ticked as started has its times already: its start, and how long it takes.
     if (x.implicit && !x.unfinished && id !== but) store[id] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true, due: due.get(id), ...until };
   }
@@ -212,15 +213,18 @@ export function project(plan, blocks, units, now, issue) {
     return { state: doneAt <= now ? 'done' : 'started', startedAt, doneAt, implicit: true };
   };
   // early: someone said when the step before finished, and it was sooner than it was due to. Only a rest straight
-  // after it starts then (`longer`), and it still ends when it was going to: `until`, which never grows once its tick
-  // holds one. A finish worked out from a later tick (`settled`), or only assumed, brings nothing forward: a tick
-  // must never move its own row. A longer rest's `dur` is its whole length, and `own` the length its step gives.
+  // after it starts then (`forward`). That rest, and one someone ticked as going before it was due (`byHand`), still
+  // ends when it was going to: `until`, which never grows once its tick holds one, and it never lasts less than its
+  // step gives (`own`). Its `dur` is its whole length. A finish worked out from a later tick (`settled`), or only
+  // assumed, brings nothing forward: a tick must never move its own row.
   const run = (chain, after, prevDone) => {
     let prevEnd = after, early = false;
     for (const b of chain) {
-      const x = ticks[b.step.id], own = b.dur, longer = early && b.step.kind === 'rest' && prevEnd < b.start;
-      const until = longer ? Math.min(x?.until ?? Infinity, b.end) : null, d = (from) => (longer ? Math.max(own, until - from) : own);
-      const due = longer ? prevEnd : Math.max(b.start, prevEnd), e = effective(b.step.id, due, d, prevDone);
+      const x = ticks[b.step.id], own = b.dur, rest = b.step.kind === 'rest', forward = rest && early && prevEnd < b.start;
+      const due = forward ? prevEnd : Math.max(b.start, prevEnd);
+      const byHand = rest && !!x && x.state !== 'notStarted' && Number.isFinite(x.startedAt) && x.startedAt < (x.due ?? due);
+      const longer = forward || byHand, until = longer ? Math.min(x?.until ?? Infinity, b.end) : null;
+      const d = (from) => (longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone);
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d(ps); }

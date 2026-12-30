@@ -108,7 +108,6 @@ test('a finish worked out from a later tick brings nothing forward, so a tick ne
   d.stop('13:10', 'rest', 'started');
   assert.deepEqual(d.plan.progress[d.ids.roast], { state: 'done', startedAt: T('10:25'), doneAt: T('13:10'), settled: true });
   assert.equal(d.row('13:10', 'rest'), '13:25', 'the row that was ticked keeps its time');
-  assert.equal(d.says('13:10', 'rest'), '13:10–13:55 started', 'and a rest started by hand keeps its own length');
   // Back to "To do": nobody said when the roast finished, so the rest is still where the plan has it.
   d.stop('13:12', 'rest', 'notStarted');
   assert.equal(d.says('13:12', 'rest'), '13:25–14:10 notStarted');
@@ -116,6 +115,75 @@ test('a finish worked out from a later tick brings nothing forward, so a tick ne
   assert.ok(setWhen(d.plan, d.at('13:12'), d.ids.roast, T('13:05')));
   assert.equal(d.plan.progress[d.ids.roast].settled, undefined);
   assert.equal(d.says('13:12', 'rest'), '13:05–14:10 started?');
+});
+
+test('a rest ticked as going before its time lasts until it was due to end, and its row stays put', () => {
+  const d = day();
+  d.stop('13:10', 'rest', 'started');
+  assert.equal(d.says('13:10', 'rest'), '13:10–14:10 started');
+  assert.equal(d.row('13:10', 'rest'), '13:25');
+  assert.equal(d.says('13:10', 'carve'), '14:10–14:25 notStarted');
+  assert.equal(d.says('14:11', 'rest'), '13:10–14:10 done?', 'left alone, it is assumed finished when it was always going to be');
+  // Unticked before its time, it is as the plan has it; ticked again, it runs from then to the same end.
+  d.stop('13:12', 'rest', 'notStarted');
+  assert.equal(d.plan.progress[d.ids.rest], undefined);
+  assert.equal(d.says('13:12', 'rest'), '13:25–14:10 notStarted');
+  assert.equal(d.row('13:12', 'rest'), '13:25');
+  d.stop('13:15', 'rest', 'started');
+  assert.equal(d.says('13:15', 'rest'), '13:15–14:10 started');
+  assert.equal(d.row('13:15', 'rest'), '13:25');
+  // Finished by hand, "as planned" is 14:10; going again, it is still to 14:10.
+  d.stop('13:40', 'rest', 'done');
+  assert.equal(d.says('13:40', 'rest'), '13:15–13:40 done');
+  assert.equal(whenOf(d.plan, d.at('13:40'), d.ids.rest).planned, T('14:10'));
+  d.stop('13:41', 'rest', 'started');
+  assert.equal(d.says('13:41', 'rest'), '13:15–14:10 started');
+  // Its start said to have been earlier still: the end holds.
+  assert.ok(setWhen(d.plan, d.at('13:41'), d.ids.rest, T('13:00')));
+  assert.equal(d.says('13:41', 'rest'), '13:00–14:10 started');
+});
+
+test('a rest ticked as going on time or late is as long as its step says', () => {
+  const onTime = day();
+  onTime.stop('13:25', 'rest', 'started');
+  assert.equal(onTime.says('13:25', 'rest'), '13:25–14:10 started');
+  const late = day();
+  late.stop('13:28', 'rest', 'notStarted');
+  late.stop('13:32', 'rest', 'started');
+  assert.equal(late.says('13:32', 'rest'), '13:32–14:17 started');
+  assert.equal(late.of(late.at('13:32'), 'rest').until, undefined);
+  // Said to be to do after its time and then started: late, so its own 45 minutes.
+  const again = day();
+  again.stop('13:10', 'rest', 'started');
+  again.stop('13:30', 'rest', 'notStarted');
+  assert.equal(again.says('13:30', 'rest'), '13:30–14:15 notStarted');
+  again.stop('13:33', 'rest', 'started');
+  assert.equal(again.says('13:33', 'rest'), '13:33–14:18 started');
+  // A roast only assumed finished, with the rest not ticked, brings nothing forward.
+  const assumed = day();
+  assert.equal(assumed.says('13:20', 'rest'), '13:25–14:10 notStarted');
+  assert.equal(assumed.says('13:40', 'rest'), '13:25–14:10 started?');
+});
+
+test('a rest ticked as going so early that the food waits too long is worth checking', () => {
+  const d = day();
+  d.stop('12:45', 'rest', 'started');
+  assert.equal(d.says('12:45', 'rest'), '12:45–14:10 started');
+  assert.deepEqual(d.checks('12:50'), ['Turkey is ready 40 mins before it\'s needed but only holds for 30']);
+  assert.deepEqual(d.at('12:50').issues.find((i) => i.msg.startsWith('Turkey is ready')).ids, [d.of(d.at('12:50'), 'rest').key]);
+  assert.deepEqual(d.checks('14:11'), [], 'gone once the rest is over');
+  for (const [at, flagged] of [['12:50', true], ['12:51', false], ['13:10', false]]) {
+    const x = day();
+    x.stop(at, 'rest', 'started');
+    assert.equal(x.checks('13:22').length, flagged ? 1 : 0, `going at ${at}`);
+  }
+  // In the middle of a part it is never flagged, however early.
+  const mid = day(), part = mid.plan.items.find((i) => i.name === 'Bread sauce').parts[0];
+  part.holdMins = 0;
+  part.readyEarlyMins = 0;
+  mid.stop('12:30', 'leave', 'started');
+  assert.equal(mid.says('12:31', 'leave'), '12:30–14:15 started', 'with nothing to spare its plan is half an hour later, and it still runs to its end');
+  assert.deepEqual(mid.checks('12:31', 'Bread sauce'), []);
 });
 
 test('the rest ticked by hand keeps its times, and "To do" and Undo put it back', () => {
@@ -272,6 +340,16 @@ test('a meal moved later makes no finished step look early', () => {
   assert.equal(bare.says('13:30', 'rest'), '13:25–14:10 started?');
 });
 
+test('a rest that began on time before the meal moved later is not early, even with no end kept on its tick', () => {
+  // As a version of the app from before `until` leaves a tick: when it was due, and nothing else.
+  const d = day();
+  d.plan.progress[d.ids.roast] = { state: 'done', startedAt: T('10:25'), doneAt: T('13:25'), due: T('10:25') };
+  d.plan.progress[d.ids.rest] = { state: 'started', startedAt: T('13:25'), doneAt: null, due: T('13:25') };
+  d.plan.courses[0].servedAt = '14:50';
+  assert.equal(d.says('13:30', 'rest'), '13:25–14:10 started');
+  assert.equal(d.row('13:30', 'rest'), '13:25');
+});
+
 test('a meal moved earlier takes the longer rest’s end with it, down to the length the step gives', () => {
   const d = day();
   d.roasted('12:45');
@@ -281,15 +359,85 @@ test('a meal moved earlier takes the longer rest’s end with it, down to the le
   assert.equal(d.says('13:00', 'rest'), '12:45–13:30 started?', 'never shorter than 45 minutes');
   serveAt(d, '13:00', '15:00');
   assert.equal(d.says('13:00', 'rest'), '12:45–13:30 started?', 'and moved later again, it does not stretch');
+  // The same for one someone confirmed, and for one ticked as going before its time.
+  for (const [name, begin, start] of [['confirmed', (x) => { x.roasted('12:45'); x.stop('12:50', 'rest', 'started'); }, '12:45'], ['ticked early', (x) => x.stop('12:55', 'rest', 'started'), '12:55']]) {
+    const x = day();
+    begin(x);
+    assert.equal(x.says('13:00', 'rest'), `${start}–14:10 started`, name);
+    serveAt(x, '13:00', '14:10');
+    assert.equal(x.says('13:00', 'rest'), `${start}–13:50 started`, name);
+    serveAt(x, '13:00', '15:00');
+    assert.equal(x.says('13:00', 'rest'), `${start}–13:50 started`, `${name}: moved later again, it does not stretch`);
+    assert.equal(x.row('13:00', 'rest'), name === 'confirmed' ? '12:45' : '13:25');
+  }
 });
 
-test('undoing Placido’s fix leaves the longer rest as it was', () => {
+// Each way a rest can have begun early: brought forward and only assumed, brought forward and confirmed, and ticked
+// as going by hand. start: when it began.
+const BEGUN = [
+  ['brought forward', (d) => d.roasted('12:45'), '12:45', '?'],
+  ['brought forward and confirmed', (d) => { d.roasted('12:45'); d.stop('12:50', 'rest', 'started'); }, '12:45', ''],
+  ['ticked as going early', (d) => d.stop('12:55', 'rest', 'started'), '12:55', ''],
+];
+
+for (const [name, begin, start, mark] of BEGUN) {
+  test(`undoing Placido’s fix puts the end of a rest ${name} back to what it was`, () => {
+    const d = day();
+    begin(d);
+    const was = d.says('13:20', 'rest'), ticks = structuredClone(d.plan.progress[d.ids.rest] ?? null);
+    assert.equal(was, `${start}–14:10 started${mark}`);
+    placido(d, '13:20');
+    assert.notEqual(d.plan.courses[0].servedAt, '14:30');
+    assert.equal(d.says('13:20', 'rest'), was, 'the fix moves the meal and not the rest');
+    undoFix(d.doc, d.plan, d.clock('13:21'));
+    assert.equal(d.plan.courses[0].servedAt, '14:30');
+    assert.equal(d.says('13:21', 'rest'), was);
+    assert.deepEqual(d.plan.progress[d.ids.rest] ?? null, ticks, 'its tick is as it was before the fix, with nothing held on it');
+  });
+
+  // A meal first moved earlier by hand, which brings the rest's end in; then the fix and its Undo.
+  test(`undoing Placido’s fix after the meal was moved earlier: a rest ${name} ends when it did before the fix`, () => {
+    const d = day();
+    begin(d);
+    serveAt(d, '13:00', '14:15');
+    const was = d.says('13:20', 'rest');
+    assert.equal(was, `${start}–13:55 started${mark}`);
+    placido(d, '13:20');
+    assert.equal(d.says('13:20', 'rest'), was);
+    undoFix(d.doc, d.plan, d.clock('13:21'));
+    assert.equal(d.plan.courses[0].servedAt, '14:15');
+    assert.equal(d.says('13:21', 'rest'), was);
+  });
+}
+
+test('undoing Placido’s fix keeps a tick made on the rest since, with the end it had', () => {
   const d = day();
   d.roasted('12:45');
   placido(d, '13:20');
-  undoFix(d.doc, d.plan, d.clock('13:21'));
+  d.stop('13:22', 'rest', 'started');
+  assert.equal(d.says('13:22', 'rest'), '12:45–14:10 started');
+  undoFix(d.doc, d.plan, d.clock('13:23'));
   assert.equal(d.plan.courses[0].servedAt, '14:30');
-  assert.equal(d.says('13:21', 'rest'), '12:45–14:10 started?');
+  assert.equal(d.says('13:23', 'rest'), '12:45–14:10 started');
+});
+
+test('undoing a tick puts the rest back as it was, whichever tick stretched it', () => {
+  // The roast said to be finished early, then that tick undone: the rest is where the plan has it.
+  const d = day();
+  d.stop('10:25', 'roast', 'started');
+  let was = snapshot(d.plan);
+  d.stop('12:45', 'roast', 'done');
+  assert.equal(d.says('12:50', 'rest'), '12:45–14:10 started?');
+  restore(d.plan, was);
+  assert.equal(d.says('12:50', 'rest'), '13:25–14:10 notStarted');
+  // The rest ticked as going early, then that tick undone: the roast is no longer settled either.
+  const x = day();
+  was = snapshot(x.plan);
+  x.stop('13:10', 'rest', 'started');
+  assert.equal(x.says('13:10', 'rest'), '13:10–14:10 started');
+  restore(x.plan, was);
+  assert.deepEqual(x.plan.progress, {});
+  assert.equal(x.says('13:10', 'rest'), '13:25–14:10 notStarted');
 });
 
 test('"All went to plan" confirms a longer rest at the times it has', () => {
