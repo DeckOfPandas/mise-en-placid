@@ -160,7 +160,7 @@ Use the fixture's *calm day* plan (one cook):
 - The sprouts' trimming, from 13:30, is squeezed to start at 13:30 exactly: critical, with a "Check this" naming it.
 - Two fixed hands-on steps overlapping with one cook give one "Check this"; with two cooks, none.
 - A step moved earlier pulls its part's earlier steps back with it.
-- On the day, each of the three messages goes once its step is finished or was started at another time, and stays for one started on time, held as assumed or said to be to do; of three overlapping jobs with one finished, the other two are still named; another job finishing early leaves a step's own message; no tick changes where any step is fitted; a rehearsal reads its own ticks.
+- On the day, each of the three messages goes once its step is finished or was started at another time, earlier or later, and stays for one started on time, held as assumed or said to be to do; of three overlapping jobs with one finished, the other two are still named; another job finishing early leaves a step's own message; no tick changes where any step is fitted; a rehearsal reads its own ticks.
 
 ## Progress (`progress.js`)
 

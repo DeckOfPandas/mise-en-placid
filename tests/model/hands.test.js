@@ -62,6 +62,13 @@ test('"No wiggle room left" goes once its step is finished, or was started at an
   setStop(early.plan, early.at('13:25'), trimOf(early).id, 'started');
   assert.deepEqual(said(early.at('13:26'), 'Sprouts: trim and halve has'), []);
   assert.deepEqual(fitted(early.at('13:35')), before);
+  // Started later than the plan has it: said at 13:32 to be to do, and at 13:38 to be going.
+  const late = realDay(), id = trimOf(late).id;
+  setStop(late.plan, late.at('13:32'), id, 'notStarted');
+  setStop(late.plan, late.at('13:38'), id, 'started');
+  assert.equal(late.plan.progress[id].startedAt, 13 * 60 + 38);
+  assert.deepEqual(said(late.at('13:39'), 'Sprouts: trim and halve has'), []);
+  assert.deepEqual(fitted(late.at('13:39')), before);
   // Held as assumed, as a change to the plan leaves it, it doesn't count as finished.
   const held = realDay();
   held.plan.progress[trimOf(held).id] = { state: 'done', startedAt: 810, doneAt: 825, assumed: true, due: 810 };
