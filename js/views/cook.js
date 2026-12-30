@@ -18,9 +18,10 @@ const FLAG_CLEAR = 2, TIME_GAP = 26;
 // What each way a flag can go costs: placeFlags() takes the cheapest for them all. So the "now" button goes a row
 // down before a serving flag changes side, "now" before two flags lose the gap between them (`tight`), that before
 // a serving flag goes down, and a flag is left out only when it has nowhere else: an old time first, then "now",
-// then a serving time, and a proposed one last.
+// then a serving time, and a proposed one last. The "now" button has no line to stand in for it, so it has no
+// way out: the others give way to it, in that order. freshTop: a proposed time up from the row it would have.
 // earlier: what each serving flag after it adds to a serving flag's `low` and `out`, so the later one gives way.
-const COST = { away: 1, nowLeft: 2, left: 10, nowLow: 100, tight: 200, earlier: 300, pin: 400, low: 1000, wasOut: 2000, nowOut: 3000, out: 5000, freshOut: 40000 };
+const COST = { away: 1, nowLeft: 2, left: 10, nowLow: 100, tight: 200, earlier: 300, pin: 400, low: 1000, freshTop: 1700, wasOut: 2000, nowOut: 3000, out: 5000, freshOut: 40000 };
 // The Next cards at most: one full card, and a queue of four.
 export const MOST_CARDS = 5;
 // The pages cook mode's toggle leaves for, after Cook itself.
@@ -89,8 +90,9 @@ export function cookAxisHTML(lo, width, { now = null, serves = [], gone = [], fr
   const side = now == null || inside(now) ? '' : now < lo ? 'l' : 'r', away = FLAG_PX.away;
   const edge = side === 'l' ? { from: 0, to: away.wide, lo: 0, hi: away.bare + FLAG_CLEAR } : { from: width - away.wide, to: width, lo: width - away.bare - FLAG_CLEAR, hi: width };
   // The flags of the courses as they stand and of the times a fix would replace share the top row, in time's order:
-  // of two with no room side by side, the later goes a row down. A proposed time is always a row down, left of its
-  // line for choice, beside the old one. Now in view is right of its line, or left, or a row down.
+  // of two with no room side by side, the later goes a row down. A proposed time is a row down, left of its line
+  // for choice, beside the old one, and in the top row before a flag is left out for it. Now in view is right of
+  // its line, or left, or a row down.
   const tops = [...serves.filter((m) => !fresh.includes(m)).map((m) => ({ m, px: FLAG_PX.serve, key: 'day.serveFlag' })), ...gone.map((m) => ({ m, px: FLAG_PX.was, key: 'cook.wasFlag', gone: true }))]
     .filter((f) => inside(f.m)).sort((a, b) => a.m - b.m).map((f, i, all) => ({ ...f, after: (all.length - 1 - i) * COST.earlier }));
   // Too near the axis's start to go left of its line, it may be pinned there instead.
@@ -98,7 +100,8 @@ export function cookAxisHTML(lo, width, { now = null, serves = [], gone = [], fr
   const nowWays = [n + size.bare <= width && rightOf(n, size, n + size.wide > width ? COST.tight : 0), n >= size.bare ? leftOf(n, size, COST.nowLeft) : pinned].filter(Boolean);
   const wanted = [
     ...(side ? [{ kind: 'away', ways: [0, 1].map((row) => ({ ...edge, row, cost: row * COST.away })) }] : []),
-    ...fresh.filter(inside).map((m) => ({ kind: 'serve', m, key: 'day.serveFlag', fresh: true, ways: [...sidesOf(X(m), FLAG_PX.serve, width, { right: COST.left, left: 0 }).map((o) => ({ ...o, row: 1 })), { out: true, cost: COST.freshOut }] })),
+    ...fresh.filter(inside).map((m) => sidesOf(X(m), FLAG_PX.serve, width, { right: COST.left, left: 0 })).map((ways, i) => ({ kind: 'serve', m: fresh.filter(inside)[i], key: 'day.serveFlag', fresh: true,
+      ways: [...ways.map((o) => ({ ...o, row: 1 })), ...ways.map((o) => ({ ...o, row: 0, cost: o.cost + COST.freshTop })), { out: true, cost: COST.freshOut }] })),
     ...tops.map((f) => ({ ...f, kind: 'serve', ways: [...inRows(sidesOf(X(f.m), f.px, width), COST.low + f.after), { out: true, cost: (f.gone ? COST.wasOut : COST.out) + f.after }] })),
     ...(now != null && inside(now) ? [{ kind: 'now', m: now, ways: [...inRows(nowWays, COST.nowLow), { out: true, cost: COST.nowOut }] }] : []),
   ];

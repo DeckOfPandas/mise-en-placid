@@ -54,6 +54,8 @@ test('at any width, wherever the window is and whatever the time, no flag covers
     for (const now of [null, ...Array.from({ length: 61 }, (_, i) => T('12:00') + i * 6)]) for (let lo = T('11:30'); lo <= T('17:30'); lo += 3) {
       const all = boxes(cookAxisHTML(lo, W, { ...set, now }), W), wrong = faults(all, W);
       assert.deepEqual(wrong, [], `${name}, ${W} px, now ${now == null ? 'none' : hm(now)}, from ${hm(lo)}`);
+      // Now out of view has its button, whatever else there is no room for.
+      if (now != null) assert.equal(all.some((b) => b.flag === 'away'), now < lo || now > lo + SPAN, `${name}, ${W} px, now ${hm(now)}, from ${hm(lo)}: the "now" button`);
       seen.flags += all.filter((b) => !b.time).length;
       seen.low += all.filter((b) => b.row && /^(serve|was)/.test(b.flag)).length;
       seen.pinned += all.filter((b) => / ?pin$/.test(b.cls || '')).length;
@@ -105,6 +107,36 @@ test('now out of view to the right: its button goes a row down under a serving f
   // A flag with no room on its right is left of its line, clear of the button, which stays up.
   assert.deepEqual(says(at('12:50'), W), ['serve 14:30: left', 'the now button: away-r']);
   for (const lo of ['13:32', '14:01', '12:50']) assert.deepEqual(faults(boxes(at(lo), W), W), [], lo);
+});
+
+test('now out of view: its button is never left out, and where it has room in neither row the later serving flag is left out for it', () => {
+  // Two courses half an hour apart on the shortest axis, 196 px, the window from 13:10: 14:30's flag is left of
+  // its line in the top row, and 15:00's would reach back over the button in the row below.
+  const W = 196, close = { serves: [T('14:30'), T('15:00')] }, left = cookAxisHTML(T('13:10'), W, { ...close, now: T('10:00') });
+  assert.deepEqual(says(left, W), ['serve 14:30: left', 'the now button: away-l low']);
+  assert.deepEqual(faults(boxes(left, W), W), []);
+  // Now off the other end, the window from 14:00: the same.
+  const right = cookAxisHTML(T('14:00'), W, { ...close, now: T('19:00') });
+  assert.deepEqual(says(right, W), ['serve 14:30: right', 'the now button: away-r low']);
+  assert.deepEqual(faults(boxes(right, W), W), []);
+  // With a fix showing that moves the main: the pudding's flag has room in neither row beside the button and the
+  // proposed time, and it is the one left out.
+  const fix = cookAxisHTML(T('14:31'), W, { ...ONE_MOVES, now: T('10:00') });
+  assert.deepEqual(says(fix, W), ['serve 14:50: low', 'the now button: away-l']);
+  // An old time goes before any of them: both courses moved, the window from 14:20.
+  const old = cookAxisHTML(T('14:20'), W, { ...BOTH_MOVE, now: T('10:00') });
+  assert.deepEqual(says(old, W), ['was 16:30: gone left', 'serve 14:50: low', 'the now button: away-l'], 'the old 14:30 would be under the button');
+  // Whatever the courses, the width and the window, the button is there, at now's end of the axis.
+  const four = { serves: [T('13:30'), T('14:00'), T('14:30'), T('15:00')] }, three = { serves: [T('14:20'), T('14:50'), T('15:20')], gone: [T('14:00'), T('14:30'), T('15:00')], fresh: [T('14:20'), T('14:50'), T('15:20')] };
+  let looked = 0;
+  for (const set of [close, four, three, ONE_MOVES, BOTH_MOVE]) for (const wide of [...WIDTHS, 205, 218, 260]) for (const now of [T('10:00'), T('13:40'), T('15:10'), T('19:00')]) for (let lo = T('11:00'); lo <= T('17:30'); lo += 2) {
+    if (now >= lo && now <= lo + SPAN) continue;
+    const all = boxes(cookAxisHTML(lo, wide, { ...set, now }), wide), where = `${wide} px, now ${hm(now)}, from ${hm(lo)}`;
+    assert.deepEqual(all.filter((b) => b.flag === 'away').map((b) => b.cls.split(' ')[0]), [now < lo ? 'away-l' : 'away-r'], where);
+    assert.deepEqual(faults(all, wide), [], where);
+    looked++;
+  }
+  assert.ok(looked > 10000);
 });
 
 test('two serving flags with no room side by side: the later is a row down among the times, and the times it would cover are left out', () => {
@@ -160,6 +192,22 @@ test('Placido\'s fix showing: the proposed time is a row down, left of its line 
   assert.deepEqual(says(cookAxisHTML(T('13:40'), W, BOTH_MOVE), W), ['was 14:30: gone', 'serve 14:50: low left']);
   // Near the axis's start the proposed time has no room on the left, and is right of its line.
   assert.deepEqual(says(cookAxisHTML(T('14:20'), W, BOTH_MOVE), W), ['was 14:30: gone', 'was 16:30: gone left', 'serve 14:50: low']);
+});
+
+test('two proposed times with no room in one row: one takes the top row, an old time is left out for it, and in the example no proposed time ever is', () => {
+  // Both courses moved, on the shortest axis, the window from 14:30: 14:50 is 28 px along and 16:50 at the axis's
+  // end, each 109 px wide. The old 14:30 and 16:30 have no room beside them.
+  const W = 196, axis = cookAxisHTML(T('14:30'), W, BOTH_MOVE);
+  assert.deepEqual(says(axis, W), ['serve 14:50: low', 'serve 16:50: left']);
+  assert.deepEqual(faults(boxes(axis, W), W), []);
+  // With room for both in the row below, that's where they are.
+  assert.deepEqual(says(cookAxisHTML(T('14:30'), 480, BOTH_MOVE), 480), ['was 14:30: gone', 'was 16:30: gone left', 'serve 14:50: low', 'serve 16:50: low left']);
+  let looked = 0;
+  for (const set of [BOTH_MOVE, ONE_MOVES]) for (const wide of [...WIDTHS, 205, 218, 260]) for (let now = T('11:00'); now <= T('18:00'); now += 7) for (let lo = T('11:30'); lo <= T('17:30'); lo += 2) {
+    const drawn = flagsOf(cookAxisHTML(lo, wide, { ...set, now }), wide).map((b) => b.what);
+    for (const m of set.fresh.filter((x) => x >= lo && x <= lo + SPAN)) { assert.ok(drawn.includes(`serve ${hm(m)}`), `${wide} px, now ${hm(now)}, from ${hm(lo)}: ${hm(m)}`); looked++; }
+  }
+  assert.ok(looked > 100000);
 });
 
 test('when not every flag has room, an old time is left out first, then "now"; a serving time and a proposed one stay', () => {
