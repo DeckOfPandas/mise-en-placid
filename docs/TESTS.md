@@ -359,6 +359,16 @@ Typing in a kitchen's name, an oven's name, a shelf's name, a zone's note and a 
 
 ## Cook mode
 
+The axis's flags (`views/cook-flags.test.js`), boxed at the widths WebKit draws them:
+
+- **Nothing covers anything:** the example's two courses, Placido's fix with both courses moved and with one, and three courses half an hour apart, at axis widths from 196 to 480 px, with now every six minutes and none, and the window every three minutes: no flag on another flag or a time, none off an end of the axis, none away from its line.
+- The example: no serving flag is ever left out; "now" is only on an axis under 260 px, and never where the window opens.
+- The "now" button a row down under a serving flag that reaches it, from the left of that flag's line and from the right, and up beside one that doesn't.
+- Two serving flags with no room side by side: the later a row down, the times it would cover left out; "now" a row down with them, and pinned at the axis's start at 196 px; side by side from 276 px. It is the later that goes down, whatever "now" would rather, and of three courses the last.
+- A flag pinned to the end of an axis too short for it on either side, and never on one with room.
+- Placido's fix: the proposed time a row down, left of its line or right of it; what is left out first when there's no room.
+- `cookDayHTML()` draws that axis with the real width, courses and time, and a line for every serving time whatever became of its flag.
+
 As HTML (`views/cook.test.js`):
 
 - After any one tick, the rows are in the order of the plan's times, the ticked row's time is what it was, and rows whose times haven't changed are in the order they were in.
