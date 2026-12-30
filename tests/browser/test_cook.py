@@ -548,10 +548,13 @@ CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard, .ckq')].filter((e
 
 @pytest.mark.parametrize('name, still', [('calm', False), ('calm', True), ('rehearsal', False), ('at-stake', False)])
 def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_move_up(state, name, still):
-    page = state(name)
+    # The rehearsal's first card is the turkey coming out, 10 minutes before its time. Finished early it takes its
+    # rest, the second card, with it: the rest starts there and then. So that screen is tall enough for a third card.
+    early = name == 'rehearsal'
+    page = state(name, size=(1366, 1300)) if early else state(name)
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
     before = page.evaluate(CARDS)
-    assert len(before) >= 2
+    assert len(before) >= (3 if early else 2)
     first = page.locator('.ckcard').first
     stops = first.locator('.stops.worded')
     was = at(stops)
@@ -570,7 +573,10 @@ def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_m
     assert before[0][0] not in [c[0] for c in after]
     assert after[0][1] == before[0][1], 'a card is where the ticked one was'
     # Confirming the step at stake can put another at stake, which then comes first.
-    assert before[1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
+    assert before[2 if early else 1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
+    if early:
+        assert before[1][0] not in [c[0] for c in after], 'the rest has started, so it is no longer to come'
+        assert at(page.locator(f'.ckrow[data-id="{before[1][0]}"] .stops')) == ('started', True), 'and its row has it going, as the plan says'
 
 
 def test_a_tap_on_a_row_holds_the_cards_too_and_undo_puts_them_back(state):
