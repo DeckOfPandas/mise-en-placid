@@ -83,7 +83,7 @@ This makes it the plan's own day, about an hour before the main is served and wi
 | 15i | Wait until the bottom line no longer says "Undo", then tap **Going** on the LATE card. The card should stay where it is for 8 seconds, the same size, with Going chosen, then go, and what's under it should slide up. Does anything jump before that? | |
 | 16 | Under "To confirm" at the top of the day, find **Roast potatoes: parboil** and tap its left stop (To do). A box with a striped top appears in the left column. Press **Placido, please fix this!** How long until he answers? | |
 | 16a | His bubble should say a new serving time and how many steps move. In the day, do the bars that would move show a faint copy where they were, and do their rows say "Was" and a time? | |
-| 16b | Press **Do it**. Does the bottom line say "Placido's fix is in", and do the moved rows still say "Was"? Then press **Undo**. | |
+| 16b | Are his two buttons **Not now** on the left and **Make it so** on the right, each on one line? Press **Make it so**. Does the bottom line say "Placido's fix is in", and do the moved rows still say "Was"? Then press **Undo**. | |
 | 16c | With the striped box showing, is the big card under NEXT still there, whole, and the **Any time** button if there is a job for it? (The smaller cards and the "Oven and wash-up" line give way first.) If anything in the column ends in "…", which line? | |
 | 17 | Leave it alone for longer than the iPad's Auto-Lock time (Settings → Display & Brightness). Does the screen stay on? Is there a line under the row of pages saying it can't keep the screen on? | |
 | 18 | Switch away and back, then wait again. Does it still stay on? | |
@@ -159,7 +159,7 @@ These came with the small fixes.
 | 22u2 | The same in a hob zone, a shelf, a step on Food (its name, then its minutes), a reminder, a job and a course. Did return ever do something you didn't expect, or add two rows? | |
 | 22v | On Kitchen, open the **Double oven**. Does **Heats up from cold in (mins)** say 10? Make it 20. On Plan, with **Show whole day**: is "Double oven: turn on" now 20 minutes before the turkey goes in? Put it back to 10. | |
 | 22v2 | Time your own ovens from cold to 180°C once, and put the minutes in. What were they? | |
-| 22w | On Food, clear the **Date**, then press **Start cooking**. Does the box in the left column say "This plan has no date yet." with **It's today** and **Rehearse it** side by side, neither cut off? | |
+| 22w | On Food, clear the **Date**, then press **Start cooking**. Does the box in the left column say "This plan has no date yet." with **Rehearse it** on the left and **It's today** on the right, side by side, neither cut off? | |
 | 22w2 | Press **It's today**. Does the box go and cook mode start, with the clock's real time? On Food, is the **Date** today's? | |
 
 ## 5. No wifi, and bad wifi

@@ -124,7 +124,7 @@ export function fixHTML(P, proposal) {
     const [head, ...rest] = proposal.text.split(/(?<=\.) /);
     const acts = proposal.kind === 'none'
       ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
-      : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
+      : `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button><button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button>`;
     return `<div class="says" role="status">${BOT}<div class="bubble"><p><b>${mono(head)}</b> ${mono(rest.join(' '))}</p><div class="fixacts">${acts}</div></div></div>`;
   }
   return `<div class="fixbox">${badge('broken', { big: true })}<p><b>${mono(bad[0].msg)}</b>${bad.length > 1 ? ` <span class="more">${esc(t('fix.more', { n: bad.length - 1 }))}</span>` : ''}</p>

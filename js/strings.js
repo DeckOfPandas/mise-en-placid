@@ -38,7 +38,6 @@ export const STRINGS = {
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
   'cook.exitShort': 'Exit', // temporary
-  'cook.fixDo': 'Do it',
   'cook.rehearsal': 'Rehearsal',
   'cook.next': 'Next',
   'cook.asleep': 'The screen may go dark.',

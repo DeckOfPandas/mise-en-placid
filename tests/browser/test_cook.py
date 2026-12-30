@@ -440,13 +440,32 @@ def test_a_minute_without_a_touch_takes_the_list_to_its_top(state):
 
 # ---------- Placido's fix ----------
 
+@pytest.mark.parametrize('size', [(390, 844), (1366, 1024)], ids=['390', '1366'])
+def test_placidos_two_buttons_are_one_line_each_with_not_now_on_the_left_and_make_it_so_on_the_right(state, size):
+    page = state('placido', size=size)
+    acts = page.locator('.ckslot .fixacts button')
+    assert acts.all_inner_texts() == ['Not now', 'Make it so'], 'in the page as on the screen, so Tab follows it'
+    no, do = (b.bounding_box() for b in acts.all())
+    assert abs(no['y'] - do['y']) < 0.5 and no['height'] == do['height'] and no['x'] + no['width'] < do['x'], 'side by side, "Not now" first'
+    for b in acts.all():
+        # Its words are on one line, and none is cut off.
+        tops = b.evaluate("(e) => { const r = document.createRange(); r.selectNodeContents(e); return [...new Set([...r.getClientRects()].map((x) => Math.round(x.top)))]; }")
+        assert len(tops) == 1 and b.evaluate('(e) => e.scrollWidth <= e.clientWidth'), b.inner_text()
+    row = page.locator('.ckslot .fixacts').bounding_box()
+    assert abs(no['x'] - row['x']) < 1 and abs(do['x'] + do['width'] - row['x'] - row['width']) < 1, 'the two fill the row'
+    assert 'primary' in acts.nth(1).get_attribute('class') and 'secondary' in acts.nth(0).get_attribute('class')
+    acts.nth(0).focus()
+    page.keyboard.press('Tab')
+    assert page.evaluate('document.activeElement.dataset.act') == 'fixdo'
+
+
 def test_the_fix_is_previewed_then_done_then_undone(state):
     page = state('placido')
     main = lambda: page.locator('.ckserve .time').inner_text()
     assert page.locator('.dbar.ghost').count() > 3 and 'was 14:30' in page.locator('#cookHead').inner_text()
     assert main() == '14:30', 'nothing is changed yet'
     do, no = page.locator('[data-act=fixdo]').bounding_box(), page.locator('[data-act=fixno]').bounding_box()
-    assert do['width'] == no['width'] and do['height'] == no['height'] == 52 and round(no['x'] - do['x'] - do['width']) == 14
+    assert do['height'] == no['height'] == 52 and round(do['x'] - no['x'] - no['width']) == 14, '"Not now", 14 px, then "Make it so"'
     page.locator('[data-act=fixno]').click()
     assert page.locator('.fixbox').count() == 1 and page.locator('.dbar.ghost').count() == 0
     before = page.locator('#cookRows').inner_html()

@@ -353,7 +353,7 @@ Typing in a kitchen's name, an oven's name, a shelf's name, a zone's note and a 
 
 - Entering a one-line text or number field by Tab or by a click selects what's in it, so that typing replaces it; a second click puts the cursor down, and a redraw selects nothing again. A note of several lines keeps its text and takes Enter as a new line; a time is left as it is.
 - Enter moves along a row of kit, a pan, a hob zone, a shelf, a job, a course, a reminder and a step's editor, taking in what was typed; from the last field it adds exactly one row and puts the cursor in its first field, selected. Held down, Enter moves once and adds once. In a name typed in place, a list and a part's own details, Enter keeps its meaning and adds nothing.
-- With no date, cook mode's banner has "It's today" and "Rehearse it" side by side; "It's today" saves today's date, and the stops work. With a date that isn't today there is only "Rehearse it".
+- With no date, cook mode's banner has "Rehearse it" and "It's today" side by side, in that order; "It's today" saves today's date, and the stops work. With a date that isn't today there is only "Rehearse it".
 - The logo is the page's one `h1` and a link to Plan, 48 px tall, reached by Tab.
 - Told it is shown as an app of its own (Chromium only), the header is 16 px taller with its content 16 px lower, and so is cook mode's top.
 - An oven's heating time is 10 on Kitchen; changing it moves the oven's "turn on" row on Plan; emptied, it is saved as nothing and counts as 10; an oven that doesn't roast has no such field.
@@ -377,7 +377,8 @@ As HTML (`views/cook.test.js`):
 - The fold's counts, done and not confirmed, and that Show puts those rows back in time order.
 - Titles say the food first, reminders included.
 - The preview: every row that would move says "Was" and its old time, shows its new one and keeps its place; a bar's ghost is as far behind it as it moves; nothing else has a ghost; rows under way say they stay; the old serving flag and line fade and the new ones are there.
-- Placido's bubble gives the number of steps that move, and after Do it "Was" is on those rows only, for as long as the fix can be undone. Undoing the fix puts a step ticked since back at the time the plan first had.
+- Placido's two buttons, in cook mode and on Plan: "Not now" then "Make it so" in the page, the second the primary one; one "OK" where he can do nothing.
+- Placido's bubble gives the number of steps that move, and after "Make it so" "Was" is on those rows only, for as long as the fix can be undone. Undoing the fix puts a step ticked since back at the time the plan first had.
 - The status slot: the late card for one late job, bands for more, "and 2 more late" from a third; the not-confirmed band, whole and shrunk. A job at stake is the first card.
 - The next course at the foot; the last line's count; another day's banner, with every tick off.
 - Held cards: none comes or goes, and a ticked one shows its new stop.
@@ -451,7 +452,7 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/sho
 - **The stops keep their size** at 1366, 1180, 1024, 820, 700, 699 and 390 px wide: every control 52 px tall, every stop at least 44 wide, 136 across where they're shapes; beside the time and title from 700 px, under the title below it.
 - **Everything in the Key can be reached,** at 1366 × 1024, 1024 × 1366, 390 × 844, 1366 × 700 and 390 × 500: the sheet is all on screen, the switch is beside Close (under it on a phone), the top row stays in view when the Key is scrolled to its end, the version is in view there, no swatch runs into its words, and at 1366 × 1024 nothing needs scrolling.
 - Show and Hide; a tap that just misses a stop does nothing, and the rest of the row opens its sheet; a minute without a touch takes the list to its top, and a touch starts the minute again.
-- The fix: previewed with nothing changed, "Do it" and "Not now" the same size and 14 px apart, done, "Was" still there a minute later, and undone.
+- The fix: previewed with nothing changed, "Not now" then "Make it so" the same height and 14 px apart, done, "Was" still there a minute later, and undone. At 390 and 1366 wide the two are side by side, each on one line with nothing cut off, filling the row, the pink one on the right, and Tab goes from "Not now" to "Make it so".
 - **The only ways out are "Exit cook mode" and the pages:** the only links are the button, to Plan, and Cook, Plan, Food and Kitchen, with each kind of sheet open too, the oven and wash-up line's and an any-time job's among them; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
 - **A wake lock is requested** on entering, on coming back into view and on coming back from Plan; the line under the controls shows when it's refused.
 - Each tap works the plan out once.

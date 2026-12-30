@@ -189,7 +189,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 - **Nothing floats,** so nothing ever covers a row or a stop: the list scrolls under the stuck row, the axis and the last line, never behind anything else.
 - **Not in cook mode:** the header, rehearsal bar and footer, Kit used and the view toggles. Its only links are **Exit cook mode**, which goes to Plan, and its pages, **Plan**, **Food** and **Kitchen**, all in the column. Esc closes a sheet, then the any-time panel, then goes to Plan. Leaving by the button or by a page keeps what was ticked, the rehearsal and its time. The plan's name can't be edited. A recipe's address is shown, not linked.
 - **Keeps the screen awake** (Wake Lock API): asked for on entering, and again when the app comes back into view. If it's refused, one quiet line under the controls says "The screen may go dark."
-- **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. The stops are off. A plan with no date says "This plan has no date yet." with **It's today** and, beside it, **Rehearse it**: "It's today" gives the plan today's date, and cook mode starts for real.
+- **Not the plan's day:** a banner in the column says "Not today. This plan is for 27 Dec." with **Rehearse it**. The stops are off. A plan with no date says "This plan has no date yet." with **Rehearse it** and, on its right, **It's today**: "It's today" gives the plan today's date, and cook mode starts for real.
 
 **The now column,** from the top:
 
@@ -252,15 +252,15 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
 - **The Key** opens as a sheet over the timeline. Its title, the Light / Auto / Dark switch and Close are in one row at the top, which stays in view; on a phone the switch has the line under Close. The version is its last line. On a 13-inch iPad it shows whole; on a shorter screen it scrolls inside itself, and the sheet never runs off the screen.
 - **After 60 seconds without a touch** the list goes back to its top.
 
-**Placido's fix is previewed before it's applied.** "Placido, please fix this!" puts his bubble where the broken box was: the headline ("Serve the main at 14:50, not 14:30."), what else moves ("Pudding moves to 16:50. 17 steps move 20 minutes later. 2 table jobs move too."), then **Do it** and **Not now** (cook mode's bubble has no room for Plan's "Make it so"). The number is of steps and oven moments, and is always given; table jobs have their own sentence. While the bubble shows, the timeline shows the plan as it would be:
+**Placido's fix is previewed before it's applied.** "Placido, please fix this!" puts his bubble where the broken box was: the headline ("Serve the main at 14:50, not 14:30."), what else moves ("Pudding moves to 16:50. 17 steps move 20 minutes later. 2 table jobs move too."), then **Not now** and, on its right, **Make it so**, as on Plan: each as wide as its words need, the two filling the row, on one line at every width. The number is of steps and oven moments, and is always given; table jobs have their own sentence. While the bubble shows, the timeline shows the plan as it would be:
 
 - a bar that would move is drawn at its new time, with a ghost at its old one;
 - its row shows the new time and "Was 13:45";
 - a row that's under way says "stays where it is";
 - the old serving flag fades and reads "was 14:30"; the new one reads "serve 14:50";
-- rows keep their places, so the times may be out of order until **Do it**.
+- rows keep their places, so the times may be out of order until **Make it so**.
 
-**Do it** applies it, and the rows slide to their places. The rows it moved keep "Was 13:45" for as long as its Undo shows. **Not now** brings the broken box back.
+**Make it so** applies it, and the rows slide to their places. The rows it moved keep "Was 13:45" for as long as its Undo shows. **Not now** brings the broken box back.
 
 ### Food (the editor): `#dishes` in the prototype, `#food` here (redirect `#menu` and `#dishes`)
 
@@ -560,7 +560,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 ### Placido, please fix this!
 
 - Whenever something is **broken** (a food won't be ready by its serving time, or a clash), the **broken box** appears at the top of Plan, cook mode and Food: hazard stripes across its top, the "!" badge, the problem in one sentence, and a pink **Placido, please fix this!** button.
-- Pressing it swaps the box for Placido, in a speech bubble, with **one proposal, never a list**, and **Make it so** / **Not now**:
+- Pressing it swaps the box for Placido, in a speech bubble, with **one proposal, never a list**, and **Not now** / **Make it so**, the one that goes ahead on the right and second in the page, so Tab reaches them as they're seen:
   - **Running late:** push serving back in 5-minute steps until nothing is late and no new clash appears. Later courses move by the same amount, and so do their table jobs. "Serve the main at 14:50, not 14:30. Pudding moves to 16:50. 2 table jobs move too. Sprouts go in the single oven instead. Everything else is fine." It names up to two oven moves for steps not yet started. Cook mode also says how many steps move, and shows the fix on the timeline first (above).
   - **A plain clash:** the smallest single "ready earlier" (PLANNER.md, section 6), of something that hasn't started.
   - **No fix:** say so plainly, with an **OK**.

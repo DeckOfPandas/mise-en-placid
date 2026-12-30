@@ -134,7 +134,8 @@ function lateHTML(l, P, card) {
 // How many aren't confirmed: they're in the list, as its "To confirm" group, and so is the button for all of them.
 const unconfirmedHTML = (n) => `<div class="band">${badge('ask', { big: true })}<b>${esc(t('toConfirm.column', { n }))}</b></div>`;
 
-// The broken box, or Placido in its place. Its sentence opens the whole list.
+// The broken box, or Placido in its place. Its sentence opens the whole list. Of his two buttons the one that goes
+// ahead is on the right, and second in the page, so that Tab reaches them in the order they are seen.
 function brokenHTML(P, proposal) {
   const bad = problems(P);
   if (!bad.length) return '';
@@ -144,7 +145,7 @@ function brokenHTML(P, proposal) {
   }
   const { head, rest } = proposal.said;
   const acts = proposal.kind === 'none' ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
-    : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('cook.fixDo'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
+    : `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button><button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button>`;
   return `<div class="says" role="status">${BOT}<div class="bubble"><p class="head"><b>${esc(head)}</b></p>${rest ? `<p class="d">${esc(rest)}</p>` : ''}<div class="fixacts">${acts}</div></div></div>`;
 }
 
@@ -296,7 +297,7 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>`;
   const notes = `${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
-    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
+    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts"><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button>${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}</div></div>` : ''}`;
   const serve = course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : '';
   if (any) {
     return `${top}${notes}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
