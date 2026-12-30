@@ -256,6 +256,7 @@ Runs after timing (section 1) and before placing (section 2).
 - **Windowed** hands-on steps, latest first: try their latest start, then 5 minutes earlier, and so on, down to the window's start. Take the first start where the overlap with fixed and already-fitted hands-on steps is under `cooks`. Move the step there, and pull earlier steps of the same part back if they now overlap it.
 - If the step ends less than 5 minutes after its window opens, it's **critical**: no line on the plan, and a "Check this". If nothing fits, a "Check this" ("Not enough hands…") and it stays at its latest start.
 - The result is each step's **latest start** from here on. Greedy is fine: the prototype does exactly this.
+- **Ticks leave out messages, never steps.** The plan's ticks are read here for one thing: a step whose tick is `done`, or `started` at another time than its fitted start, and isn't `assumed`, raises none of the three "Check this" items, and isn't counted or named in a group of fixed steps. It still takes its place when the others are fitted, so no tick changes any step's latest start.
 
 ## 6b. Progress
 

@@ -466,6 +466,7 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - Each plan says **how many cooks you can count on** (default 1). It's a guaranteed minimum; extra helpers are a bonus.
 - Placido treats hands-on steps as needing one cook each. Steps without a window are fixed; if more of them overlap than there are cooks, that's a "?" naming them.
 - Steps with a window are fitted around the others, each starting as late as it can without overlapping more hands-on jobs than there are cooks. A window squeezed to nothing (less than 5 minutes) loses its line and gets the "?" badge: "Sprouts: trim and halve has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs." A window too small to fit at all is a "?" too.
+- **A warning goes when its job is over.** A step someone has finished, or started at another time than the plan has it, drops out of all three: it isn't counted or named among jobs that overlap, and its own "no wiggle room" or "not enough hands" goes. One that's only assumed finished stays. Every other step stays fitted where it was: a tick never moves a row nobody touched.
 - Never "!": helpers often turn up.
 
 ### Grill and microwave steps
