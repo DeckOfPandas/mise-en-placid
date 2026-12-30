@@ -371,15 +371,20 @@ def test_a_serving_time_changed_and_put_back_in_one_visit_puts_a_rest_brought_fo
         box.evaluate("(el, at) => { el.value = at; el.dispatchEvent(new Event('change', { bubbles: true })); }", at)
         page.clock.run_for(50)
         return rest_of(a, page)
+
+    def leave():
+        # Another control takes the focus. Tab would not do: in Chromium it moves among the box's own hours and minutes.
+        page.locator('[data-edit=course][data-field=name]').first.focus()
+        assert box.evaluate('(el) => document.activeElement !== el'), 'the box still has the focus'
     # Without leaving the box: each time is worked out from the plan as it was at the first change.
     assert to('14:10') == [765, 830], 'the meal 20 minutes sooner brings the end of the rest in'
     assert to('14:30') == [765, 850], 'and put back in the same visit, the rest ends when it did'
     assert to('14:10') == [765, 830]
     # Once the box has been left, 14:30 is a new change: the rest does not grow again.
-    page.keyboard.press('Tab')
+    leave()
     box.focus()
     assert to('14:30') == [765, 830]
-    page.keyboard.press('Tab')
+    leave()
     page.clock.run_for(50)
     assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'
     page.evaluate("location.hash = '#plan'")
