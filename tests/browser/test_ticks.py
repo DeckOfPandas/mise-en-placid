@@ -266,7 +266,8 @@ def test_a_tick_does_not_end_the_undo_of_a_fix(wrong):
     page.locator(f'#dayRows {GO}').first.click()
     page.clock.run_for(9_000)
     assert 'Placido’s fix is in. Main at 14:50' in page.locator('#undoBar').inner_text()
-    made = lambda: [{k: v for k, v in x.items() if k != 'due'} for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
+    # What a move writes on a tick to hold it, `due` and a rest's `until`, is not what was ticked.
+    made = lambda: [{k: v for k, v in x.items() if k not in ('due', 'until')} for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
     ticked = made()
     page.locator(UNDO).click()
     assert times(a, page) == ['14:30', '16:30']
