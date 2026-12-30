@@ -106,16 +106,18 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 - Finished rows fold into one line ("9 done", tap to show), with a pink tick badge.
 - Rows are 64px, with 22px bars: the three stops, the time in 19px mono, a 19px bold title that may wrap to two lines, and one line of 14px detail.
 - Every row has its stops, including oven on, oven off and wash-up.
-- Titles read food first, then action: "Roast potatoes: roast in hot fat". Inside a line, the names of kit, shelves and setups lose their first capital, unless the name starts with a word in capitals: “large roasting tin”, but “MC 42 deep”.
+- Titles read food first, then action: "Roast potatoes: roast in hot fat". Inside a line, the names of kit, shelves and setups lose their first capital, unless the name starts with a word in capitals: “large roasting tin”, but “QZ 90 deep”.
 - Finished rows fold into the top line. Rows not confirmed sit in the “To confirm” group at the top of the list, and what is under way follows. A last line says how many jobs are still to go: “14 to go before the main goes out”.
 - The window opens at "now": about 20 minutes back and two hours ahead. It can be dragged sideways to see the rest of the day, with a finger, the mouse or a sideways scroll, as far as the plan’s first and last rows. While now is out of view, a “now” flag sits at that edge of the axis, and a tap on it brings the window back. The window also comes back by itself a minute after it was last moved. So does the list: after a minute without a touch it scrolls back to its top, in one column and in two. Kept on 29 December, as it suits a kitchen with busy hands. A drag never ticks a job or opens a sheet. Changed on 27 December: the window used to be fixed.
+
+**Flags never overlap.** At any width, wherever the timeline is dragged to, no flag covers another flag or a time. Where two serve flags don’t fit side by side, the later one goes a row down, among the times, and the times it would cover are left out. Decided on 30 December (issue 94).
 
 ### Not in cook mode
 
 - No "Show next 4 hours / Show whole day" or "Order by" toggles; those stay on Plan.
 - No floating buttons. The pages toggle and Key live in the column, so nothing covers a tick.
 - The plan name is not editable here.
-- “Exit cook mode” and the pages toggle are the only ways out of cook mode to an editing page; an issue opens in a sheet.
+- “Exit cook mode”, the pages toggle and the Escape key are the only ways out of cook mode to an editing page; an issue opens in a sheet. With a sheet or the any-time panel open, Escape closes that first. Escape was added here on 30 December.
 
 ### The day going wrong
 
@@ -125,7 +127,7 @@ About 440px wide, tinted custard, with a 4px pink right edge. It never grows. Fr
 ### Decided on 17 December
 
 - **When the now column is full,** things give way in a fixed order. The status slot comes first: the broken box or Placido’s bubble, then late, then not confirmed. The full Next card always shows. The queue fills what is left, as many whole cards as fit, up to four, and gives way from its last card; then the oven and wash-up line goes. The “Any time” button stays. “Could do” is now the “Any time” button. One late job alone is the full late card; two or more are one-line bands, and a third and beyond read “and 2 more late”.
-- **After “Do it”,** moved rows keep saying “Was 13:45” for as long as the Undo line is showing.
+- **After “Make it so”,** moved rows keep saying “Was 13:45” for as long as the Undo line is showing.
 - **A light and dark switch** sits inside the Key.
 - **Below about 1100px wide,** the now column sits above the timeline. A 13-inch iPad in landscape gets the two-column layout.
 - **Rows are ordered by when each job can now happen,** not by when they were ticked. A tick changes a row’s tick and status line but not its place.
@@ -148,7 +150,7 @@ Placido has a solid pink face with ink lines, and he speaks in pink-outlined spe
 - **Bubble:** cream fill, 3px pink outline, 16px corners, a small tail pointing at his face. Nothing else in the app has a pink outline.
 - **Voice:** first person. "I chose an oven, shelf and kit for 14 steps."
 - **Where he speaks:**
-  - his fix on the day, with a pink "Do it" and an outlined "Not now";
+  - his fix on the day, with an outlined "Not now" and, to its right, a pink "Make it so";
   - his verdict on Food, naming and linking any pinned step;
   - why he chose an oven, when the choice is surprising;
   - the first-visit welcome, with three numbered links;
@@ -183,7 +185,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 
 | Style | Look | Used for |
 | --- | --- | --- |
-| Primary | Pink fill, ink text, ink border | The one main action in view: "Make it so" (in cook mode, "Do it"), "Placido, please fix this!", "Start cooking" |
+| Primary | Pink fill, ink text, ink border | The one main action in view: "Make it so", "Placido, please fix this!", "Start cooking" |
 | Secondary | Ink outline, ink text | Everything else that is a button |
 | Add | Dashed ink outline, "+" | Every "add", with no exceptions |
 | Quiet | Bold ink text with a pink underline | Links and low-stakes actions |
@@ -191,7 +193,7 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - One removal style: a quiet "✕ Remove …", never the filled button. At the end of a table row it is a bare "✕" with a spoken label. In a confirm box, "Keep it" is the filled default.
 - One verb: "Remove".
 - Every control has a visible pressed state.
-- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, the pages toggle is 44px and “Key” is 48px, and “Placido, please fix this!”, “Do it” and “Not now” are 52px. The three stops are 52px tall wherever they appear, and each stop is at least 44px wide.
+- Heights: 52px on Plan and 48px elsewhere. The rehearsal bar is 48px on every page, like the header. In cook mode, the pages toggle is 44px and “Key” is 48px, and “Placido, please fix this!”, “Make it so” and “Not now” are 52px. The three stops are 52px tall wherever they appear, and each stop is at least 44px wide.
 - Native controls (select, checkbox, number and file inputs, placeholders) are themed to match in both themes.
 
 * Two more styles, built in step 2. **Toggle:** joined segments with the chosen one filled in ink, for the view toggles, the theme switch and the kitchen picker. **Row:** a whole row you can press, for Plan rows, step rows and food cards.
@@ -202,6 +204,12 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 
 - Disabled: a solid 2px outline in the pale line colour, muted text and no fill. A disabled add keeps its dashes. Dashes otherwise always mean “add”.
 - In cook mode, the pages toggle and “Key” sit in the now column. Nothing may cover a row or a tick.
+
+**Which side a button goes,** decided on 30 December (issue 73).
+
+- The button that goes ahead is on the right: “Done”, “Make it so”, “It’s today”, and the button that makes a new shelf setup. The one that cancels, puts off or removes is to its left. In the confirm boxes that means “Keep…” on the left and “Remove” on the right, as they were.
+- In the Food editor, “✕ Remove …” is at the left end of the foot and “Done” at the right end.
+- “Make it so” is the button on Placido’s fix everywhere, cook mode included. Its two buttons are as wide as their words need, so that it stays on one line.
 
 ### Spacing and layout
 
@@ -218,6 +226,15 @@ These are starting values, to be tuned once in the kitchen sink and then used ev
 - **No passwords, names or email addresses.** Changed on 29 December: plans will save online, encrypted. See “Saving online and sharing” below. Until that is built, a plan moves from laptop to iPad as a downloaded file, loaded inside the Home Screen app, and the app prompts for Add to Home Screen. The app shows when the plan was last backed up.
 - **Unreadable saved data is announced,** with a way to download the unreadable copy. The app never falls back to the starter plan in silence.
 - **A rehearsal is loud:** the solid pink "REHEARSAL" tag in cook mode and an equivalent on Plan.
+
+### When a step finishes early
+
+Decided on 30 December (issue 85).
+
+- **Only a rest moves up.** When someone says a step has finished before the plan expected, a rest that comes straight after it starts then, and lasts until it was due to end anyway. Every other step keeps its time.
+- **Resting too long.** If the last step of a part or of the finishing steps now starts so early that the food would wait longer than it “can sit for”, by 5 minutes or more, it is “Check this”, in the words already used for food that is ready too soon.
+- **It holds still after that.** Moving the meal, by hand or by Placido’s fix, doesn’t lengthen or restart a rest that has begun.
+- **Not included:** an estimate made while the step is still going (issue 87).
 
 ### Shelf setups
 
@@ -263,7 +280,7 @@ Decided on 27 December. Nothing new is drawn: the hob group in the step editor c
 - **Placido chooses the saucepan.** “Cooks in” on a hob step offers “Nothing”, “Placido decides”, and each pan, frying pan and casserole by name. “Placido decides” shows “At least”: small, medium or large. He takes the smallest free pan that is big enough, prefers a clean pan to one that needs washing, and keeps the pan he chose before unless it has to change, as he does with tins. A new hob step starts on “Nothing”, unless it comes straight after a hob step: then it starts with that step’s choice, “Placido decides” and its “At least” included (issue 60). Steps in plans made before this keep what they have.
 - **A pan is a “Pan” or a “Frying pan”** in Kitchen’s Type list. Placido only ever chooses a “Pan”. A frying pan or a casserole is set on the step by hand.
 - **When nothing is free,** the plan is broken, and the issue names the step and the time: no zone is free, or no pan big enough is free.
-- **How it shows.** A result line under the hob fields: “Goes on: Top left, in the medium Ingenio saucepan”. Everywhere else the names of the zone and the pan show as they did, with no mark for who chose them.
+- **How it shows.** A result line under the hob fields: “Goes on: Top left, in the medium saucepan”. Everywhere else the names of the zone and the pan show as they did, with no mark for who chose them.
 - **Not yet:** a zone’s power or size, reordering zones on Kitchen, changing a zone from a sheet mid-cook, and Placido choosing a frying pan.
 
 ### Food page
@@ -284,6 +301,11 @@ Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjo
 
 * **“+ Add a food” is at the foot of the menu as well as the top,** always, however long the menu is. Decided on 27 December (issue 59).
 
+**Removing and naming a part,** decided on 30 December (issues 75 and 81).
+
+- “✕ Remove this part” is at the foot of every part’s steps, not only in its About. “Finish and serve” has “✕ Remove the finishing steps” in the same place. A food’s only part has neither: the food itself is removed.
+- A tap on the “About the …” title in a part’s editor puts the cursor in its Name, with the name selected.
+
 ### A part needed for another part
 
 Decided on 27 December (issue 58). Reference: [Needed for](https://claude.ai/artifact/JyHjotYcWDbxJ6rVxSMoLY#artboard-NeededFor).
@@ -291,10 +313,12 @@ Decided on 27 December (issue 58). Reference: [Needed for](https://claude.ai/art
 - **A part says what it is needed for.** “Needed for” on a part’s About offers “Serving”, each step of the food’s other parts, and each of those steps’ reminders: “Ham: roast, at Glaze”. A food with one part has no such field.
 - **The part is timed backwards from that moment** instead of from serving. “Required this many mins before” and “Can sit for” count from that moment. A reminder that repeats means its first time.
 - **The same food only.** A part can’t be needed for a step of another food.
-- **If the step, the reminder or its part goes,** the part is needed for serving again. The question asked before removing it says so: “The glaze is needed for it, and will be needed for serving instead.” “Undo changes” in a step’s editor puts back a “needed for” that removing a reminder there took away. Decided on 29 December.
+- **If the step, the reminder or its part goes,** the part is needed for serving again. The question asked before removing it says so: “The glaze will be needed for serving instead.” “Undo changes” in a step’s editor puts back a “needed for” that removing a reminder there took away. Decided on 29 December.
 - **Running late.** A part that won’t be ready for its moment is flagged “Check this”, and the line names what it is needed for. Nothing else moves, and the food is not late because of it.
 - **In cook mode,** what is at stake for such a part counts to its own moment, not to serving: “If it hasn’t started, there’s 12 mins before the ham needs it.”
 - **Not yet:** a step that waits for something in another food, such as gravy that needs the ham’s juices.
+
+* **The late card keeps saying what it is late for,** once the job has been answered “To do”: “Should have started 15:00. It will be 20 mins late for the sticky marmalade ham.” Decided on 30 December (issue 96).
 
 ### Kitchen page
 
@@ -304,7 +328,7 @@ Decided on 23 December. References: [Kitchen](https://claude.ai/artifact/JyHjotY
 - **An oven is a card** that folds. Folded, it shows a small picture of each of its shelf setups.
 - **A shelf setup is a picture of the inside of the oven, to scale.** A shelf is a line and its headroom is the space above it, measured down from the top. A shelf with the same name in every setup is a thick ink line at the foot of its space, drawn at one height in all of them, and is labelled “Stays put”. The others are purple lines, labelled “Moves”. A shelf with the same name in some setups but not all is drawn at one height in those setups too, and its label names them: “Same place in Two shelves”. The labels are plain words, not buttons.
 - **The pictures are the tabs** for a table of that setup’s shelves: order, name, headroom, crisps well, stays put or moves, and what fits. Where the tabs and “+ Add a shelf setup” don’t fit on one line, the button goes under the table, so it is never scrolled out of sight.
-- **What fits** gives whichever list is shorter: “Only MC 42 medium”, or “Everything but LC 37 cast iron, which is too big for this oven”.
+- **What fits** gives whichever list is shorter: “Only QZ 90 medium”, or “Everything but WX 50 cast iron, which is too big for this oven”.
 - **Adding a setup** asks which shelves stay exactly where they are, and starts with only those.
 - **Shelves can be reordered.** The top one comes first, because that is the one under the grill. A new shelf goes in at the top and takes half the headroom of the shelf that was first, so the picture still adds up.
 - **Tables** have one header row and rows of about 52px. In a table, a remove is a bare “✕” at the end of the row, and the confirm box names what is going.
@@ -399,7 +423,7 @@ Raised by the code, and decided on 16 December:
 Decided on 27 December and not built yet (issue 61):
 
 - A step that is finished, or was started at another time, drops out of the check for more hands-on jobs than cooks.
-- A step started early is drawn where it happened.
+- A step started early is drawn where it happened. Built: its bar is at its real time, and its row keeps the plan’s time.
 - Two of the planner’s numbers stay as they are: the cost of changing an oven’s temperature within 10 minutes of food coming out, and the 15 minutes within which turning the grill on or off counts as the switch.
 
 For later phases:
