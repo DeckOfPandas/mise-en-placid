@@ -449,6 +449,31 @@ test('"All went to plan" confirms a longer rest at the times it has', () => {
   assert.equal(d.says('12:50', 'rest'), '12:45–14:10 started');
 });
 
+// The turkey went in 10 minutes early, at 10:15, and nobody said it came out: at 13:20 it's taken to have, at 13:15.
+test('"All went to plan" brings no rest forward, so it leaves nothing to confirm', () => {
+  const d = day();
+  d.stop('10:15', 'roast', 'started');
+  assert.equal(d.says('13:20', 'roast'), '10:15–13:15 done?');
+  assert.ok(notConfirmed(d.at('13:20')).length > 1);
+  confirmAll(d.plan, d.at('13:20'));
+  assert.deepEqual(notConfirmed(d.at('13:20')), []);
+  assert.equal(d.says('13:20', 'roast'), '10:15–13:15 done');
+  assert.equal(d.says('13:20', 'rest'), '13:25–14:10 notStarted');
+  assert.equal(d.row('13:20', 'rest'), '13:25');
+  assert.equal(d.plan.progress[d.ids.roast].settled, true);
+  // The rest is still to do a minute before its own time.
+  assert.equal(d.says('13:24', 'rest'), '13:25–14:10 notStarted');
+  // Someone then says when it came out: that does bring the rest forward.
+  setWhen(d.plan, d.at('13:21'), d.ids.roast, T('13:10'));
+  assert.equal(d.says('13:21', 'rest'), '13:10–14:10 started?');
+  // Confirmed by its own stop, not by the button, the same finish is someone saying so.
+  const own = day();
+  own.stop('10:15', 'roast', 'started');
+  own.stop('13:20', 'roast', 'done');
+  assert.equal(own.says('13:20', 'roast'), '10:15–13:15 done');
+  assert.equal(own.says('13:20', 'rest'), '13:15–14:10 started?');
+});
+
 /* ---------- a rehearsal, and a saved plan ---------- */
 
 test('in a rehearsal the rest moves up in the same way, and nothing of the day changes', () => {

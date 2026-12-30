@@ -161,10 +161,12 @@ export const notConfirmed = (P) => [...P.blocks, ...P.jobs, ...P.extras, ...P.re
 
 // "All of them went to plan": returns how many it confirmed.
 // It's undone from the plan, until the next tick or change: there's a lot to check.
+// A step it finishes is `settled`: it went to plan, and nobody said when it finished, so it brings no rest forward
+// and the press leaves nothing new to confirm.
 export function confirmAll(plan, P) {
   plan.undoAll = { progress: structuredClone(plan.progress || {}), at: P.now };
   const store = storeOf(plan), all = notConfirmed(P);
-  for (const x of all) store[idOf(x)] = { ...asPlanned(x), ...keptOf(store[idOf(x)]) };
+  for (const x of all) store[idOf(x)] = { ...asPlanned(x), ...(x.step && x.state === 'done' && { settled: true }), ...keptOf(store[idOf(x)]) };
   return all.length;
 }
 

@@ -117,7 +117,7 @@ Progress = {
                                            // or on another day a move by hand writes down only a rest brought forward
   due: minutes | undefined,                // when it was due, kept from when the plan first moved after it began
   until: minutes | undefined,              // a rest: when it was to end, kept in the same way
-  settled: true | undefined                // done because a later step was ticked: nobody said when it finished
+  settled: true | undefined                // done because a later step was ticked, or by "went to plan": nobody said when it finished
 }
 ```
 
