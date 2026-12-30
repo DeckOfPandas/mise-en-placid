@@ -113,7 +113,10 @@ pan is left to Placido, and for any hob step that has begun.
 Progress = {
   state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null,
   saidAt: minutes | undefined,             // when someone said it's not started or, once its time was up, still going
-  assumed: true | undefined                // nobody ticked it: written down when something moved the plan
+  assumed: true | undefined,               // nobody ticked it: written down when something moved the plan
+  due: minutes | undefined,                // when it was due, kept from when the plan first moved after it began
+  until: minutes | undefined,              // a rest: when it was to end, kept in the same way
+  settled: true | undefined                // done because a later step was ticked: nobody said when it finished
 }
 ```
 
@@ -135,6 +138,8 @@ An explicit `notStarted` matters: with no entry at all, a step whose time has pa
 `notStarted` holds for steps due at or before `saidAt`; one the plan has since moved later is due afresh. With no `saidAt`, it always holds. A change that puts something in the past before it came due writes one too.
 
 `started` with no `saidAt` is taken to be done, on the day, once its time is up. With one, it's still going if it was due to end at or before then.
+
+`due` is the time a row keeps, and what "finished early" is counted from (`docs/PLANNER.md`, section 6b). `until` stops a rest that has begun from being stretched when the meal moves: it ends at `until` or at the plan's end for it, whichever is sooner. `settled` goes when someone gives the finish a time. None of the three changes the schema: a version of the app from before them loads a plan that has them, ignores them, and keeps them in the file.
 
 The theme choice (`light`, `auto`, `dark`) is a per-browser setting, kept in localStorage on its own (the prototype uses the key `mep.theme`), not in the plan document. Cook mode is the `#cook` address, not saved state.
 

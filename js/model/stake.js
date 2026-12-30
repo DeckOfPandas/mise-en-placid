@@ -26,7 +26,7 @@ function worst(plan, id, now, as) {
 function spare(P, b, course, late, now) {
   const chain = P.blocks.filter((x) => x.unit === b.unit), need = b.unit.need;
   const after = b.unit.finish || need ? [] : P.blocks.filter((x) => x.unit.item === b.unit.item && x.unit.finish);
-  const takes = [...chain.slice(chain.indexOf(b)), ...after].reduce((sum, x) => sum + x.dur, 0);
+  const takes = [...chain.slice(chain.indexOf(b)), ...after].reduce((sum, x) => sum + (x.own ?? x.dur), 0);
   return Math.max(0, (need ? b.unit.projectedNeeded : toMin(course.servedAt)) + late - now - takes);
 }
 
