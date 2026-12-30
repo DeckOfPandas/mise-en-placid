@@ -36,6 +36,10 @@ says so: "this project overrides the kit's <rule>: …".
   asked. A test that opens the app goes through `App` in
   `tests/browser/conftest.py`, and shares no port, file or folder with
   another test.
+- **To show that a test can fail,** `python3 tools/app/mutate.py <file> <old>
+  <new> <command...>` breaks one piece of text in a file, runs the command and
+  puts the file back: CAUGHT if the command failed, SURVIVED if it passed. Use
+  it rather than breaking a file by hand, and one at a time.
 - A Python package the tests or tools need goes in
   `.devcontainer/requirements.txt`, pinned. Add it and tell me to rebuild.
 - `.github/workflows/pages.yml` runs the app tests on every PR and push.
