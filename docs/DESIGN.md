@@ -283,7 +283,7 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 - **The pages and Key:** the pages are one joined toggle in the Toggle style, 44 px tall (`--control-small`), the column's width less Key: "Cook", chosen (ink fill), then "Plan", "Food" and "Kitchen", each a link. "Key" is beside it, secondary, 48 px tall.
 - **The broken box** as on Plan, with its sentence at `--cook-queue` and the button the box's full width.
 - **Placido's bubble:** his face at 48 px, the headline bold at `--cook-queue`, what else moves at `--cook-detail` in ink, then "Do it" (primary) and "Not now" (secondary), equal widths, 52 px tall, 14 px apart.
-- **The late card:** `--late` fill, 3 px `--ink` border, the "?" badge and "LATE" in Anton, the title at `--cook-late`, one line of detail, then its stops with their words, the card's full width.
+- **The late card:** `--late` fill, 3 px `--ink` border, the "?" badge and "LATE" in Anton, the title at `--cook-late`, one line of detail (two sentences where it says what the step will be late for, wrapping as they need to and never trimmed), then its stops with their words, the card's full width.
 - **A late band:** the same fill and border in one line, text at `--cook-row`, its stops as shapes at the right.
 - **The to-confirm band:** `--late-tint`, no border, one line at `--cook-row`: the "?" badge and "4 to confirm in the list". No button.
 - **The full Next card:** "NEXT" in Anton in `--pink-text`; the card `--panel`, 3 px `--ink` border, `--radius-card`; the time in mono and the title bold, both at `--cook-next`; one line of reason at `--cook-detail` in `--soft`; its stops with their words across its foot. A card for a job at stake is `--late-tint`, its reason in ink behind the "?" badge.

@@ -3,8 +3,9 @@
 import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { problems } from '../model/fix.js';
+import { lateForNeed } from '../model/stake.js';
 import { dueTimes, findTickable } from '../model/progress.js';
-import { badge, barHTML, couldDo, esc, markHTML, MARK_PX, nextStrip, planRows, reminderRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
+import { badge, barHTML, couldDo, esc, lateNeedText, markHTML, MARK_PX, nextStrip, planRows, reminderRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
 import { BOT } from './sheet.js';
 
 // The axis: this many minutes back from now, and ahead.
@@ -121,10 +122,11 @@ export function cookAxisHTML(lo, width, { now = null, serves = [], gone = [], fr
 const band = (inner) => `<div class="ckband lateband">${badge('ask', { big: true })}${inner}</div>`;
 const moreLate = (n) => band(`<span class="a">${esc(t('cook.moreLate', { n }))}</span>`);
 
-// One late job: the full card, its stops with their words, or a one-line band, with their shapes only.
+// One late job: the full card, its stops with their words, or a one-line band, with their shapes only. The card
+// says when it should have started, then what it will be late for (`stake`): neither is ever cut.
 function lateHTML(l, P, card) {
   if (card) {
-    return `<div class="latecard lateband"><div><p class="latehead">${badge('ask', { big: true })}<b class="ckcaps">${esc(t('day.late'))}</b></p><h3>${esc(l.name)}</h3><p class="d">${esc([l.says, l.note].filter(Boolean).map(sentence).join(' '))}</p></div>${stopsOf(P, l.id, l.name, { words: true })}</div>`;
+    return `<div class="latecard lateband"><div><p class="latehead">${badge('ask', { big: true })}<b class="ckcaps">${esc(t('day.late'))}</b></p><h3>${esc(l.name)}</h3><p class="d">${esc([l.says, l.stake, l.note].filter(Boolean).map(sentence).join(' '))}</p></div>${stopsOf(P, l.id, l.name, { words: true })}</div>`;
   }
   return band(`<b class="ckcaps">${esc(t('day.late'))}</b><span class="a">${esc(l.name)}</span>${stopsOf(P, l.id, l.name)}`);
 }
@@ -241,7 +243,10 @@ function anyHTML(a, P) {
 export function cookSlot(plan, P, proposal = null) {
   const words = wording(plan, P), { late, unticked, line } = strip(plan, P);
   const broken = brokenHTML(P, proposal), blocks = broken ? [{ key: 'broken', html: broken }] : [];
-  const lates = late.map((l) => { const w = words(l); return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), note: w.note }; });
+  const lates = late.map((l) => {
+    const w = words(l), need = lateForNeed(P, l.id);
+    return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), stake: need ? lateNeedText(need) : '', note: w.note };
+  });
   for (const l of lates.slice(0, lates.length > 2 ? 1 : 2)) blocks.push({ key: 'late ' + l.id, late: l, card: !broken && lates.length === 1 });
   if (lates.length > 2) blocks.push({ key: 'more', n: lates.length - 1 });
   if (unticked.length > (line ? 1 : 0)) blocks.push({ key: 'unconfirmed', n: unticked.length });

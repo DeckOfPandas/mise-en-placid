@@ -167,6 +167,7 @@ export const STRINGS = {
   'next.needStake': 'If it hasn’t started, it will be {late} late for the {part|lower}.', // temporary
   'next.needSpare': 'If it hasn’t started, there’s {spare} before the {part|lower} needs it.', // temporary
   'next.needSpareNone': 'If it hasn’t started, start it now or it will be late for the {part|lower}.', // temporary
+  'late.need': 'It will be {late} late for the {part|lower}.', // temporary
   'next.mins': { one: '1 min', other: '{n} mins' },
   'next.hours': { one: '1 hour', other: '{n} hours' },
   'next.hoursMins': '{hours} {mins}',

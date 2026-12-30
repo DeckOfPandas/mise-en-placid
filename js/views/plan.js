@@ -246,6 +246,10 @@ export function stakeText({ course, need, mins, spare, late }) {
   return t(`next.spare${late ? 'Later' : ''}${spare ? '' : 'None'}`, { course: course.name, spare: duration(spare) });
 }
 
+// What a late step of a part needed for another part's step is late for: stakeText()'s minutes and its name, once
+// the step has been answered.
+export const lateNeedText = ({ need, mins }) => t('late.need', { part: need.unit.title, late: duration(mins) });
+
 const lateHTML = (l, now) => `<div class="lateband">${badge('ask', { big: true })}<b class="caps">${esc(t('day.late'))}</b><span class="a">${esc(l.text)} <span class="d">${mono(l.why)}</span></span>${stopsHTML(l, l.text, now)}</div>`;
 
 // "The band": how many aren't confirmed, and the one button for all of them. small: a broken box and a late band are showing too.
