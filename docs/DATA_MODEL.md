@@ -113,7 +113,8 @@ pan is left to Placido, and for any hob step that has begun.
 Progress = {
   state: "notStarted" | "started" | "done", startedAt: minutes | null, doneAt: minutes | null,
   saidAt: minutes | undefined,             // when someone said it's not started or, once its time was up, still going
-  assumed: true | undefined,               // nobody ticked it: written down when something moved the plan
+  assumed: true | undefined,               // nobody ticked it: written down when something moved the plan. In a rehearsal
+                                           // or on another day a move by hand writes down only a rest brought forward
   due: minutes | undefined,                // when it was due, kept from when the plan first moved after it began
   until: minutes | undefined,              // a rest: when it was to end, kept in the same way
   settled: true | undefined                // done because a later step was ticked: nobody said when it finished

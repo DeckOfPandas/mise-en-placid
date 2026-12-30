@@ -127,18 +127,23 @@ export function setWhen(plan, P, id, at) {
 // What's assumed takes its times from the plan, so before anything moves the plan they're written down as they
 // are. `assumed` keeps them flagged and unconfirmed. What has begun also keeps when it was due: `due`, for dueTimes().
 // A rest that has begun keeps when it ends too: `until`. but: the id of something to let go instead.
-export function holdAssumed(plan, P, but = null) {
+// whole: the plan moves whole, as in a rehearsal or on another day, where what's only assumed hasn't happened. What
+// someone ticked still keeps `due` and `until`, or the move would make it early; and of what's assumed only a rest
+// that a tick has brought forward is written down, because its end is the one it had.
+export function holdAssumed(plan, P, but = null, whole = false) {
   const store = storeOf(plan);
   if (store[but]?.assumed) delete store[but];
   const due = dueTimes(P);
   for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
-    const id = idOf(x), tick = store[id];
+    const id = idOf(x), tick = store[id], rest = x.step?.kind === 'rest';
     // Any rest that has begun: one the plan doesn't stretch now mustn't be stretched by where it moves to. Its end as
     // it is now: a meal moved earlier has brought it in, and it never goes back out.
-    const until = x.step?.kind === 'rest' && x.state !== 'notStarted' && { until: x.until ?? x.actualStart + x.dur };
+    const until = rest && x.state !== 'notStarted' && { until: x.until ?? x.actualStart + x.dur };
     if (tick && !tick.assumed && x.state !== 'notStarted' && due.has(id)) { tick.due ??= due.get(id); if (until) tick.until = Math.min(tick.until ?? Infinity, until.until); }
     // One ticked as started has its times already: its start, and how long it takes.
-    if (x.implicit && !x.unfinished && id !== but) store[id] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true, due: due.get(id), ...until };
+    if (!whole && x.implicit && !x.unfinished && id !== but) store[id] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true, due: due.get(id), ...until };
+    // With no now it is still to do, and starts when the step before it was said to have finished.
+    if (whole && rest && x.until != null && (!tick || tick.assumed)) store[id] = { state: x.implicit ? x.state : 'started', startedAt: x.start, doneAt: x.end, assumed: true, due: due.get(id), until: x.until };
   }
 }
 

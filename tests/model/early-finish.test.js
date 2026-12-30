@@ -469,6 +469,97 @@ test('in a rehearsal the rest moves up in the same way, and nothing of the day c
   assert.equal(rest(at('13:20')), '12:45–14:10 started false');
 });
 
+// The calm day with no "now" of its own: in a rehearsal, where `at` sets the time, or on another day, where the ticks
+// are the day's own and `at` only looks. move: the main's serving time changed by hand.
+function away(rehearsing) {
+  const d = day(), { doc, plan, ids } = d;
+  const at = (time) => { if (rehearsing) plan.rehearsalTime = T(time); return compute(doc, plan, OFF_DAY); };
+  const tick = (time, key, to) => (rehearsing ? assert.equal(setStop(plan, at(time), ids[key], to), 'set') : d.stop(time, key, to));
+  const says = (time, key) => { const b = at(time).blocks.find((x) => x.step.id === ids[key]); return `${hm(b.start)}–${hm(b.end)} ${b.state}${b.implicit ? '?' : ''}`; };
+  const row = (time, key) => hm(dueTimes(at(time)).get(ids[key]));
+  const checks = (time) => at(time).issues.filter((i) => i.lvl === 'warn' && i.msg.startsWith('Turkey is ready')).map((i) => i.msg);
+  const move = (to) => byHand(doc, plan, OFF_DAY, () => setField(plan, 'course', 'main', 'servedAt', to));
+  return { ...d, at, tick, says, row, checks, move };
+}
+const HELD_40 = ["Turkey is ready 40 mins before it's needed but only holds for 30"];
+
+for (const [where, rehearsing, going, todo] of [['in a rehearsal', true, 'started?', 'notStarted'], ['on another day', false, 'notStarted', 'notStarted']]) {
+  test(`${where}, the meal moved by hand makes no step that finished on time early`, () => {
+    const d = away(rehearsing);
+    d.tick('10:25', 'roast', 'started');
+    d.tick('13:25', 'roast', 'done');
+    assert.equal(d.says('13:30', 'rest'), `13:25–14:10 ${going}`);
+    // Later: the rest nobody ticked moves with the plan, at its own length, and nothing is said about the turkey.
+    d.move('15:10');
+    assert.equal(d.says('13:30', 'roast'), '10:25–13:25 done');
+    assert.equal(d.says('13:30', 'rest'), `14:05–14:50 ${todo}`);
+    assert.deepEqual(d.checks('13:30'), []);
+    d.move('14:30');
+    assert.equal(d.says('13:30', 'rest'), `13:25–14:10 ${going}`);
+    // Earlier: it can't start before the turkey is out, and is no longer for that.
+    d.move('14:10');
+    assert.equal(d.says('13:30', 'rest'), `13:25–14:10 ${going}`);
+    assert.deepEqual(d.checks('13:30'), []);
+  });
+
+  test(`${where}, the meal moved by hand neither lengthens nor restarts a rest brought forward`, () => {
+    const d = away(rehearsing);
+    d.tick('10:25', 'roast', 'started');
+    d.tick('12:45', 'roast', 'done');
+    assert.equal(d.says('13:00', 'rest'), `12:45–14:10 ${going}`);
+    assert.deepEqual(d.checks('13:00'), HELD_40);
+    d.move('15:10');
+    assert.equal(d.says('13:00', 'rest'), `12:45–14:10 ${going}`);
+    assert.deepEqual(d.checks('13:00'), HELD_40, 'still 40 minutes, not 80');
+    d.move('14:30');
+    assert.equal(d.says('13:00', 'rest'), `12:45–14:10 ${going}`);
+    // Earlier, its end comes in with the meal, and doesn't go back out.
+    d.move('14:10');
+    assert.equal(d.says('13:00', 'rest'), `12:45–13:50 ${going}`);
+    d.move('14:30');
+    assert.equal(d.says('13:00', 'rest'), `12:45–13:50 ${going}`);
+    d.move('15:10');
+    assert.equal(d.says('13:00', 'rest'), `12:45–13:50 ${going}`);
+  });
+}
+
+test('in a rehearsal, a rest someone ticked as going keeps its end when the meal is moved by hand: on time, and before its time', () => {
+  const on = away(true);
+  on.tick('10:25', 'roast', 'started');
+  on.tick('13:25', 'roast', 'done');
+  on.tick('13:25', 'rest', 'started');
+  on.move('15:10');
+  assert.equal(on.says('13:30', 'rest'), '13:25–14:10 started');
+  assert.deepEqual(on.checks('13:30'), []);
+  const early = away(true);
+  early.tick('10:25', 'roast', 'started');
+  early.tick('13:10', 'rest', 'started');
+  assert.equal(early.says('13:15', 'rest'), '13:10–14:10 started');
+  early.move('15:10');
+  assert.equal(early.says('13:15', 'rest'), '13:10–14:10 started');
+  early.move('14:10');
+  assert.equal(early.says('13:15', 'rest'), '13:10–13:55 started', 'never less than its own 45 minutes');
+});
+
+test('after a move by hand in a rehearsal, a step someone ticked keeps its row’s time, and a step nobody ticked moves with the plan', () => {
+  const d = away(true);
+  d.tick('10:25', 'roast', 'started');
+  assert.deepEqual([d.row('13:00', 'roast'), d.row('13:00', 'infuse'), d.row('13:00', 'parboil'), d.row('13:00', 'rest')], ['10:25', '12:25', '12:55', '13:25']);
+  assert.equal(d.says('13:00', 'infuse'), '12:25–12:45 done?');
+  d.move('15:10');
+  // The turkey's row and its bar are where they were. What nobody ticked is 40 minutes later, begun or not: the
+  // infusing that was taken to have finished is to do again.
+  assert.equal(d.row('13:00', 'roast'), '10:25');
+  assert.equal(d.says('13:00', 'roast'), '10:25–13:25 started');
+  assert.deepEqual([d.row('13:00', 'infuse'), d.row('13:00', 'parboil')], ['13:05', '13:35']);
+  assert.equal(d.says('13:00', 'infuse'), '13:05–13:25 notStarted');
+  // Its rest, which nobody ticked, moves too, at its own length.
+  assert.equal(d.says('13:00', 'rest'), '14:05–14:50 notStarted');
+  // Only what someone ticked is written down: the turkey, and the step before it that its tick settled.
+  assert.deepEqual(Object.values(d.plan.rehearsalProgress).map((x) => [hm(x.due), x.state, !!x.assumed]).sort(), [['10:05', 'done', false], ['10:25', 'started', false]]);
+  assert.deepEqual(d.plan.progress, {});
+});
+
 test('a plan saved with a longer rest loads as it was, and a tick that is not whole is refused', () => {
   const d = day();
   d.roasted('12:45');
