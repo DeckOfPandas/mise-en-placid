@@ -5,7 +5,7 @@ import { tempText, wattsText, whereText } from '../model/events.js';
 import { kitIsLeft, usesKit } from '../model/planner.js';
 import { problems } from '../model/fix.js';
 import { whenOf } from '../model/progress.js';
-import { badge, esc, issueHTML, keyHTML, mono, saidHTML, sheetRowHTML, sheetSaid, stepName, stopsHTML, stopsOf, timeHTML, timed } from './plan.js';
+import { badge, esc, finishCompare, finishStepper, issueHTML, keyHTML, mono, saidHTML, sheetRowHTML, sheetSaid, stepName, stopsHTML, stopsOf, timeHTML, timed } from './plan.js';
 
 const BOT = '<svg class="bot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="2.6" r="1.2" fill="currentColor" stroke="none"/><path d="M12 3.8V6"/><rect class="face" x="4" y="6" width="16" height="13" rx="4.5"/><g class="features"><path d="M8 12.2q1.5-1.6 3 0M13 12.2q1.5-1.6 3 0"/><path d="M9.6 15.2q2.4 1.6 4.8 0"/></g><path d="M2 11v4M22 11v4"/></svg>';
 export { BOT };
@@ -115,6 +115,11 @@ export function whenHTML(name, when) {
     + act('data-act="whenback" data-d="5"', esc(t('when.e5'))) + act('data-act="whenback" data-d="15"', esc(t('when.e15')))
     + act('data-act="undo"', esc(t('undo.button'))) + '</span>';
 }
+
+// The finish-time line, in the same place after a tap on a ready time: the food, the two buttons with the time
+// between them, how that compares with the plan, and Close. f: from finishOf().
+export const finishHTML = (id, food, f) => `<span class="whensays"><b>${esc(t('finish.footLabel', { food }))}</b></span><span class="whenacts finacts">`
+  + `${finishStepper(id, f, food)}<span class="fincmp">${esc(finishCompare(f, true))}</span><button class="btn secondary finclose" type="button" data-act="finishclose">${esc(t('finish.close'))}</button></span>`;
 
 // The broken box: the first problem and the button. Or, in its place, Placido and his one proposal.
 export function fixHTML(P, proposal) {

@@ -119,9 +119,26 @@ Progress = {
                                            // hand writes down nothing else
   due: minutes | undefined,                // when it was due, kept from when the plan first moved after it began
   until: minutes | undefined,              // a rest: when it was to end, kept in the same way
-  settled: true | undefined                // done because a later step was ticked, or by "went to plan": nobody said when it finished
+  settled: true | undefined,               // done because a later step was ticked, or by "went to plan": nobody said when it finished
+  endsAt: minutes | undefined,             // a finish time someone set: an oven step, while `state` is "started" and
+                                           // it isn't `assumed`. Gone once it's ticked done or not started
+  asked: Asked | undefined                 // what Placido has asked about that finish time. Kept when the step is done
+}
+
+// Placido's question about a roast that will be ready early (PLANNER.md, section 6d).
+Asked = {
+  at: minutes,                             // the finish time he asked about
+  offers: [minutes],                       // the serving moves he offered, the smallest first; [] with `none`
+  atMost: minutes | undefined,             // the largest of them, where serving can't move the whole way
+  none: true | undefined,                  // serving can't move at all: he said so, with "OK"
+  later: true | undefined,                 // put off with "Decide later"
+  again: minutes | undefined,              // put off: when to ask again. Missing: there is nothing to ask again about
+  gone: minutes | undefined,               // a move put off at its last chance, so no longer offered
+  answer: "rest" | "serve" | "ok" | undefined   // answered: he asks no more until the finish time moves 10 minutes
 }
 ```
+
+A tick with no `endsAt` and no `asked` is as it always was, so a document saved before finish times loads unchanged, and the schema number is the same. A tick whose `endsAt` isn't a number, or whose `asked` isn't an object, is damage (`js/model/damage.js`).
 
 A `tickId` is a step's or job's id or, for a moment the plan works out, one built from the ids it depends on and never from its time, so that a tick survives the plan moving:
 

@@ -24,6 +24,7 @@ const SHELL = [
   "js/model/copy.js",
   "js/model/damage.js",
   "js/model/device.js",
+  "js/model/early.js",
   "js/model/edit.js",
   "js/model/estimate.js",
   "js/model/events.js",
