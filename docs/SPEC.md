@@ -361,7 +361,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
   - A piece that only some plans use, because it was loaded with them, says so under its name: "Only Boxing Day uses this."
   - **Fits, in this kitchen:** "Every oven", or the ovens by name ("Top oven and Bottom oven"), or "No oven here: too big" or "No oven here: too tall" with the "?" badge. An oven counts when the piece fits on at least one shelf of one of its setups (`ovensFor()`); one that only microwaves has no shelves and isn't counted.
   - **+ Add a tin or dish** and **+ Add a pan**, which adds a pan; its Type makes it a frying pan.
-- **The same tin twice.** Two pieces look like one when they are the same kind and their names match but for capitals, outer spaces and a "(loaded …)" ending. One band above the table asks about the first such pair: "WX 30 deep is here twice, 30 × 25 × 7cm and 30 × 25 × 6cm. Is that one tin?", with **Make them one** and **They're two**.
+- **The same tin twice.** Two pieces look like one when they are the same kind and their names match but for capitals, outer spaces and a "(loaded …)" ending. One band above the table asks about the first such pair: "WX 30 deep is here twice, 34 × 25 × 7cm and 34 × 25 × 6cm. Is that one tin?", with **Make them one** and **They're two**.
   - **Make them one:** if they measure differently the band asks "Which measurements are right?", with a button for each, and "Not now". Then one entry stays, with those measurements, for every plan; every step that used either uses it, pins and where Placido last put things included. Plans that used the other may now place things differently.
   - **They're two:** the second gets a name of its own, "WX 30 deep (2)".
 - No words on the page say "you" or "your".
