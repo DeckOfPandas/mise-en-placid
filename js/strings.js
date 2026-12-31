@@ -399,7 +399,7 @@ export const STRINGS = {
   'issue.grillClashPlural': 'The {oven} can’t grill {a} while {b} roast',
   'issue.microwaveClash': 'The {oven} can’t microwave {a} while {b} is in it',
   'issue.microwaveClashPlural': 'The {oven} can’t microwave {a} while {b} are in it',
-  'issue.heatShort': { one: 'Only 1 min to heat the {oven} after {a}', other: 'Only {n} mins to heat the {oven} after {a}' },
+  'issue.heatShort': { none: 'No time to heat the {oven} after {a}', one: 'Only 1 min to heat the {oven} after {a}', other: 'Only {n} mins to heat the {oven} after {a}' }, // temporary
   'issue.nowhere': 'Nowhere fits {unit}: no {oven} shelf has room for a {kit}{height}',
   'issue.nowhereTemp': 'Nowhere fits {unit}: no oven with room for it goes up to {t}°C fan',
   'issue.tooHot': '{unit} is pinned to the {oven}, which only goes up to {max}°C, but it needs {temp}',

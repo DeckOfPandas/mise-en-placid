@@ -191,7 +191,7 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - After a run: **turn off** when its last step ends, unless a roast's turn-on row comes within 15 mins of that. Then the roast's row is the switch.
 - **A roast, then a grill step** within 45 mins: no turn-off row. Turning the grill on is the switch. Further apart, the roast gets its usual turn-off row.
 - **A roast, then a microwave step:** the roast gets its turn-off row when it ends, however soon the microwave step starts.
-- **A roast after a grill or microwave step** gets its usual turn-on row: the oven's heating time before, and no earlier than that step ends. Less than the heating time between them raises a "Check this": "Only 5 mins to heat the Top oven after Toast".
+- **A roast after a grill or microwave step** gets its usual turn-on row: the oven's heating time before, and no earlier than that step ends. Less than the heating time between them raises a "Check this": "Only 5 mins to heat the Top oven after Toast", or with none at all, "No time to heat the Top oven after Toast".
 - A microwave step has no heat rows of its own.
 - Shelves for a grill step are set as the grill is turned on, so 5 mins before the food goes in. Its row has the turn-on row's minute and comes before it.
 

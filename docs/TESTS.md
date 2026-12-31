@@ -102,7 +102,7 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 - It's a tie-break: under a grill 6 cm closer, a food 2 or 4 cm tall still moves from its tin to a tray.
 - Only a dish that can go in an oven counts: a saucepan then a tin is no change; a casserole then the oven stays in the casserole.
 - A change is measured from the nearest step before with a dish, past resting, by-hand and microwave steps and a saucepan.
-- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. Too little time to wash says how little: "Only 2 mins", "Only 1 min", and with none "No time"; `strings.test.js` holds the three forms for washing and for moving the shelves. A part and its food's finishing steps count as two.
+- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. Too little time to wash says how little: "Only 2 mins", "Only 1 min", and with none "No time"; `strings.test.js` holds the three forms for washing, for moving the shelves and for heating an oven after a grill or microwave step. A part and its food's finishing steps count as two.
 
 ## The same dish as the step before (`model/same-dish.test.js`)
 

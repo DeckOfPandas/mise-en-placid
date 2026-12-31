@@ -217,7 +217,10 @@ test('8. a roast after a grill or microwave step gets its turn-on row no earlier
   assert.deepEqual(worth(afterGrill('12:19')), ['Only 9 mins to heat the Top oven after Toast']);
   // An oven that takes longer needs longer.
   assert.deepEqual(worth(planned([['Toast', '12:00', '12:10', TOAST], ['Pie', '12:24', '13:30', { cm: 9 }]], [top({ heatMins: 15 })])), ['Only 14 mins to heat the Top oven after Toast']);
+  assert.deepEqual(worth(afterGrill('12:12')), ['Only 2 mins to heat the Top oven after Toast']);
   assert.deepEqual(worth(afterGrill('12:11')), ['Only 1 min to heat the Top oven after Toast']);
+  // In as the toast comes out, there is none at all.
+  assert.deepEqual(worth(afterGrill('12:10')), ['No time to heat the Top oven after Toast']);
 
   const afterMicrowave = planned([['Peas', '12:00', '12:05', PEAS], ['Pie', '12:10', '13:00', { cm: 9 }]], [top()]);
   assert.deepEqual(heat(afterMicrowave), ['12:05 Turn the Top oven on to 180°C fan', '13:00 Turn the Top oven off']);

@@ -43,6 +43,8 @@ test('a { one, other } entry picks by {n}, and one with "none" has words of its 
   assert.deepEqual([0, 1, 2, 9].map(wash), ['No time to wash the tray between Ham and Pie', 'Only 1 min to wash the tray between Ham and Pie', 'Only 2 mins to wash the tray between Ham and Pie', 'Only 9 mins to wash the tray between Ham and Pie']);
   const move = (n) => t('issue.setupShort', { n, oven: 'Top oven', a: 'Ham', b: 'Pie' });
   assert.deepEqual([0, 1, 2].map(move), ['No time to move the Top oven shelves between Ham and Pie', 'Only 1 min to move the Top oven shelves between Ham and Pie', 'Only 2 mins to move the Top oven shelves between Ham and Pie']);
+  const heat = (n) => t('issue.heatShort', { n, oven: 'Top oven', a: 'Toast' });
+  assert.deepEqual([0, 1, 2].map(heat), ['No time to heat the Top oven after Toast', 'Only 1 min to heat the Top oven after Toast', 'Only 2 mins to heat the Top oven after Toast']);
   // With no "none", 0 reads as any other number.
   assert.equal(t('next.mins', { n: 0 }), '0 mins');
 });
