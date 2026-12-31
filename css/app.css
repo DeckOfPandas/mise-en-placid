@@ -210,6 +210,8 @@ button.daydate.row-btn { padding: 0 var(--space-1); color: var(--soft); font: 40
 @supports (field-sizing: content) { .mealtitle input { field-sizing: content; width: auto !important; } }
 select.mealpick { width: 9em; }
 .anyjob { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-big); }
+/* Beside a name that wraps, "(any time)" and the dot after it keep their width: squeezed, the dot hangs past the row. */
+.anyjob > .cdby { flex: none; }
 /* --tiers, from app.js: how many rows of flags stand over the first. */
 .daytop { --tiers: 0; --axis-height: calc(2 * var(--space-4) + var(--tiers) * var(--flag-step)); }
 .axisrow { display: grid; grid-template-columns: var(--label-column) 1fr; height: var(--axis-height); }
