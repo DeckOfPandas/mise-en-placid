@@ -171,7 +171,7 @@ test('a step\'s sheet on Plan starts with its row, then its stops with their wor
   const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), row = rows.find((r) => r.name === 'Roast potatoes: roast in hot fat');
   const sheet = stepSheetHTML(P, row.key, { row });
   assert.match(sheet, /^<div class="shead"><div class="srow k-oven[^"]* top"><span class="dl">.*?<\/span><span class="stops worded" role="group" aria-label="Roast potatoes: roast in hot fat">/);
-  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 To do Going ✓ Finished Close /);
+  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 To do Going ✓ Finished Ready at 14:15 Close /);
   assert.equal(count(sheet, 'data-act="stop"'), 3);
   assert.equal(count(sheet, 'id="modalTitle"'), 1);
   for (const has of ['data-act="nudge"', 'class="ready"', 'class="issuelist"', 'class="det"']) assert.ok(sheet.includes(has), has);
@@ -215,7 +215,7 @@ test('a dotted stop in a sheet says what’s assumed, and a tap on it confirms: 
   assert.deepEqual(day.plan.progress[turkey.tick], { state: 'started', startedAt: turkey.start, doneAt: null });
   // Said, it has the time someone gave under its stops, as the way to change it.
   const after = day.at('13:20'), said = stepSheetHTML(after, turkey.key, { row: planRows(day.plan, after).find((r) => r.key === turkey.key) });
-  assert.match(said, /<\/span><p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+"[^>]*>10:25<\/button><\/p>/);
+  assert.match(said, /<\/span><p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+"[^>]*>10:25<\/button> · ready at <button type="button" class="quiet whenlink" data-act="finish" data-id="[^"]+"[^>]*>13:25<\/button><\/p>/);
   assert.doesNotMatch(said, /class="mark [^"]* imp"/);
 });
 

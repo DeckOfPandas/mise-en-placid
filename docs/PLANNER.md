@@ -274,8 +274,12 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
 - Walk each part's steps in order, then the finish (which can start once every part is ready):
   - **done:** keeps its real start and end
   - **started:** keeps its real start; ends after its duration, or at now if that's later (and it's then **overdue**)
+  - **started, with a finish time:** an oven step someone has ticked as going ends at its tick's `endsAt`. Once now has passed that, it is done then, unconfirmed on the day, as a step whose time is up
   - **not started:** starts when it's due; if that's before now, it starts now, and it's **late** if the previous step is done
-- **A rest brought forward.** A step is **early** when its tick says `done`, it isn't `assumed` or `settled`, and its end is before the end it was due to have: its tick's `due`, or the time it's due now where the tick has none, plus its length. A rest whose previous step in the chain is early, and ended before the rest's latest start, is due at that end. A rest whose own tick has it started before it was due (its tick's `due`, or the time it's due now) keeps the time it's due. Either lasts until its own planned end, or its tick's `until` if that is sooner: never less than its step's `mins`. Its `dur` is that whole length. A rest straight after an early step that has no tick, or only an `assumed` one, **follows** (`follows`): it starts at that step's end as it stands now, whatever start a hold wrote down for it, and when the step is no longer early its tick counts for nothing but an end to keep should the step be early again. A rest someone ticked that held an `until` when the plan last moved still ends then, whatever the step before it now says; one ticked with no `until` never ends later than its `due` plus its `mins`. If it's the chain's last step and isn't done, and the minutes it could have been shorter by plus the unit's `readyEarlyMins` are 5 or more over `holdMins`, that is a "Check this" on it. Placing never sees the difference: a rest uses no oven, zone or kit.
+- **A rest brought forward.** A step is **early** when its tick says `done`, it isn't `assumed` or `settled`, and its end is before the end it was due to have: its tick's `due`, or the time it's due now where the tick has none, plus its length. A rest whose previous step in the chain is early, and ended before the rest's latest start, is due at that end. A rest whose own tick has it started before it was due (its tick's `due`, or the time it's due now) keeps the time it's due. Either lasts until its own planned end, or its tick's `until` if that is sooner: never less than its step's `mins`. Its `dur` is that whole length. A rest straight after an early step that has no tick, or only an `assumed` one, **follows** (`follows`): it starts at that step's end as it stands now, whatever start a hold wrote down for it, and when the step is no longer early its tick counts for nothing but an end to keep should the step be early again. A rest someone ticked that held an `until` when the plan last moved still ends then, whatever the step before it now says; one ticked with no `until` never ends later than its `due` plus its `mins`. If it's the chain's last step and isn't done, and the minutes it could have been shorter by plus the unit's `readyEarlyMins` are 5 or more over `holdMins`, that is a "Check this" on it, unless the step before it has `asked` on its tick (section 6d). Placing never sees the difference: a rest uses no oven, zone or kit.
+- **A finish time** (`endsAt`, set by `setFinish()`): a step of kind `oven`, in state started. It moves in 5s from the step's projected end and is never before now; setting it on a step that's only assumed writes the tick, going from its assumed start. One equal to the start plus the step's `mins` is not kept. The step's end is the finish time, so its "out" moment, its oven's events after it and its kit's wash follow, and the rest of the chain is walked from there. A step with a finish time earlier than its due end counts as **early**, as one finished early does, so a rest straight after it starts at the finish time and ends when it was going to (above). Ticked done, the tick has `doneAt` and no `endsAt`; ticked not started, neither.
+  - **Earlier than planned, placing doesn't see it.** `compute()` hands `solve()` and `placeHob()` the block with the end it would have had (`placeEnd`: its start plus its `mins`), then puts the finish time back before the events are worked out. So the search is given exactly what it was given before the time was set, and no other step changes oven, shelf, zone or kit. The oven's events, read after placing, use the real end.
+  - **Later than planned** it is a step that runs over: placing sees the later end, and steps that haven't begun may be placed afresh.
 - An item whose projected ready time is after its course's serving time is **broken**: "Turkey won't be ready until 14:50. It's needed at 14:30." Late steps and jobs are "Check this" items.
 - **A part needed for another part's step** (section 1) isn't counted in when its food is ready, and the finishing steps don't wait for it. Its moment is that step's start as projected here, real once it's ticked, plus the reminder's `afterMins`. If the part won't be ready by then and still has a step to finish, that is a "Check this" on those steps: "Glaze (for Sticky marmalade ham) won't be ready until 15:30. It's needed at 15:15 for ham: roast, at Glaze." It is never a late food: it isn't in `late`, so the broken box doesn't show it and Placido doesn't offer to push serving back for it, and nothing else moves. A late step of the part is flagged as any late step is.
 - **Moments** (heat, off and wash events, reminders, and jobs of no length) are due for 5 minutes from their time, then count as done, unconfirmed on the day. A ticked one keeps its real time; the rest follow the steps they're for. A late one (`notStarted` after its time) moves nothing. A done step's reminders are done.
@@ -294,6 +298,28 @@ Runs after 6a, before placing, so that placing, heat events and wash rows all fo
   - no other step now starts before now, where it would be taken to have happened
   - nothing is late, the first problem is gone, and no clash is new
 - What's offered has been tried with the full placing budget, so it's what the page will show. The proposal carries that plan (`plan`) and its timing (`P`), for a view to draw before and after.
+
+## 6d. A roast that will be ready early (`early.js`)
+
+What Placido asks in cook mode once a finish time is well before the plan. Nothing here moves the plan until an answer does.
+
+- **The facts** (`earlyOf()`), for an oven step with a finish time, in state started, with only `rest` steps after it in its part's chain, or none:
+  - *planned* = those rests' minutes + the unit's `readyEarlyMins`; *most* = those rests' minutes + `holdMins`
+  - *now* = when the unit is needed − the step's end; *early* = *now* − *planned*. Until the plan moves, *early* is the planned end less the finish time
+  - under 15 minutes early (`ASK_FROM`) there is nothing to ask
+- **A serving answer of `m` minutes** moves the unit's course and every later course `m` minutes earlier; none where a course would land at or before the one before it. It is tried as section 6c tries a fix (`tryServing()`), with a different test of the result: every step that has begun keeps its times and place, no other step starts before now, and the move **adds nothing**: no late food, no step or job newly late, no new problem. A plan that was already broken can still be asked about.
+- **What he offers the first time** (`offersOf()`), found with the small placing budget and then tried with the whole of it:
+  - the whole way, *early* minutes; or, where that fails, the largest move in 5s that passes (`atMost`)
+  - and before it, only where *now* > *most*: the smallest move in 5s that brings the wait to *most* or under
+  - the same move twice is offered once; with none passing there are no answers (`none`)
+- **How many steps move:** `movedBetween()` on the plan before and the tried plan, less the roast's own chain, counted as `stepsText()` counts: the largest group that moves by the same amount.
+- **Last chance:** an answer's is the earliest new start among the steps it moves. He asks again `AHEAD` (5) minutes before the last chance of the largest serving answer on offer. An asking at or after that minute is itself the last chance for it.
+- **What is remembered** (`asked`, on the step's tick, so a rehearsal has its own): the finish time he asked about, the moves offered, and then `later`, `again`, `gone` or `answer` (DATA_MODEL.md). `askAbout()` writes it, so it is called only where the question is shown.
+  - He asks afresh when there is no memory, when the finish time is 10 minutes (`ASK_AFRESH`) or more from the one he asked about, or when it has moved at all while his question is open and unanswered.
+  - Otherwise the remembered offers are tried again and those that no longer pass are left out; the largest-move substitution is made only at the first asking.
+  - Answered, he says nothing. Put off, nothing until `again`; with no serving answer left, nothing more.
+- **An answer** (`answer()`): "rest" and "ok" write `answer` and move nothing. "later" writes `later`, the time to ask again and, at a last chance, the answer that goes. A serving answer writes `answer: "serve"` in the tried plan and applies it with `applyFix()`, so its Undo is a fix's Undo and puts the question back.
+- `project()` leaves "Resting too long" off a rest whose previous step's tick has `asked`, whatever is in it, and the tick keeps `asked` when the step is ticked done.
 
 ## 7. The Plan page's rows and Next strip
 
@@ -320,3 +346,56 @@ Rows use projected times (6b). Late rows show their latest start as their time.
 **could do:** see SPEC.md.
 
 **Time window:** "Show next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Show whole day" shows the plan's full range, rounded out to half hours.
+
+## 8. When a roast will reach its temperature (`estimate.js`)
+
+This stands apart from sections 1 to 7: nothing in the app calls it yet. `estimate(readings, nowS, target)` turns an oven probe's readings into an estimate of when the core of the food will reach its take-out temperature. It is a port of a Python reference, and the answers that reference gave are in `tests/fixtures/probe/`.
+
+**It takes**
+
+- the readings so far, each `[seconds from the first reading, core °C, oven air °C]`;
+- the time now, in seconds on that same clock;
+- the target temperature, in °C.
+
+Readings may arrive out of order or more than once: they are put in time order and exact repeats are dropped before anything else. Two readings at one time that differ are both kept, the one with the lower core first, so the order they arrive in never changes the answer. Readings later than now are ignored. It is pure: the same readings and clock always give the same answer, it keeps nothing between calls, and it leaves the readings as they were.
+
+**It gives** one of four states, checked in this order. Times out are minutes on the readings' clock; turning them into times of day is for whatever calls it.
+
+- `takeOut`: the latest core reading is at or above the target.
+- `noReading`: the latest reading is more than `SILENT_S` seconds old. It carries `lastAt`, in minutes, and `lastCore`.
+- `estimate`: `point`, and a range from `lo` to `hi`.
+- `tooEarly`: anything else, and when there is no reading yet.
+
+**The two methods** each look at the readings of the last `WINDOW_MIN` minutes, and each needs at least `MIN_READINGS` of them, across at least `MIN_SPAN_MIN` minutes.
+
+- **A straight line** through the core temperature, by least squares, followed up to the target. It has no answer unless the core is rising by more than 0.01° a minute.
+- **A cooling-law curve.** The gap between the core and the oven air closes at a steady rate, where the oven air is its average over the window. The rate comes from a straight line through the logarithm of the gap. It has no answer unless that average is more than 2° above the target, every core reading in the window is under it, and the gap is closing by more than 0.00001 of itself a minute. Where the curve puts the core at the target already, though the latest reading is under it, its answer is now.
+
+**An estimate is given** only when both methods have an answer and the two are within `AGREE_MIN` minutes of each other at `AGREE_FOR` clocks: now, 1 minute ago and 2 minutes ago, each worked out from the readings up to that minute. So the first estimate needs 14 minutes of readings: 12, and the two minutes before. The point is halfway between the two answers now. The range runs from `PAD_MIN` minutes before the earlier answer to `PAD_MIN` minutes after the later.
+
+| Constant | Value | What it is for |
+|---|---|---|
+| `WINDOW_MIN` | 20 | How many minutes back each method looks. |
+| `MIN_SPAN_MIN` | 12 | A method needs readings across at least this many of those minutes. |
+| `MIN_READINGS` | 6 | A method needs at least this many readings in the window. |
+| `AGREE_MIN` | 20 | The two methods' answers must be within this many minutes of each other. |
+| `AGREE_FOR` | 3 | They must agree at this many clocks, a minute apart, ending now. |
+| `PAD_MIN` | 3 | Minutes added to each end of the range. |
+| `SILENT_S` | 240 | More than this many seconds since the latest reading is `noReading`. |
+
+The three thresholds inside the methods (0.01° a minute, 2° above the target, 0.00001 a minute) have no names in the reference and have none in `estimate.js`.
+
+**On the three recorded roasts,** asked at every whole minute:
+
+| Roast | Reached its temperature at | First estimate at | Point furthest out | Point furthest out in the last 15 minutes | Nearest the real time came to an end of the range |
+|---|---|---|---|---|---|
+| Turkey crown, 4.4 kg, to 67.8° | minute 94.5 | minute 39, 55.5 minutes before | 4.9 minutes | 0.8 minutes | 1.8 minutes |
+| Half ham, 3.5 kg, to 65° | minute 101.8 | minute 64, 37.8 minutes before | 7.2 minutes | 3.6 minutes | 1.6 minutes |
+| Whole ham, 5.5 kg, to 60° | minute 193.1 | minute 122, 71.1 minutes before | 3.9 minutes | 0.3 minutes | 3.0 minutes |
+
+- Once an estimate is first given, the state never goes back to `tooEarly`.
+- The time the roast really reached its temperature is inside the range at every minute an estimate is given.
+- The point is never more than 8 minutes from that time, and never more than 4 in the last 15 minutes.
+- The first estimate comes at least 35 minutes before it.
+
+**The constants were chosen on the same three roasts that test them.** These results show what the method can do, not what it will do on a fourth roast. For a new recording, `node tools/app/probe-estimate.js <roast.json>` prints the state every 5 minutes and, for an estimate, the point, the range and how far the point is from when the roast was really ready.

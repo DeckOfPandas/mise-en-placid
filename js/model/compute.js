@@ -30,9 +30,14 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
 
   const now = nowOf(plan, clock);
   const { blocks, units, late, jobs, itemReady } = timing(plan, now, issue);
+  // Placing reads an oven step whose finish time is sooner than the plan's as ending when the plan had it: it's given
+  // the blocks it was given before the time was set, so no other step changes oven, shelf, zone or kit for it.
+  const sooner = blocks.filter((b) => b.placeEnd != null), ends = sooner.map((b) => b.end);
+  sooner.forEach((b) => { b.end = b.placeEnd; });
   const solution = solve(kitchen, kit, blocks, budget, turn.move);
   const place = solution.place;
   const hobs = placeHob(kitchen, kit, blocks, { place, piece: kitById });
+  sooner.forEach((b, i) => { b.end = ends[i]; });
 
   // Placido's choices to keep as lastPlacement: for steps that leave something to him, and for any that has
   // begun, whose shelf, zone and pan must not change now.

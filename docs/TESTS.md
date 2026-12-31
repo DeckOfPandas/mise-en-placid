@@ -193,6 +193,16 @@ Use the fixture's *calm day* plan (one cook):
 - On real time, a plan dated another day has no now: nothing is late and nothing is assumed finished.
 - Going back to real time clears rehearsal ticks, not real ones.
 
+## A finish time (`model/finish-time.test.js`, `model/early-roast.test.js`, `views/finish-time.test.js`, `browser/test_finish_time.py`)
+
+The model tests use one day (`roastDay()` in `tests/helpers.js`): a turkey whose roast is due out at 13:30, a 45-minute rest, 15 minutes to carve, the main at 14:30, and roast potatoes due in at 13:20. Options add sausages that want a crisping shelf, a pudding in the turkey's tin, and a starter.
+
+- **The time itself:** set to 13:05 it moves the roast's end, its "out" moment and the rest's start, and no other step's time; the oven's rows after it and the tin's wash follow; no other step changes oven, shelf or kit, with sausages that would otherwise take the freed shelf; it moves in 5s and never goes earlier than now; Finished ends it, To do clears it, Undo restores it, and a rehearsal keeps its own; a later time places exactly as a step that runs over does, and one the food can't absorb raises the usual late food; a document saved before finish times loads unchanged, and one with a finish time saves and loads.
+- **The question:** 14 minutes early asks nothing and 15 asks; a step with cooking after it asks nothing; 25 early gives three answers (rest 70, serve 10 earlier with rest 60, serve 25 earlier with rest 45), and with the turkey holding for 30 two, the first with no "than ideal"; a step that can't start earlier limits the largest move, with the "at most" sentence; no move passing gives the "can't be moved" sentence, with and without its last clause; he asks again 5 minutes before the first moved step would start; an answer that no longer passes drops out, and with none left he doesn't ask again; a serving answer moves the plan and can be undone, and the rest ends earlier with it; "Rest longer" and "OK" move nothing; a new question needs the time to move 10 minutes; "Resting too long" is quiet once he has asked and raised where he hasn't; the memory saves and loads, and a rehearsal has its own; "sit" for a food with no rest, "They … hold" for a plural, and the course named when there is more than one.
+- **Shown that they can fail** (`tools/app/mutate.py`): the threshold at 14, the "never earlier than now" check removed, and placing given the real end: each is caught.
+- **As HTML:** a card for a step of 60 minutes and none for 59; the soonest on top, two at most, none off the day; the card's words, its buttons' full names, the line read out, "−" off at now, a plural food's apostrophe; a held card that leaves a gap; the row's line with its two links, the plan's time kept whole, and the row the line at the foot is about; a hob step unchanged; the ghost as wide as the plan's bar and none for a later time; Plan's row and the sheet's link; the line at the foot; the bubble's words and buttons with three answers and with "OK"; his place under the broken box.
+- **In a browser,** at 1366 × 1024 unless said: the card for the potatoes' 60 minutes and none at 59; its type sizes (20, 14, 34 mono), its 52 px buttons at least 88 wide with 19 px words, its 2 px ink outline, and no pink anywhere on it; taps change the time, the line, the row and the bar, and nothing in the column moves for 8 seconds; the tenth "−" at 12:40 does nothing; a reload keeps the time; a step only assumed is confirmed by the first tap; the row's link opens the line at the foot, with its time at 26 mono, which closes on Close or 8 seconds after its last tap; the sheet's link, in cook mode and on Plan; the bubble 8 seconds after the last tap and not before, how it's drawn, and where; 14 and 15 minutes; "Rest longer", a serving answer with its Undo line and "Was" rows, "Decide later" with the asking again across a reload, and "OK"; a rehearsal the same, in its own ticks; a broken box, the bubble and two "In the oven" cards together at 1366 × 1024 and 1180 × 750, nothing on anything and nothing cut off; and the order of giving way at 1024, 900 and 700 px tall.
+
 ## Placido's fix (`fix.js`)
 
 - *It's all gone wrong*: the fix moves Main to 14:50 and Pudding to 16:50; after applying it, nothing is late.
@@ -463,6 +473,7 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/sho
 - **The now and serve lines run the whole list,** in two columns at 1195 × 780 with a list over three screens long: at the top, scrolled to the middle and to the end, each line's top is at or above the list's top edge and its bottom at or below its bottom edge, and every row is still in the list. At 1366 × 3000, where the list is shorter than its space, they reach the bottom of that space.
 - **The list's box is kept through a redraw:** when "All N went to plan" takes the group's header away and the fold comes, the box the rows are in, its last row and the lines are the same elements as before, and the list has that one box in it.
 - **The counts agree with the list,** with nothing ticked all day, at 1366 × 1024 and 390 × 844: the group's header, "All N went to plan" and the column's band each count the group's rows, two reminders among them; "to go" is the rows not finished and due before the main; and a reminder's row has a mark only where its time is in the window, whole and inside its track.
+- **The column with every mix in it** counts the "In the oven" cards too: one goes only once the queue is down to one card and the line has gone, the queue's last card only once both have, and words are cut only after all of them. The tests about the whole queue use a screen 1440 px tall, which holds the two cards of 13:20 and the queue.
 - **Saying when,** in cook mode: the "when" line takes the last line's place, moves a start earlier and goes after 8 seconds; its Undo puts back everything from before the tap; a time someone gave is a link to it, whose Undo puts that time back, on a row that's going and on one that's finished.
 - **The stops keep their size** at 1366, 1180, 1024, 820, 700, 699 and 390 px wide: every control 52 px tall, every stop at least 44 wide, 136 across where they're shapes; beside the time and title from 700 px, under the title below it.
 - **Everything in the Key can be reached,** at 1366 × 1024, 1024 × 1366, 390 × 844, 1366 × 700 and 390 × 500: the sheet is all on screen, the switch is beside Close (under it on a phone), the top row stays in view when the Key is scrolled to its end, the version is in view there, no swatch runs into its words, and at 1366 × 1024 nothing needs scrolling.
@@ -471,3 +482,23 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/sho
 - **The only ways out are "Exit cook mode" and the pages:** the only links are the button, to Plan, and Cook, Plan, Food and Kitchen, with each kind of sheet open too, the oven and wash-up line's and an any-time job's among them; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
 - **A wake lock is requested** on entering, on coming back into view and on coming back from Plan; the line under the controls shows when it's refused.
 - Each tap works the plan out once.
+
+## The probe's estimate (`model/estimate.test.js`)
+
+PLANNER.md section 8 says what `estimate.js` does. Nothing in the browser uses it, so it has no browser tests.
+
+- **Three real roasts,** in `tests/fixtures/probe/`: a turkey crown, a half ham and a whole ham. Each file has the probe's readings, the target, when the core really reached it (`reachedAtMin`) and the Python reference's answer for every whole minute (`expected`). At every one of those minutes the state is the same, and `point`, `lo` and `hi` are within 0.2.
+- **What the estimate promises on those three,** from the function's own answers at every whole minute and each file's `reachedAtMin`: once an estimate is first given, the state never goes back to `tooEarly`; the real time is inside the range at every minute an estimate is given; the point is never more than 8 minutes from it, and never more than 4 in the last 15 minutes; the first estimate comes at least 35 minutes before it.
+- **The constants were chosen on the same three roasts that test them,** so these results show what the method can do, not what it will do on a fourth roast.
+- **Made-up readings,** a core closing on steady oven air:
+  - under 12 minutes of readings is `tooEarly`, and so is 13 minutes 45 seconds, where 14 minutes is an estimate;
+  - five readings in the 20 minutes is `tooEarly`, and six is not;
+  - a core that is level, falling, or rising by under 0.01° a minute is `tooEarly`;
+  - oven air 2° above the target is `tooEarly`, and 2.5° above is an estimate;
+  - 241 seconds of silence is `noReading`, with the last reading's time and temperature, and 240 is still an estimate;
+  - a reading at the target is `takeOut`, also after a silence of any length, and one 0.1° under it is not;
+  - a curve that puts the core past the target while the last reading is under it gives a range ending 3 minutes from now;
+  - shuffled and repeated readings give the same answer as clean ones, on made-up readings and on the half ham, and so do two readings at one time that differ, whichever arrives first;
+  - readings later than now are ignored, and a clock before the first reading or no readings at all is `tooEarly`;
+  - calling twice gives the same answer and leaves the readings as they were.
+- **Not held by any test:** the cooling-law curve's smallest rate, 0.00001 a minute. With the core rising fast enough for the straight line to answer, only oven air about 1,000° above the core gets under it.

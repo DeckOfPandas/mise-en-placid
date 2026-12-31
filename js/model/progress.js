@@ -64,8 +64,9 @@ export function tick(plan, P, id, { finish = false, yes = false } = {}) {
 }
 
 // What a tick written over another keeps of it: when it was due, and when a rest brought forward was to end, as
-// they stood when the plan last moved (see holdAssumed).
-const keptOf = (x) => ({ ...(x?.due != null && { due: x.due }), ...(x?.until != null && { until: x.until }) });
+// they stood when the plan last moved (see holdAssumed); and what Placido has asked about its finish time (early.js).
+// Never the finish time itself: that goes when the step is said to be finished.
+const keptOf = (x) => ({ ...(x?.due != null && { due: x.due }), ...(x?.until != null && { until: x.until }), ...(x?.asked != null && { asked: x.asked }) });
 
 const asPlanned = (x) => ({ state: x.state, startedAt: x.start ?? x.at, doneAt: x.state === 'done' ? (x.start == null ? x.at : x.end) : null });
 
@@ -123,6 +124,37 @@ export function setWhen(plan, P, id, at) {
   }
   return true;
 }
+
+// The finish time of a tick: the minute someone expects an oven step that's going to end. Null for any other tick.
+const endsAtOf = (x, step) => (step.kind === 'oven' && x?.state === 'started' && !x.assumed && Number.isFinite(x.endsAt) ? x.endsAt : null);
+
+// How far one press moves a finish time.
+export const FINISH_STEP = 5;
+
+// An oven step that's going, ticked or only assumed: { at, set, planned, started, early, least }. at: when it ends as
+// things stand. set: someone has said so. planned: the end the plan expected for it. early: how many minutes sooner
+// than that `at` is, negative for later. least: the earliest it can be set to, which is now. Null for anything else.
+export function finishOf(P, id) {
+  const b = P.blocks.find((x) => x.step.id === id);
+  if (!b || P.now == null || b.step.kind !== 'oven' || b.state !== 'started') return null;
+  const planned = dueTimes(P).get(id) + b.dur;
+  return { at: b.end, set: b.endsAt != null, planned, started: b.start, early: planned - b.end, least: P.now };
+}
+
+// Sets it. One only assumed to be going is confirmed, from when it was assumed to start. Set to the end the step
+// would have anyway, it's no finish time at all. False where there's none to set, or `at` is before now.
+export function setFinish(plan, P, id, at) {
+  const cur = P.blocks.find((x) => x.step.id === id), now = finishOf(P, id);
+  if (!now || !Number.isFinite(at) || at < now.least) return false;
+  const store = storeOf(plan);
+  if (cur.implicit || !store[id]) store[id] = { ...asPlanned(cur), ...keptOf(store[id]) };
+  if (at === store[id].startedAt + cur.dur) delete store[id].endsAt;
+  else store[id].endsAt = at;
+  return true;
+}
+
+// One press of "− 5 mins" (dir -1) or "+ 5 mins" (dir 1).
+export const stepFinish = (plan, P, id, dir) => { const now = finishOf(P, id); return !!now && setFinish(plan, P, id, now.at + dir * FINISH_STEP); };
 
 // What's assumed takes its times from the plan, so before anything moves the plan they're written down as they
 // are. `assumed` keeps them flagged and unconfirmed. What has begun also keeps when it was due: `due`, for dueTimes().
@@ -228,8 +260,12 @@ export function project(plan, blocks, units, now, issue) {
   // assumed, brings nothing forward: a tick must never move its own row.
   // follows: a rest nobody has ticked, straight after an early finish. It starts at that finish as it stands now,
   // whatever a hold wrote down, and is an ordinary rest again the moment the finish is taken back.
+  // ends: a finish time (`endsAt`) on an oven step that's going. The step ends then, whatever its minutes, and is
+  // early if that is sooner than it was due to end, though nobody has said it's finished. placeEnd: the end it would
+  // have had, for placing to go on reading (compute). asked: Placido has asked about that finish time, so the
+  // longer rest after it is his to speak of, and no "Check this".
   const run = (chain, after, prevDone) => {
-    let prevEnd = after, early = false;
+    let prevEnd = after, early = false, asked = false;
     for (const b of chain) {
       const x = ticks[b.step.id], own = b.dur, rest = b.step.kind === 'rest', forward = rest && early && prevEnd < b.start;
       const follows = rest && early && (!x || !!x.assumed);
@@ -240,8 +276,8 @@ export function project(plan, blocks, units, now, issue) {
       // whatever has become of the finish before it. One that was not has no `until`: it ends by the plan it was
       // held in, its `due` and its own minutes.
       const kept = rest && real && x.until != null, cap = x?.until ?? (real && x.due != null ? x.due + own : Infinity);
-      const longer = forward || byHand || kept, until = longer ? Math.min(cap, b.end) : null;
-      const d = (from) => (longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows);
+      const longer = forward || byHand || kept, until = longer ? Math.min(cap, b.end) : null, ends = endsAtOf(x, b.step);
+      const d = (from) => (ends != null ? Math.max(0, ends - from) : longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows);
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d(ps); }
@@ -249,13 +285,15 @@ export function project(plan, blocks, units, now, issue) {
       else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d(ps); }
       b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing; b.unfinished = !!e.unfinished;
       b.due = due; b.actualStart = ps; b.start = ps; b.end = pe; b.follows = follows;
+      b.endsAt = ends; b.placeEnd = ends != null && pe < ps + own ? ps + own : null;
       if (longer) {
         Object.assign(b, { until, own, dur: d(e.state === 'started' ? ps : due) });
         // The food now waits for as long as the rest could have been shorter, on top of what its part allows for.
         const waits = d(ps) - own + b.unit.readyEarlyMins;
-        if (b === chain.at(-1) && e.state !== 'done' && waits - b.unit.holdMins >= HELD_OVER) issue('warn', t('issue.heldTooLong', { unit: b.unit.full, early: waits, hold: b.unit.holdMins }), [b.key]);
+        if (b === chain.at(-1) && e.state !== 'done' && !asked && waits - b.unit.holdMins >= HELD_OVER) issue('warn', t('issue.heldTooLong', { unit: b.unit.full, early: waits, hold: b.unit.holdMins }), [b.key]);
       }
-      early = e.state === 'done' && !e.implicit && !e.settled && pe < (longer ? until : (x?.due ?? due) + own);
+      early = (ends != null || (e.state === 'done' && !e.implicit && !e.settled)) && pe < (longer ? until : (x?.due ?? due) + own);
+      asked = !!x?.asked;
       prevEnd = pe; prevDone = e.state === 'done';
     }
     return { end: prevEnd, done: prevDone };

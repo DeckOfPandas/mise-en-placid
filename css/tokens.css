@@ -160,6 +160,7 @@
   --ck-last: 68px;
   --ck-face: 48px;
   --ck-serve: 56px;        /* the serving block, at the least */
+  --ck-step: 88px;         /* a finish time's "− 5 mins" and "+ 5 mins", at the least */
   --ck-bar: 22px;
   --ck-time: 64px;
   --ck-fade: 24px;

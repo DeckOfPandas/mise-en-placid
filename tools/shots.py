@@ -110,6 +110,8 @@ AS_PLANNED = {}
 # And where Placido puts each oven step: the app has always drawn a plan, and so kept this, before it's ticked.
 PLACED = {}
 NOW = ON_THE_DAY.hour * 60 + ON_THE_DAY.minute
+# Forty minutes before that, with the turkey well short of its time.
+AT_12_40, NOON_40 = ON_THE_DAY.replace(hour=12, minute=40), 12 * 60 + 40
 
 
 def ticked_until(minutes, planned=AS_PLANNED, placed=PLACED):
@@ -150,6 +152,17 @@ def the_day(*not_started, until=NOW):
             at = next(n for n, s in enumerate(steps) if s['label'] == it[1])
             for s in steps[at + 1:]: p['progress'].pop(s['id'], None)
             p['progress'][steps[at]['id']] = {'state': 'notStarted', 'saidAt': NOW}
+    return setup
+
+
+def finish_time(minutes, until, food='Turkey'):
+    """The calm day in real time, ticked as planned until then, with a finish time someone has set on that food's
+    oven step."""
+    def setup(doc, plan):
+        the_day(until=until)(doc, plan)
+        p = next(p for p in doc['plans'] if p['id'] == plan)
+        step = next(s for i in p['items'] if i['name'] == food for part in i['parts'] for s in part['steps'] if s['kind'] == 'oven')
+        p['progress'][step['id']]['endsAt'] = minutes
     return setup
 
 
@@ -237,6 +250,24 @@ def rehearse_at(minutes):
     return setup
 
 
+def taps(sel, n):
+    def run(page):
+        for _ in range(n):
+            page.locator(sel).first.click()
+            page.wait_for_timeout(100)
+    return run
+
+
+def later_then(at):
+    """Puts Placido's question off, then moves the clock on to when he asks again."""
+    def run(page):
+        page.locator('[data-act=early][data-which=later]').click()
+        page.clock.set_fixed_time(at)
+        page.evaluate("window.dispatchEvent(new Event('resize'))")
+        page.wait_for_timeout(300)
+    return run
+
+
 def tick_a_few(page):
     """The cook's own taps: two steps finished, one going.
 
@@ -278,6 +309,17 @@ COOK = {
     'shelves': (f'a double oven with two shelf setups, {WHERE}: the shelves move between the turkey and the chestnuts', dict(setup=moving_shelves(), at=ON_THE_DAY)),
     'shelves-move': ('the same at 13:27, the turkey out: moving the shelves is due, and counted in the oven and wash-up line', dict(setup=moving_shelves(until=NOW + 7), at=ON_THE_DAY.replace(minute=27))),
     'grill-microwave': ('a grill bar and a microwave bar among oven and hob bars, 25 Dec 14:21', dict(setup=grilling(until=NOW + 61), at=ON_THE_DAY.replace(hour=14, minute=21))),
+    'finish-planned': ('the calm day at 12:40 with the turkey in the oven: its "In the oven" card, as planned', dict(setup=the_day(until=NOON_40), at=AT_12_40)),
+    'finish-early': ('the same after five taps on "− 5 mins": the card says 25 mins early, the row says "ready at about", and the bar ends at 13:00 over a ghost of the plan\'s',
+                     dict(setup=the_day(until=NOON_40), at=AT_12_40, act=taps('.ckoven [data-act=finishstep][data-d="-1"]', 5))),
+    'finish-foot': ('the same from the row: a tap on its ready time opens the finish-time line at the foot of the timeline',
+                    dict(setup=finish_time(780, until=NOON_40), at=AT_12_40, act=click('.ckrow [data-act=finish]'))),
+    'early-question': ('11:00 with the turkey\'s finish time set to 12:50, 35 mins early: Placido\'s question, with three answers',
+                       dict(setup=finish_time(770, until=660), at=ON_THE_DAY.replace(hour=11, minute=0))),
+    'early-again': ('the same after "Decide later", at 11:05: he asks again, with the last chance to serve 35 mins earlier',
+                    dict(setup=finish_time(770, until=660), at=ON_THE_DAY.replace(hour=11, minute=0), act=later_then(ON_THE_DAY.replace(hour=11, minute=5)))),
+    'early-cant': ('12:52 with the turkey\'s finish time set to 13:10: no other step can move earlier, so he says so, with "OK"',
+                   dict(setup=finish_time(790, until=772), at=ON_THE_DAY.replace(hour=12, minute=52))),
     'microwave-next': ('the same at 16:21: a 5 minute microwave step is the first Next card', dict(setup=grilling(until=NOW + 181), at=ON_THE_DAY.replace(hour=16, minute=21))),
 }
 

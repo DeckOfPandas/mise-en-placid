@@ -161,7 +161,7 @@ test('the status slot: one late job has the card, more have bands, and a third s
   }
   // What's not confirmed has one line here and no button: the jobs, and the button for them all, are in the list.
   for (const n of [0, 1]) {
-    assert.match(text(said(n, false)), /\? \d+ to confirm in the list Next/);
+    assert.match(text(said(n, false)), /\? \d+ to confirm in the list In the oven /);
     assert.doesNotMatch(said(n, false), /data-act="confirmall"/);
   }
   assert.doesNotMatch(said(0), /to confirm in the list/);
@@ -386,15 +386,15 @@ test('in cook mode a step’s sheet changes nothing but its stops, which are und
   assert.match(plan, /data-act="pin"/);
   assert.equal(plan.match(/data-act="nudge"/g).length, 4);
   assert.doesNotMatch(cook, /data-act="(pin|nudge)"|<a /);
-  assert.match(text(cook), /^Close Turkey: roast Double oven, lower shelf, 160°C fan, 180 mins, in the large roasting tin 10:25 – 13:25 To do Going ✓ Finished Oven /);
+  assert.match(text(cook), /^Close Turkey: roast Double oven, lower shelf, 160°C fan, 180 mins, in the large roasting tin 10:25 – 13:25 To do Going ✓ Finished Ready at 13:25 Oven /);
   assert.match(cook, /<span class="stops worded" role="group" aria-label="Turkey: roast">.*?data-to="started" aria-pressed="true" aria-label="Going: not confirmed, assumed started"/);
-  // Nothing in it asks a question: its buttons are Close and the three stops.
-  assert.deepEqual([...cook.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['close', 'stop', 'stop', 'stop']);
+  // Its buttons are Close, the three stops, and the ready time of an oven step that's going, which sets its finish time.
+  assert.deepEqual([...cook.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['close', 'stop', 'stop', 'stop', 'finish']);
   tick(d.plan, d.P, roast.step.id, { yes: true });
   // Once someone has said when it started, the time is there too, as the way to change it.
   const P = d.at('13:20'), sure = stepSheetHTML(P, roast.key, { cook: true, row: row(P) });
   assert.match(sure, /data-to="started" aria-pressed="true"><i class="mark m-started on"/);
-  assert.match(sure, /<p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 10:25\. Earlier\?">10:25<\/button><\/p>/);
+  assert.match(sure, /<p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 10:25\. Earlier\?">10:25<\/button> · ready at <button type="button" class="quiet whenlink" data-act="finish" data-id="[^"]+" aria-label="Ready at 13:25\. Set finish time">13:25<\/button><\/p>/);
   for (const b of d.P.blocks) assert.doesNotMatch(stepSheetHTML(d.P, b.key, { cook: true }), /data-act="(pin|nudge)"|<a /);
 });
 

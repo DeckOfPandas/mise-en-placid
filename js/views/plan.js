@@ -4,7 +4,7 @@ import { t, within } from '../strings.js';
 import { hm, toMin } from '../model/time.js';
 import { moments, wattsText, whereText, kitOfBlock } from '../model/events.js';
 import { inOven } from '../model/planner.js';
-import { dueTimes, findTickable, isMoment, MOMENT_MINS, STOPS, ticksOf } from '../model/progress.js';
+import { dueTimes, findTickable, finishOf, FINISH_STEP, isMoment, MOMENT_MINS, STOPS, ticksOf } from '../model/progress.js';
 import { problems } from '../model/fix.js';
 import { courseOf } from '../model/schedule.js';
 import { atStake } from '../model/stake.js';
@@ -62,6 +62,33 @@ export const whenLink = (html, id, label) => html.replace(/\u0001(.*?)\u0002/, (
 // What someone said of a job, with its time as that link: "Started 13:40" or "Finished 13:55". said: { state, at }.
 export const saidHTML = (id, said) => whenLink(esc(t(said.state === 'done' ? 'status.done' : 'cook.startedAt', { at: said.at }, WHEN)), id, t('when.' + said.state, { at: said.at }));
 
+// When an oven step that's going will be ready, in words: "Started 10:30 · ready at 13:30" or, once someone has set
+// a finish time, "Started 10:30 · ready at about 13:05 · planned 13:30". f: from finishOf(). started: false leaves
+// the start out, and the words then begin with a capital. time, ready, planned: how each of its times is written.
+export function readyText(f, { started = true, time = hm, ready = hm, planned = hm } = {}) {
+  const says = [started ? t('cook.startedAt', { at: f.started }, time) : '', t(f.set ? 'finish.readyAbout' : 'finish.readyAt', { at: f.at }, ready), f.set ? t('finish.planned', { at: f.planned }, planned) : ''].filter(Boolean).join(' · ');
+  return says[0].toUpperCase() + says.slice(1);
+}
+// The ready time, where it's the way to the control that sets it: marked in the words, then made a link.
+export const READY = (m) => `\u0003${hm(m)}\u0004`;
+export const readyLink = (html, id, at) => html.replace(/\u0003(.*?)\u0004/, (_, time) => `<button type="button" class="quiet whenlink" data-act="finish" data-id="${esc(id)}" aria-label="${esc(t('finish.link', { at }))}">${time}</button>`).replace(/[\u0003\u0004]/g, '');
+// How a finish time compares with the plan's: "As planned", "Planned 13:30 · 25 mins early". short: without the
+// plan's time.
+export const finishCompare = (f, short = false) => (f.early === 0 ? t('finish.asPlanned')
+  : t(`finish.${f.early > 0 ? 'early' : 'late'}${short ? 'Short' : ''}`, { n: Math.abs(f.early), at: f.planned }));
+// The two buttons that move a finish time, with the time between them. Read aloud, each says what it does in full.
+// "−" is off where it would put the time before now. food: the part's name.
+export function finishStepper(id, f, food) {
+  const plural = /s$/.test(food);
+  const btn = (dir) => `<button type="button" class="btn secondary finstep" data-act="finishstep" data-id="${esc(id)}" data-d="${dir}" aria-label="${esc(t(`finish.${dir < 0 ? 'minus' : 'plus'}Label${plural ? 'Plural' : ''}`, { food }))}"${dir < 0 && f.at - FINISH_STEP < f.least ? ' aria-disabled="true"' : ''}>${esc(t(dir < 0 ? 'finish.minus' : 'finish.plus'))}</button>`;
+  return `${btn(-1)}<span class="fintime">${timeHTML(f.at)}</span>${btn(1)}`;
+}
+// A time that is no link, marked in the same words and then set in the mono face.
+export const PLAIN = (m) => `\u0005${hm(m)}\u0006`;
+export const plainTimes = (html) => html.replace(/\u0005(.*?)\u0006/g, '<time class="time">$1</time>');
+// That line as HTML, with the start (if someone gave it) and the ready time as links.
+export const readyHTML = (id, f, said) => plainTimes(readyLink(whenLink(esc(readyText(f, { started: !!said, time: WHEN, ready: READY, planned: PLAIN })), id, said ? t('when.' + said.state, { at: said.at }) : ''), id, f.at));
+
 const stepWord = (s) => s.label || t('step.' + s.kind);
 export const stepName = (b) => t('moment.step', { unit: b.unit.title, step: stepWord(b.step) });
 const tempShort = (oven, tempC) => oven.kind === 'conventional' ? t('day.tempShortConventional', { c: tempC + 20, t: tempC }) : t('day.tempShort', { t: tempC });
@@ -87,7 +114,7 @@ export function planRows(plan, P) {
   // What someone has ticked it as, going or finished, and the time they gave: { state, at }. Null where nobody has.
   const said = (id, start, end) => { const x = ticks[id]; return x && !x.assumed && x.state !== 'notStarted' ? { state: x.state, at: x.state === 'done' ? x.doneAt ?? end : x.startedAt ?? start } : null; };
   for (const b of P.blocks) {
-    const s = b.step, u = b.unit, p = P.place.get(s.id);
+    const s = b.step, u = b.unit, p = P.place.get(s.id), fin = finishOf(P, s.id);
     let sub, lane, where, dial = null;
     if (s.kind === 'oven') {
       sub = p ? t('day.ovenSub', { step: stepWord(s), where: whereText(p), temp: tempShort(p.oven, +s.tempC || 0), kit: p.kit.name }) : t('day.ovenNowhere', { step: stepWord(s) });
@@ -112,7 +139,7 @@ export function planRows(plan, P) {
       name: stepName(b), detail: where, due: due.get(s.id), dial,
       key: b.key, kind: s.kind, start: b.start, end: b.end, at: b.late ? b.due : b.start,
       food: u.title, title: u.full, sub, lane, tick: s.id, moment: isMoment(b), said: said(s.id, b.start, b.end), state: b.state, implicit: b.implicit, unconfirmed: b.unconfirmed, unfinished: b.unfinished, late: b.late, overdue: b.overdue,
-      stat: progressText(b, inOven(s), b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
+      finish: fin, stat: fin && !b.overdue ? readyText(fin) : progressText(b, inOven(s), b.due, b.dur), over: b.late ? P.now - b.due : b.overdue ? P.now - b.actualStart - b.dur : 0,
       from: b.state === 'notStarted' && !b.late && !b.critical ? b.from : null,
       reminders: P.reminders.filter((r) => r.block === b).map((r) => ({ at: r.at, label: r.reminder.label })),
       broken: broken.get(b.key) || broken.get(u.id), worth: warn.has(b.key) || warn.has(u.id), serve: toMin(courseOf(plan, u.item.courseId)?.servedAt),
@@ -291,7 +318,9 @@ export function barHTML(r, pct, span, lo, was = null) {
   const win = f != null && f < r.start ? `<span class="dwin${r.from >= lo ? ' cap' : ''}" style="left:${pct(f)};width:${((r.start - f) / span * 100).toFixed(3)}%"></span>` : '';
   const past = r.serve != null && r.end > r.serve ? `<i class="over" style="left:${(Math.max(0, r.serve - r.start) / (r.end - r.start) * 100).toFixed(2)}%"></i>` : '';
   const ghost = was == null ? '' : `<span class="dbar ghost" style="left:${pct(was)};${width}"></span>`;
-  return `${win}${ghost}<span class="dbar" style="left:${pct(r.start)};${width}">${past}${marks}${dots}</span>`;
+  // A finish time sooner than planned: the bar ends there, over a ghost of the bar the plan had.
+  const sooner = r.finish?.set && r.finish.planned > r.end ? `<span class="dbar ghost" style="left:${pct(r.start)};width:calc(${((r.finish.planned - r.start) / span * 100).toFixed(3)}% - 2px);"></span>` : '';
+  return `${win}${ghost}${sooner}<span class="dbar" style="left:${pct(r.start)};${width}">${past}${marks}${dots}</span>`;
 }
 
 // The badge before a row's title, for its one status.
@@ -322,7 +351,7 @@ export function sheetRowHTML(r, now, titled = false) {
     + `${says ? `<span class="dstat">${mono(says)}</span>` : ''}${r.sub ? `<span class="dsub">${mono(r.sub)}</span>` : ''}</span>${titled ? stops + sheetSaid(r) : ''}</div>`;
 }
 // Under a sheet's stops: what someone said of the job, with the time they gave as the way to change it.
-export const sheetSaid = (r) => (r.tick && r.said ? `<p class="saidat">${saidHTML(r.tick, r.said)}</p>` : '');
+export const sheetSaid = (r) => (r.tick && r.finish && !r.overdue ? `<p class="saidat">${readyHTML(r.tick, r.finish, r.said)}</p>` : r.tick && r.said ? `<p class="saidat">${saidHTML(r.tick, r.said)}</p>` : '');
 
 // Plan's axis: its half-hours, and a flag at the head of each serving line and of the now line. px: how wide it is.
 // No two flags overlap and none runs off either end: a flag goes right of its line, or left, or up a tier. A label
