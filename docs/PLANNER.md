@@ -258,7 +258,7 @@ Runs after timing (section 1) and before placing (section 2).
   - While a start is tried, the hands-on steps of the parts that would follow count **where they would end up**, not where they are.
   - The start taken is the first that has a cook for the step and for each of those hands-on steps: the fixed ones, and one whose own window would be shut by its new latest start, which is fixed there. With no such start, it is the first that has a cook for the step itself.
   - A windowed step of a part that follows is fitted after the step that moves its part, from its new latest start. If the usual order had fitted it first, the fitting is done again from the start with that one pair in the other order.
-  - Once any part has followed, the "Check this" groups are counted afresh where every step ended up, and a step that followed counts beside windowed steps as well as fixed ones.
+  - Once any part has followed, the "Check this" groups are counted afresh where every hands-on step ended up, the windowed ones too, since nothing was fitted round a step where it is now. A step that has already said it has no cook is left out.
   - While every step that a part is needed for has a cook at its latest start, and no later step of its part pulls it back, steps are fitted exactly as if no part followed anything.
 - If the step ends less than 5 minutes after its window opens, it's **critical**: no line on the plan, and a "Check this". If nothing fits, a "Check this" ("Not enough hands…") and it stays at its latest start.
 - The result is each step's **latest start** from here on. Greedy is fine: the prototype does exactly this.
