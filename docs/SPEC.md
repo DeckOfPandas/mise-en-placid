@@ -113,7 +113,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
     2. **the band**: "7 not confirmed" and **Everything up to now went to plan**, whenever a job isn't confirmed besides the one on the Next line. When the broken box and a late band are showing too, its button says **All to plan**
     3. **the Next line**: at most one job that isn't confirmed (see "On the day")
     4. the next two things, each with its time, a large instruction and a smaller detail
-    5. **could do**: up to three early-able jobs whose window is open, then every any-time job, each with its stops and "(any time)".
+    5. **could do**: up to three early-able jobs whose window is open, then every any-time job, each with its stops and "(any time)". A dot between two jobs stays with the job before it: it never starts a line.
   - **The day bar**, in one layout. On the left, what the plan is:
     - the **meal's name**, edited in place: a field with the solid underline Food's names have, and no pen. A new or copied plan selects its name, ready to type over
     - its **date**, edited in place: "Fri 25 Dec" until it's tapped, then a date field, and words again once the field is left. A plan with no date says **Date**, a quiet link that turns into the field

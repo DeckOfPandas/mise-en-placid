@@ -193,7 +193,7 @@ nav.tabs .sep { width: var(--border-hair); height: var(--space-4); background: v
 .nextgrid .d { font: 400 var(--type-small) var(--font-text); color: var(--soft); }
 .nextgrid .cdl { font: 700 var(--type-small) var(--font-text); color: var(--soft); }
 .nextgrid .cd { display: flex; flex-wrap: wrap; align-items: center; font: 400 var(--type-body) var(--font-text); padding-top: var(--space-2); }
-.nextgrid .cdsep { white-space: pre; }
+.nextgrid .cdsep { white-space: pre; color: var(--ink); }
 .nextgrid:has(.anyjob) .cdl { align-self: center; padding-top: var(--space-2); }
 .cdby { color: var(--soft); }
 /* One layout: what the plan is on the left, how it's looked at on the right. */
