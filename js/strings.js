@@ -799,6 +799,7 @@ export const STRINGS = {
   'shelf.crisp': 'Crisps well',
   'shelf.add': '+ Add a shelf',
   'shelf.newName': 'Shelf',
+  'shelf.newNameN': 'Shelf {n}', // temporary
   'setup.name': 'Name of this setup',
   'setup.how': 'How to set it',
   'setup.add': '+ Add a shelf setup',

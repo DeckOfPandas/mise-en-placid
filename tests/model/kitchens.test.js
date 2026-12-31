@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import * as k from '../../js/model/kitchens.js';
 import { applyPicks, compute, pin } from '../../js/model/compute.js';
 import { insideOf, placesOfOven } from '../../js/model/ovens.js';
-import { christmas, planOf, itemOf, homeOvens, roasts, OFF_DAY } from '../helpers.js';
+import { addFrom } from '../../js/model/adding.js';
+import { kitchenHTML } from '../../js/views/kitchen.js';
+import { load, serialize, skeleton } from '../../js/model/store.js';
+import { christmas, planOf, itemOf, homeOvens, plainOven, roasts, OFF_DAY } from '../helpers.js';
 
 const turkeyRoast = (plan) => itemOf(plan, 'Turkey').parts[0].steps.find((s) => s.kind === 'oven');
 
@@ -83,12 +86,12 @@ test('a new shelf goes first, with half the headroom of the shelf that was first
   // An odd headroom splits without losing any of it.
   two.shelves[0].headroomCm = 6.5;
   k.addShelf(doc, kitchen.id, bot.id, two.id);
-  assert.deepEqual(shelves(two).slice(0, 2), ['Shelf 3.25', 'Shelf 3.25']);
+  assert.deepEqual(shelves(two).slice(0, 2), ['Shelf 2 3.25', 'Shelf 3.25']);
   // In an empty setup the new shelf gets the whole inside.
   const one = bot.setups[3];
   one.shelves = [];
   k.addShelf(doc, kitchen.id, bot.id, one.id);
-  assert.deepEqual(shelves(one), ['Shelf 29.5']);
+  assert.deepEqual(shelves(one), ['Shelf 3 29.5']);
   // With no setup named it goes in the oven's first.
   assert.ok(two.shelves.includes(k.addShelf(doc, kitchen.id, bot.id)));
 });
@@ -120,6 +123,74 @@ test('a new setup starts with the shelves that stay, each with the headroom that
   // None ticked: one shelf as tall as the inside. No name: "Setup 6".
   const bare = k.addSetup(doc, kitchen.id, bot.id);
   assert.deepEqual([bare.name, shelves(bare)], ['Setup 6', ['Shelf 29.5']]);
+});
+
+// An oven of one setup with one shelf, "Shelf", 25 cm down, beside the three ovens.
+function smallOven() {
+  const day = home(), small = plainOven('small', 'Small oven', [['Shelf', 25]]);
+  day.kitchen.ovens.push(small);
+  return { ...day, small };
+}
+const places = (oven) => placesOfOven(oven).map((p) => `${p.name} ${p.depthCm}`);
+
+test('a second setup with nothing staying gets a shelf with a name of its own, so the two are two places', () => {
+  const { doc, kitchen, small } = smallOven();
+  const made = k.addSetup(doc, kitchen.id, small.id);
+  assert.deepEqual(shelves(made), ['Shelf 2 25']);
+  made.shelves[0].headroomCm = 10;
+  assert.deepEqual(places(small), ['Shelf 25', 'Shelf 2 10'], 'the shelf 10 cm down is not the one 25 cm down');
+  // Two shelves of one name would be one place, drawn at the deeper of the two.
+  made.shelves[0].name = 'Shelf';
+  assert.deepEqual(places(small), ['Shelf 25']);
+});
+
+test('"+ Add a shelf" takes the first of "Shelf", "Shelf 2", "Shelf 3" that no setup of its oven has', () => {
+  const { doc, kitchen, bot, small } = smallOven(), [first] = small.setups;
+  const made = k.addSetup(doc, kitchen.id, small.id);
+  assert.equal(k.addShelf(doc, kitchen.id, small.id, made.id).name, 'Shelf 3', 'the other setup\'s names count');
+  assert.equal(k.addShelf(doc, kitchen.id, small.id, first.id).name, 'Shelf 4');
+  // A name that has gone is free again, and the first free one is taken.
+  k.remove(doc, kitchen.id, 'shelf', made.shelves.find((x) => x.name === 'Shelf 2').id, small.id);
+  assert.equal(k.addShelf(doc, kitchen.id, small.id, first.id).name, 'Shelf 2');
+  // Capitals and the spaces at a name's ends make no difference.
+  first.shelves.find((x) => x.name === 'Shelf').name = '  SHELF ';
+  small.setups[1].shelves.find((x) => x.name === 'Shelf 3').name = 'shelf 5 ';
+  assert.equal(k.addShelf(doc, kitchen.id, small.id).name, 'Shelf 3');
+  assert.equal(k.addShelf(doc, kitchen.id, small.id).name, 'Shelf 6');
+  assert.deepEqual(first.shelves.map((x) => x.name), ['Shelf 6', 'Shelf 3', 'Shelf 2', 'Shelf 4', '  SHELF '], 'no shelf already there is renamed');
+  // Another oven's shelves don't count: the bottom oven has no "Shelf" yet.
+  assert.equal(k.addShelf(doc, kitchen.id, bot.id).name, 'Shelf');
+  // Every place in the small oven is still its own.
+  assert.equal(placesOfOven(small).length, small.setups.flatMap((x) => x.shelves).length);
+});
+
+test('a shelf marked as staying keeps its name in the new setup, and the page shows the name the new shelf will have', () => {
+  const { doc, plan, kitchen, small } = smallOven();
+  doc.ui.kitchenShown = kitchen.id;
+  const stays = placesOfOven(small).map((p) => p.key);
+  assert.deepEqual(shelves({ shelves: k.shelvesThatStay(small, stays) }), ['Shelf 25']);
+  assert.deepEqual(shelves({ shelves: k.shelvesThatStay(small, []) }), ['Shelf 2 25']);
+  // Asked with nothing ticked, the picture of the setup to come names its one shelf as it will be made.
+  const html = kitchenHTML(doc, plan, { open: small.id, asking: { kitchen: kitchen.id, oven: small.id, stays: [], name: '', how: '' } });
+  assert.match(html, /Shelf 2/);
+  const made = k.addSetup(doc, kitchen.id, small.id, { stays });
+  assert.deepEqual([shelves(made), places(small)], [['Shelf 25'], ['Shelf 25']]);
+});
+
+test('copying a kitchen, saving and loading it, and adding it from a file change no shelf\'s name', () => {
+  const { doc, kitchen, small } = smallOven();
+  // Saved with two shelves of one name in two setups, at two heights: they may be there on purpose.
+  small.setups.push({ id: 'second', name: 'Second', how: '', shelves: [{ id: 'second-shelf', name: 'Shelf', headroomCm: 10, crisps: true }] });
+  small.setups[0].name = 'First';
+  const names = (k2) => k2.ovens.map((o) => o.setups.map((x) => x.shelves.map((s2) => s2.name)));
+  const was = names(kitchen);
+  assert.deepEqual(names(k.copyKitchen(doc, kitchen.id)), was);
+  const loaded = load(serialize(doc));
+  assert.deepEqual(loaded.kitchens.map(names), [was, was]);
+  const here = skeleton();
+  addFrom(here, load(serialize(doc)));
+  assert.deepEqual(names(here.kitchens.find((x) => x.name === kitchen.name)), was);
+  assert.deepEqual(names(kitchen), was, 'and the kitchen itself is as it was');
 });
 
 test('the first time an oven gets a second setup, the one already there becomes "Setup 1"', () => {

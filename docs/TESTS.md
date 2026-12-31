@@ -330,6 +330,7 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 - A new shelf goes first with half the first shelf's headroom, and the shelves below stay where they were; an odd headroom splits without losing any; in an empty setup it gets the whole inside.
 - A shelf moves one place within its setup, keeping its id and headroom, and not past either end; the other setups are untouched.
 - A new setup starts with the shelves that stay, each with the headroom that keeps it where it is, and crisping as it does elsewhere; every id there before is unchanged; with none, one shelf as tall as the inside; with no name, "Setup 6".
+- **A new shelf's name:** an oven with a "Shelf" 25 cm down gets a second setup with nothing staying, and its shelf is "Shelf 2": set 10 cm down, the oven has two places, where two shelves called "Shelf" are one. "+ Add a shelf" takes the first of "Shelf", "Shelf 2", "Shelf 3" free in every setup of its oven: the other setup's names count, a name that has gone is free again, capitals and outer spaces make no difference, another oven's names don't count, and no shelf already there is renamed. A shelf that stays keeps its name, and the picture of the setup being asked about shows the name its new shelf will have. Copying a kitchen, saving and loading, and adding from a file change no name, with two shelves of one name at two heights among them. Shown that they can fail (`tools/app/mutate.py`): each of the two places a new shelf is named, the comparing of names, and the first free number.
 - The first time an oven gets a second setup, the one already there becomes "Setup 1".
 
 **The same tin twice** (`model/kitchens.test.js`):
@@ -348,7 +349,7 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 - A new oven starts open with its name ready to type over, and so does a kitchen's only oven.
 - A setup's picture: its box, outline, fill and scale; a moving shelf 3 px in `--oven` and a stay-put one 4 px in `--ink`, each with its foot at its depth; every word inside its picture, those of a 20 px space at the top of one included (5 cm typed in the table), and no words in a 16 px space. The pictures are tabs, from the keyboard too.
 - The arrows move a shelf and the focus stays on the button pressed, which then does nothing when it has nowhere to go.
-- A new shelf goes first with half the headroom; a headroom typed in the table is kept, and the picture follows.
+- A new shelf goes first with half the headroom; a headroom typed in the table is kept, and the picture follows; a second new shelf is "Shelf 2", in what's saved and in its name field.
 - Adding a setup: the question has the focus, the stay-put shelf is first and ticked, the new tab's picture follows the ticks, a name typed survives the page's own redraw, nothing is made until asked for, the setups there before are untouched, and "Not now" gives the focus back. "Not now" is on the left of "Make this setup", on one line; at 390 wide "Make this setup" is under it, both at the right.
 - An oven's first new setup names the one already there; with nothing ticked it has one shelf as tall as the inside; the setup shown is removed through the confirm box.
 - A piece of kit moves group when its type changes and the focus goes with it; an empty group goes; a new piece has its name ready to type over.
