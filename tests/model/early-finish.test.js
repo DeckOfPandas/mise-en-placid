@@ -704,7 +704,15 @@ for (const rehearsing of [false, true]) for (const [what, change, plain] of CHAN
     assert.equal(w.says('13:21', 'rest'), '12:45–14:10 started');
     w.tick('13:22', 'roast', 'started');
     assert.equal(w.says('13:23', 'rest'), '12:45–14:10 started');
+    assert.equal(w.row('13:23', 'rest'), '12:45', 'the row it had when the plan moved');
     assert.equal(w.kept().assumed, undefined);
+    // Ticked after the plan moved, it keeps its times and the written end too; its row is where the plan has it.
+    const after = changed(rehearsing, change);
+    after.tick('13:22', 'rest', 'started');
+    assert.deepEqual(after.kept(), { state: 'started', startedAt: T('12:45'), doneAt: null, until: T('14:10') });
+    after.tick('13:24', 'roast', 'started');
+    assert.equal(after.says('13:25', 'rest'), '12:45–14:10 started');
+    assert.equal(after.row('13:25', 'rest'), plain.slice(0, 5));
   });
 }
 
