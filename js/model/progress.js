@@ -127,23 +127,24 @@ export function setWhen(plan, P, id, at) {
 // What's assumed takes its times from the plan, so before anything moves the plan they're written down as they
 // are. `assumed` keeps them flagged and unconfirmed. What has begun also keeps when it was due: `due`, for dueTimes().
 // A rest that has begun keeps when it ends too: `until`. but: the id of something to let go instead.
-// whole: the plan moves whole, as in a rehearsal or on another day, where what's only assumed hasn't happened. What
-// someone ticked still keeps `due` and `until`, or the move would make it early; and of what's assumed only a rest
-// that a tick has brought forward is written down, because its end is the one it had.
+// A rest that follows an early finish (`follows`, see project) is never written down as begun: where it starts is
+// that finish's to say, whatever becomes of it. Only its end is kept, and that only ever comes down.
+// whole: the plan moves whole, as in a rehearsal or on another day, where what's only assumed hasn't happened: what
+// someone ticked keeps `due` and `until`, such a rest keeps its end, and nothing else is written down.
 export function holdAssumed(plan, P, but = null, whole = false) {
   const store = storeOf(plan);
   if (store[but]?.assumed) delete store[but];
   const due = dueTimes(P);
   for (const x of [...P.blocks, ...P.jobs, ...P.extras]) {
-    const id = idOf(x), tick = store[id], rest = x.step?.kind === 'rest';
+    const id = idOf(x), tick = store[id];
     // Any rest that has begun: one the plan doesn't stretch now mustn't be stretched by where it moves to. Its end as
     // it is now: a meal moved earlier has brought it in, and it never goes back out.
-    const until = rest && x.state !== 'notStarted' && { until: x.until ?? x.actualStart + x.dur };
-    if (tick && !tick.assumed && x.state !== 'notStarted' && due.has(id)) { tick.due ??= due.get(id); if (until) tick.until = Math.min(tick.until ?? Infinity, until.until); }
+    const until = x.step?.kind === 'rest' && x.state !== 'notStarted' && { until: x.until ?? x.actualStart + x.dur };
+    // Someone's tick on a rest keeps an end only if the rest is a longer one: that is how project knows it was.
+    if (tick && !tick.assumed && x.state !== 'notStarted' && due.has(id)) { tick.due ??= due.get(id); if (x.until != null) tick.until = x.until; }
+    if (x.follows) store[id] = { state: 'notStarted', assumed: true, until: Math.min(tick?.until ?? Infinity, x.end) };
     // One ticked as started has its times already: its start, and how long it takes.
-    if (!whole && x.implicit && !x.unfinished && id !== but) store[id] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true, due: due.get(id), ...until };
-    // With no now it is still to do, and starts when the step before it was said to have finished.
-    if (whole && rest && x.until != null && (!tick || tick.assumed)) store[id] = { state: x.implicit ? x.state : 'started', startedAt: x.start, doneAt: x.end, assumed: true, due: due.get(id), until: x.until };
+    else if (!whole && x.implicit && !x.unfinished && id !== but) store[id] = { state: x.state, startedAt: x.start ?? x.at, doneAt: x.start == null ? x.at : x.end, assumed: true, due: due.get(id), ...until };
   }
 }
 
@@ -206,15 +207,16 @@ export function project(plan, blocks, units, now, issue) {
   const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan);
   // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
-  // mins: how long it takes, or a function giving that from when it starts.
-  const effective = (id, due, mins, ready, slot = 0) => {
+  // mins: how long it takes, or a function giving that from when it starts. free: a start a hold wrote down for it
+  // doesn't count.
+  const effective = (id, due, mins, ready, slot = 0, free = false) => {
     const x = ticks[id], held = x?.assumed, ends = (from) => from + (typeof mins === 'function' ? mins(from) : mins);
     if (x?.state === 'started' && !held && !rehearsing && now != null && ends(x.startedAt) < now && !saidStillGoing(x, ends(x.startedAt))) {
       return { state: 'done', startedAt: x.startedAt, doneAt: ends(x.startedAt), implicit: true, unfinished: true };
     }
     if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
     if (now == null || !ready) return NOT_STARTED;
-    const asBefore = held && x.startedAt <= now;
+    const asBefore = held && !free && x.startedAt <= now;
     if (!asBefore && !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
     const startedAt = asBefore ? x.startedAt : due, doneAt = ends(startedAt);
     return { state: doneAt <= now ? 'done' : 'started', startedAt, doneAt, implicit: true };
@@ -224,21 +226,29 @@ export function project(plan, blocks, units, now, issue) {
   // ends when it was going to: `until`, which never grows once its tick holds one, and it never lasts less than its
   // step gives (`own`). Its `dur` is its whole length. A finish worked out from a later tick (`settled`), or only
   // assumed, brings nothing forward: a tick must never move its own row.
+  // follows: a rest nobody has ticked, straight after an early finish. It starts at that finish as it stands now,
+  // whatever a hold wrote down, and is an ordinary rest again the moment the finish is taken back.
   const run = (chain, after, prevDone) => {
     let prevEnd = after, early = false;
     for (const b of chain) {
       const x = ticks[b.step.id], own = b.dur, rest = b.step.kind === 'rest', forward = rest && early && prevEnd < b.start;
+      const follows = rest && early && (!x || !!x.assumed);
       const due = forward ? prevEnd : Math.max(b.start, prevEnd);
+      const real = !!x && !x.assumed && x.state !== 'notStarted';
       const byHand = rest && !!x && x.state !== 'notStarted' && Number.isFinite(x.startedAt) && x.startedAt < (x.due ?? due);
-      const longer = forward || byHand, until = longer ? Math.min(x?.until ?? Infinity, b.end) : null;
-      const d = (from) => (longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone);
+      // kept: a rest someone ticked that was a longer one when the plan last moved still ends when it was to then,
+      // whatever has become of the finish before it. One that was not has no `until`: it ends by the plan it was
+      // held in, its `due` and its own minutes.
+      const kept = rest && real && x.until != null, cap = x?.until ?? (real && x.due != null ? x.due + own : Infinity);
+      const longer = forward || byHand || kept, until = longer ? Math.min(cap, b.end) : null;
+      const d = (from) => (longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows);
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d(ps); }
       else if (e.state === 'started') { ps = e.startedAt; pe = e.implicit ? e.doneAt : ps + d(ps); if (now != null && now > pe) { b.overdue = true; pe = now; } }
       else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d(ps); }
       b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing; b.unfinished = !!e.unfinished;
-      b.due = due; b.actualStart = ps; b.start = ps; b.end = pe;
+      b.due = due; b.actualStart = ps; b.start = ps; b.end = pe; b.follows = follows;
       if (longer) {
         Object.assign(b, { until, own, dur: d(e.state === 'started' ? ps : due) });
         // The food now waits for as long as the rest could have been shorter, on top of what its part allows for.
@@ -320,17 +330,17 @@ export function projectMoments(plan, P) {
 
 // When the plan expects each thing, by id, whatever its own tick says: what a row in cook mode is placed by. A step
 // that starts late does move those after it, because that's when they can now be done. One that had begun when the plan
-// last moved keeps the time it had (see holdAssumed).
+// last moved keeps the time it had (see holdAssumed), but a rest that follows an early finish goes by that finish.
 export function dueTimes(P) {
-  const due = new Map(), step = new Map(P.blocks.map((b) => [b.step.id, b]));
-  for (const b of P.blocks) due.set(b.step.id, b.due);
-  for (const j of P.jobs) if (!j.any) due.set(j.job.id, j.due);
+  const due = new Map(), step = new Map(P.blocks.map((b) => [b.step.id, b])), ticks = ticksOf(P.plan);
+  const kept = (id) => { const x = ticks[id]; return x && x.state !== 'notStarted' && Number.isFinite(x.due) && !step.get(id)?.follows ? x.due : null; };
+  for (const b of P.blocks) due.set(b.step.id, kept(b.step.id) ?? b.due);
+  for (const j of P.jobs) if (!j.any) due.set(j.job.id, kept(j.job.id) ?? j.due);
   for (const x of P.extras) {
     // Heating is timed from the start of the step it's for, and that may have been ticked early or late. So is
     // setting an oven's shelves before it's turned on.
     const b = x.id.startsWith('heat:') ? step.get(x.id.split(':').at(-1)) : x.fromStart ? step.get(x.fromStart) : null;
-    due.set(x.id, x.due + (b ? b.due - b.start : 0));
+    due.set(x.id, kept(x.id) ?? x.due + (b ? b.due - b.start : 0));
   }
-  for (const [id, x] of Object.entries(ticksOf(P.plan))) if (due.has(id) && x.state !== 'notStarted' && Number.isFinite(x.due)) due.set(id, x.due);
   return due;
 }
