@@ -746,10 +746,16 @@ def test_the_parts_removal_and_the_foods_are_apart_on_a_phone_and_on_one_row_wit
     assert all(abs(right - panel['right']) <= 1 for left, right in lines), lines
     assert lines[-1][0] > part['left'] + 50, lines
     assert page.evaluate(SIDEWAYS) == 0
+    # With room it is on the row with "+ Add a step", straight after the ready time, on the left. The food's ends at the right.
+    for width in (1366, 820):
+        page.set_viewport_size({'width': width, 'height': 1024})
+        panel, add, part, whole = boxes()
+        ready = card.locator('.pfoot .pready').evaluate(BOX)
+        assert abs((part['top'] + part['bottom']) / 2 - (add['top'] + add['bottom']) / 2) <= 1, 'on the row with "+ Add a step"'
+        assert add['right'] < ready['left'] and 0 < part['left'] - ready['right'] <= 24, (width, ready, part)
+        assert part['left'] < (panel['left'] + panel['right']) / 2 and part['bottom'] < panel['bottom'] < whole['top'], (width, part, panel)
+        assert abs(whole['right'] - panel['right']) <= 1 and panel['right'] - part['right'] > 100, (width, whole, part)
     page.set_viewport_size({'width': 1366, 'height': 1024})
-    panel, add, part, whole = boxes()
-    assert abs((part['top'] + part['bottom']) / 2 - (add['top'] + add['bottom']) / 2) <= 1, 'on the row with "+ Add a step"'
-    assert panel['right'] - part['right'] <= 24 and part['bottom'] < panel['bottom'] < whole['top']
     # Beside an open editor the foot is a column under the rows, and the removal is in it.
     card.locator('.prow:not(.pabout)').first.click()
     panel, add, part, whole = boxes()
