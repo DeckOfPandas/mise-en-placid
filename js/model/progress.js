@@ -338,9 +338,9 @@ export function dueTimes(P) {
   for (const j of P.jobs) if (!j.any) due.set(j.job.id, kept(j.job.id) ?? j.due);
   for (const x of P.extras) {
     // Heating is timed from the start of the step it's for, and that may have been ticked early or late. So is
-    // setting an oven's shelves before it's turned on.
+    // setting an oven's shelves before it's turned on. Either stays with its step's row, wherever that is kept.
     const b = x.id.startsWith('heat:') ? step.get(x.id.split(':').at(-1)) : x.fromStart ? step.get(x.fromStart) : null;
-    due.set(x.id, kept(x.id) ?? x.due + (b ? b.due - b.start : 0));
+    due.set(x.id, kept(x.id) ?? x.due + (b ? due.get(b.step.id) - b.start : 0));
   }
   return due;
 }

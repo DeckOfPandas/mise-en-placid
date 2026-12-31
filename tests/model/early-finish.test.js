@@ -789,6 +789,37 @@ test('the rest follows the finish through "All went to plan", a tick on a later 
   }
 });
 
+test('in a rehearsal, after the meal is moved by hand the rows of a ticked step’s oven stay with it', () => {
+  const d = away(true), rows = (time) => { const P = d.at(time), due = dueTimes(P); return new Map(P.extras.map((x) => [x.id, hm(due.get(x.id))])); };
+  d.tick('10:25', 'roast', 'started');
+  d.tick('12:05', 'mix', 'started');
+  d.tick('12:30', 'mix', 'done');
+  d.tick('12:45', 'balls', 'started');
+  const before = rows('12:50'), mine = (id) => [d.ids.roast, d.ids.balls].some((s) => id.endsWith(s));
+  assert.equal(before.get(`heat:double:${d.ids.roast}`), '10:15');
+  assert.equal(before.get(`heat:combi:${d.ids.balls}`), '12:35');
+  assert.equal(before.get(`wash:small:${d.ids.balls}`), '13:20');
+  const basting = (time) => d.at(time).reminders.filter((r) => r.block.step.id === d.ids.roast).map((r) => [hm(r.at), hm(r.due)]);
+  assert.deepEqual(basting('12:50'), [['11:25', '11:25'], ['12:25', '12:25']]);
+  d.move('16:30');
+  assert.deepEqual(basting('12:50'), [['11:25', '11:25'], ['12:25', '12:25']], 'its reminders stay with it too');
+  const after = rows('12:50');
+  // Turn on, and the tin to wash: each where it was, beside its step. Every other moment has gone with the plan.
+  assert.deepEqual([d.row('12:50', 'roast'), d.row('12:50', 'balls')], ['10:25', '12:45']);
+  for (const [id, at] of before) if (mine(id)) assert.equal(after.get(id), at, id); else assert.ok(T(after.get(id)) - T(at) >= 100, `${id}: ${at} to ${after.get(id)}`);
+  assert.ok([...before.keys()].filter((id) => !mine(id)).length > 3);
+  // On the day they stay too.
+  const day2 = day(), look = (time) => { const P = day2.at(time), due = dueTimes(P); return hm(due.get(`heat:double:${day2.ids.roast}`)); };
+  day2.stop('10:25', 'roast', 'started');
+  serveAt(day2, '11:00', '16:30');
+  assert.deepEqual([look('11:00'), day2.row('11:00', 'roast')], ['10:15', '10:25']);
+  // And a "turn on" only taken to have happened keeps its row, though its step has yet to begin and moves.
+  const e = day();
+  serveAt(e, '10:20', '15:30');
+  assert.equal(hm(dueTimes(e.at('10:20')).get(`heat:double:${e.ids.roast}`)), '10:15');
+  assert.equal(e.row('10:20', 'roast'), '11:25');
+});
+
 test('a plan saved with a longer rest loads as it was, and a tick that is not whole is refused', () => {
   const d = day();
   d.roasted('12:45');
