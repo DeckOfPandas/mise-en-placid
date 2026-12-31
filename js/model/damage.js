@@ -24,7 +24,7 @@ const named = (x) => id(x) && tidy(x) && has(x, 'name');
 const steps = (x) => list(x.steps, step) && tidy(x);
 const item = (i) => named(i) && list(i.parts, (p) => id(p) && steps(p), 1) && (i.finish == null || (isObject(i.finish) && steps(i.finish)));
 const ticks = (x) => x == null || (isObject(x) && Object.values(x).every((y) => isObject(y) && STATES.includes(y.state)
-  && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt) && simple(y.saidAt) && simple(y.due) && simple(y.until)));
+  && (y.state === 'started' ? Number.isFinite(y.startedAt) : simple(y.startedAt)) && simple(y.doneAt) && simple(y.saidAt) && simple(y.due) && simple(y.until) && simple(y.endsAt) && (y.asked == null || isObject(y.asked))));
 const plan = (p) => named(p) && list(p.courses, named, 1) && list(p.items, item)
   && list(p.jobs, named) && ticks(p.progress) && ticks(p.rehearsalProgress);
 const setup = (x) => id(x) && tidy(x) && list(x.shelves, named);

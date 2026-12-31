@@ -32,14 +32,21 @@ const keepsThePast = (P, after) => P.jobs.every((a, i) => {
     && (a.step.kind !== 'hob' || sameOnHob(P.onHob(a.step), after.onHob(b.step)));
 });
 
-function tryOut(doc, plan, P, clock, change, budget) {
+// Serving moved with nothing to clear (early.js): no food is late, no step or job is due before now, and no clash is new.
+function addsNothing(P, after) {
+  const was = new Set(problems(P).map(about)), newlyLate = (list, old) => list.some((x, i) => x.late && !old[i].late);
+  return !after.late.length && !newlyLate(after.blocks, P.blocks) && !newlyLate(after.jobs, P.jobs) && problems(after).every((i) => was.has(about(i)));
+}
+
+// passes(P, after): what the plan as tried must do, on top of keeping the past.
+function tryOut(doc, plan, P, clock, change, budget, passes = clears) {
   const tried = structuredClone(plan);
   applyPicks(tried, P.picks);
   holdAssumed(tried, P);
   if (change.servedAt) moveCourses(tried, change.servedAt);
   if (change.unitId) nudgeReady(tried, change.unitId, change.mins);
   let after = compute(doc, tried, clock, { budget });
-  if (!keepsThePast(P, after) || !clears(P, after)) return null;
+  if (!keepsThePast(P, after) || !passes(P, after)) return null;
   // A moment this puts in the past is late, as it would be moved by hand. It moves nothing, so the fix still holds.
   const passed = tried.rehearsalTime == null ? landedInThePast(P, after) : [];
   if (passed.length) {
@@ -48,6 +55,10 @@ function tryOut(doc, plan, P, clock, change, budget) {
   }
   return { plan: tried, P: after };
 }
+
+// Serving at other times, { courseId: "HH:MM" }, tried as a fix is: { plan, P } as it would be, or null.
+export const tryServing = (doc, plan, P, clock, servedAt, budget) => tryOut(doc, plan, P, clock, { servedAt }, budget, addsNothing);
+export const SEARCH_BUDGET = PUSH_BUDGET;
 
 // The proposal: `plan` and `P` are the plan as it would be, for a view to draw before and after.
 function offer(plan, P, change, tried) {

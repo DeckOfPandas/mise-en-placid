@@ -4,6 +4,7 @@ import { load, SCHEMA } from '../js/model/store.js';
 import { compute, applyPicks } from '../js/model/compute.js';
 import { toMin, hm } from '../js/model/time.js';
 import { planRows } from '../js/views/plan.js';
+import { setStop, setFinish } from '../js/model/progress.js';
 
 const here = new URL('.', import.meta.url);
 // The app ships the example too, as "Load the Christmas example".
@@ -183,3 +184,39 @@ export function meal(foods, { ovens = [plainOven('main', 'Main oven', [['Upper',
 // Where a food went, and the oven's shelf rows, in words: for a test to read.
 export const shelfOf = (P, name) => { const p = P.place.get(name); return p ? `${p.setup.name}, ${p.shelf.name.toLowerCase()}, ${p.kit.id}` : null; };
 export const shelfRows = (P) => P.extras.filter((x) => x.type === 'setup').sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.text}`);
+
+// A roast that rests, on its own day. Turkey: "Roast" at 160°C from 10:30 to 13:30, "Rest" for 45 minutes, then
+// "Carve", a finishing step, 14:15 to 14:30, when the main is served. Roast potatoes: "Roast in hot fat" at 200°C, in
+// at 13:20 unless potatoMins says otherwise. Two ovens, a main one and a small one; only the main oven's shelves crisp.
+// hold: how long the turkey can sit for. crisp: sausages too, that want a shelf that crisps, 200°C for 30 minutes
+// from sausagesAt. pudding: a crumble at 15:30, a second course, in the turkey's tin. starter: a first course at
+// that time, of soup on the hob. The turkey is 20 cm tall: only the main oven's lower shelf has room for it.
+// at(time) computes the day then, moving a rehearsal's clock there. going(): the turkey said to be going from 10:30.
+// finishAt(now, time): its finish time set to `time`, at `now`.
+export function roastDay({ hold = 15, potatoMins = 70, crisp = false, sausagesAt = '12:45', pudding = false, starter = null } = {}) {
+  const ovens = [plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]]), plainOven('small', 'Small oven', [['Shelf', 18]])];
+  for (const shelf of ovens[1].setups[0].shelves) shelf.crisps = false;
+  const { doc, plan } = meal([
+    ['Turkey', '14:30', [['Roast', 'oven', 180, { tempC: 160, ...(pudding && { kitId: 'tin1' }) }], ['Rest', 'rest', 45]], { finish: [['Carve', 'handsOn', 15]], cm: 20 }],
+    ['Roast potatoes', '14:30', [['Roast in hot fat', 'oven', potatoMins, { tempC: 200 }]]],
+    ...(crisp ? [['Sausages', '14:30', [['Sausages', 'oven', 30, { tempC: 200, wantsCrisping: true }]]]] : []),
+    ...(pudding ? [['Crumble', '15:30', [['Bake', 'oven', 40, { tempC: 180, kitId: 'tin1' }]]]] : []),
+    ...(starter ? [['Soup', starter, [['Warm', 'hob', 10]]]] : []),
+  ], { ovens, kit: [...TINS, piece('tin3', 'roastingTin', 'small', 6)] });
+  itemOf(plan, 'Turkey').parts[0].holdMins = hold;
+  if (crisp) itemOf(plan, 'Sausages').parts[0].readyEarlyMins = toMin('14:30') - toMin(sausagesAt) - 30;
+  if (starter) plan.courses.sort((a, b) => toMin(a.servedAt) - toMin(b.servedAt));
+  for (const c of plan.courses) c.name = c.servedAt === '14:30' ? 'Main' : c.servedAt === '15:30' ? 'Pudding' : 'Starter';
+  const mins = (time) => (typeof time === 'string' ? toMin(time) : time);
+  const clock = (time) => ({ today: plan.date, minutes: mins(time) });
+  const at = (time) => {
+    if (plan.rehearsalTime != null) plan.rehearsalTime = mins(time);
+    const P = compute(doc, plan, clock(time));
+    applyPicks(plan, P.picks);
+    return P;
+  };
+  const of = (P, id) => P.blocks.find((b) => b.step.id === id);
+  const going = () => setStop(plan, at('10:30'), 'Roast', 'started');
+  const finishAt = (now, time) => { if (!setFinish(plan, at(now), 'Roast', mins(time))) throw new Error(`The finish time can't be ${time} at ${now}`); };
+  return { doc, plan, clock, at, of, going, finishAt };
+}
