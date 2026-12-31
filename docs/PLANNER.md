@@ -358,7 +358,7 @@ The three thresholds inside the methods (0.01° a minute, 2° above the target, 
 |---|---|---|---|---|---|
 | Turkey crown, 4.4 kg, to 67.8° | minute 94.5 | minute 39, 55.5 minutes before | 4.9 minutes | 0.8 minutes | 1.8 minutes |
 | Half ham, 3.5 kg, to 65° | minute 101.8 | minute 64, 37.8 minutes before | 7.2 minutes | 3.6 minutes | 1.6 minutes |
-| Whole ham, 5.5 kg, to 60° | minute 193.1 | minute 122, 71.1 minutes before | 3.9 minutes | 0.4 minutes | 3.0 minutes |
+| Whole ham, 5.5 kg, to 60° | minute 193.1 | minute 122, 71.1 minutes before | 3.9 minutes | 0.3 minutes | 3.0 minutes |
 
 - Once an estimate is first given, the state never goes back to `tooEarly`.
 - The time the roast really reached its temperature is inside the range at every minute an estimate is given.
