@@ -302,7 +302,7 @@ test('"Goes in" is a line under the fields: a tick and where, or the broken badg
   assert.match(goes(fits, 'Brown the top'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes in:<\/b> Main oven, upper, tin1<\/span><\/p>/);
   assert.match(goes(fits, 'Boil'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes on:<\/b> Front left<\/span><\/p>/);
   assert.equal(goes(fits, 'Bake').includes('Goes on'), false);
-  doc.kitchens[0].ovens[0].setups[0].shelves[0].headroomCm = 5.5;
+  doc.kitchens[0].ovens[0].setups[0].shelves[0].headroomCm = 5.75;
   const none = { doc, plan, P: compute(doc, plan, OFF_DAY) };
   assert.match(goes(none, 'Brown the top'), /^<p class="goes"><span class="badge b-broken" aria-hidden="true">!<\/span><span><span class="vh">Clash: <\/span>Nowhere fits Gratin: the tin1 suits bake but not brown the top<\/span><\/p>/);
 });
