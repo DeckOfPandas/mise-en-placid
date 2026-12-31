@@ -108,8 +108,9 @@ test('a setup\'s picture is drawn to scale: a box as tall as the inside, each sh
   assert.deepEqual(pictures.map((m) => all(m[2], /<span class="ispace"[^>]*>(.*?<\/b>)<\/span>/g)), [['Middle 17cm', 'Base 11cm'], ['Upper 6cm', 'Base 23cm'], ['Lower 23cm', 'Base 6.5cm'], ['Base 29cm']]);
   assert.match(pictures[1][2], /<span class="ispace" style="top:0px;height:24px"><span>Upper<\/span><b>6cm<\/b><\/span>/);
   // A space 18px tall or more has its words, and one under that has none: 5cm is 20px, 4cm is 16px.
-  doc.kitchens[0].ovens[1].setups[1].shelves[0].headroomCm = 5;
-  assert.match(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } }), /<span class="ispace" style="top:0px;height:20px"><span>Upper<\/span><b>5cm<\/b><\/span>/);
+  doc.kitchens[0].ovens[1].setups[0].shelves[0].headroomCm = 5;
+  assert.match(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } }), /<span class="ispace" style="top:0px;height:20px"><span>Middle<\/span><b>5cm<\/b><\/span>/);
+  doc.kitchens[0].ovens[1].setups[0].shelves[0].headroomCm = 17;
   doc.kitchens[0].ovens[1].setups[1].shelves[0].headroomCm = 4;
   const thin = kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } });
   assert.equal(count(thin, '<span>Upper</span>'), 0);

@@ -170,12 +170,12 @@ def test_a_setups_picture_is_its_tab_and_is_drawn_to_scale(kitchen):
     assert tab['bottom'] >= panel['top'] + 3
     assert [c.replace('\n', ' ') for c in oven.locator('.shelftbl td.said').all_inner_texts()][0::2] == ['↕ Moves', 'Stays put']
     # A space only just tall enough for its words, at the top of its picture: 5cm is 20px, and the words stay inside.
-    tabs.nth(1).click()
+    tabs.nth(0).click()
     oven.locator('.shelftbl [data-field=headroomCm]').first.fill('5')
     page.keyboard.press('Tab')
     page.clock.run_for(50)
     least = oven.locator('.stabs .is-chosen .ispace').first
-    assert least.inner_text().replace('\n', ' ') == 'Upper 5cm'
+    assert least.inner_text().replace('\n', ' ') == 'Middle 5cm'
     space, box = least.evaluate(BOX), least.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { top: b.top + e.closest('.inside').clientTop }; }")
     assert (round(space['top'] - box['top']), space['height']) == (0, 20)
     words_inside()
