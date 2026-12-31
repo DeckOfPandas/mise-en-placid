@@ -8,7 +8,7 @@ import { confirmAll, dueTimes, MOMENT_MINS, setStop, tick, untick } from '../../
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
 import { planRows } from '../../js/views/plan.js';
 import { columnHTML, cookAny, cookCards, cookDayHTML, cookNext, cookRows, cookSlot, MOST_CARDS, nextCourse } from '../../js/views/cook.js';
-import { kitchenSheetHTML } from '../../js/views/sheet.js';
+import { fixHTML, kitchenSheetHTML } from '../../js/views/sheet.js';
 import { cookKeyHTML, stepSheetHTML } from '../../js/views/sheet.js';
 import { christmas, planOf, realDay, OFF_DAY } from '../helpers.js';
 
@@ -109,6 +109,19 @@ test('the preview’s flags: the old serving time fades, and the new one is mark
   assert.doesNotMatch(text(cookDayHTML(plan, P).head), /was/);
 });
 
+test('Placido’s two buttons, in cook mode and on Plan: "Not now" then "Make it so", and the one that goes ahead is the pink one', () => {
+  const { plan, P, fix } = wrong();
+  // Each button of the bubble, in the page's order, which is the screen's: its style, what it does and what it says.
+  const acts = (html) => [...html.match(/<div class="fixacts">(.*?)<\/div>/s)[1].matchAll(/<button class="btn (\w+)" type="button" data-act="(\w+)">([^<]*)<\/button>/g)].map((m) => m.slice(1));
+  const both = [['secondary', 'fixno', 'Not now'], ['primary', 'fixdo', 'Make it so']];
+  assert.deepEqual(acts(columnHTML(plan, P, { proposal: fix })), both);
+  assert.deepEqual(acts(fixHTML(P, fix)), both);
+  // With nothing he can do there is one button, in both places.
+  const none = { ...fix, kind: 'none' };
+  assert.deepEqual(acts(columnHTML(plan, P, { proposal: none })), [['secondary', 'fixno', 'OK']]);
+  assert.deepEqual(acts(fixHTML(P, none)), [['secondary', 'fixno', 'OK']]);
+});
+
 test('Placido says the number that moves, and Was stays on those rows while his fix can be undone', () => {
   const { doc, plan, P, fix } = wrong(), jobs = new Set(P.jobs.map((j) => j.job.id));
   const steps = [...movedBetween(P, fix.P).keys()].filter((id) => !jobs.has(id)).length;
@@ -187,10 +200,10 @@ test('on another day: the plan’s date, a way to rehearse, and every stop off',
   const { doc, plan } = realDay(), P = compute(doc, plan, OFF_DAY), column = columnHTML(plan, P, { shown: OFF_DAY.minutes });
   assert.match(text(column), /Not today\. This plan is for 25 Dec\. Rehearse it/);
   assert.doesNotMatch(column, /data-act="today"/);
-  // With no date the banner offers "It's today" first, the main action there, and the rehearsal beside it.
+  // With no date the banner offers the rehearsal, then "It's today": the main action there, on the right.
   plan.date = '';
   const undated = columnHTML(plan, compute(doc, plan, OFF_DAY), { shown: OFF_DAY.minutes });
-  assert.match(undated, /<div class="notday"><p>This plan has no date yet\.<\/p><div class="notdayacts"><button type="button" class="btn primary" data-act="today">It’s today<\/button><button type="button" class="btn secondary" data-act="realtime">Rehearse it<\/button><\/div><\/div>/);
+  assert.match(undated, /<div class="notday"><p>This plan has no date yet\.<\/p><div class="notdayacts"><button type="button" class="btn secondary" data-act="realtime">Rehearse it<\/button><button type="button" class="btn primary" data-act="today">It’s today<\/button><\/div><\/div>/);
   plan.date = '2026-12-25';
   const stops = (column + cookDayHTML(plan, P).rows).match(/<button[^>]*class="stop[^>]*>/g);
   assert.ok(stops.length > 60 && stops.every((b) => b.includes(' disabled')));

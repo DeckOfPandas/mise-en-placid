@@ -100,6 +100,26 @@ test('a confirm box offers to keep things first, in pink, and the other way seco
   }
 });
 
+test('the button that goes ahead comes last: "Done" in every editor on Food, after its removal, and "Make this setup" after "Not now" on Kitchen', () => {
+  const buttons = (html) => [...html.matchAll(/<button[^>]*class="([^"]*)"[^>]*>(?:<span[^>]*>[^<]*<\/span>)?([^<]*)/g)].map((m) => [m[1], m[2].trim()]);
+  let feet = 0, removals = 0, asks = 0;
+  for (const [page, html] of Object.entries(pages())) {
+    for (const [, foot] of html.matchAll(/<div class="edacts">([\s\S]*?)<\/div>/g)) {
+      const said = buttons(foot), at = said.findIndex(([, text]) => /^Remove /.test(text));
+      assert.deepEqual(said.at(-1), ['btn primary', 'Done'], `${page}: ${JSON.stringify(said)}`);
+      assert.equal(said.filter(([cls]) => cls.includes('primary')).length, 1, page);
+      assert.ok(at <= 0, `${page}: expected the removal first, in ${JSON.stringify(said)}`);
+      removals += at === 0;
+      feet++;
+    }
+    for (const [, ask] of html.matchAll(/<div class="askacts">([\s\S]*?)<\/div>/g)) {
+      assert.deepEqual(buttons(ask), [['btn secondary', 'Not now'], ['btn primary', 'Make this setup']], page);
+      asks++;
+    }
+  }
+  assert.ok(feet > 100 && removals > 50 && asks > 0, `expected many editors and a question, saw ${feet}, ${removals} and ${asks}`);
+});
+
 test('every removal looks the same, and nothing is "deleted"', () => {
   let seen = 0;
   for (const [page, html] of Object.entries(pages()))

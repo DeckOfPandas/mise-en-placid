@@ -38,7 +38,6 @@ export const STRINGS = {
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
   'cook.exitShort': 'Exit', // temporary
-  'cook.fixDo': 'Do it',
   'cook.rehearsal': 'Rehearsal',
   'cook.next': 'Next',
   'cook.asleep': 'The screen may go dark.',
@@ -167,6 +166,7 @@ export const STRINGS = {
   'next.needStake': 'If it hasn’t started, it will be {late} late for the {part|lower}.', // temporary
   'next.needSpare': 'If it hasn’t started, there’s {spare} before the {part|lower} needs it.', // temporary
   'next.needSpareNone': 'If it hasn’t started, start it now or it will be late for the {part|lower}.', // temporary
+  'late.need': 'It will be {late} late for the {part|lower}.', // temporary
   'next.mins': { one: '1 min', other: '{n} mins' },
   'next.hours': { one: '1 hour', other: '{n} hours' },
   'next.hoursMins': '{hours} {mins}',
@@ -579,6 +579,7 @@ export const STRINGS = {
   'fin.unit': 'finishing',
   'fin.about': 'About finishing',
   'fin.readyEarly': 'Required this many mins before serving',
+  'fin.remove': 'Remove the finishing steps', // temporary
 
   'ph.part': 'e.g. chestnuts',
   'ph.optional': 'optional',
@@ -665,6 +666,8 @@ export const STRINGS = {
   'remove.reminder': 'the “{label}” reminder on {unit}',
   'remove.part': 'the {part} part of {item}',
   'remove.partNote': 'All its steps go with it.',
+  'remove.finish': 'the finishing steps of {item}', // temporary
+  'remove.finishNote': { one: '“Finish and serve” has 1 step, and it goes.', other: '“Finish and serve” has {n} steps, and they all go.' }, // temporary
   'remove.needNote': { one: '{parts} is needed for it, and will be needed for serving instead.', other: '{parts} are needed for it, and will be needed for serving instead.' }, // temporary
   'remove.item': '{item} from the menu',
   'remove.itemNote': 'All its parts and steps go with it.',

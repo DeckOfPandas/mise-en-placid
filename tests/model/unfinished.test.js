@@ -72,7 +72,7 @@ test('"Still going" from the box for a done step runs over too, if its time is u
 test('"Everything up to now went to plan" settles it', () => {
   const { plan, at, to, from, id } = parboiling();
   confirmAll(plan, at(to + 5));
-  assert.deepEqual(plan.progress[id], { state: 'done', startedAt: from, doneAt: to });
+  assert.deepEqual(plan.progress[id], { state: 'done', startedAt: from, doneAt: to, settled: true });
 });
 
 test('a table job does the same', () => {
