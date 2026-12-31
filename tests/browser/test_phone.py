@@ -39,20 +39,24 @@ def test_from_600_wide_choosing_an_order_goes_to_now(app, calm):
 
 
 # Each dot between two jobs in "could do", and the last letter before it: where each is, and the middle of its line.
+# colours: the dot's, its job's name's, and that of the "by …" words the dot is inside.
 DOTS = """() => {
     const texts = [], walk = document.createTreeWalker(document.querySelector('#nextUp .cd'), NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) if (walk.currentNode.data.trim() && !walk.currentNode.parentElement.closest('.stops')) texts.push(walk.currentNode);
     const box = (node, i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect(); };
     return texts.map((node, i) => [node, texts[i - 1]]).filter(([node]) => node.parentElement.closest('.cdsep')).map(([node, before]) => {
         const dot = box(node, node.data.indexOf('·')), last = box(before, before.data.trimEnd().length - 1);
-        return { after: before.data.trim(), dot: [dot.left, (dot.top + dot.bottom) / 2], last: [last.right, (last.top + last.bottom) / 2] };
+        const by = node.parentElement.closest('.cdby'), colour = (e) => getComputedStyle(e).color;
+        return { after: before.data.trim(), dot: [dot.left, (dot.top + dot.bottom) / 2], last: [last.right, (last.top + last.bottom) / 2],
+            colours: [colour(node.parentElement), colour(by.parentElement), colour(by)] };
     });
 }"""
 
 
 def test_on_a_phone_a_dot_in_could_do_stays_with_the_job_before_it(app, example):
     """The example's calm day in its rehearsal at 11:00, 390 wide: two steps and an any-time job, each wider than half
-    the line. No dot starts a line or has one to itself: each is on the line of the last word before it, after it."""
+    the line. No dot starts a line or has one to itself: each is on the line of the last word before it, after it.
+    A dot is as dark as its job's name, not as pale as the "by …" words it sits in."""
     doc = copy.deepcopy(example)
     doc['currentPlanId'] = 'calm'
     a = app(doc, size=(390, 844))
@@ -62,4 +66,6 @@ def test_on_a_phone_a_dot_in_could_do_stays_with_the_job_before_it(app, example)
     assert [d['after'] for d in dots] == ['12:25', '13:00']
     for d in dots:
         assert abs(d['dot'][1] - d['last'][1]) < 4 and d['dot'][0] >= d['last'][0] - 1, f"the dot after {d['after']} has left it: {d}"
+        ink, name, pale = d['colours']
+        assert ink == name != pale, f"the dot after {d['after']} is {ink}; its job's name is {name} and the words round it {pale}"
     assert a.errors == []
