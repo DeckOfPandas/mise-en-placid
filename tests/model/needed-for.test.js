@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { compute, timing } from '../../js/model/compute.js';
 import { timeBlocks, neededFor } from '../../js/model/schedule.js';
-import { atStake } from '../../js/model/stake.js';
+import { atStake, lateForNeed } from '../../js/model/stake.js';
+import { setStop } from '../../js/model/progress.js';
 import { problems, proposeFix } from '../../js/model/fix.js';
 import * as edit from '../../js/model/edit.js';
 import { addFrom } from '../../js/model/adding.js';
@@ -12,7 +13,8 @@ import { changedSince, printsOf } from '../../js/model/copy.js';
 import { isWhole } from '../../js/model/damage.js';
 import { load, serialize, MIGRATIONS, SCHEMA } from '../../js/model/store.js';
 import { hm, toMin } from '../../js/model/time.js';
-import { stakeText } from '../../js/views/plan.js';
+import { lateNeedText, stakeText } from '../../js/views/plan.js';
+import { columnHTML, cookSlot } from '../../js/views/cook.js';
 import { christmas, fixtureText, meal, oldSnapshot, planSnapshot, OFF_DAY } from '../helpers.js';
 
 const fixture = (name) => readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
@@ -303,6 +305,60 @@ test('11a. it takes its place among the other steps at stake by the same minutes
   serving.plan.progress.Rest = { state: 'started', startedAt: 1050, doneAt: null };
   assert.deepEqual(stake(serving, '17:46'), ['Warm', 'If it hasn’t started, the course at 18:00 will be 1 min late.']);
   assert.deepEqual(stake(serving, '17:50'), ['Warm', 'If it hasn’t started, the course at 18:00 will be 5 mins late.']);
+});
+
+// The late card in cook mode's column: its title, and its line of detail as it is in the page.
+const lateCard = (plan, P) => { const m = columnHTML(plan, P).match(/<div [^>]*class="latecard lateband">.*?<h3>([^<]*)<\/h3>(<p class="d">[^<]*<\/p>)/s); return m && [m[1], m[2]]; };
+
+test('11b. answered "To do", the late card says what it will be late for, in the Next card\'s minutes and with its name', () => {
+  const day = glazeDay(), twin = glazeDay(), { plan, at } = day;
+  // Nobody has answered: the Next card.
+  assert.equal(stakeText(atStake(plan, at('15:20'))), 'If it hasn’t started, it will be 5 mins late for the ham.');
+  assert.equal(lateForNeed(at('15:20'), 'Warm'), null, 'not late until someone says it has not started');
+  notStarted(plan, 'Warm', '15:20');
+  assert.deepEqual(lateCard(plan, at('15:20')), ['Glaze: warm', '<p class="d">Should have started 15:15. It will be 5 mins late for the ham.</p>']);
+  // At every minute after, the same minutes and the same name as the Next card of the same day with no answer.
+  for (const time of ['15:20', '15:21', '15:40', '16:40', '17:20']) {
+    const asked = atStake(twin.plan, twin.at(time)), late = lateForNeed(at(time), 'Warm');
+    assert.deepEqual([late.mins, late.need.unit.title, late.need.step.id], [asked.mins, asked.need.unit.title, asked.need.step.id], time);
+    assert.equal(lateNeedText(late), stakeText(asked).replace('If it hasn’t started, it', 'It'), time);
+  }
+  assert.equal(lateCard(plan, at('16:40'))[1], '<p class="d">Should have started 15:15. It will be 1 hour 25 mins late for the ham.</p>');
+  // On Plan the late band is as it was.
+  assert.equal(cookSlot(plan, at('15:20')).lates[0].stake, 'It will be 5 mins late for the ham.');
+});
+
+test('11c. the late card says it only for such a part, only for a step still to do, only while it would be late, and no band says it', () => {
+  // Ready 20 minutes early, due at 14:55 and needed at 15:30: late to start, and still in time for the ham.
+  const early = glazeDay(20);
+  notStarted(early.plan, 'Warm', '15:03');
+  assert.deepEqual(lateCard(early.plan, early.at('15:03')), ['Glaze: warm', '<p class="d">Should have started 14:55.</p>']);
+  assert.equal(lateForNeed(early.at('15:15'), 'Warm'), null, 'started this minute, it is just in time');
+  assert.equal(lateCard(early.plan, early.at('15:16'))[1], '<p class="d">Should have started 14:55. It will be 1 min late for the ham.</p>');
+  // Needed later than planned, because the roast went in late: in time again, and the sentence goes.
+  early.plan.progress.Roast.startedAt = 840;
+  assert.deepEqual(cookSlot(early.plan, early.at('15:16')).lates.map((l) => [l.id, l.says, l.stake]), [['Warm', 'Should have started 14:55', '']]);
+  // The same glaze needed for serving: late to start, and it says no more.
+  const serving = glazeDay();
+  delete serving.glaze.neededFor;
+  notStarted(serving.plan, 'Warm', '17:50');
+  assert.equal(lateForNeed(serving.at('17:50'), 'Warm'), null);
+  // Going, and not finished when it should be: that is another sentence, and it has no second one.
+  const going = glazeDay();
+  going.plan.progress.Warm = { state: 'started', startedAt: 915, doneAt: null };
+  assert.equal(setStop(going.plan, going.at('15:40'), 'Warm', 'started'), 'set');
+  const over = going.at('15:40'), slot = cookSlot(going.plan, over);
+  assert.deepEqual(slot.lates.map((l) => [l.id, l.over, l.stake]), [['Warm', true, '']]);
+  assert.match(lateCard(going.plan, over)[1], /^<p class="d">[^<]*15:30\.<\/p>$/);
+  // Two late jobs are one-line bands: no card, and no detail.
+  const two = glazeDay();
+  two.plan.jobs.push({ id: 'table', name: 'Lay the table', doneBy: '15:00', mins: 10 });
+  notStarted(two.plan, 'Warm', '15:20');
+  notStarted(two.plan, 'table', '15:20');
+  const html = columnHTML(two.plan, two.at('15:20'));
+  assert.deepEqual([(html.match(/class="latecard/g) || []).length, (html.match(/class="ckband lateband"/g) || []).length], [0, 2]);
+  assert.doesNotMatch(html, /It will be|Should have started/);
+  assert.equal(cookSlot(two.plan, two.at('15:20')).blocks.filter((b) => b.late).every((b) => !b.card), true);
 });
 
 test('12. editing: setting it, back to "Serving", and removing the step, the reminder or the part it names', () => {

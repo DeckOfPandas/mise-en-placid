@@ -228,7 +228,7 @@ def test_with_no_date_cook_mode_offers_its_today_which_sets_the_date_and_starts_
     page = a.open('#cook')
     banner = page.locator('.notday')
     assert 'This plan has no date yet.' in banner.inner_text()
-    assert [b.inner_text() for b in banner.locator('button').all()] == ['It’s today', 'Rehearse it']
+    assert [b.inner_text() for b in banner.locator('button').all()] == ['Rehearse it', 'It’s today']
     boxes = [b.bounding_box() for b in banner.locator('button').all()]
     assert all(b['height'] >= 47.5 for b in boxes) and abs(boxes[0]['y'] - boxes[1]['y']) < 1 and boxes[0]['x'] < boxes[1]['x'], 'expected the two buttons side by side'
     assert page.locator('#nowCol .ckcard').count() == 0 or page.locator('#nowCol .stop:not([disabled])').count() == 0

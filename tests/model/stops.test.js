@@ -200,7 +200,7 @@ test('a step ticked as started and assumed finished is a job assumed finished', 
 test('a tap on a later step settles the earlier steps of the same part', () => {
   const { ids, stop, ticks, at, block } = day();
   stop('13:08', ids.dry, 'started');
-  assert.deepEqual(ticks[ids.parboil], { state: 'done', startedAt: T('12:55'), doneAt: T('13:05') });
+  assert.deepEqual(ticks[ids.parboil], { state: 'done', startedAt: T('12:55'), doneAt: T('13:05'), settled: true });
   const peel = block(at('13:08'), 'Roast potatoes', 'Peel and cut');
   assert.equal(`${peel.state} ${peel.unconfirmed}`, 'done false');
 });
@@ -311,10 +311,10 @@ test('a start moved back takes the end of the step before it back too, so the tw
   const { ids, stop, plan, at, ticks } = day();
   stop('13:00', ids.parboil, 'notStarted');
   stop('13:20', ids.dry, 'started');
-  assert.deepEqual(ticks[ids.parboil], { state: 'done', startedAt: T('13:20'), doneAt: T('13:20') }, 'settled when the next step began');
+  assert.deepEqual(ticks[ids.parboil], { state: 'done', startedAt: T('13:20'), doneAt: T('13:20'), settled: true }, 'settled when the next step began');
   setWhen(plan, at('13:20'), ids.dry, T('13:10'));
   assert.equal(ticks[ids.dry].startedAt, T('13:10'));
-  assert.deepEqual(ticks[ids.parboil], { state: 'done', startedAt: T('13:10'), doneAt: T('13:10') });
+  assert.deepEqual(ticks[ids.parboil], { state: 'done', startedAt: T('13:10'), doneAt: T('13:10'), settled: true });
 });
 
 test('there is no "when" to set for a job that is to do or only assumed, or with no now', () => {

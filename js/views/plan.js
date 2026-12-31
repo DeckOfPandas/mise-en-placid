@@ -246,6 +246,10 @@ export function stakeText({ course, need, mins, spare, late }) {
   return t(`next.spare${late ? 'Later' : ''}${spare ? '' : 'None'}`, { course: course.name, spare: duration(spare) });
 }
 
+// What a late step of a part needed for another part's step is late for: stakeText()'s minutes and its name, once
+// the step has been answered.
+export const lateNeedText = ({ need, mins }) => t('late.need', { part: need.unit.title, late: duration(mins) });
+
 const lateHTML = (l, now) => `<div class="lateband">${badge('ask', { big: true })}<b class="caps">${esc(t('day.late'))}</b><span class="a">${esc(l.text)} <span class="d">${mono(l.why)}</span></span>${stopsHTML(l, l.text, now)}</div>`;
 
 // "The band": how many aren't confirmed, and the one button for all of them. small: a broken box and a late band are showing too.
@@ -314,24 +318,6 @@ export function sheetRowHTML(r, now, titled = false) {
 }
 // Under a sheet's stops: what someone said of the job, with the time they gave as the way to change it.
 export const sheetSaid = (r) => (r.tick && r.said ? `<p class="saidat">${saidHTML(r.tick, r.said)}</p>` : '');
-
-// The flags stand on the axis, at the head of their lines: to the right of them, unless there's no room or the two
-// would overlap. Where now's flag is clear on neither side, it is `low`: a row down, among the axis's times. That
-// is so for a while after every course, whose flag has no room to the left of its line near the axis's start.
-// Widths are shares of the axis on the narrowest iPad.
-const FLAG = { now: 8, serve: 18 };
-// size: those widths, where the axis is another length; `own` is now's flag with no gap beside it, which is all
-// the room it needs between its line and the axis's start. key: what the serving flags say.
-export function flagsHTML(served, now, at, size = FLAG, key = 'day.serveFlag') {
-  const n = now != null && at(now) >= 0 && at(now) <= 100 ? at(now) : null;
-  const serves = served.map((m) => ({ m, x: at(m) })).filter(({ x }) => x >= 0 && x <= 100)
-    .map((f) => ({ ...f, left: f.x > 100 - size.serve || (n != null && n >= f.x && n < f.x + size.serve && f.x > size.serve) }));
-  const free = (from, to) => !serves.some(({ x, left }) => from < (left ? x : x + size.serve) && to > (left ? x - size.serve : x));
-  const nowLeft = n > 100 - size.now || (!free(n, n + size.now) && n >= (size.own ?? size.now) && free(n - size.now, n));
-  const low = n != null && !(nowLeft ? free(n - size.now, n) : free(n, n + size.now));
-  const flag = (kind, x, left, text) => `<span class="flag f-${kind}${left ? ' left' : ''}" style="left:${x.toFixed(3)}%">${text}</span>`;
-  return serves.map(({ m, x, left }) => flag('serve', x, left, timed(key, { at: m }))).join('') + (n == null ? '' : flag(low ? 'now low' : 'now', n, nowLeft, esc(t('day.nowFlag'))));
-}
 
 // Plan's axis: its half-hours, and a flag at the head of each serving line and of the now line. px: how wide it is.
 // No two flags overlap and none runs off either end: a flag goes right of its line, or left, or up a tier. A label

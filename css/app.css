@@ -587,7 +587,7 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .ckslot .bubble::before { top: calc(var(--ck-face) / 2 - var(--tail) / 2); }
 .bubble .head { font: 700 var(--type-cook-queue) var(--font-text); }
 #v-cook .bubble .d { color: var(--ink); }
-.ckslot .fixacts { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: var(--ck-act-gap); margin-top: var(--space-1); }
+.ckslot .fixacts { display: grid; grid-auto-columns: auto; grid-auto-flow: column; gap: var(--ck-act-gap); margin-top: var(--space-1); }
 
 .cknext { display: grid; gap: var(--space-2); }
 :is(.cknext, .ckany) h2 { color: var(--pink-text); }
@@ -645,7 +645,12 @@ body.cook .srows :is(.dt, .dtitle) { font-size: var(--cook-row); }
 .ckhead .ax > .time { position: absolute; bottom: 0; transform: translateX(-50%); color: var(--soft); }
 .ckhead .flag::before { height: var(--ck-head); }
 .ckhead .flag { line-height: 1.3; }
-.ckhead .flag.low { top: auto; bottom: 0; }
+/* A flag a row down is among the axis's times, in front of every flag's line. --pole, from cook.js: how far a flag
+   pinned to an end of the axis has its line in from that end. */
+.ckhead .flag.low { top: auto; bottom: 0; z-index: 8; }
+.ckhead .flag.pin { --pole: 0px; }
+.ckhead .flag.pin::before { left: var(--pole); }
+.ckhead .flag.left.pin::before { left: auto; right: var(--pole); }
 .ckhead .flag.low::before { height: 50%; }
 /* The timeline is dragged sideways (app.js). Up and down stays the browser's, to scroll the list. */
 .ckhead .ax, .ckday .dtrack, .ckopen { touch-action: pan-y; }

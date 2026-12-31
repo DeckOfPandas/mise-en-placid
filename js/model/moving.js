@@ -17,10 +17,12 @@ export function landedInThePast(before, after) {
 
 // Before a change made by hand, and after it: settle() takes what holdStill() gave. Between them the plan may
 // change in any way. itself: the id of a job whose own time is what's changing, so it isn't held.
-// In a rehearsal, or on another day, nothing has really happened, so the whole plan moves.
+// In a rehearsal, or on another day, what's only assumed hasn't happened, so the whole plan moves and settle() has
+// nothing to do. What someone ticked keeps when it was due, and a rest that a tick started early or brought forward
+// keeps when it ends (holdAssumed's `whole`): without them the move would make every finished step early.
 export function holdStill(doc, plan, clock, itself = null) {
-  if (nowOf(plan, clock) == null || plan.rehearsalTime != null) return null;
   const P = compute(doc, plan, clock);
+  if (nowOf(plan, clock) == null || plan.rehearsalTime != null) { holdAssumed(plan, P, itself, true); return null; }
   applyPicks(plan, P.picks);
   holdAssumed(plan, P, itself);
   return { plan, clock, P };

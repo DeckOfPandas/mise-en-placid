@@ -38,7 +38,6 @@ export const STRINGS = {
   'cook.start': 'Start cooking',
   'cook.exit': 'Exit cook mode',
   'cook.exitShort': 'Exit', // temporary
-  'cook.fixDo': 'Do it',
   'cook.rehearsal': 'Rehearsal',
   'cook.next': 'Next',
   'cook.asleep': 'The screen may go dark.',
@@ -167,6 +166,7 @@ export const STRINGS = {
   'next.needStake': 'If it hasn’t started, it will be {late} late for the {part|lower}.', // temporary
   'next.needSpare': 'If it hasn’t started, there’s {spare} before the {part|lower} needs it.', // temporary
   'next.needSpareNone': 'If it hasn’t started, start it now or it will be late for the {part|lower}.', // temporary
+  'late.need': 'It will be {late} late for the {part|lower}.', // temporary
   'next.mins': { one: '1 min', other: '{n} mins' },
   'next.hours': { one: '1 hour', other: '{n} hours' },
   'next.hoursMins': '{hours} {mins}',

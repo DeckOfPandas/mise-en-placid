@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from .conftest import ON_THE_DAY, count_compute, plan_of
+from .conftest import KEY, ON_THE_DAY, count_compute, plan_of
 
 UNDO = '#undoBar [data-act=undo]'
 OPEN = '.drow.s-unconfirmed'
@@ -266,7 +266,8 @@ def test_a_tick_does_not_end_the_undo_of_a_fix(wrong):
     page.locator(f'#dayRows {GO}').first.click()
     page.clock.run_for(9_000)
     assert 'Placido’s fix is in. Main at 14:50' in page.locator('#undoBar').inner_text()
-    made = lambda: [{k: v for k, v in x.items() if k != 'due'} for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
+    # What a move writes on a tick to hold it, `due` and a rest's `until`, is not what was ticked.
+    made = lambda: [{k: v for k, v in x.items() if k not in ('due', 'until')} for x in plan_of(json.loads(a.saved(page)))['rehearsalProgress'].values() if not x.get('assumed')]
     ticked = made()
     page.locator(UNDO).click()
     assert times(a, page) == ['14:30', '16:30']
@@ -337,6 +338,109 @@ def test_clearing_a_serving_time_shows_the_old_one_again(app, calm):
     page.clock.run_for(50)
     assert box.input_value() == '14:30'
     assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'
+
+
+def rest_of(a, page):
+    """The turkey's "Rest under foil" as the saved plan has it now: its start and its end, as minutes of the day."""
+    return page.evaluate("""async ([base, key]) => {
+        const { load } = await import(base + 'js/model/store.js'), { compute } = await import(base + 'js/model/compute.js');
+        const doc = load(localStorage.getItem(key)), plan = doc.plans.find((p) => p.id === doc.currentPlanId), d = new Date();
+        const rest = compute(doc, plan, { today: plan.date, minutes: d.getHours() * 60 + d.getMinutes() }).blocks.find((b) => b.step.label === 'Rest under foil');
+        return [rest.start, rest.end];
+    }""", [a.base, KEY])
+
+
+@pytest.mark.parametrize('ticked', [False, True], ids=['assumed', 'going'])
+def test_a_serving_time_changed_and_put_back_in_one_visit_puts_a_rest_brought_forward_back(app, calm, ticked):
+    """The turkey out at 12:45, said then: its rest runs 12:45 to 14:10. Only assumed started, or ticked "Going"."""
+    roast = next(s for i in plan_of(calm)['items'] if i['name'] == 'Turkey' for p in i['parts'] for s in p['steps'] if s['kind'] == 'oven')
+    plan_of(calm)['progress'] = {roast['id']: {'state': 'done', 'startedAt': 625, 'doneAt': 765}}
+    a = app(calm, at=ON_THE_DAY)
+    page = a.open('#plan')
+    page.locator('[data-act=zoom][data-v=all]').click()
+    row = page.locator('#dayRows .drow:has-text("Rest under foil")')
+    assert [row.get_attribute('data-start'), row.get_attribute('data-end')] == ['765', '850']
+    if ticked:
+        row.locator('.stop[data-to=started]').click()
+        assert row.locator(f'{AT}[data-to=started] .mark.imp').count() == 0, 'it is said to be going'
+    assert rest_of(a, page) == [765, 850]
+    page.evaluate("location.hash = '#food'")
+    box = page.locator('[data-field=servedAt]').first
+    box.focus()
+
+    def to(at):
+        box.evaluate("(el, at) => { el.value = at; el.dispatchEvent(new Event('change', { bubbles: true })); }", at)
+        page.clock.run_for(50)
+        return rest_of(a, page)
+
+    def leave():
+        # Another control takes the focus. Tab would not do: in Chromium it moves among the box's own hours and minutes.
+        page.locator('[data-edit=course][data-field=name]').first.focus()
+        assert box.evaluate('(el) => document.activeElement !== el'), 'the box still has the focus'
+    # Without leaving the box: each time is worked out from the plan as it was at the first change.
+    assert to('14:10') == [765, 830], 'the meal 20 minutes sooner brings the end of the rest in'
+    assert to('14:30') == [765, 850], 'and put back in the same visit, the rest ends when it did'
+    assert to('14:10') == [765, 830]
+    # Once the box has been left, 14:30 is a new change: the rest does not grow again.
+    leave()
+    box.focus()
+    assert to('14:30') == [765, 830]
+    leave()
+    page.clock.run_for(50)
+    assert plan_of(json.loads(a.saved(page)))['courses'][0]['servedAt'] == '14:30'
+    page.evaluate("location.hash = '#plan'")
+    row = page.locator('#dayRows .drow:has-text("Rest under foil")')
+    assert [row.get_attribute('data-start'), row.get_attribute('data-end')] == ['765', '830']
+    assert a.errors == []
+
+
+def test_in_a_rehearsal_a_rest_brought_forward_goes_by_the_roasts_finish_once_the_meal_has_moved(app, calm):
+    """The turkey out at 12:45, said then, and its rest going. The main moved to 15:10, then the roast put back."""
+    steps = [s for i in plan_of(calm)['items'] if i['name'] == 'Turkey' for p in i['parts'] for s in p['steps']]
+    roast, rest = (next(s['id'] for s in steps if s['kind'] == kind) for kind in ('oven', 'rest'))
+    plan_of(calm).update(rehearsalTime=770, rehearsalProgress={roast: {'state': 'done', 'startedAt': 625, 'doneAt': 765}})
+    a = app(calm)
+    page = a.open('#food')
+    box = page.locator('[data-field=servedAt]').first
+    box.focus()
+    box.evaluate("(el) => { el.value = '15:10'; el.dispatchEvent(new Event('change', { bubbles: true })); }")
+    page.clock.run_for(50)
+    page.locator('[data-edit=course][data-field=name]').first.focus()
+    page.clock.run_for(50)
+    assert rest_of(a, page) == [765, 850], 'the move leaves the rest as it was'
+
+    def cook(minutes):
+        """Cook mode at that time of the rehearsal, with the plan as saved, and every group of rows open."""
+        doc = json.loads(a.saved(page))
+        plan_of(doc)['rehearsalTime'] = minutes
+        b = app(doc)
+        p = b.open('#cook')
+        fold = p.locator('#cookRows [data-act=fold][aria-expanded=false]')
+        if fold.count():
+            fold.first.click()
+            p.clock.run_for(100)
+        return b, p
+
+    def tap(to):
+        page.locator(f'#cookRows button.stop[data-id="{roast}"][data-to="{to}"]').first.click()
+        page.clock.run_for(200)
+
+    def row(id):
+        return page.locator(f'#cookRows li.ckrow[data-id="{id}"]').first.evaluate(
+            "(r) => [r.querySelector('time').textContent, r.classList.contains('s-done'), r.querySelector('.stop[aria-pressed=true]').dataset.to]")
+    a, page = cook(775)
+    assert row(rest) == ['12:45', False, 'started']
+    tap('started')
+    assert row(roast)[2] == 'started'
+    assert row(rest) == ['14:05', False, 'notStarted'], 'to do, after the roast'
+    assert rest_of(a, page) == [845, 890]
+    a, page = cook(815)
+    tap('done')
+    assert row(roast)[1:] == [True, 'done']
+    assert 'Finished 13:35' in page.locator(f'#cookRows li.ckrow[data-id="{roast}"]').first.inner_text()
+    assert row(rest) == ['14:05', False, 'notStarted'], 'not over before the turkey came out'
+    assert rest_of(a, page) == [845, 890]
+    assert a.errors == []
 
 
 # ---------- saying when ----------

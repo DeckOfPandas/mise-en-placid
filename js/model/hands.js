@@ -4,7 +4,10 @@ import { t } from '../strings.js';
 
 const label = (b) => b.step.label || t('step.handsOn');
 
-export function fitHands(plan, blocks, issue) {
+// ticks: the plan's, by id. A step someone has finished, or started at another time than the plan's, is left out of
+// every message here. It still takes its place among the rest: a tick never moves where another step is fitted.
+export function fitHands(plan, blocks, issue, ticks = {}) {
+  const over = (b) => { const x = ticks[b.step.id]; return !!x && !x.assumed && (x.state === 'done' || (x.state === 'started' && x.startedAt !== b.start)); };
   const cooks = Math.max(1, +plan.cooks || 1);
   for (const b of blocks) {
     const from = toMin(b.step.earliestFrom);
@@ -15,9 +18,9 @@ export function fitHands(plan, blocks, issue) {
   const at = (p, list) => list.filter((o) => o.start <= p && p < o.end);
   const load = (s, e, list) => Math.max(0, ...[s, ...list.map((o) => o.start).filter((x) => x > s && x < e)].map((p) => at(p, list).length));
 
-  const seen = new Set();
-  for (const b of fixed) {
-    const here = at(b.start, fixed);
+  const seen = new Set(), counted = fixed.filter((b) => !over(b));
+  for (const b of counted) {
+    const here = at(b.start, counted);
     if (here.length <= cooks) continue;
     const group = here.map((x) => x.key).sort().join();
     if (seen.has(group)) continue;
@@ -30,7 +33,7 @@ export function fitHands(plan, blocks, issue) {
     let start = b.start;
     while (start >= b.from && load(start, start + d, taken) >= cooks) start -= 5;
     if (start < b.from) {
-      issue('warn', t('issue.handsShort', { unit: b.unit.title, step: label(b), from: b.from, to: b.start }), [b.key]);
+      if (!over(b)) issue('warn', t('issue.handsShort', { unit: b.unit.title, step: label(b), from: b.from, to: b.start }), [b.key]);
       taken.push(b);
       continue;
     }
@@ -46,7 +49,7 @@ export function fitHands(plan, blocks, issue) {
     taken.push(b);
     if (b.start - b.from < 5) {
       b.critical = true;
-      issue('warn', t('issue.noSlack', { unit: b.unit.title, step: label(b), at: b.start }), [b.key]);
+      if (!over(b)) issue('warn', t('issue.noSlack', { unit: b.unit.title, step: label(b), at: b.start }), [b.key]);
     }
   }
   for (const b of blocks) { b.latest = b.start; b.dur = b.end - b.start; }
