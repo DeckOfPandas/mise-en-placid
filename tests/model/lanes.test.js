@@ -84,6 +84,8 @@ test('when the shelves move, the moving ones stop and start again and a shelf th
   // The first setup's lines start when the oven comes on. After the move: the gap, then the lines.
   assert.equal(Math.min(...upper.map((l) => l.from)), o.tint[0].from);
   assert.ok(upper.filter((l) => l.from >= toMin('13:00')).every((l) => l.from === toMin('13:10')));
+  // Nothing is in while they move: the turkey out as the gap starts and the tins in as it ends leave it the whole lane.
+  assert.deepEqual([o.gaps[0].y0, o.gaps[0].y1], [0, o.height]);
   // A gap this narrow has "↕" alone.
   assert.deepEqual([o.gaps[0].arrow, o.gaps[0].words], [true, false]);
   const wide = lanes(doc, plan, '09:00', { px: 4000 }).L.ovens[0].gaps[0];
