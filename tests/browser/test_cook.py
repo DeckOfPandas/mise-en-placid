@@ -440,13 +440,32 @@ def test_a_minute_without_a_touch_takes_the_list_to_its_top(state):
 
 # ---------- Placido's fix ----------
 
+@pytest.mark.parametrize('size', [(390, 844), (1366, 1024)], ids=['390', '1366'])
+def test_placidos_two_buttons_are_one_line_each_with_not_now_on_the_left_and_make_it_so_on_the_right(state, size):
+    page = state('placido', size=size)
+    acts = page.locator('.ckslot .fixacts button')
+    assert acts.all_inner_texts() == ['Not now', 'Make it so'], 'in the page as on the screen, so Tab follows it'
+    no, do = (b.bounding_box() for b in acts.all())
+    assert abs(no['y'] - do['y']) < 0.5 and no['height'] == do['height'] and no['x'] + no['width'] < do['x'], 'side by side, "Not now" first'
+    for b in acts.all():
+        # Its words are on one line, and none is cut off.
+        tops = b.evaluate("(e) => { const r = document.createRange(); r.selectNodeContents(e); return [...new Set([...r.getClientRects()].map((x) => Math.round(x.top)))]; }")
+        assert len(tops) == 1 and b.evaluate('(e) => e.scrollWidth <= e.clientWidth'), b.inner_text()
+    row = page.locator('.ckslot .fixacts').bounding_box()
+    assert abs(no['x'] - row['x']) < 1 and abs(do['x'] + do['width'] - row['x'] - row['width']) < 1, 'the two fill the row'
+    assert 'primary' in acts.nth(1).get_attribute('class') and 'secondary' in acts.nth(0).get_attribute('class')
+    acts.nth(0).focus()
+    page.keyboard.press('Tab')
+    assert page.evaluate('document.activeElement.dataset.act') == 'fixdo'
+
+
 def test_the_fix_is_previewed_then_done_then_undone(state):
     page = state('placido')
     main = lambda: page.locator('.ckserve .time').inner_text()
     assert page.locator('.dbar.ghost').count() > 3 and 'was 14:30' in page.locator('#cookHead').inner_text()
     assert main() == '14:30', 'nothing is changed yet'
     do, no = page.locator('[data-act=fixdo]').bounding_box(), page.locator('[data-act=fixno]').bounding_box()
-    assert do['width'] == no['width'] and do['height'] == no['height'] == 52 and round(no['x'] - do['x'] - do['width']) == 14
+    assert do['height'] == no['height'] == 52 and round(do['x'] - no['x'] - no['width']) == 14, '"Not now", 14 px, then "Make it so"'
     page.locator('[data-act=fixno]').click()
     assert page.locator('.fixbox').count() == 1 and page.locator('.dbar.ghost').count() == 0
     before = page.locator('#cookRows').inner_html()
@@ -548,10 +567,13 @@ CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard, .ckq')].filter((e
 
 @pytest.mark.parametrize('name, still', [('calm', False), ('calm', True), ('rehearsal', False), ('at-stake', False)])
 def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_move_up(state, name, still):
-    page = state(name)
+    # The rehearsal's first card is the turkey coming out, 10 minutes before its time. Finished early it takes its
+    # rest, the second card, with it: the rest starts there and then. So that screen is tall enough for a third card.
+    early = name == 'rehearsal'
+    page = state(name, size=(1366, 1300)) if early else state(name)
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
     before = page.evaluate(CARDS)
-    assert len(before) >= 2
+    assert len(before) >= (3 if early else 2)
     first = page.locator('.ckcard').first
     stops = first.locator('.stops.worded')
     was = at(stops)
@@ -570,7 +592,10 @@ def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_m
     assert before[0][0] not in [c[0] for c in after]
     assert after[0][1] == before[0][1], 'a card is where the ticked one was'
     # Confirming the step at stake can put another at stake, which then comes first.
-    assert before[1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
+    assert before[2 if early else 1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
+    if early:
+        assert before[1][0] not in [c[0] for c in after], 'the rest has started, so it is no longer to come'
+        assert at(page.locator(f'.ckrow[data-id="{before[1][0]}"] .stops')) == ('started', True), 'and its row has it going, as the plan says'
 
 
 def test_a_tap_on_a_row_holds_the_cards_too_and_undo_puts_them_back(state):

@@ -379,7 +379,7 @@ def shots():
     out += [
         cook('gone-wrong', 'it\'s all gone wrong at 13:40, the board\'s own example', plan='wrong'),
         cook('gone-wrong-placido', 'the same, with Placido\'s fix previewed', plan='wrong', act=click('[data-act=fixme]')),
-        cook('gone-wrong-fixed', 'the same, after Do it: the Undo line, and "Was" on what moved', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
+        cook('gone-wrong-fixed', 'the same, after Make it so: the Undo line, and "Was" on what moved', plan='wrong', act=click('[data-act=fixme]', click('[data-act=fixdo]'))),
         cook('caught-up', 'after "All 18 went to plan": the group holds still while its Undo shows', setup=ticked_until(0), at=ON_THE_DAY, act=click('[data-act=confirmall]')),
         cook('stops', 'the three stops: six jobs to confirm, four of them assumed finished, one late, and one just set going, with the "when" line',
              sizes=('1366', '1180', '1024', '820', '390'), **STOPS_DAY, act=SET_GOING),

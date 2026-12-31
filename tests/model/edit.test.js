@@ -56,6 +56,20 @@ test('removing the last finishing step removes the finish, so the item goes back
   assert.equal(item.finish, null);
 });
 
+test('removing the finishing steps takes every one of them at once, and leaves the parts as they were', () => {
+  const { doc, plan } = fresh(), item = plan.items[0], only = item.parts[0].id;
+  edit.addStep(plan, item.id + '~fin');
+  edit.addStep(plan, item.id + '~fin');
+  const parts = structuredClone(item.parts);
+  assert.deepEqual([item.finish.steps.length, edit.unitIdsOf(item)], [2, [only, item.id + '~fin']]);
+  edit.remove(plan, 'finish', 'no such food');
+  assert.equal(item.finish.steps.length, 2);
+  edit.remove(plan, 'finish', item.id);
+  assert.equal(item.finish, null);
+  assert.deepEqual([item.parts, edit.unitIdsOf(item)], [parts, [only]]);
+  assert.deepEqual(compute(doc, plan, OFF_DAY).units.map((u) => u.id), [only]);
+});
+
 test('removing a course moves its food to another course', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const pudding = plan.courses.find((c) => c.name === 'Pudding');

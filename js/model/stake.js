@@ -26,13 +26,21 @@ function worst(plan, id, now, as) {
 function spare(P, b, course, late, now) {
   const chain = P.blocks.filter((x) => x.unit === b.unit), need = b.unit.need;
   const after = b.unit.finish || need ? [] : P.blocks.filter((x) => x.unit.item === b.unit.item && x.unit.finish);
-  const takes = [...chain.slice(chain.indexOf(b)), ...after].reduce((sum, x) => sum + x.dur, 0);
+  const takes = [...chain.slice(chain.indexOf(b)), ...after].reduce((sum, x) => sum + (x.own ?? x.dur), 0);
   return Math.max(0, (need ? b.unit.projectedNeeded : toMin(course.servedAt)) + late - now - takes);
 }
 
 // How late a part needed for another part's step is for it, and how late it would be had `b` not started.
 const lateFor = (unit) => Math.max(0, unit.projectedReady - unit.projectedNeeded);
 const lateWithout = (plan, b, now) => lateFor(timing({ ...plan, progress: { ...plan.progress, [b.step.id]: { state: 'notStarted', saidAt: now } } }, now).units.find((u) => u.id === b.unit.id));
+
+// A step said not to have started, past its time, in a part needed for another part's step: { need, mins } while
+// the part would be `mins` late for that step, and null once it wouldn't be. They are the minutes atStake() gave
+// for the step before anyone answered.
+export function lateForNeed(P, id) {
+  const b = P.blocks.find((x) => x.step.id === id && x.late), mins = b?.unit.need ? lateFor(b.unit) : 0;
+  return mins > 0 ? { need: b.unit.need, mins } : null;
+}
 
 // The unconfirmed step the meal most depends on, or null: { step, course, mins } when its course would be `mins` late if
 // it hasn't started, or { step, course, spare, late } when there are `spare` minutes before it would be. late: how late

@@ -2,7 +2,7 @@
 // timing → hands → progress → placing (ovens, then the hob) → events. Reads the plan; never changes it.
 import { timeBlocks, reminderMoments } from './schedule.js';
 import { fitHands } from './hands.js';
-import { project, nowOf, projectMoments } from './progress.js';
+import { project, nowOf, projectMoments, ticksOf } from './progress.js';
 import { solve, pickOf, inOven, usesKit, kitIsLeft, hasBegun, BUDGET } from './planner.js';
 import { placeHob, hobPickOf, zoneIsLeft } from './hob.js';
 import { placementIssues, hobIssues, heldTooLong, ovenEvents, hobClashes, kitEvents, TURN } from './events.js';
@@ -15,7 +15,7 @@ export const kitOf = (doc, plan) => doc.kit.filter((x) => (!x.onlyFor || x.onlyF
 // When everything happens, and what's late, as things stand at `now`. It needs no kitchen, so it costs very little.
 export function timing(plan, now, issue = () => ({})) {
   const { blocks, units } = timeBlocks(plan);
-  fitHands(plan, blocks, issue);
+  fitHands(plan, blocks, issue, ticksOf(plan));
   return { blocks, units, ...project(plan, blocks, units, now, issue) };
 }
 

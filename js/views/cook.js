@@ -3,14 +3,28 @@
 import { t } from '../strings.js';
 import { toMin } from '../model/time.js';
 import { problems } from '../model/fix.js';
+import { lateForNeed } from '../model/stake.js';
 import { dueTimes, findTickable } from '../model/progress.js';
-import { badge, barHTML, couldDo, esc, flagsHTML, markHTML, MARK_PX, nextStrip, planRows, reminderRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
+import { badge, barHTML, couldDo, esc, lateNeedText, markHTML, MARK_PX, nextStrip, planRows, reminderRows, rowBadge, rowStatus, stakeText, statusText, stepName, stopsHTML, stopsOf, timed, timeHTML, WHEN, whenLink } from './plan.js';
 import { BOT } from './sheet.js';
 
 // The axis: this many minutes back from now, and ahead.
 export const BACK = 20, AHEAD = 120;
-// How wide the "now" flag is when now is out of view, with its arrowhead, in pixels.
-const AWAY_PX = 72;
+// A flag on the axis, in pixels. wide: with the gap it likes to keep from the next flag. bare: the flag alone, which
+// is all the room it needs at an end of the axis. away: the "now" flag when now is out of view, with its arrowhead.
+const FLAG_PX = { serve: { wide: 128, bare: 109 }, was: { wide: 112, bare: 92 }, now: { wide: 52, bare: 41 }, away: { wide: 72, bare: 54 } };
+// The least a flag keeps clear on the side away from its line, and a flag a row down from a time on the axis.
+const FLAG_CLEAR = 2, TIME_GAP = 26;
+// What each way a drawn flag can go costs: of the answers that leave out the same flags, placeFlags() takes the
+// cheapest. So the "now" button goes a row down before a serving flag changes side, "now" before two flags lose the
+// gap between them (`tight`), and that before a serving flag goes down. freshTop: a proposed time up from the row
+// it would have. earlier: what each serving flag after it adds to a serving flag's `low`, so the later goes down.
+const COST = { away: 1, nowLeft: 2, left: 10, nowLow: 100, tight: 200, earlier: 300, pin: 400, low: 1000, freshTop: 1700 };
+// Leaving a flag out is never weighed against those: a flag is left out only when it has nowhere to go, and which
+// one is a strict order, the worst first. No proposed time goes while any other flag could go for it, no serving
+// time while "now" or an old time could, and "now" not while an old time could. The "now" button has no line to
+// stand in for it, so it has no way out, and the others give way to it in that order.
+const LEFT_OUT = ['fresh', 'serve', 'now', 'was'];
 // The Next cards at most: one full card, and a queue of four.
 export const MOST_CARDS = 5;
 // The pages cook mode's toggle leaves for, after Cook itself.
@@ -27,15 +41,106 @@ function cuttable(s) {
 }
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
+/* ---------- the flags on the axis ---------- */
+
+// One way a flag at x can go. from, to: its box with its gap, which costs `tight` to share. lo, hi: the flag alone,
+// with what it keeps clear on the side away from its line; no other flag in its row may be there.
+const rightOf = (x, { wide, bare }, cost) => ({ from: x, to: x + wide, lo: x, hi: x + bare + FLAG_CLEAR, cost });
+const leftOf = (x, { wide, bare }, cost) => ({ left: true, from: x - wide, to: x, lo: x - bare - FLAG_CLEAR, hi: x, cost });
+// A serving flag's ways, on an axis W wide: right of its line or left of it, `tight` where only the flag alone fits
+// before the axis's end. On an axis too short for either it is pinned to an end, its line (`pole`) coming out of it.
+function sidesOf(x, px, W, { right = 0, left = COST.left } = {}) {
+  const ways = [x + px.bare <= W && rightOf(x, px, right + (x + px.wide > W ? COST.tight : 0)), x >= px.bare && leftOf(x, px, left + (x < px.wide ? COST.tight : 0))].filter(Boolean);
+  if (ways.length) return ways;
+  return [{ left: true, pole: W - x, from: W - px.wide, to: W, lo: W - px.bare - FLAG_CLEAR, hi: W, cost: COST.pin }, { pole: x, from: 0, to: px.wide, lo: 0, hi: px.bare + FLAG_CLEAR, cost: COST.pin }];
+}
+// Each way in the top row, then a row down, among the axis's times, for `low` more.
+const inRows = (ways, low) => [...ways.map((o) => ({ ...o, row: 0 })), ...ways.map((o) => ({ ...o, row: 1, cost: o.cost + low }))];
+
+// The best way for every flag to go with none covering another: each takes one of its `ways`, and one that is `out`
+// (a name in LEFT_OUT) is not drawn. Gives the way each took, in the flags' order. Answers are compared by how many
+// flags of each kind they leave out, in LEFT_OUT's order; then, kind by kind, by `after`, so that of two of a kind
+// the later is left out; and only then by cost. A flag with no `out` needs two ways no other flag can block, or
+// there may be no answer.
+function placeFlags(flags) {
+  let best = null, least = null;
+  // How many are out of each kind, then their `after` for each kind, then the cost: none of them ever goes down as
+  // flags are added, so a part answer already no better than the best can be dropped.
+  const took = [], score = new Array(2 * LEFT_OUT.length + 1).fill(0), COSTS = 2 * LEFT_OUT.length;
+  const noBetter = () => { for (let k = 0; k < score.length; k++) if (score[k] !== least[k]) return score[k] > least[k]; return true; };
+  const go = (i) => {
+    if (least && noBetter()) return;
+    if (i === flags.length) { best = [...took]; least = [...score]; return; }
+    for (const o of flags[i].ways) {
+      let more = o.cost ?? 0;
+      for (const p of o.out ? [] : took) {
+        if (p.out || p.row !== o.row) continue;
+        if (o.lo < p.hi && p.lo < o.hi) { more = Infinity; break; }
+        if (o.from < p.to && p.from < o.to) more += COST.tight;
+      }
+      if (more === Infinity) continue;
+      const kind = o.out ? LEFT_OUT.indexOf(o.out) : -1, steps = kind < 0 ? [[COSTS, more]] : [[kind, 1], [LEFT_OUT.length + kind, o.after ?? 0]];
+      for (const [k, by] of steps) score[k] += by;
+      took.push(o);
+      go(i + 1);
+      took.pop();
+      for (const [k, by] of steps) score[k] -= by;
+    }
+  };
+  go(0);
+  return best;
+}
+
+// The axis of cook mode's window: its half-hours and its flags. lo: the window's first minute. width: in pixels.
+// serves: the serving times; gone: those a fix would replace; fresh: those of `serves` that it proposes.
+// No flag covers another, a time, or the end of the axis, at any width.
+export function cookAxisHTML(lo, width, { now = null, serves = [], gone = [], fresh = [] } = {}) {
+  const span = BACK + AHEAD, hi = lo + span, inside = (m) => m >= lo && m <= hi, X = (m) => (m - lo) / span * width, pct = (m) => ((m - lo) / span * 100).toFixed(3) + '%';
+  const lines = [...serves, ...gone, ...(now == null ? [] : [now])].filter(inside);
+  // Now, out of view: its flag at that edge, a button that brings the window back.
+  const side = now == null || inside(now) ? '' : now < lo ? 'l' : 'r', away = FLAG_PX.away;
+  const edge = side === 'l' ? { from: 0, to: away.wide, lo: 0, hi: away.bare + FLAG_CLEAR } : { from: width - away.wide, to: width, lo: width - away.bare - FLAG_CLEAR, hi: width };
+  // The flags of the courses as they stand and of the times a fix would replace share the top row, in time's order:
+  // of two with no room side by side, the later goes a row down. A proposed time is a row down, left of its line
+  // for choice, beside the old one, and in the top row before a flag is left out for it. Now in view is right of
+  // its line, or left, or a row down.
+  const tops = [...serves.filter((m) => !fresh.includes(m)).map((m) => ({ m, px: FLAG_PX.serve, key: 'day.serveFlag' })), ...gone.map((m) => ({ m, px: FLAG_PX.was, key: 'cook.wasFlag', gone: true }))]
+    .filter((f) => inside(f.m)).sort((a, b) => a.m - b.m).map((f, i, all) => ({ ...f, after: all.length - 1 - i }));
+  // Too near the axis's start to go left of its line, it may be pinned there instead.
+  const n = X(now), size = FLAG_PX.now, pinned = { pole: n, from: 0, to: size.wide, lo: 0, hi: size.bare + FLAG_CLEAR, cost: COST.pin };
+  const nowWays = [n + size.bare <= width && rightOf(n, size, n + size.wide > width ? COST.tight : 0), n >= size.bare ? leftOf(n, size, COST.nowLeft) : pinned].filter(Boolean);
+  const wanted = [
+    ...(side ? [{ kind: 'away', ways: [0, 1].map((row) => ({ ...edge, row, cost: row * COST.away })) }] : []),
+    ...fresh.filter(inside).map((m) => sidesOf(X(m), FLAG_PX.serve, width, { right: COST.left, left: 0 })).map((ways, i) => ({ kind: 'serve', m: fresh.filter(inside)[i], key: 'day.serveFlag', fresh: true,
+      ways: [...ways.map((o) => ({ ...o, row: 1 })), ...ways.map((o) => ({ ...o, row: 0, cost: o.cost + COST.freshTop })), { out: 'fresh' }] })),
+    ...tops.map((f) => ({ ...f, kind: 'serve', ways: [...inRows(sidesOf(X(f.m), f.px, width), COST.low + f.after * COST.earlier), { out: f.gone ? 'was' : 'serve', after: f.after }] })),
+    ...(now != null && inside(now) ? [{ kind: 'now', m: now, ways: [...inRows(nowWays, COST.nowLow), { out: 'now' }] }] : []),
+  ];
+  const shown = placeFlags(wanted).map((o, i) => ({ ...wanted[i], ...o })).filter((f) => !f.out);
+  const flagHTML = (f) => (f.kind === 'away' ? `<button type="button" class="flag f-now away away-${side}${f.row ? ' low' : ''}" data-act="backnow" aria-label="${esc(t('cook.backToNow'))}">${esc(t('day.nowFlag'))}</button>`
+    : `<span class="flag f-${f.kind}${f.gone ? ' gone' : ''}${f.row ? ' low' : ''}${f.left ? ' left' : ''}${f.pole == null ? '' : ' pin'}" style="left:${f.pole == null ? pct(f.m) : `${f.left ? 100 : 0}%;--pole:${f.pole.toFixed(1)}px`}">${f.kind === 'now' ? esc(t('day.nowFlag')) : timed(f.key, { at: f.m })}</span>`);
+  // In the page: the courses' flags, now, the old times, the proposed ones, then the button.
+  const order = (f) => (f.kind === 'away' ? 4 : f.kind === 'now' ? 1 : f.gone ? 2 : f.fresh ? 3 : 0);
+  const flags = shown.map((f, i) => [order(f), f.m ?? 0, i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(([, , , f]) => flagHTML(f));
+  // A time is left out beside any line, and under any flag that is a row down, where the times are.
+  const near = TIME_GAP / width * span, under = shown.filter((f) => f.row), times = [];
+  for (let m = Math.ceil(lo / 30) * 30; m <= hi; m += 30) {
+    const hidden = lines.some((x) => Math.abs(x - m) < near) || under.some((f) => X(m) > f.from - TIME_GAP && X(m) < f.to + TIME_GAP);
+    if (m - near >= lo && m + near <= hi && !hidden) times.push(timeHTML(m).replace('class="time"', `class="time" style="left:${pct(m)}"`));
+  }
+  return times.join('') + flags.join('');
+}
+
 /* ---------- the now column ---------- */
 
 const band = (inner) => `<div class="ckband lateband">${badge('ask', { big: true })}${inner}</div>`;
 const moreLate = (n) => band(`<span class="a">${esc(t('cook.moreLate', { n }))}</span>`);
 
-// One late job: the full card, its stops with their words, or a one-line band, with their shapes only.
+// One late job: the full card, its stops with their words, or a one-line band, with their shapes only. The card
+// says when it should have started, then what it will be late for (`stake`): neither is ever cut.
 function lateHTML(l, P, card) {
   if (card) {
-    return `<div class="latecard lateband"><div><p class="latehead">${badge('ask', { big: true })}<b class="ckcaps">${esc(t('day.late'))}</b></p><h3>${esc(l.name)}</h3><p class="d">${esc([l.says, l.note].filter(Boolean).map(sentence).join(' '))}</p></div>${stopsOf(P, l.id, l.name, { words: true })}</div>`;
+    return `<div class="latecard lateband"><div><p class="latehead">${badge('ask', { big: true })}<b class="ckcaps">${esc(t('day.late'))}</b></p><h3>${esc(l.name)}</h3><p class="d">${esc([l.says, l.stake, l.note].filter(Boolean).map(sentence).join(' '))}</p></div>${stopsOf(P, l.id, l.name, { words: true })}</div>`;
   }
   return band(`<b class="ckcaps">${esc(t('day.late'))}</b><span class="a">${esc(l.name)}</span>${stopsOf(P, l.id, l.name)}`);
 }
@@ -43,7 +148,8 @@ function lateHTML(l, P, card) {
 // How many aren't confirmed: they're in the list, as its "To confirm" group, and so is the button for all of them.
 const unconfirmedHTML = (n) => `<div class="band">${badge('ask', { big: true })}<b>${esc(t('toConfirm.column', { n }))}</b></div>`;
 
-// The broken box, or Placido in its place. Its sentence opens the whole list.
+// The broken box, or Placido in its place. Its sentence opens the whole list. Of his two buttons the one that goes
+// ahead is on the right, and second in the page, so that Tab reaches them in the order they are seen.
 function brokenHTML(P, proposal) {
   const bad = problems(P);
   if (!bad.length) return '';
@@ -53,7 +159,7 @@ function brokenHTML(P, proposal) {
   }
   const { head, rest } = proposal.said;
   const acts = proposal.kind === 'none' ? `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.ok'))}</button>`
-    : `<button class="btn primary" type="button" data-act="fixdo">${esc(t('cook.fixDo'))}</button><button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button>`;
+    : `<button class="btn secondary" type="button" data-act="fixno">${esc(t('fix.no'))}</button><button class="btn primary" type="button" data-act="fixdo">${esc(t('fix.do'))}</button>`;
   return `<div class="says" role="status">${BOT}<div class="bubble"><p class="head"><b>${esc(head)}</b></p>${rest ? `<p class="d">${esc(rest)}</p>` : ''}<div class="fixacts">${acts}</div></div></div>`;
 }
 
@@ -152,7 +258,10 @@ function anyHTML(a, P) {
 export function cookSlot(plan, P, proposal = null) {
   const words = wording(plan, P), { late, unticked, line } = strip(plan, P);
   const broken = brokenHTML(P, proposal), blocks = broken ? [{ key: 'broken', html: broken }] : [];
-  const lates = late.map((l) => { const w = words(l); return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), note: w.note }; });
+  const lates = late.map((l) => {
+    const w = words(l), need = lateForNeed(P, l.id);
+    return { ...l, name: w.name, says: w.stat || t('status.momentLate', { at: l.at }), stake: need ? lateNeedText(need) : '', note: w.note };
+  });
   for (const l of lates.slice(0, lates.length > 2 ? 1 : 2)) blocks.push({ key: 'late ' + l.id, late: l, card: !broken && lates.length === 1 });
   if (lates.length > 2) blocks.push({ key: 'more', n: lates.length - 1 });
   if (unticked.length > (line ? 1 : 0)) blocks.push({ key: 'unconfirmed', n: unticked.length });
@@ -202,7 +311,7 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>`;
   const notes = `${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
-    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts">${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}<button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button></div></div>` : ''}`;
+    ${now == null ? `<div class="notday"><p>${esc(plan.date ? t('cook.notToday', { date: dayShort(plan.date) }) : t('cook.notTodayNoDate'))}</p><div class="notdayacts"><button type="button" class="btn secondary" data-act="realtime">${esc(t('cook.rehearse'))}</button>${plan.date ? '' : `<button type="button" class="btn primary" data-act="today">${esc(t('cook.today'))}</button>`}</div></div>` : ''}`;
   const serve = course ? `<div class="ckserve"><b>${esc(t('moment.served', { course: course.name }))}</b>${timeHTML(toMin(course.servedAt))}</div>` : '';
   if (any) {
     return `${top}${notes}<section class="ckany" aria-labelledby="ckAnyTitle"><div class="ckanyhead"><h2 class="ckcaps" id="ckAnyTitle">${esc(t('cook.anyTitle'))}</h2><button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">${esc(t('sheet.close'))}</button></div>
@@ -372,26 +481,7 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
 
   const times = (p) => [...new Set(p.courses.map((c) => toMin(c.servedAt)).filter((m) => m != null && inside(m)))];
   const serves = times(plan), gone = before ? times(before.plan).filter((m) => !serves.includes(m)) : [], fresh = before ? serves.filter((m) => !times(before.plan).includes(m)) : [];
-  const size = { now: 52 / width * 100, serve: 128 / width * 100, own: 41 / width * 100 };
   const standing = serves.filter((m) => !fresh.includes(m));
-  // A proposed time hangs a line below the flags, beside the old one that it would replace.
-  const low = fresh.map((m) => `<span class="flag f-serve low${at(m) > size.serve ? ' left' : ''}" style="left:${pct(m)}">${timed('day.serveFlag', { at: m })}</span>`).join('');
-  // Now, out of view: its flag at that edge, a button that brings the window back. It goes under a serving flag
-  // that is in its way, where the axis's times are.
-  const side = now == null || inside(now) ? '' : now < lo ? 'l' : 'r', wide = AWAY_PX / width * 100;
-  const under = !!side && [...serves, ...gone].some((m) => (side === 'l' ? at(m) < wide : at(m) > 100 - wide - size.serve));
-  const away = side && `<button type="button" class="flag f-now away away-${side}${under ? ' low' : ''}" data-act="backnow" aria-label="${esc(t('cook.backToNow'))}">${esc(t('day.nowFlag'))}</button>`;
-  const upper = flagsHTML(standing, now, at, size), nowLow = /f-now low( left)?"/.exec(upper);
-  // Now's own flag, a row down among the times: from where to where, for the times it hides.
-  const lowFrom = !nowLow ? null : nowLow[1] ? at(now) - size.now : at(now);
-  const flags = upper + (gone.length ? flagsHTML(gone, null, at, size, 'cook.wasFlag').replaceAll('f-serve', 'f-serve gone') : '') + low + away;
-  const near = 26 / width * span, axis = [];
-  for (let m = Math.ceil(lo / 30) * 30; m <= hi; m += 30) {
-    const hidden = [...serves, ...gone, ...(now == null ? [] : [now])].some((x) => Math.abs(x - m) < near) || fresh.some((x) => m > x - size.serve / 100 * span - near && m < x + near)
-      || (under && (side === 'l' ? at(m) < wide + near / span * 100 : at(m) > 100 - wide - near / span * 100))
-      || (nowLow && at(m) > lowFrom - near / span * 100 && at(m) < lowFrom + size.now + near / span * 100);
-    if (m - near >= lo && m + near <= hi && !hidden) axis.push(timeHTML(m).replace('class="time"', `class="time" style="left:${pct(m)}"`));
-  }
   const line = (kind, m) => (inside(m) ? `<div class="vl ${kind}" style="left:${pct(m)}"></div>` : '');
   const lines = standing.concat(fresh).map((m) => line('serve', m)).join('') + gone.map((m) => line('serve gone', m)).join('') + (now == null ? '' : line('now', now));
 
@@ -400,5 +490,5 @@ export function cookDayHTML(plan, P, { hold = null, showing = false, before = nu
   // The axis takes the focus, for Left and Right to move the window. The rows are in one box, which the day's
   // lines take their height from. It has an id so that a redraw keeps it whatever comes first inside it: without
   // one, patch() goes by that, and rebuilds every row when the fold or the group's header comes or goes.
-  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${axis.join('')}${flags}</div>`, rows: `<div id="ckAll" class="ckall">${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div></div>`, last };
+  return { lo, min, max, head: `<h1 class="ckplan">${esc(plan.name)}</h1><div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="${esc(t('cook.axisName'))}">${cookAxisHTML(lo, width, { now, serves, gone, fresh })}</div>`, rows: `<div id="ckAll" class="ckall">${fold}${head}${list(group, 'ckToConfirm', ' toconfirm')}${list(rows.filter((r) => !r.grouped), 'ckRows')}<div class="vlines">${lines}</div></div>`, last };
 }

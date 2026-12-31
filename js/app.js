@@ -560,7 +560,7 @@ let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
 const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'backnow', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
-  'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
+  'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet', 'namepart']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
@@ -896,7 +896,22 @@ document.addEventListener('click', (e) => {
       if (r.kind === 'originals') saved.forget();
       else if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
       else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
-      else edit.remove(plan, r.kind, r.id, r.step);
+      else {
+        const unit = r.kind === 'part' ? r.id : r.kind === 'finish' ? r.id + '~fin' : r.kind === 'step' ? edit.unitIdOf(plan, r.id) : null;
+        const item = unit && edit.itemOfUnit(plan, unit), at = item ? edit.unitIdsOf(item).indexOf(unit) : -1;
+        edit.remove(plan, r.kind, r.id, r.step);
+        // A part's tab goes with it, and the finishing steps' with them or with the last of them. The tab before it is
+        // chosen and takes the focus, unless something still open is in another. With no tabs left, the food's own
+        // button takes it.
+        const left = item ? edit.unitIdsOf(item) : [];
+        if (item && !left.includes(unit)) {
+          const open = opened && (opened.kind === 'step' ? edit.unitIdOf(plan, opened.id) : opened.id);
+          const to = left.includes(open) ? open : left[Math.max(0, at - 1)];
+          naming = null;
+          tabs[item.id] = to;
+          focus = left.length > 1 ? `#${CSS.escape('tab-' + to)}` : `[data-act=toggle][data-id="${CSS.escape(item.id)}"]`;
+        }
+      }
       break;
     }
     case 'kdel': {
@@ -1003,6 +1018,8 @@ document.addEventListener('click', (e) => {
         if (opened && !b.matches('.prow')) focus = rowOf(opened);
       }
       break;
+    // The title of a part's About, pressed: its name is typed in the field under it, as from its chosen tab.
+    case 'namepart': focus = '.editor [data-field=name]'; select = true; break;
     case 'done': if (opened) focus = rowOf(opened); opened = null; break;
     case 'undochanges': if (opened) edit.putBack(plan, opened.kind, opened.id, opened.was); break;
     case 'move':

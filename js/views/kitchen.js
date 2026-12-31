@@ -123,8 +123,8 @@ function askHTML(o, asking) {
     <div class="askstays">${places.map((p) => `<label class="f chk"><input type="checkbox" ${a('stay')} data-key="${esc(p.key)}"${asking.stays.includes(p.key) ? ' checked' : ''}>${esc(p.name)}</label>`).join('')}</div>
     <div class="askfields"><label class="f">${esc(t('ask.name'))}<input ${a('name')} value="${esc(asking.name)}" placeholder="${esc(t('ph.setupName'))}"></label>
       <label class="f grow">${esc(t('ask.how'))}<input ${a('how')} value="${esc(asking.how)}" placeholder="${esc(t('ph.setupHow'))}"></label></div>
-    <div class="askacts"><button class="btn primary" type="button" data-act="makesetup" data-oven="${esc(o.id)}">${esc(t('ask.make'))}</button>
-      <button class="btn secondary" type="button" data-act="asknot" data-oven="${esc(o.id)}">${esc(t('ask.not'))}</button></div></div>`;
+    <div class="askacts"><button class="btn secondary" type="button" data-act="asknot" data-oven="${esc(o.id)}">${esc(t('ask.not'))}</button>
+      <button class="btn primary" type="button" data-act="makesetup" data-oven="${esc(o.id)}">${esc(t('ask.make'))}</button></div></div>`;
 }
 
 // An oven's shelf setups: each one's picture is its tab, and the chosen one's shelves are the table below. With one

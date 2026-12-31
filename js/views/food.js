@@ -187,9 +187,10 @@ function goesIn(P, x, s) {
   return `<p class="goes">${why ? issueHTML(why) : `${badge('broken')}<span><b>${esc(t(NOWHERE[s.kind]))}</b></span>`}</p>`;
 }
 
-// The foot of an editor: "Done" is its one main action. Undo is off until something has changed.
-const editorFoot = (changed, more, remove) => `<div class="edacts"><button class="btn primary" type="button" data-act="done">${esc(t('step.done'))}</button>${more}
-  <span class="edquiet"><button type="button" class="quiet" data-act="undochanges"${changed ? '' : ' aria-disabled="true"'}>${esc(t('step.undo'))}</button>${remove}</span></div>`;
+// The foot of an editor: the removal at its left end, and "Done", its one main action, at its right end. They are in
+// the order they're read, which is the order Tab takes them. Undo is off until something has changed.
+const editorFoot = (changed, more, remove) => `<div class="edacts">${remove}<button type="button" class="quiet" data-act="undochanges"${changed ? '' : ' aria-disabled="true"'}>${esc(t('step.undo'))}</button>${more}
+  <button class="btn primary" type="button" data-act="done">${esc(t('step.done'))}</button></div>`;
 
 function stepEditor(c, item, x, s, n) {
   const { P, plan } = c, a = (f) => at('step', s.id, f);
@@ -211,16 +212,19 @@ function stepEditor(c, item, x, s, n) {
     ${editorFoot(c.ui.changed, s.kind === 'handsOn' ? '' : `<button class="btn add" type="button" data-act="addreminder" data-id="${esc(s.id)}">${esc(t('step.addReminder'))}</button>`, del('step', s.id, t('step.remove')))}</section>`;
 }
 
-// A part's own details. A food of one part has no name for it, and nowhere to move it.
+// A part's own details. A food of one part has no name for it, and nowhere to move it. Where there is a Name, the
+// title is a button that goes to it, with the name apart so that it looks like one typed in place.
 function aboutEditor(c, item, x) {
   const { plan } = c, many = item.parts.length > 1, name = x.fin ? '' : x.part.name || item.name;
+  const whole = aboutTitle(item, x), [lead, tail] = many && !x.fin ? t('part.about', { name: '\n' }).split('\n') : [];
+  const title = lead == null ? esc(whole) : `<button type="button" class="row-btn edname" data-act="namepart" data-id="${esc(x.id)}">${esc(lead)}<span class="editable">${esc(whole.slice(lead.length, whole.length - tail.length))}</span>${esc(tail)}</button>`;
   const a = (f) => (x.fin ? at('finish', item.id, f) : at('part', x.id, f));
   const fields = x.fin ? number(t('fin.readyEarly'), a('readyEarlyMins'), x.own.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.own.holdMins)
     : (many ? input(t('part.name'), a('name') + ` placeholder="${esc(t('ph.part'))}"`, x.part.name) : '') + input(t('part.where'), a('whereToFind') + ' ' + optional(), x.part.whereToFind)
       + (many ? needList(item, x.part) : '')
       + number(t(neededFor(item, x.part) ? 'part.readyEarlyNeed' : 'part.readyEarly'), a('readyEarlyMins'), x.part.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.part.holdMins)
       + input(t('part.ahead'), a('madeAheadAs') + ' ' + optional(), x.part.madeAheadAs) + number(t('part.height'), a('heightCm') + ' ' + optional(), x.part.heightCm, '', 1);
-  return `<section class="editor about" aria-labelledby="edTitle"><div class="edhead"><h4 id="edTitle">${esc(aboutTitle(item, x))}</h4>
+  return `<section class="editor about" aria-labelledby="edTitle"><div class="edhead"><h4 id="edTitle">${title}</h4>
       ${many && !x.fin ? arrow(plan, 'part', x.id, -1, '←', t('part.left', { name })) + arrow(plan, 'part', x.id, 1, '→', t('part.right', { name })) : ''}</div>
     <div class="g2">${fields}</div>
     ${editorFoot(c.ui.changed, '', many && !x.fin ? del('part', x.id, t('part.remove')) : '')}</section>`;
@@ -237,15 +241,18 @@ function tabHTML(c, item, x, chosen) {
 }
 
 // The chosen part's steps: a row each, with "About the …" first. With one of them open, the rows are a column down the
-// left and its editor is beside them, joined to its row. --n: how many rows the editor is beside.
+// left and its editor is beside them, joined to its row. --n: how many rows the editor is beside. Its foot removes the
+// whole part, or every finishing step. A food's only part has no removal: it goes when its food does. Nor has a part
+// whose About is open, where the editor has it.
 function panelHTML(c, item, x, tabbed) {
   const { P, ui } = c, u = P.units.find((y) => y.id === x.id);
   const open = (kind, id) => ui.opened?.kind === kind && ui.opened.id === id;
+  const remove = x.fin ? del('finish', item.id, t('fin.remove')) : item.parts.length > 1 && !open('about', x.id) ? del('part', x.id, t('part.remove')) : '';
   const rows = [aboutRow(item, x, open('about', x.id)) + (open('about', x.id) ? aboutEditor(c, item, x) : ''),
     ...x.steps.map((s, i) => stepRow(c, s, i + 1, open('step', s.id)) + (open('step', s.id) ? stepEditor(c, item, x, s, i + 1) : ''))];
   const editing = rows.some((r) => r.includes('<section class="editor'));
   return `<div class="panel${editing ? ' editing' : ''}${editing && open('about', x.id) ? ' from-top' : ''}" id="panel-${esc(item.id)}"${tabbed ? ` role="tabpanel" aria-labelledby="tab-${esc(x.id)}"` : ''} style="--n:${rows.length + 1}">${rows.join('')}
-    <div class="pfoot"><button class="btn add" type="button" data-act="addstep" data-owner="${esc(x.id)}">${esc(t('part.addStep'))}</button>${u ? `<span class="pready">${timed('part.ready', { at: u.ready })}</span>` : ''}</div></div>`;
+    <div class="pfoot"><button class="btn add" type="button" data-act="addstep" data-owner="${esc(x.id)}">${esc(t('part.addStep'))}</button>${u ? `<span class="pready">${timed('part.ready', { at: u.ready })}</span>` : ''}${remove}</div></div>`;
 }
 
 function itemHTML(c, item) {
@@ -334,6 +341,10 @@ export function removalText(doc, plan, kind, id, stepId) {
     case 'part': {
       const { item, part } = findPart(plan, id), needs = needNote({ partId: id }).note;
       return part ? { what: t('remove.part', { part: part.name || item.name, item: item.name }), note: t('remove.partNote') + (needs ? ' ' + needs : '') } : null;
+    }
+    case 'finish': {
+      const item = plan.items.find((i) => i.id === id);
+      return item?.finish ? { what: t('remove.finish', { item: item.name }), note: t('remove.finishNote', { n: item.finish.steps.length }) } : null;
     }
     case 'item': {
       const item = plan.items.find((i) => i.id === id);

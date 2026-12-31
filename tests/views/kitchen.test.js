@@ -208,11 +208,12 @@ test('adding a setup opens a new tab with a question: which shelves stay, a name
   const preview = card.slice(card.indexOf('New kitchen setup'), card.indexOf('<div class="panel spanel asking"'));
   assert.match(preview, /<span class="ispace" style="top:0px;height:118px"><span>Base<\/span><b>29.5cm<\/b><\/span><i class="ishelf stays" style="top:118px"><\/i>/);
   const panel = card.slice(card.indexOf('<div class="panel spanel asking"'));
-  assert.equal(text(panel), 'Which shelves stay where they currently are? Food on a shelf that stays can keep cooking while the others move. Base shelf Middle shelf Upper shelf Lower shelf Name of kitchen setup How to set it Make this setup Not now');
+  assert.equal(text(panel), 'Which shelves stay where they currently are? Food on a shelf that stays can keep cooking while the others move. Base shelf Middle shelf Upper shelf Lower shelf Name of kitchen setup How to set it Not now Make this setup');
   // One checkbox for each shelf name in the oven; those in every setup start ticked.
   assert.deepEqual([...panel.matchAll(/<input type="checkbox" data-ask="stay" data-oven="bot" data-key="[^"]*"( checked)?>/g)].map((m) => !!m[1]), [true, false, false, false]);
   assert.match(panel, /<input data-ask="name" data-oven="bot" value="" placeholder="e\.g\. Three thin shelves">/);
-  assert.deepEqual(all(panel, /<button class="btn (\w+)" type="button" data-act="\w+" data-oven="bot">/g), ['primary', 'secondary']);
+  // "Not now" is on the left and the button that makes the setup on the right, in that order in the page too.
+  assert.deepEqual([...panel.matchAll(/<button class="btn (\w+)" type="button" data-act="(\w+)" data-oven="bot">/g)].map((m) => m.slice(1)), [['secondary', 'asknot'], ['primary', 'makesetup']]);
   assert.equal(count(html, 'class="btn primary"'), 1, 'expected one primary button on the page');
   // None ticked: one shelf as tall as the inside.
   const none = ovens(kitchenHTML(doc, plan, { open: open('bot'), asking: { oven: 'bot', stays: [], name: '', how: '' } }))[1];

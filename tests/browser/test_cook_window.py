@@ -357,6 +357,66 @@ def test_the_axis_takes_the_focus_and_left_and_right_move_the_window_by_half_an_
     assert a.errors == []
 
 
+# Every flag and every time on the axis, boxed: what it is, and where, with left and right measured from the axis's start.
+ON_AXIS = """() => { const ax = document.querySelector('#cookAxis'), a = ax.getBoundingClientRect();
+    return { width: a.width, boxes: [...ax.querySelectorAll('.flag, :scope > .time')].map((e) => { const b = e.getBoundingClientRect();
+        return { what: (e.className + ' ' + e.textContent).replace(/\\s+/g, ' ').trim(), left: b.left - a.left, right: b.right - a.left, top: b.top, bottom: b.bottom }; }) }; }"""
+
+
+@pytest.mark.parametrize('size, at, low, fix', [((1100, 800), (13, 20), True, False), ((1100, 800), (14, 50), True, False), (TWO, (14, 50), False, False), (PHONE, (13, 20), False, False),
+                                                ((1100, 800), (13, 20), True, True), (PHONE, (13, 20), True, True)],
+                         ids=['1100 at 13:20', '1100 at 14:50', '1366 at 14:50', 'phone at 13:20', '1100 with a fix showing', 'phone with a fix showing'])
+def test_no_flag_covers_another_flag_or_a_time_or_runs_off_the_axis_wherever_the_window_is(app, calm, size, at, low, fix):
+    """low: a serving flag is a row down at some window: the axis is too short for two side by side, or a proposed time is showing."""
+    doc = copy.deepcopy(calm)
+    if fix:
+        # The parboiling said at 13:00 not to have started, and Placido asked: his proposal shows.
+        parboil = next(s['id'] for i in plan_of(doc)['items'] if i['name'] == 'Roast potatoes' for s in i['parts'][0]['steps'] if s['label'] == 'Parboil')
+        plan_of(doc)['progress'] = {parboil: {'state': 'notStarted', 'saidAt': 13 * 60}}
+    a = app(doc, at=ON_THE_DAY.replace(hour=at[0], minute=at[1]), size=size)
+    page = a.open('#cook')
+    page.evaluate('document.fonts.ready')
+    if fix:
+        page.locator('[data-act=fixme]').click()
+        assert page.locator('[data-act=fixdo]').count() == 1
+    if size == PHONE:
+        page.evaluate("document.querySelector('#cookRows').scrollIntoView()")
+    page.clock.run_for(50)
+    axis, away = page.locator('#cookAxis'), page.locator('#cookAxis button.flag.away')
+    axis.focus()
+    home = axis.inner_html()
+    seen, taps = [], 0
+    # Where it opens, on to the day's end, back with a tap on the "now" button, towards the day's start, and back again.
+    for key in [None] + ['ArrowRight'] * 4 + ['tap'] + ['ArrowLeft'] * 9 + ['tap']:
+        if key == 'tap':
+            # At 14:50 the day ends with now still in view: there is no button, and the window goes back from there.
+            if away.count() == 0: continue
+            away.click()
+            page.clock.run_for(50)
+            assert axis.inner_html() == home, 'a tap on the "now" button brings the window back to where it opened'
+            taps += 1
+        elif key:
+            page.keyboard.press(key)
+            page.clock.run_for(50)
+        got = page.evaluate(ON_AXIS)
+        boxes, wide = got['boxes'], got['width']
+        where = f'after {len(seen)} stops'
+        assert [b['what'] for b in boxes if b['left'] < -0.5 or b['right'] > wide + 0.5] == [], f'{where}: off an end of the axis'
+        assert [(b['what'], c['what']) for i, b in enumerate(boxes) for c in boxes[i + 1:]
+                if b['left'] < c['right'] - 0.5 and c['left'] < b['right'] - 0.5 and b['top'] < c['bottom'] - 0.5 and c['top'] < b['bottom'] - 0.5] == [], f'{where}: one on another'
+        # Now out of view has its button, with nothing over it; in view it has its line in the rows.
+        assert away.count() == (0 if page.locator('#cookRows .vl.now').count() else 1), f'{where}: the "now" button'
+        assert away.count() == 0 or away.evaluate(ON_TOP), f'{where}: something is over the "now" button'
+        seen.append([b['what'] for b in boxes])
+    flags = [what for stop in seen for what in stop]
+    assert sum('f-serve' in what for what in flags) >= 6 and sum(what.startswith('time') for what in flags) >= 20
+    assert sum(any('away' in what for what in stop) for stop in seen) >= 5 and sum(any(what.startswith('flag f-now') and 'away' not in what for what in stop) for stop in seen) >= 3
+    assert any('f-serve low' in what for what in flags) == low
+    assert any('gone' in what for what in flags) == fix
+    assert taps == (1 if at == (14, 50) else 2)
+    assert a.errors == []
+
+
 def test_the_plan_is_not_worked_out_again_while_the_window_moves(app, calm):
     a = app(calm, at=ON_THE_DAY)
     source = (ROOT / 'js/model/compute.js').read_text()

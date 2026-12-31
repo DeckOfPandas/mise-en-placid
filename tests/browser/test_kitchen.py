@@ -240,6 +240,10 @@ def test_adding_a_setup_asks_which_shelves_stay_and_makes_it_with_those(kitchen)
     new = oven.locator('.stabs .is-chosen')
     assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Base 28cm']
     assert page.locator('.btn.primary:visible').count() == 1 and page.locator('.btn.primary:visible').inner_text() == 'Make this setup'
+    # "Not now" is on the left and "Make this setup" on its right, on one line, in that order in the page.
+    assert ask.locator('.askacts button').all_inner_texts() == ['Not now', 'Make this setup']
+    sides = ask.locator('.askacts button').evaluate_all('(els) => els.map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.right, b.top]; })')
+    assert sides[0][1] < sides[1][0] and sides[0][2] == sides[1][2]
     assert oven_of(saved(a, page), 'double') == before, 'nothing is made until it is asked for'
 
     lower = ask.locator('[data-ask=stay]').nth(3)
@@ -518,6 +522,12 @@ def test_add_a_shelf_setup_is_never_scrolled_out_of_sight(kitchen, size, below, 
     new, strip = oven.locator('.stabs .is-chosen').evaluate(BOX), oven.locator('.stabs').evaluate(BOX)
     assert oven.locator('.stabs .tname').last.inner_text() == 'New kitchen setup' and oven.locator('[data-act=asksetup]').count() == 0
     assert strip['left'] - 1 <= new['left'] and new['right'] <= strip['right'] + 1, (new, strip)
+    # "Make this setup" is to the right of "Not now". At 390 wide, where the two don't fit on one line, it is under it, and still on the right.
+    no, make, row = (oven.locator(sel).evaluate(BOX) for sel in ('[data-act=asknot]', '[data-act=makesetup]', '.askacts'))
+    if size[0] < 600:
+        assert make['top'] >= no['bottom'] and abs(make['right'] - row['right']) <= 1 and abs(no['right'] - row['right']) <= 1, (no, make, row)
+    else:
+        assert make['left'] > no['right'] and make['top'] == no['top'] and abs(no['left'] - row['left']) <= 1, (no, make, row)
     # "Not now" gives the button back where it was, with the focus.
     oven.locator('[data-act=asknot]').click()
     assert page.evaluate(ACTIVE)['act'] == 'asksetup'

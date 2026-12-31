@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from .conftest import plan_of
+from .conftest import ON_THE_DAY, plan_of
 
 CABBAGE = 'Cabbage with pancetta and chestnuts'
 OPEN = '.dish.open'
@@ -665,4 +665,195 @@ def test_undo_changes_after_removing_a_reminder_puts_back_the_part_that_was_need
     page.locator(f'{OPEN} .prow:not(.pabout)').first.click()
     page.locator('.editor [data-act=del][data-kind=step]').click()
     assert 'needed for' not in page.locator('.modal').inner_text()
+    assert a.errors == []
+
+
+def test_a_part_is_removed_from_the_foot_of_its_steps_and_the_tab_before_it_takes_the_focus(food):
+    """The removal asks first and names what goes. After it the tab before is chosen and has the focus, nothing that
+    went is still open, and with no tabs left the focus is on the food's own button."""
+    a, page = food(CABBAGE, 'Turkey')
+    card, box = page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])'), page.locator('#modalBox')
+    tabs, remove = card.locator('[role=tab]'), card.locator('.pfoot [data-act=del]')
+    ids = tabs.evaluate_all('(els) => els.map((e) => e.dataset.id)')
+    said = lambda: ' '.join(box.inner_text().split())
+    chosen = lambda: tabs.evaluate_all("(els) => els.findIndex((e) => e.getAttribute('aria-selected') === 'true')")
+    parts = lambda: [p['id'] for p in saved_item(a, page, CABBAGE)['parts']]
+    def focused():
+        now = page.evaluate(ACTIVE)
+        return now['role'] or now['act'], now['id']
+    # The third part, with one of its steps open.
+    tabs.nth(2).click()
+    card.locator('.prow:not(.pabout)').first.click()
+    assert page.locator('.editor').count() == 1 and remove.inner_text() == '✕ Remove this part'
+    remove.click()
+    assert said().startswith(f'Remove the Cabbage part of {CABBAGE}? All its steps go with it.')
+    # "Keep it" keeps it, and gives the focus back to the removal.
+    box.locator('[data-act=close]').click()
+    assert parts() == ids[:3] and focused() == ('del', ids[2]) and page.locator('.editor').count() == 1
+    remove.click()
+    box.locator('[data-act=delyes]').click()
+    assert parts() == ids[:2] and tabs.count() == 3
+    assert chosen() == 1 and focused() == ('tab', ids[1]), 'the tab before it is chosen and has the focus'
+    assert page.locator('.editor').count() == 0, 'its open step went with it'
+    # With its About open, the removal is the editor's alone. The first part has no tab before it: the next takes its place.
+    tabs.first.click()
+    card.locator('.prow.pabout').click()
+    assert remove.count() == 0
+    card.locator('.editor [data-act=del][data-kind=part]').click()
+    box.locator('[data-act=delyes]').click()
+    assert parts() == ids[1:2] and tabs.count() == 2 and page.locator('.editor').count() == 0
+    assert chosen() == 0 and focused() == ('tab', ids[1])
+    # The finishing steps go all at once, from the same place. No tabs are left, so the food's own button has the focus.
+    tabs.last.click()
+    assert remove.inner_text() == '✕ Remove the finishing steps'
+    remove.click()
+    assert said().startswith(f'Remove the finishing steps of {CABBAGE}? “Finish and serve” has 1 step, and it goes.')
+    box.locator('[data-act=delyes]').click()
+    item = saved_item(a, page, CABBAGE)
+    assert item['finish'] is None and parts() == ids[1:2] and tabs.count() == 0
+    assert focused() == ('toggle', item['id'])
+    # A food's only part has no removal of its own: the food's is the one there is.
+    assert remove.count() == 0 and card.locator('[data-act=del]').all_inner_texts() == [f'✕ Remove {CABBAGE} from the menu']
+    # The last finishing step, removed from its own editor, takes the finishing steps and their tab with it in the same way.
+    turkey = page.locator(f'{OPEN}:has(.dn[data-value="Turkey"])')
+    turkey.locator('[role=tab]').last.click()
+    turkey.locator('.prow:not(.pabout)').click()
+    page.locator('.editor [data-act=del][data-kind=step]').click()
+    box.locator('[data-act=delyes]').click()
+    item = saved_item(a, page, 'Turkey')
+    assert item['finish'] is None and turkey.locator('[role=tab]').count() == 0 and page.locator('.editor').count() == 0
+    assert focused() == ('toggle', item['id'])
+    assert a.errors == []
+
+
+def test_the_parts_removal_and_the_foods_are_apart_on_a_phone_and_on_one_row_with_add_a_step_with_room(food):
+    a, page = food('Turkey', CABBAGE, size=(390, 844))
+    card, cabbage = page.locator(f'{OPEN}:has(.dn[data-value="Turkey"])'), page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])')
+    card.locator('[role=tab]').last.click()
+    boxes = lambda c=card: [c.locator(sel).evaluate(BOX) for sel in ('.panel', '.pfoot [data-act=addstep]', '.pfoot [data-act=del]', '.itemacts [data-act=del]')]
+    panel, add, part, whole = boxes()
+    # At 390 wide: inside the panel, on a line of its own that it starts; the food's is under the panel and ends its line.
+    assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['bottom'] < panel['bottom']
+    assert whole['top'] > panel['bottom'] and whole['left'] > part['left'] + 50 and abs(whole['right'] - panel['right']) <= 1
+    # A long name wraps the food's removal onto two lines. Each ends at the right, and the last starts well in from the left.
+    panel, add, part, whole = boxes(cabbage)
+    assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['bottom'] < panel['bottom'] < whole['top']
+    words = cabbage.locator('.itemacts [data-act=del]').evaluate(
+        '(e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((x) => [x.top, x.left, x.right]); }')
+    tops = [t for i, t in enumerate(sorted(x[0] for x in words)) if i == 0 or t - sorted(x[0] for x in words)[i - 1] >= 8]
+    lines = [(min(x[1] for x in words if 0 <= x[0] - t < 8), max(x[2] for x in words if 0 <= x[0] - t < 8)) for t in tops]
+    assert len(lines) == 2, lines
+    assert all(abs(right - panel['right']) <= 1 for left, right in lines), lines
+    assert lines[-1][0] > part['left'] + 50, lines
+    assert page.evaluate(SIDEWAYS) == 0
+    page.set_viewport_size({'width': 1366, 'height': 1024})
+    panel, add, part, whole = boxes()
+    assert abs((part['top'] + part['bottom']) / 2 - (add['top'] + add['bottom']) / 2) <= 1, 'on the row with "+ Add a step"'
+    assert panel['right'] - part['right'] <= 24 and part['bottom'] < panel['bottom'] < whole['top']
+    # Beside an open editor the foot is a column under the rows, and the removal is in it.
+    card.locator('.prow:not(.pabout)').first.click()
+    panel, add, part, whole = boxes()
+    assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['right'] < card.locator('.editor').evaluate(BOX)['left']
+    assert a.errors == []
+
+
+def test_a_press_on_the_title_of_a_parts_about_puts_the_cursor_in_its_name_with_the_name_selected(food):
+    a, page = food(CABBAGE, 'Sprouts')
+    cabbage, sprouts = page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])'), page.locator(f'{OPEN}:has(.dn[data-value="Sprouts"])')
+    title = page.locator('#edTitle')
+    button = title.locator('button')
+    in_name = "document.activeElement.matches('.editor [data-edit=part][data-field=name]')"
+    selected = '[document.activeElement.selectionStart, document.activeElement.selectionEnd]'
+    cabbage.locator('.prow.pabout').click()
+    # Still the editor's heading, with the button inside it.
+    assert title.evaluate('(e) => e.tagName') == 'H4' and page.get_by_role('heading', name='About the chestnuts', exact=True).count() == 1
+    assert button.inner_text() == 'About the chestnuts' and button.locator('.editable').inner_text() == 'chestnuts'
+    # The name is underlined as the chosen tab's is: solid, 2 px, in the edge colour. Never dashed.
+    line = '(e) => { const s = getComputedStyle(e); return [s.borderBottomStyle, s.borderBottomWidth, s.borderBottomColor]; }'
+    under = button.locator('.editable').evaluate(line)
+    assert under[:2] == ['solid', '2px'] and under == cabbage.locator('.tname.editable').evaluate(line)
+    assert button.evaluate(BOX)['height'] >= 48
+    button.click()
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate(selected) == [0, len('Chestnuts')]
+    # And again with the cursor already in the name, at its end.
+    page.keyboard.press('End')
+    assert page.evaluate(selected) == [len('Chestnuts')] * 2
+    button.click()
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate(selected) == [0, len('Chestnuts')]
+    page.keyboard.type('Nuts')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert saved_item(a, page, CABBAGE)['parts'][0]['name'] == 'Nuts' and title.inner_text() == 'About the nuts'
+    # From the keyboard.
+    button.focus()
+    page.keyboard.press('Enter')
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate(selected) == [0, len('Nuts')]
+    # With no Name field the title is plain words: the finishing steps, and a food's only part.
+    cabbage.locator('[role=tab]').last.click()
+    cabbage.locator('.prow.pabout').click()
+    assert title.inner_text() == 'About finishing' and button.count() == 0
+    sprouts.locator('.prow.pabout').click()
+    assert title.inner_text() == 'About the sprouts' and button.count() == 0 and page.locator('.editor [data-field=name]').count() == 0
+    # "+ Add a part" still opens with the cursor in an empty Name that shows its example, under a title that goes to it.
+    sprouts.locator('.itemacts [data-act=addpart]').click()
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate('[document.activeElement.value, document.activeElement.placeholder]') == ['', 'e.g. chestnuts']
+    assert button.inner_text() == 'About the sprouts'
+    page.keyboard.type('Bacon')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert [p['name'] for p in saved_item(a, page, 'Sprouts')['parts']] == ['', 'Bacon'] and title.inner_text() == 'About the bacon'
+    assert a.errors == []
+
+
+def test_a_press_on_the_title_of_a_parts_about_leaves_the_undo_line_where_it_is(app, calm):
+    calm['ui']['openItems'] = {item_of(calm, CABBAGE)['id']: True}
+    a = app(calm, at=ON_THE_DAY)
+    page = a.open('#plan')
+    page.locator('[data-act=stop]:not([disabled]):not(.on)').first.click()
+    bar = lambda: ' '.join(page.locator('#undoBar').inner_text().split())
+    said = bar()
+    assert page.locator('#undoBar [data-act=undo]').count() == 1 and 'Undo' in said
+    page.evaluate("location.hash = '#food'")
+    page.locator(f'{OPEN} .prow.pabout').click()
+    assert bar() == said
+    # The press changes nothing in the plan, so it ends neither the Undo line nor what Placido has proposed.
+    page.locator('#edTitle button').click()
+    page.clock.run_for(50)
+    assert page.evaluate("document.activeElement.matches('.editor [data-edit=part][data-field=name]')")
+    assert bar() == said and page.locator('#undoBar [data-act=undo]').count() == 1
+    assert a.errors == []
+
+
+def test_an_editors_foot_has_its_removal_at_the_left_end_and_done_last_at_the_right_end_also_when_it_wraps(food):
+    a, page = food('Turkey', 'Sprouts')
+    turkey, sprouts = page.locator(f'{OPEN}:has(.dn[data-value="Turkey"])'), page.locator(f'{OPEN}:has(.dn[data-value="Sprouts"])')
+    foot, buttons = page.locator('.editor .edacts'), page.locator('.editor .edacts button')
+    def laid_out():
+        box, each = foot.evaluate(BOX), buttons.evaluate_all(f'(els) => els.map({BOX})')
+        # In the order they're read, which is the order Tab takes them: each is to the right of the one before, or on a lower line.
+        for before, after in zip(each, each[1:]):
+            assert after['left'] >= before['right'] or after['top'] >= before['bottom'], (before, after)
+        assert abs(each[-1]['right'] - box['right']) <= 1 and abs(each[-1]['bottom'] - box['bottom']) <= 1, '"Done" is last and on the right'
+        return box, each
+    turkey.locator('.prow:has(.k-oven)').click()
+    assert buttons.evaluate_all('(els) => els.map((e) => e.dataset.act)') == ['del', 'undochanges', 'addreminder', 'done']
+    assert foot.locator('[tabindex]').count() == 0 and buttons.last.evaluate("(e) => e.matches('.btn.primary')")
+    box, each = laid_out()
+    assert abs(each[0]['left'] - box['left']) <= 1 and len({b['top'] + b['height'] / 2 for b in each}) == 1, 'one line, the removal at its left end'
+    assert each[1]['left'] - each[0]['right'] > 100, 'the removal stands apart from the rest'
+    # The About of a food's only part has no removal: "Undo changes" and "Done" are together at the right.
+    sprouts.locator('.prow.pabout').click()
+    assert buttons.evaluate_all('(els) => els.map((e) => e.dataset.act)') == ['undochanges', 'done']
+    box, each = laid_out()
+    assert each[0]['left'] - box['left'] > 100
+    # On a phone the foot wraps.
+    page.set_viewport_size({'width': 390, 'height': 844})
+    turkey.locator('.prow:has(.k-oven)').click()
+    box, each = laid_out()
+    assert abs(each[0]['left'] - box['left']) <= 1 and each[-1]['top'] >= each[0]['bottom'], 'the removal starts the foot and "Done" is on a lower line'
+    assert page.evaluate(SIDEWAYS) == 0
     assert a.errors == []

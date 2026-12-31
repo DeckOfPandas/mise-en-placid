@@ -46,7 +46,7 @@ test('ticking a step settles the earlier steps of its part, and nothing else', (
   assert.ok(before.length >= 2);
   tick(plan, P, roast.step.id, { yes: true });
   assert.deepEqual(Object.keys(plan.progress).sort(), chain.slice(0, chain.indexOf(roast) + 1).map((b) => b.step.id).sort());
-  for (const b of before) assert.deepEqual(plan.progress[b.step.id], { state: 'done', startedAt: b.start, doneAt: b.end }, 'expected the times that were assumed');
+  for (const b of before) assert.deepEqual(plan.progress[b.step.id], { state: 'done', startedAt: b.start, doneAt: b.end, settled: true }, 'expected the times that were assumed');
 });
 
 test('a step ticked ahead of time settles what came before it by then', () => {
