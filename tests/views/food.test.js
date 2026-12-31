@@ -413,7 +413,9 @@ test('a step\'s arrows move it within its part; the first has no way up and the 
 test('"About the …": the part\'s own details, with arrows to move it; a food of one part has no name for it and no arrows', () => {
   const day = calm(), cabbage = itemOf(day.plan, CABBAGE), fields = (html) => [...html.matchAll(/data-edit="(\w+)"[^>]*data-field="(\w+)"/g)].map((m) => m.slice(1).join('.'));
   const ed = editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }));
-  assert.match(ed, /<h4 id="edTitle">About the chestnuts<\/h4>/);
+  // Its title is a heading still, and a button in it that goes to the Name: the name is apart, to look like one typed in place.
+  assert.ok(ed.includes(`<h4 id="edTitle"><button type="button" class="row-btn edname" data-act="namepart" data-id="${cabbage.parts[0].id}">About the <span class="editable">chestnuts</span></button></h4>`), ed);
+  assert.equal(count(ed, '<button type="button" class="row-btn edname"'), 1);
   assert.deepEqual(fields(ed), ['part.name', 'part.whereToFind', 'part.neededFor', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
   assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Needed for', 'Required this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
   assert.deepEqual(arrows(ed), [['part', -1, 'Move the chestnuts part earlier', false], ['part', 1, 'Move the chestnuts part later', true]]);
@@ -421,12 +423,17 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
   assert.match(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }), /<div class="panel editing from-top"/);
   const one = editor(card(day, 'Sprouts', { opened: { kind: 'about', id: itemOf(day.plan, 'Sprouts').parts[0].id } }));
   assert.match(one, /<h4 id="edTitle">About the sprouts<\/h4>/);
+  assert.doesNotMatch(one, /data-act="namepart"|class="editable"/, 'with no Name field, its title is plain words');
   assert.deepEqual(fields(one), ['part.whereToFind', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
   assert.deepEqual(arrows(one), []);
   assert.match(text(one), /Done Undo changes$/);
   // Finishing steps: when they're ready and how long they sit, and nothing to move or remove.
   const fin = editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.id + '~fin' } }));
   assert.match(fin, /<h4 id="edTitle">About finishing<\/h4>/);
+  assert.doesNotMatch(fin, /data-act="namepart"|class="editable"/);
+  // A part with no name of its own is called by its food's, in the title as on its tab.
+  cabbage.parts[1].name = '';
+  assert.match(editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[1].id } })), /data-act="namepart" data-id="[^"]+">About the <span class="editable">cabbage with pancetta and chestnuts<\/span><\/button><\/h4>/);
   assert.deepEqual([fields(fin), arrows(fin)], [['finish.readyEarlyMins', 'finish.holdMins'], []]);
 });
 

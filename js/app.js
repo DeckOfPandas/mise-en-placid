@@ -560,7 +560,7 @@ let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
 const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'backnow', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
-  'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet']);
+  'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet', 'namepart']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
   undoable = proposal = null;
@@ -1017,6 +1017,8 @@ document.addEventListener('click', (e) => {
         if (opened && !b.matches('.prow')) focus = rowOf(opened);
       }
       break;
+    // The title of a part's About, pressed: its name is typed in the field under it, as from its chosen tab.
+    case 'namepart': focus = '.editor [data-field=name]'; select = true; break;
     case 'done': if (opened) focus = rowOf(opened); opened = null; break;
     case 'undochanges': if (opened) edit.putBack(plan, opened.kind, opened.id, opened.was); break;
     case 'move':

@@ -736,3 +736,55 @@ def test_the_parts_removal_and_the_foods_are_apart_on_a_phone_and_on_one_row_wit
     panel, add, part, whole = boxes()
     assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['right'] < card.locator('.editor').evaluate(BOX)['left']
     assert a.errors == []
+
+
+def test_a_press_on_the_title_of_a_parts_about_puts_the_cursor_in_its_name_with_the_name_selected(food):
+    a, page = food(CABBAGE, 'Sprouts')
+    cabbage, sprouts = page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])'), page.locator(f'{OPEN}:has(.dn[data-value="Sprouts"])')
+    title = page.locator('#edTitle')
+    button = title.locator('button')
+    in_name = "document.activeElement.matches('.editor [data-edit=part][data-field=name]')"
+    selected = '[document.activeElement.selectionStart, document.activeElement.selectionEnd]'
+    cabbage.locator('.prow.pabout').click()
+    # Still the editor's heading, with the button inside it.
+    assert title.evaluate('(e) => e.tagName') == 'H4' and page.get_by_role('heading', name='About the chestnuts', exact=True).count() == 1
+    assert button.inner_text() == 'About the chestnuts' and button.locator('.editable').inner_text() == 'chestnuts'
+    # The name is underlined as the chosen tab's is: solid, 2 px, in the edge colour. Never dashed.
+    line = '(e) => { const s = getComputedStyle(e); return [s.borderBottomStyle, s.borderBottomWidth, s.borderBottomColor]; }'
+    under = button.locator('.editable').evaluate(line)
+    assert under[:2] == ['solid', '2px'] and under == cabbage.locator('.tname.editable').evaluate(line)
+    assert button.evaluate(BOX)['height'] >= 48
+    button.click()
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate(selected) == [0, len('Chestnuts')]
+    # And again with the cursor already in the name, at its end.
+    page.keyboard.press('End')
+    assert page.evaluate(selected) == [len('Chestnuts')] * 2
+    button.click()
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate(selected) == [0, len('Chestnuts')]
+    page.keyboard.type('Nuts')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert saved_item(a, page, CABBAGE)['parts'][0]['name'] == 'Nuts' and title.inner_text() == 'About the nuts'
+    # From the keyboard.
+    button.focus()
+    page.keyboard.press('Enter')
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate(selected) == [0, len('Nuts')]
+    # With no Name field the title is plain words: the finishing steps, and a food's only part.
+    cabbage.locator('[role=tab]').last.click()
+    cabbage.locator('.prow.pabout').click()
+    assert title.inner_text() == 'About finishing' and button.count() == 0
+    sprouts.locator('.prow.pabout').click()
+    assert title.inner_text() == 'About the sprouts' and button.count() == 0 and page.locator('.editor [data-field=name]').count() == 0
+    # "+ Add a part" still opens with the cursor in an empty Name that shows its example, under a title that goes to it.
+    sprouts.locator('.itemacts [data-act=addpart]').click()
+    page.clock.run_for(50)
+    assert page.evaluate(in_name) and page.evaluate('[document.activeElement.value, document.activeElement.placeholder]') == ['', 'e.g. chestnuts']
+    assert button.inner_text() == 'About the sprouts'
+    page.keyboard.type('Bacon')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    assert [p['name'] for p in saved_item(a, page, 'Sprouts')['parts']] == ['', 'Bacon'] and title.inner_text() == 'About the bacon'
+    assert a.errors == []

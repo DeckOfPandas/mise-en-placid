@@ -971,6 +971,9 @@ button.dhead .dn { padding-block: var(--space-2); }
 .editor { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-control); background: var(--panel); }
 .edhead { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control); }
 .edhead h4 { flex: 1; font: 700 var(--type-heading) var(--font-text); }
+/* A part's title, pressed to name it: as wide as its words, and its name has the underline of one typed in place. */
+.edname { width: auto; max-width: 100%; min-height: var(--control); margin-left: calc(-1 * var(--space-1)); padding: 0 var(--space-1); border-radius: var(--radius-control); }
+.edname .editable { border-bottom: var(--border) solid var(--edge); }
 .gname { margin-bottom: var(--space-1); font: 400 var(--type-heading) var(--font-display); letter-spacing: .02em; text-transform: uppercase; }
 .grp { display: grid; gap: var(--space-1); align-content: start; }
 .grps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-3); }

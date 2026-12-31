@@ -211,16 +211,19 @@ function stepEditor(c, item, x, s, n) {
     ${editorFoot(c.ui.changed, s.kind === 'handsOn' ? '' : `<button class="btn add" type="button" data-act="addreminder" data-id="${esc(s.id)}">${esc(t('step.addReminder'))}</button>`, del('step', s.id, t('step.remove')))}</section>`;
 }
 
-// A part's own details. A food of one part has no name for it, and nowhere to move it.
+// A part's own details. A food of one part has no name for it, and nowhere to move it. Where there is a Name, the
+// title is a button that goes to it, with the name apart so that it looks like one typed in place.
 function aboutEditor(c, item, x) {
   const { plan } = c, many = item.parts.length > 1, name = x.fin ? '' : x.part.name || item.name;
+  const whole = aboutTitle(item, x), [lead, tail] = many && !x.fin ? t('part.about', { name: '\n' }).split('\n') : [];
+  const title = lead == null ? esc(whole) : `<button type="button" class="row-btn edname" data-act="namepart" data-id="${esc(x.id)}">${esc(lead)}<span class="editable">${esc(whole.slice(lead.length, whole.length - tail.length))}</span>${esc(tail)}</button>`;
   const a = (f) => (x.fin ? at('finish', item.id, f) : at('part', x.id, f));
   const fields = x.fin ? number(t('fin.readyEarly'), a('readyEarlyMins'), x.own.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.own.holdMins)
     : (many ? input(t('part.name'), a('name') + ` placeholder="${esc(t('ph.part'))}"`, x.part.name) : '') + input(t('part.where'), a('whereToFind') + ' ' + optional(), x.part.whereToFind)
       + (many ? needList(item, x.part) : '')
       + number(t(neededFor(item, x.part) ? 'part.readyEarlyNeed' : 'part.readyEarly'), a('readyEarlyMins'), x.part.readyEarlyMins) + number(t('part.hold'), a('holdMins'), x.part.holdMins)
       + input(t('part.ahead'), a('madeAheadAs') + ' ' + optional(), x.part.madeAheadAs) + number(t('part.height'), a('heightCm') + ' ' + optional(), x.part.heightCm, '', 1);
-  return `<section class="editor about" aria-labelledby="edTitle"><div class="edhead"><h4 id="edTitle">${esc(aboutTitle(item, x))}</h4>
+  return `<section class="editor about" aria-labelledby="edTitle"><div class="edhead"><h4 id="edTitle">${title}</h4>
       ${many && !x.fin ? arrow(plan, 'part', x.id, -1, '←', t('part.left', { name })) + arrow(plan, 'part', x.id, 1, '→', t('part.right', { name })) : ''}</div>
     <div class="g2">${fields}</div>
     ${editorFoot(c.ui.changed, '', many && !x.fin ? del('part', x.id, t('part.remove')) : '')}</section>`;
