@@ -31,7 +31,7 @@ function onTheDay(foods, ovens) {
 
 const TURKEY_THEN_TINS = [['Turkey', '10:00', '13:00', { cm: 20 }], ['Roast potatoes', '13:10', '14:00', { cm: 6 }], ['Parsnips', '13:10', '14:00', { cm: 6 }]];
 // A ham on the lower shelf all morning, a gratin above it, then a goose that needs the lower shelf's height.
-const HAM_STAYS = [['Ham', '11:00', '14:00', { cm: 9, minSize: 'small', kitId: 'small1' }], ['Gratin', '12:00', '13:00', { cm: 12 }], ['Goose', '13:10', '14:00', { cm: 20, kitId: 'small2' }]];
+const HAM_STAYS = [['Ham', '11:00', '14:00', { cm: 10, minSize: 'small', kitId: 'small1' }], ['Gratin', '12:00', '13:00', { cm: 12 }], ['Goose', '13:10', '14:00', { cm: 20, kitId: 'small2' }]];
 
 test('1. with one setup an oven, the four example plans come out as they did: placements, rows and issues', () => {
   const was = JSON.parse(fixture('plans-on-schema-1.json')), doc = christmas();
@@ -281,7 +281,7 @@ test('he moves them to avoid two lots of sharing a shelf (8), which cost more th
 
 test('he moves them to avoid a compromise temperature (10), and not when the temperatures match', () => {
   // The squash can join the sprouts in the top oven, or the ham in the bottom one once its upper rack comes down.
-  const foods = (sprouts) => [['Ham', '10:00', '14:00', { cm: 9, minSize: 'small', kitId: 'small1', tempC: 190, ovenId: 'bottom' }], ['Goose', '10:00', '12:00', { cm: 20, minSize: 'small', kitId: 'small2', tempC: 190, ovenId: 'bottom' }],
+  const foods = (sprouts) => [['Ham', '10:00', '14:00', { cm: 10, minSize: 'small', kitId: 'small1', tempC: 190, ovenId: 'bottom' }], ['Goose', '10:00', '12:00', { cm: 20, minSize: 'small', kitId: 'small2', tempC: 190, ovenId: 'bottom' }],
     ['Sprouts', '12:30', '13:30', { cm: 5, tempC: sprouts, ovenId: 'top', kitId: 'big1' }], ['Squash', '12:30', '13:30', { cm: 12, tempC: 190, kitId: 'big2' }]];
   const top = plainOven('top', 'Top oven', [['Upper', 15], ['Lower', 15]]);
   const apart = planned(foods(180), [top, fourSetups()]);
