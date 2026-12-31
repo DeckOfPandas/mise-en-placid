@@ -130,15 +130,25 @@ test('with no such start it takes the first that suits itself, and the clash it 
   assert.deepEqual(said(at(null)), []);
 });
 
-test('a by-hand step that would be in the way wherever the step went leaves it where it was, with "Not enough pairs of hands"', () => {
+test('a by-hand step that is in the way wherever the step goes moves with it, and their clash is something to check', () => {
   const { assembled, custard, at } = trifleDay();
-  // The custard is poured by hand in the 5 minutes before the "Layer" reminder, 10 minutes into the assembling.
+  // The custard is poured by hand in the 5 minutes before the "Layer" reminder, 10 minutes into the assembling: one
+  // cook can't do both, at 14:10 or anywhere else. The assembling still gets out of the shredding's way.
   assembled.steps[0].reminders = [{ id: 'layer', label: 'Layer', afterMins: 10, everyMins: null }];
   custard.neededFor = { stepId: 'Assemble', reminderId: 'layer' };
   custard.steps.push(hand('Pour', 5));
   const P = at(null);
-  assert.deepEqual(times(P, 'Assemble', 'Chill', 'Pour'), ['Assemble 14:10–14:30', 'Chill 13:45–14:15', 'Pour 14:15–14:20']);
-  assert.deepEqual(said(P), ['More hands-on jobs at 14:15 than the 1 cook can do: Custard, Greens', 'Not enough pairs of hands for Assembled: assemble between 12:00 and 14:10']);
+  assert.deepEqual(times(P, 'Assemble', 'Chill', 'Pour'), ['Assemble 13:50–14:10', 'Chill 13:25–13:55', 'Pour 13:55–14:00']);
+  assert.deepEqual(P.issues.map((i) => [i.msg, i.ids]), [['More hands-on jobs at 13:55 than the 1 cook can do: Assembled, Custard', ['part-Trifle/Assemble', 'custard/Pour']]]);
+  // With nowhere clear of the shredding in its window either, it stays where it was, and says so.
+  assembled.steps[0].earliestFrom = '14:05';
+  const stuck = at(null);
+  assert.deepEqual(times(stuck, 'Assemble', 'Chill', 'Pour'), ['Assemble 14:10–14:30', 'Chill 13:45–14:15', 'Pour 14:15–14:20']);
+  assert.deepEqual(said(stuck), ['More hands-on jobs at 14:15 than the 1 cook can do: Custard, Greens', 'Not enough pairs of hands for Assembled: assemble between 14:05 and 14:10']);
+  // A second cook does the pouring, and nothing is left to check.
+  assembled.steps[0].earliestFrom = '12:00';
+  stuck.plan.cooks = 3;
+  assert.deepEqual(said(at(null)), []);
 });
 
 test('a by-hand step with a window of its own, in a part that follows, is fitted after the step that moves its part', () => {

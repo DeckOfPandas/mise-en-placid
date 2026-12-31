@@ -42,7 +42,7 @@ export function fitHands(plan, blocks, issue, ticks = {}) {
   // would overlap, and every step of the parts that follow one of those (`parts`: each such unit, and how far).
   const moved = (chain, i, dt) => {
     const by = new Map(), parts = new Map();
-    if (!dt) return { by, parts };
+    if (!dt) return { dt, by, parts };
     by.set(chain[i], dt);
     for (let j = i - 1, next = chain[i].start - dt; j >= 0; j--) {
       const overlap = chain[j].end - next;
@@ -57,7 +57,12 @@ export function fitHands(plan, blocks, issue, ticks = {}) {
       }
     };
     if (follows) for (const [block, mins] of [...by]) follow(block, mins);
-    return { by, parts };
+    return { dt, by, parts };
+  };
+  // The units that go wherever this step goes: those needed for it, and those needed for their steps.
+  const tied = (block, units = new Set()) => {
+    for (const unit of block.needing || []) { units.add(unit); for (const x of stepsOf(unit)) tied(x, units); }
+    return units;
   };
 
   // One pass over the windowed steps, latest first. waits: Map(step → the steps to fit before it). A step already
@@ -83,16 +88,27 @@ export function fitHands(plan, blocks, issue, ticks = {}) {
       if (b.from == null) continue;
       const d = b.end - b.start, chain = stepsOf(b.unit), i = chain.indexOf(b);
       // The first start with a cook free for it and for the parts that follow; failing that, the first with one
-      // free for it. The parts that follow count where they would be then, and the rest where they are.
-      let found = null, first = null;
-      for (let dt = 0; b.start - dt >= b.from && !found; dt += 5) {
-        const m = follows ? moved(chain, i, dt) : null, start = b.start - dt;
-        const others = m?.parts.size ? taken.map((o) => (m.parts.has(o.unit) ? { start: o.start - m.by.get(o), end: o.end - m.by.get(o) } : o)) : taken;
-        if (load(start, start + d, others) >= cooks) continue;
-        first ||= m || moved(chain, i, dt);
-        if (!m?.parts.size || room(m, b)) found = m || first;
+      // free for it. The parts that follow count where they would be then, and the rest where they are. but: units
+      // left out of the count.
+      const seek = (but) => {
+        let first = null;
+        for (let dt = 0; b.start - dt >= b.from; dt += 5) {
+          const m = follows ? moved(chain, i, dt) : null, start = b.start - dt;
+          const there = but ? taken.filter((o) => !but.has(o.unit)) : taken;
+          const others = m?.parts.size ? there.map((o) => (m.parts.has(o.unit) ? { start: o.start - m.by.get(o), end: o.end - m.by.get(o) } : o)) : there;
+          if (load(start, start + d, others) >= cooks) continue;
+          first ||= m || moved(chain, i, dt);
+          if (!m?.parts.size || room(m, b)) return m || first;
+        }
+        return first;
+      };
+      let found = seek(null);
+      // No start will do while a by-hand step of a part tied to it is in its way: that step goes wherever it goes.
+      // So it moves as if those parts weren't there, and the clash between them is said with the groups.
+      if (!found && b.needing) {
+        const alone = seek(tied(b));
+        if (alone?.dt) { found = alone; went = true; }
       }
-      found ||= first;
       if (!found) {
         if (!over(b)) said.push(['warn', t('issue.handsShort', { unit: b.unit.title, step: label(b), from: b.from, to: b.start }), [b.key]]);
         taken.push(b); fitted.add(b); short.add(b);
