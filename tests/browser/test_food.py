@@ -671,8 +671,8 @@ def test_undo_changes_after_removing_a_reminder_puts_back_the_part_that_was_need
 def test_a_part_is_removed_from_the_foot_of_its_steps_and_the_tab_before_it_takes_the_focus(food):
     """The removal asks first and names what goes. After it the tab before is chosen and has the focus, nothing that
     went is still open, and with no tabs left the focus is on the food's own button."""
-    a, page = food(CABBAGE)
-    card, box = page.locator(OPEN), page.locator('#modalBox')
+    a, page = food(CABBAGE, 'Turkey')
+    card, box = page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])'), page.locator('#modalBox')
     tabs, remove = card.locator('[role=tab]'), card.locator('.pfoot [data-act=del]')
     ids = tabs.evaluate_all('(els) => els.map((e) => e.dataset.id)')
     said = lambda: ' '.join(box.inner_text().split())
@@ -714,6 +714,15 @@ def test_a_part_is_removed_from_the_foot_of_its_steps_and_the_tab_before_it_take
     assert focused() == ('toggle', item['id'])
     # A food's only part has no removal of its own: the food's is the one there is.
     assert remove.count() == 0 and card.locator('[data-act=del]').all_inner_texts() == [f'✕ Remove {CABBAGE} from the menu']
+    # The last finishing step, removed from its own editor, takes the finishing steps and their tab with it in the same way.
+    turkey = page.locator(f'{OPEN}:has(.dn[data-value="Turkey"])')
+    turkey.locator('[role=tab]').last.click()
+    turkey.locator('.prow:not(.pabout)').click()
+    page.locator('.editor [data-act=del][data-kind=step]').click()
+    box.locator('[data-act=delyes]').click()
+    item = saved_item(a, page, 'Turkey')
+    assert item['finish'] is None and turkey.locator('[role=tab]').count() == 0 and page.locator('.editor').count() == 0
+    assert focused() == ('toggle', item['id'])
     assert a.errors == []
 
 

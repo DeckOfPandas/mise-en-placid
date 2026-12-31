@@ -897,13 +897,14 @@ document.addEventListener('click', (e) => {
       else if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
       else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
       else {
-        const gone = r.kind === 'part' ? r.id : r.kind === 'finish' ? r.id + '~fin' : null, item = gone && edit.itemOfUnit(plan, gone);
-        const at = item ? edit.unitIdsOf(item).indexOf(gone) : -1;
+        const unit = r.kind === 'part' ? r.id : r.kind === 'finish' ? r.id + '~fin' : r.kind === 'step' ? edit.unitIdOf(plan, r.id) : null;
+        const item = unit && edit.itemOfUnit(plan, unit), at = item ? edit.unitIdsOf(item).indexOf(unit) : -1;
         edit.remove(plan, r.kind, r.id, r.step);
-        // A part's tab goes with it, and so does the finishing steps'. The tab before it is chosen and takes the focus,
-        // unless something still open is in another. With no tabs left, the food's own button takes it.
+        // A part's tab goes with it, and the finishing steps' with them or with the last of them. The tab before it is
+        // chosen and takes the focus, unless something still open is in another. With no tabs left, the food's own
+        // button takes it.
         const left = item ? edit.unitIdsOf(item) : [];
-        if (item && !left.includes(gone)) {
+        if (item && !left.includes(unit)) {
           const open = opened && (opened.kind === 'step' ? edit.unitIdOf(plan, opened.id) : opened.id);
           const to = left.includes(open) ? open : left[Math.max(0, at - 1)];
           naming = null;
