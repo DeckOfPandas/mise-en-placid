@@ -298,7 +298,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 **A step's editor** is headed "Step 1 of the chestnuts: Roast", or "Step 1 of finishing: Carve", with the step's mark, and ↑ ↓ to move the step within its part. Its fields are in groups, and a group with nothing in it is left out:
 
 - **WHAT**, for every kind: **Kind of step** (by hand, in the oven, under the grill, in the microwave, on the hob, resting or waiting), **Name**, **Takes (mins)**, **Can start early from** (a time of day, optional). By hand and resting steps have only this group.
-- **OVEN**, in the oven: **Which oven** (Placido decides, or one of them), **°C, fan**, **Wants crisping**. Under the grill: which oven, from those that grill. In the microwave: which oven, from those that microwave, each with its power ("Single oven (900 W)").
+- **OVEN**, in the oven: **Which oven** (Placido decides, or one of them), **°C, fan**, **Wants crisping**. Under the grill: which oven, from those that grill. In the microwave: which oven, from those that microwave, each with its power ("Single oven (800 W)").
   - **Which oven** lists the ovens that can do that kind of step, and the one the step is pinned to if it can't, so that the pin can be seen and changed.
 - **HOB**, on the hob: **Which zone**: "Placido decides", then every zone of the kitchen by its name and note, bridged zones included. A new hob step starts on "Placido decides".
 - **KIT**, for oven, grill and hob steps: **Cooks in**, one choice.
@@ -474,12 +474,12 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - **A grill step** is like an oven step with no temperature. It goes only in an oven that grills, on the top shelf of a setup (the first listed), as close under the grill as the food and its kit fit. Two grill steps can share that shelf if their kit fits side by side.
 - **A microwave step** has minutes and an oven. It takes the whole oven for its length, and prefers one that hasn't roasted or grilled in the 30 minutes before.
 - **Clashes:** "The Top oven can't grill Toast while Ham roasts"; "The Top oven can't microwave Peas while Ham is in it"; a step pinned to an oven that can't grill, or can't microwave; no oven that can; no top shelf with room.
-- **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 900 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
+- **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 800 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
 - **The grill's own row:** "Top oven: turn the grill on", 5 minutes before the first grill step of a run, worded and ticked like the other oven rows; on Plan, under the oven's name, "Turn the grill on"; in Plan's Next lines, "Turn the Top oven grill on". Then "turn off", or the next roast's turn-on row (PLANNER.md, section 4, has the rules). A microwave step has no rows of its own.
 - **Too little time to heat:** a roast that follows a grill or microwave step in its oven by less than the oven takes to heat from cold is a "Check this": "Only 5 mins to heat the Top oven after Toast", or with none at all, "No time to heat the Top oven after Toast".
 - **Next lines:** "Toast under the Top oven grill" and "Peas into the Top oven to microwave", then for each "… out of the Top oven". In cook mode a step under way has a card to take it out: "Toast: out from under the grill", "Peas: out of the microwave".
 - Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Unpin it and let me choose".
-- The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 900 W, 5 mins") and offers **Keep it here**.
+- The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 800 W, 5 mins") and offers **Keep it here**.
 
 ### Shelf setups
 

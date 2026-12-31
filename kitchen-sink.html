@@ -116,8 +116,8 @@ const shelves = (() => {
 // bread sauce and the pudding microwaved.
 const grilling = (() => {
   const d = structuredClone(doc), p = d.plans.find((x) => x.id === 'calm'), ovens = d.kitchens.find((k) => k.id === p.kitchenId).ovens;
-  Object.assign(ovens.find((o) => o.name === 'Single oven'), { grills: true, microwaves: true, microwaveWatts: 900 });
-  ovens.find((o) => o.name === 'Microwave combi').microwaveWatts = 1200;
+  Object.assign(ovens.find((o) => o.name === 'Single oven'), { grills: true, microwaves: true, microwaveWatts: 800 });
+  ovens.find((o) => o.name === 'Microwave combi').microwaveWatts = 1000;
   const part = (name) => p.items.find((i) => i.name === name).parts[0];
   Object.assign(part('Pigs in blankets').steps.find((x) => x.kind === 'oven'), { kind: 'grill', label: 'Grill', mins: 15 });
   Object.assign(part('Bread sauce').steps.at(-1), { kind: 'microwave', label: 'Reheat', mins: 5, ovenId: 'auto' });

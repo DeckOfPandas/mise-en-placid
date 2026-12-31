@@ -27,9 +27,9 @@ const where = (P, name) => {
 // An oven's on, off and grill rows, in order.
 const heat = (P) => P.extras.filter((x) => ['on', 'change', 'off', 'grill'].includes(x.type)).sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.text}`);
 
-// The top oven roasts, grills and microwaves at 900 W. Its upper rack has three positions and comes out: as listed,
+// The top oven roasts, grills and microwaves at 800 W. Its upper rack has three positions and comes out: as listed,
 // the top shelf has 13, 4 and 22 cm above it, and with the rack out the top shelf is the lower one, with 27.
-const top = (more = {}) => ({ ...fourSetups(), id: 'top', name: 'Top oven', grills: true, microwaves: true, microwaveWatts: 900, ...more });
+const top = (more = {}) => ({ ...fourSetups(), id: 'top', name: 'Top oven', grills: true, microwaves: true, microwaveWatts: 800, ...more });
 // The main oven only roasts.
 const main = () => plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]]);
 // One that roasts and microwaves, with one shelf.
@@ -164,7 +164,7 @@ test('6. a microwave step never overlaps anything in its oven', () => {
 
   // With room elsewhere he never overlaps one: every pair that overlaps in time is in two ovens.
   const busy = [['Ham', '11:00', '13:00', { cm: 9 }], ['Toast', '12:00', '12:10', TOAST], ['Gravy', '12:00', '12:05', PEAS], ['Peas', '12:02', '12:07', PEAS], ['Sauce', '12:07', '12:09', PEAS]];
-  const free = planned(busy, [top(), combi('combi', 'Combi', { microwaveWatts: 1200 }), main(), plainOven('g', 'Grill oven', [['Upper', 18]], { grills: true })]);
+  const free = planned(busy, [top(), combi('combi', 'Combi', { microwaveWatts: 1000 }), main(), plainOven('g', 'Grill oven', [['Upper', 18]], { grills: true })]);
   assert.deepEqual(free.issues, []);
   const ovens = new Set();
   for (const a of free.blocks) for (const b of free.blocks) {
@@ -392,8 +392,8 @@ test('Kitchen: what an oven can do is saved beside its kind, a blank power is no
   const doc = christmas(), k = doc.kitchens[0], oven = k.ovens[0];
   kitchens.setField(doc, k.id, 'oven', oven.id, 'grills', true);
   kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaves', true);
-  kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaveWatts', '900');
-  assert.deepEqual([oven.kind, oven.grills, oven.microwaves, oven.microwaveWatts], ['fan', true, true, 900]);
+  kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaveWatts', '800');
+  assert.deepEqual([oven.kind, oven.grills, oven.microwaves, oven.microwaveWatts], ['fan', true, true, 800]);
   kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaveWatts', '');
   assert.equal(oven.microwaveWatts, null);
   kitchens.setField(doc, k.id, 'oven', oven.id, 'kind', 'none');

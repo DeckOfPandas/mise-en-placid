@@ -72,7 +72,7 @@ In a browser (`browser/test_setups.py`; adding a setup on Kitchen is in `browser
 
 ## Grill and microwave steps (`model/grill-microwave.test.js`, `views/grill-microwave.test.js`)
 
-The ovens: `top()` is `fourSetups()` grilling and microwaving at 900 W; `main()` only roasts; `combi()` roasts and microwaves.
+The ovens: `top()` is `fourSetups()` grilling and microwaving at 800 W; `main()` only roasts; `combi()` roasts and microwaves.
 
 1. A document saved before this (`tests/fixtures/saved-by-schema-2.json`) loads and plans the same: placements, rows and issues; saving again changes nothing. An oven that neither grills nor microwaves gets no new rows and no new issues.
 2. A "combi" comes through the migration as a fan oven that microwaves, and a "microwave" as one that only microwaves; the prototype's v4 export still loads.
