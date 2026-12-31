@@ -237,15 +237,18 @@ function tabHTML(c, item, x, chosen) {
 }
 
 // The chosen part's steps: a row each, with "About the …" first. With one of them open, the rows are a column down the
-// left and its editor is beside them, joined to its row. --n: how many rows the editor is beside.
+// left and its editor is beside them, joined to its row. --n: how many rows the editor is beside. Its foot removes the
+// whole part, or every finishing step. A food's only part has no removal: it goes when its food does. Nor has a part
+// whose About is open, where the editor has it.
 function panelHTML(c, item, x, tabbed) {
   const { P, ui } = c, u = P.units.find((y) => y.id === x.id);
   const open = (kind, id) => ui.opened?.kind === kind && ui.opened.id === id;
+  const remove = x.fin ? del('finish', item.id, t('fin.remove')) : item.parts.length > 1 && !open('about', x.id) ? del('part', x.id, t('part.remove')) : '';
   const rows = [aboutRow(item, x, open('about', x.id)) + (open('about', x.id) ? aboutEditor(c, item, x) : ''),
     ...x.steps.map((s, i) => stepRow(c, s, i + 1, open('step', s.id)) + (open('step', s.id) ? stepEditor(c, item, x, s, i + 1) : ''))];
   const editing = rows.some((r) => r.includes('<section class="editor'));
   return `<div class="panel${editing ? ' editing' : ''}${editing && open('about', x.id) ? ' from-top' : ''}" id="panel-${esc(item.id)}"${tabbed ? ` role="tabpanel" aria-labelledby="tab-${esc(x.id)}"` : ''} style="--n:${rows.length + 1}">${rows.join('')}
-    <div class="pfoot"><button class="btn add" type="button" data-act="addstep" data-owner="${esc(x.id)}">${esc(t('part.addStep'))}</button>${u ? `<span class="pready">${timed('part.ready', { at: u.ready })}</span>` : ''}</div></div>`;
+    <div class="pfoot"><button class="btn add" type="button" data-act="addstep" data-owner="${esc(x.id)}">${esc(t('part.addStep'))}</button>${u ? `<span class="pready">${timed('part.ready', { at: u.ready })}</span>` : ''}${remove}</div></div>`;
 }
 
 function itemHTML(c, item) {
@@ -335,6 +338,10 @@ export function removalText(doc, plan, kind, id, stepId) {
     case 'part': {
       const { item, part } = findPart(plan, id), needs = needNote({ partId: id }).note;
       return part ? { what: t('remove.part', { part: part.name || item.name, item: item.name }), note: t('remove.partNote') + (needs ? ' ' + needs : '') } : null;
+    }
+    case 'finish': {
+      const item = plan.items.find((i) => i.id === id);
+      return item?.finish ? { what: t('remove.finish', { item: item.name }), note: t('remove.finishNote', { n: item.finish.steps.length }) } : null;
     }
     case 'item': {
       const item = plan.items.find((i) => i.id === id);

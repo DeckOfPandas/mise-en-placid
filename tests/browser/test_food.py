@@ -666,3 +666,73 @@ def test_undo_changes_after_removing_a_reminder_puts_back_the_part_that_was_need
     page.locator('.editor [data-act=del][data-kind=step]').click()
     assert 'needed for' not in page.locator('.modal').inner_text()
     assert a.errors == []
+
+
+def test_a_part_is_removed_from_the_foot_of_its_steps_and_the_tab_before_it_takes_the_focus(food):
+    """The removal asks first and names what goes. After it the tab before is chosen and has the focus, nothing that
+    went is still open, and with no tabs left the focus is on the food's own button."""
+    a, page = food(CABBAGE)
+    card, box = page.locator(OPEN), page.locator('#modalBox')
+    tabs, remove = card.locator('[role=tab]'), card.locator('.pfoot [data-act=del]')
+    ids = tabs.evaluate_all('(els) => els.map((e) => e.dataset.id)')
+    said = lambda: ' '.join(box.inner_text().split())
+    chosen = lambda: tabs.evaluate_all("(els) => els.findIndex((e) => e.getAttribute('aria-selected') === 'true')")
+    parts = lambda: [p['id'] for p in saved_item(a, page, CABBAGE)['parts']]
+    def focused():
+        now = page.evaluate(ACTIVE)
+        return now['role'] or now['act'], now['id']
+    # The third part, with one of its steps open.
+    tabs.nth(2).click()
+    card.locator('.prow:not(.pabout)').first.click()
+    assert page.locator('.editor').count() == 1 and remove.inner_text() == '✕ Remove this part'
+    remove.click()
+    assert said().startswith(f'Remove the Cabbage part of {CABBAGE}? All its steps go with it.')
+    # "Keep it" keeps it, and gives the focus back to the removal.
+    box.locator('[data-act=close]').click()
+    assert parts() == ids[:3] and focused() == ('del', ids[2]) and page.locator('.editor').count() == 1
+    remove.click()
+    box.locator('[data-act=delyes]').click()
+    assert parts() == ids[:2] and tabs.count() == 3
+    assert chosen() == 1 and focused() == ('tab', ids[1]), 'the tab before it is chosen and has the focus'
+    assert page.locator('.editor').count() == 0, 'its open step went with it'
+    # With its About open, the removal is the editor's alone. The first part has no tab before it: the next takes its place.
+    tabs.first.click()
+    card.locator('.prow.pabout').click()
+    assert remove.count() == 0
+    card.locator('.editor [data-act=del][data-kind=part]').click()
+    box.locator('[data-act=delyes]').click()
+    assert parts() == ids[1:2] and tabs.count() == 2 and page.locator('.editor').count() == 0
+    assert chosen() == 0 and focused() == ('tab', ids[1])
+    # The finishing steps go all at once, from the same place. No tabs are left, so the food's own button has the focus.
+    tabs.last.click()
+    assert remove.inner_text() == '✕ Remove the finishing steps'
+    remove.click()
+    assert said().startswith(f'Remove the finishing steps of {CABBAGE}? “Finish and serve” has 1 step, and it goes.')
+    box.locator('[data-act=delyes]').click()
+    item = saved_item(a, page, CABBAGE)
+    assert item['finish'] is None and parts() == ids[1:2] and tabs.count() == 0
+    assert focused() == ('toggle', item['id'])
+    # A food's only part has no removal of its own: the food's is the one there is.
+    assert remove.count() == 0 and card.locator('[data-act=del]').all_inner_texts() == [f'✕ Remove {CABBAGE} from the menu']
+    assert a.errors == []
+
+
+def test_the_parts_removal_and_the_foods_are_apart_on_a_phone_and_on_one_row_with_add_a_step_with_room(food):
+    a, page = food('Turkey', size=(390, 844))
+    card = page.locator(OPEN)
+    card.locator('[role=tab]').last.click()
+    boxes = lambda: [card.locator(sel).evaluate(BOX) for sel in ('.panel', '.pfoot [data-act=addstep]', '.pfoot [data-act=del]', '.itemacts [data-act=del]')]
+    panel, add, part, whole = boxes()
+    # On a phone: inside the panel, on a line of its own that it starts; the food's is under the panel and ends its line.
+    assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['bottom'] < panel['bottom']
+    assert whole['top'] > panel['bottom'] and whole['left'] > part['left'] + 50 and abs(whole['right'] - panel['right']) <= 1
+    assert page.evaluate(SIDEWAYS) == 0
+    page.set_viewport_size({'width': 1366, 'height': 1024})
+    panel, add, part, whole = boxes()
+    assert abs((part['top'] + part['bottom']) / 2 - (add['top'] + add['bottom']) / 2) <= 1, 'on the row with "+ Add a step"'
+    assert panel['right'] - part['right'] <= 24 and part['bottom'] < panel['bottom'] < whole['top']
+    # Beside an open editor the foot is a column under the rows, and the removal is in it.
+    card.locator('.prow:not(.pabout)').first.click()
+    panel, add, part, whole = boxes()
+    assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['right'] < card.locator('.editor').evaluate(BOX)['left']
+    assert a.errors == []

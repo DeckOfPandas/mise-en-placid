@@ -37,6 +37,8 @@ export function unitIdOf(plan, stepId) {
   return !item ? null : item.parts.find((p) => p.steps === list)?.id ?? item.id + '~fin';
 }
 export const itemOfUnit = (plan, unitId) => plan.items.find((i) => i.id + '~fin' === unitId) || findPart(plan, unitId).item || null;
+// A food's units, in the order of its tabs: each part, then its finishing steps.
+export const unitIdsOf = (item) => [...item.parts.map((p) => p.id), ...(item.finish ? [item.id + '~fin'] : [])];
 
 export const newStep = (kind = 'handsOn') => ({ id: uid('s'), kind, label: '', mins: 10, earliestFrom: null, reminders: [] });
 
@@ -246,8 +248,12 @@ export function addJob(plan) {
   return job;
 }
 
-// kind: step, reminder (with stepId), part, item, course, job.
+// kind: step, reminder (with stepId), part, finish (every finishing step of the food with this id), item, course, job.
 export function remove(plan, kind, id, stepId = null) {
+  if (kind === 'finish') {
+    const item = plan.items.find((i) => i.id === id);
+    if (item) item.finish = null;
+  }
   if (kind === 'step') {
     const { item, list, index } = findStep(plan, id);
     if (!list) return;

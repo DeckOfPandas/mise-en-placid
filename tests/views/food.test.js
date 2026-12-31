@@ -201,12 +201,41 @@ test('a card opens on its steps: "About the …" first, then a row each with its
   assert.ok(details.some((d) => d.includes('Zone 4\u00a0· steamer basket')) && details.some((d) => d.includes('Straight to the finish\u00a0· Veg drawer')), details.join('\n'));
   for (const d of details) assert.doesNotMatch(d, / ·|<\/span>\s+<span class="rd/, d);
   assert.match(html, /mins<\/span><span class="rds"><span class="rd">can start any time from/);
-  assert.match(text(html.slice(html.indexOf('<div class="pfoot">'), html.indexOf('<div class="itemacts">'))), /^\+ Add a step ready 14:25$/);
+  assert.match(text(html.slice(html.indexOf('<div class="pfoot">'), html.indexOf('<div class="itemacts">'))), /^\+ Add a step ready 14:25 ✕ Remove this part$/);
   assert.doesNotMatch(html, /class="panel editing/);
   // The first part is ready early and holds; a food of one part says how tall it is and where it is.
   assert.match(text(card(day, CABBAGE)), /About the chestnuts Ready 30 mins early · holds 60 · Vacuum packs, larder/);
   cabbage.parts[0].heightCm = 6;
   assert.match(text(card(day, CABBAGE)), /holds 60 · 6cm tall · Vacuum packs, larder/);
+});
+
+test('a panel\'s foot removes its part, or every finishing step; a food\'s only part has no removal there, nor has a part whose About is open', () => {
+  const day = calm(), cabbage = itemOf(day.plan, CABBAGE), [chestnuts, , third] = cabbage.parts, fin = cabbage.id + '~fin';
+  const foot = (html) => html.slice(html.indexOf('<div class="pfoot">'), html.indexOf('<div class="itemacts">'));
+  const PART = 'data-act="del" data-kind="part"', FINISH = 'data-act="del" data-kind="finish"';
+  const part = foot(card(day, CABBAGE, { tabs: { [cabbage.id]: third.id } }));
+  assert.equal(text(part), '+ Add a step ready 14:25 ✕ Remove this part');
+  assert.ok(part.includes(`</span><button type="button" class="quiet" ${PART} data-id="${third.id}"><span aria-hidden="true">✕</span> Remove this part</button></div>`), part);
+  const last = foot(card(day, CABBAGE, { tabs: { [cabbage.id]: fin } }));
+  assert.equal(text(last), '+ Add a step ready 14:30 ✕ Remove the finishing steps');
+  assert.ok(last.includes(`<button type="button" class="quiet" ${FINISH} data-id="${cabbage.id}"><span aria-hidden="true">✕</span> Remove the finishing steps</button>`), last);
+  assert.equal(count(last, PART), 0);
+  // With a step open the foot still has it. With the part's About open, the editor has the only one.
+  const step = card(day, CABBAGE, { opened: { kind: 'step', id: chestnuts.steps[0].id } });
+  assert.deepEqual([count(step, PART), count(foot(step), PART), count(editor(step), PART)], [1, 1, 0]);
+  const about = card(day, CABBAGE, { opened: { kind: 'about', id: chestnuts.id } });
+  assert.deepEqual([count(about, PART), count(foot(about), PART), count(editor(about), PART)], [1, 0, 1]);
+  // The finishing steps' About has no removal of its own, so the foot keeps it.
+  const aboutLast = card(day, CABBAGE, { opened: { kind: 'about', id: fin } });
+  assert.deepEqual([count(aboutLast, FINISH), count(foot(aboutLast), FINISH)], [1, 1]);
+  // A food's only part goes when the food does, whether or not it has finishing steps.
+  const spuds = card(day, 'Roast potatoes');
+  assert.equal(text(foot(spuds)), '+ Add a step ready 14:15');
+  assert.deepEqual([count(spuds, PART), count(spuds, FINISH)], [0, 0]);
+  const turkey = itemOf(day.plan, 'Turkey');
+  assert.deepEqual([turkey.parts.length, !!turkey.finish], [1, true]);
+  assert.deepEqual([count(card(day, 'Turkey'), PART), count(card(day, 'Turkey'), FINISH)], [0, 0]);
+  assert.deepEqual([count(card(day, 'Turkey', { tabs: { [turkey.id]: turkey.id + '~fin' } }), PART), count(card(day, 'Turkey', { tabs: { [turkey.id]: turkey.id + '~fin' } }), FINISH)], [0, 1]);
 });
 
 /* ---------- the editors ---------- */
@@ -500,6 +529,16 @@ test('a removal names the step, its part and its item, and says what else goes',
   const r = removalText(doc, plan, 'part', part.id);
   assert.equal(r.what, `the ${part.name} part of ${cabbage.name}`);
   assert.ok(r.note, 'expected a part\'s removal to say its steps go too');
+});
+
+test('removing the finishing steps names them and their food, and says how many steps go', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm'), cabbage = itemOf(plan, CABBAGE), spuds = itemOf(plan, 'Roast potatoes');
+  assert.equal(cabbage.finish.steps.length, 1);
+  assert.deepEqual(removalText(doc, plan, 'finish', cabbage.id), { what: `the finishing steps of ${CABBAGE}`, note: '“Finish and serve” has 1 step, and it goes.' });
+  cabbage.finish.steps.push({ ...structuredClone(cabbage.finish.steps[0]), id: 'second' });
+  assert.equal(removalText(doc, plan, 'finish', cabbage.id).note, '“Finish and serve” has 2 steps, and they all go.');
+  assert.equal(spuds.finish, null);
+  assert.equal(removalText(doc, plan, 'finish', spuds.id), null, 'a food with no finishing steps has none to ask about');
 });
 
 test('removing a step, a reminder or a part that another part is needed for says so, naming each part', () => {
