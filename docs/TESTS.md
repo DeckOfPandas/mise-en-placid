@@ -26,6 +26,18 @@ A ham that roasts from 13:30 with a "Glaze" reminder at 15:30, and a glaze warme
 - **"Undo changes" on a step** puts back what each part needed for it, or for one of its reminders, said when it was opened: after the reminder is removed and the draw has taken the "needed for" away, and after the reminder is put back by hand. The step gains no field, and a step nothing is needed for is kept as it always was. One that would make a loop by then, or whose part has gone, is left out.
 - **Schema 7:** the migration is pure and changes only the number; `saved-by-schema-6.json` loads, plans as `plans-on-schema-1.json` says and saves the same but for the number; a plan with the field saves and loads as it is.
 
+## A part follows the step it's needed for (`model/part-follows.test.js`)
+
+One cook and the main at 14:30. A trifle is assembled by hand for 20 minutes, from 12:00 at the soonest, and its custard chills for 30 minutes and is needed for the assembling. Greens are shredded by hand for the last 20 minutes.
+
+- **The plan:** shredding 14:10 to 14:30, assembling moved to 13:50, the custard chilling 13:20 to 13:50, and no issue. With two cooks nothing moves. The unit's `needed`, `ready` and `start` and the step's latest start are the new times, with "ready early" counted from there.
+- **What follows:** a part needed for one of the step's reminders; a part needed for a part that moved, with the last link listed first; a part needed for an earlier step that the moved step pushed, and not one needed for a step it left alone.
+- **Cooks:** a by-hand step of the part that follows counts where it ends up, so the assembling takes 13:30 and not 13:10; with bread sliced where that step would land, the assembling goes on to 13:20; with a window too short for that, it takes 13:30 and the clash is a "Check this" naming both; a by-hand step that is in the way wherever the assembling goes leaves it at 14:10 with "Not enough pairs of hands". A by-hand step with a window of its own is fitted after the assembling: where it fits; with "Not enough pairs of hands" where its window opens too late for it to follow; and fixed at its latest start where the move shuts its window.
+- **The same every time:** three times over, and after saving and loading.
+- **On the day and in a rehearsal:** chilling begun at 13:35 keeps 13:35 to 14:05 and won't be ready for 13:50; a second cook puts the assembling back to 14:10 and the chilling stays. Not begun, it is taken as begun at 13:20, and is late only when someone says it's still to do after that.
+- **What's at stake** counts to the moment the part moved to.
+- **Shown that they can fail** (`tools/app/mutate.py`): the list of units needed for a block left empty; the parts counted where they are; the search for a start that suits them taken out; the groups not counted afresh; and a step fitted first left to follow from there.
+
 ## Fit (`geometry.js`)
 
 - A large tin (44×32) fits a 46×40 shelf alone. Two of them don't fit together.
@@ -180,18 +192,6 @@ Use the fixture's *calm day* plan (one cook):
 - A started oven step keeps its oven, shelf and kit when placing runs again.
 - On real time, a plan dated another day has no now: nothing is late and nothing is assumed finished.
 - Going back to real time clears rehearsal ticks, not real ones.
-
-## A part follows the step it's needed for (`model/part-follows.test.js`)
-
-One cook and the main at 14:30. A trifle is assembled by hand for 20 minutes, from 12:00 at the soonest, and its custard chills for 30 minutes and is needed for the assembling. Greens are shredded by hand for the last 20 minutes.
-
-- **The plan:** shredding 14:10 to 14:30, assembling moved to 13:50, the custard chilling 13:20 to 13:50, and no issue. With two cooks nothing moves. The unit's `needed`, `ready` and `start` and the step's latest start are the new times, with "ready early" counted from there.
-- **What follows:** a part needed for one of the step's reminders; a part needed for a part that moved, with the last link listed first; a part needed for an earlier step that the moved step pushed, and not one needed for a step it left alone.
-- **Cooks:** a by-hand step of the part that follows counts where it ends up, so the assembling takes 13:30 and not 13:10; with bread sliced where that step would land, the assembling goes on to 13:20; with a window too short for that, it takes 13:30 and the clash is a "Check this" naming both; a by-hand step that is in the way wherever the assembling goes leaves it at 14:10 with "Not enough pairs of hands". A by-hand step with a window of its own is fitted after the assembling: where it fits; with "Not enough pairs of hands" where its window opens too late for it to follow; and fixed at its latest start where the move shuts its window.
-- **The same every time:** three times over, and after saving and loading.
-- **On the day and in a rehearsal:** chilling begun at 13:35 keeps 13:35 to 14:05 and won't be ready for 13:50; a second cook puts the assembling back to 14:10 and the chilling stays. Not begun, it is taken as begun at 13:20, and is late only when someone says it's still to do after that.
-- **What's at stake** counts to the moment the part moved to.
-- **Shown that they can fail** (`tools/app/mutate.py`): the list of units needed for a block left empty; the parts counted where they are; the search for a start that suits them taken out; the groups not counted afresh; and a step fitted first left to follow from there.
 
 ## Placido's fix (`fix.js`)
 
