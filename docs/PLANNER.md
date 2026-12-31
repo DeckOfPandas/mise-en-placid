@@ -21,7 +21,7 @@ So the chestnuts can roast early and wait, while the cabbage is steamed at the l
 - Whatever moves the step it names moves the part: the serving time, that part's `readyEarlyMins`, the minutes of a step after it.
 - The hold check below is the same for it, and counts no later repeat of the reminder.
 - Finishing steps are timed from serving as always, and start where the parts needed for serving end.
-- Early windows (section 6a) move a hands-on step after all this. A part needed for a step that an early window has moved sooner is not moved with it: section 6b then says it won't be ready.
+- Early windows (section 6a) move a hands-on step after all this, and a part needed for a step that moves sooner moves with it.
 
 A part (or finish) whose `readyEarlyMins` is greater than its `holdMins` raises a **Check this**: "Pancetta is ready 20 mins before it's needed but only holds 10".
 
@@ -254,6 +254,12 @@ Runs after timing (section 1) and before placing (section 2).
 - A step's window is `[earliestFrom, latest start]`, only when `earliestFrom` is before the latest start.
 - Hands-on steps need one cook each. **Fixed** hands-on steps (no window) stay where they are. Where more of them overlap at a moment than `cooks`, raise one "Check this" per group.
 - **Windowed** hands-on steps, latest first: try their latest start, then 5 minutes earlier, and so on, down to the window's start. Take the first start where the overlap with fixed and already-fitted hands-on steps is under `cooks`. Move the step there, and pull earlier steps of the same part back if they now overlap it.
+- **A part follows the step it's needed for.** `timeBlocks()` lists on each block the units needed for it (`needing`). When a step is fitted sooner, or is pulled back by a later step of its part, every step of each part needed for it, or for one of its reminders, goes as many minutes sooner, and so does every part needed for one of those steps. The unit's `needed`, `ready` and `start` go with them, so section 6b reads the new times and steps that have begun keep their own.
+  - While a start is tried, the hands-on steps of the parts that would follow count **where they would end up**, not where they are.
+  - The start taken is the first that has a cook for the step and for each of those hands-on steps: the fixed ones, and one whose own window would be shut by its new latest start, which is fixed there. With no such start, it is the first that has a cook for the step itself.
+  - A windowed step of a part that follows is fitted after the step that moves its part, from its new latest start. If the usual order had fitted it first, the fitting is done again from the start with that one pair in the other order.
+  - Once any part has followed, the "Check this" groups are counted afresh where every step ended up, and a step that followed counts beside windowed steps as well as fixed ones.
+  - While every step that a part is needed for has a cook at its latest start, and no later step of its part pulls it back, steps are fitted exactly as if no part followed anything.
 - If the step ends less than 5 minutes after its window opens, it's **critical**: no line on the plan, and a "Check this". If nothing fits, a "Check this" ("Not enough hands…") and it stays at its latest start.
 - The result is each step's **latest start** from here on. Greedy is fine: the prototype does exactly this.
 - **Ticks leave out messages, never steps.** The plan's ticks are read here for one thing: a step whose tick is `done`, or `started` at another time than its fitted start, and isn't `assumed`, raises none of the three "Check this" items, and isn't counted or named in a group of fixed steps. It still takes its place when the others are fitted, so no tick changes any step's latest start.

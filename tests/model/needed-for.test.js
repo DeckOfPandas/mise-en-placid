@@ -157,7 +157,7 @@ test('6a. a loop counts for none of its parts, and a part needed for one of them
   assert.deepEqual([times('marmalade'), times('glaze'), times('brush')], ['17:55 → 18:00', '17:40 → 17:55', '17:35 → 17:40']);
 });
 
-test('6b. an early window that moves the step it names sooner leaves the part where it was, and that is something to check', () => {
+test('6b. an early window that moves the step it names sooner moves the part as far, and nothing is left to check', () => {
   const { plan, ham, glaze, at } = hamDay();
   glaze.neededFor = need('Prep');
   const P = at(null), unit = (X) => X.units.find((u) => u.id === 'glaze');
@@ -166,10 +166,10 @@ test('6b. an early window that moves the step it names sooner leaves the part wh
   plan.items[1].parts[0].steps.unshift(hand('Shell', 20));
   plan.items[1].parts[0].steps[1].mins = 270;
   ham.parts[0].steps[0].earliestFrom = '12:00';
-  const moved = at(null);
+  const moved = at(null), warm = moved.blocks.find((b) => b.step.id === 'Warm');
   assert.equal(hm(moved.blocks.find((b) => b.step.id === 'Prep').start), '12:50');
-  assert.deepEqual([hm(unit(moved).ready), hm(unit(moved).projectedNeeded)], ['13:10', '12:50']);
-  assert.deepEqual(checks(moved), [['Glaze (for Ham) won’t be ready until 13:10. It’s needed at 12:50 for ham: prep.', ['glaze/Warm']]]);
+  assert.deepEqual([hm(unit(moved).needed), hm(unit(moved).ready), hm(unit(moved).start), hm(unit(moved).projectedNeeded)], ['12:50', '12:50', '12:35', '12:50']);
+  assert.deepEqual([hm(warm.start), hm(warm.end), checks(moved)], ['12:35', '12:50', []]);
 });
 
 test('7. a plan with no part needed for another comes out as it did: the same blocks in the same order, and the same issues', () => {

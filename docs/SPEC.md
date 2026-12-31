@@ -325,6 +325,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - The part's tab, and the food's own times, follow: a glaze needed at 15:15 and warmed for 15 minutes reads "15:00 → 15:15".
 - "Undo changes" puts it back with the part's other details. Removing the step, the reminder or the part it names puts the part back on "Serving", and the question says so first (see Removing things).
 - "Undo changes" in a step's editor also puts back what every part needed for that step, or for one of its reminders, said when the editor was opened, where it counts again. So removing a reminder that the glaze is needed for, then undoing, leaves the glaze needed for it as before.
+- When a step that "can be done early" is planned sooner to fit the cooks, a part needed for it, or for one of its reminders, is planned sooner with it, and so is any part needed for that part. Steps that have begun stay where they are.
 - Nothing joins the two parts on Plan or in cook mode. A part that won't be ready for its moment on the day is a "Check this" wherever one shows, and Next's line for its unconfirmed step counts to the moment (PLANNER.md, section 6b).
 
 **Undo changes** puts the open step, reminders included, or the open part's details, back as they were when it was opened. It's off until something has changed, and it doesn't undo a move.
