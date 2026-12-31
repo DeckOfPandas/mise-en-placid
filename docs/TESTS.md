@@ -102,7 +102,7 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 - It's a tie-break: under a grill 6 cm closer, a food 2 or 4 cm tall still moves from its tin to a tray.
 - Only a dish that can go in an oven counts: a saucepan then a tin is no change; a casserole then the oven stays in the casserole.
 - A change is measured from the nearest step before with a dish, past resting, by-hand and microwave steps and a saucepan.
-- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. A part and its food's finishing steps count as two.
+- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. Too little time to wash says how little: "Only 2 mins", "Only 1 min", and with none "No time"; `strings.test.js` holds the three forms for washing and for moving the shelves. A part and its food's finishing steps count as two.
 
 ## The same dish as the step before (`model/same-dish.test.js`)
 
@@ -324,7 +324,7 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 - **No example plan breaks:** each piece of the Christmas example's kit in turn is given a twin that half its steps use, and made one; no plan has a new problem.
 - "They're two" gives the second the first free number.
 
-**Drawn** (`views/kitchen.test.js`): "Frying pan" in the Type list and the Frying pans group after Pans, its row a pan's row; the kitchens' tabs and their lines for one, two and three plans; the panel's head; a folded oven (one button, its line, its small pictures and what a screen reader hears); an open one (its fields in one row, more than one open); a setup's picture (the box's height, each shelf's place, the stay-put mark, words only where a space is 18 px tall, the scale dropping for a tall inside, the small pictures); the pictures as tabs, and one setup with no name; the shelves' table, its arrows and its two lines under it; "Same place in …"; every form of "What fits"; the question a new setup starts with and its one primary button; an oven with no shelves; the hob's table; the kit's groups, a pan's three fields and each form of "Fits"; a piece only some plans use; the band and its second question; and that no words on the page, or in its removals, say "you" or "your".
+**Drawn** (`views/kitchen.test.js`): "Frying pan" in the Type list and the Frying pans group after Pans, its row a pan's row; the kitchens' tabs and their lines for one, two and three plans; the panel's head; a folded oven (one button, its line, its small pictures and what a screen reader hears); an open one (its fields in one row, more than one open); a setup's picture (the box's height, each shelf's place, the stay-put mark, words only where a space is 18 px tall, the scale dropping for a tall inside, the small pictures); the pictures as tabs, and one setup with no name; the shelves' table, its arrows and its two lines under it; "Same place in …"; every form of "What fits"; the question a new setup starts with and its one primary button; an oven with no shelves; the hob's table; the kit's groups, a pan's three fields and each form of "Fits"; a piece only some plans use; the band and its second question; and that no words on the page, or in its removals, say "you" or "your". Removing a piece of kit, and removing a hob zone, each says its steps go back to Placido.
 
 **In a browser** (`browser/test_kitchen.py`, WebKit and Chromium):
 

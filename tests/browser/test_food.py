@@ -650,7 +650,7 @@ def test_undo_changes_after_removing_a_reminder_puts_back_the_part_that_was_need
     assert undo.get_attribute('aria-disabled') == 'true'
     page.locator('.editor [data-act=del][data-kind=reminder]').click()
     said = ' '.join(page.locator('.modal').inner_text().split())
-    assert 'The chestnuts are needed for it, and will be needed for serving instead.' in said
+    assert 'The chestnuts will be needed for serving instead.' in said
     page.locator('.modal [data-act=delyes]').click()
     page.clock.run_for(50)
     assert steam()['reminders'] == [] and 'neededFor' not in chestnuts()

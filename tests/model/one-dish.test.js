@@ -80,6 +80,11 @@ test('between two foods, using kit again costs what it did: 2, and 5 more with u
   }
 });
 
+test('too little time to wash says how little: "Only 2 mins", "Only 1 min", and with none "No time"', () => {
+  const tight = (gap) => worth(planned([['Ham', '12:00', [['Roast ham', 'oven', 60]], { cm: 5 }], ['Pie', `12:${30 + gap}`, [['Bake pie', 'oven', 30]], { cm: 5 }]], { kit: TINS.slice(0, 1) }));
+  assert.deepEqual([2, 1, 0].map(tight), [['Only 2 mins to wash the tin1 between Ham and Pie'], ['Only 1 min to wash the tin1 between Ham and Pie'], ['No time to wash the tin1 between Ham and Pie']]);
+});
+
 test('a part and its food\'s finishing steps are two: the same dish in both is used again, with a wash-up', () => {
   const P = planned([['Gratin', '13:00', [['Bake', 'oven', 30]], { cm: 5, finish: [['Brown', 'grill', 6]] }]], { kit: TINS.slice(0, 1) });
   assert.deepEqual([kitOf(P, 'Bake'), kitOf(P, 'Brown'), washes(P)], ['tin1', 'tin1', ['Wash the tin1']]);

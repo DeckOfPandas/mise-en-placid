@@ -37,3 +37,12 @@ test('no kit, shelf or setup name is lower-cased whole: every one in a line goes
   assert.ok(filtered.length > 15, `expected to find the lines that take a name, got ${filtered.length}`);
   assert.deepEqual(filtered.filter((m) => m[2] !== 'within').map((m) => m[0]), []);
 });
+
+test('a { one, other } entry picks by {n}, and one with "none" has words of its own for 0', () => {
+  const wash = (n) => t('issue.washShort', { n, kit: 'Tray', a: 'Ham', b: 'Pie' });
+  assert.deepEqual([0, 1, 2, 9].map(wash), ['No time to wash the tray between Ham and Pie', 'Only 1 min to wash the tray between Ham and Pie', 'Only 2 mins to wash the tray between Ham and Pie', 'Only 9 mins to wash the tray between Ham and Pie']);
+  const move = (n) => t('issue.setupShort', { n, oven: 'Top oven', a: 'Ham', b: 'Pie' });
+  assert.deepEqual([0, 1, 2].map(move), ['No time to move the Top oven shelves between Ham and Pie', 'Only 1 min to move the Top oven shelves between Ham and Pie', 'Only 2 mins to move the Top oven shelves between Ham and Pie']);
+  // With no "none", 0 reads as any other number.
+  assert.equal(t('next.mins', { n: 0 }), '0 mins');
+});

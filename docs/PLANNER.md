@@ -201,10 +201,10 @@ It's exact enough for two or three pieces on a home oven shelf. Memoise on the s
 - **Move the shelves** before each food that goes in under a different setup from the one before it: when the last food that can't stay comes out (never before the food before it went in). If the oven was turned off in between, as it's turned on again.
 - Each runs until its food goes in. Its detail is what it's for, then the setup's "how" line: "Before Roast potatoes go in at 13:10. Upper rack on the middle runner."
 - An oven's shelf events come before its heat events, so at one time the order is: food out, the shelves, then turn up or down.
-- Under 2 mins between that last food coming out and the next going in raises a "Check this": "Only 1 mins to move the Bottom oven shelves between Turkey and Roast potatoes". With 2 or more there is none.
+- Under 2 mins between that last food coming out and the next going in raises a "Check this": "Only 1 min to move the Bottom oven shelves between Turkey and Roast potatoes", or with none at all, "No time to move the Bottom oven shelves between Turkey and Roast potatoes". With 2 or more there is none.
 - An oven with one setup has none of these.
 
-**Washing:** when steps of two different parts or foods use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a "Check this": "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets".
+**Washing:** when steps of two different parts or foods use the same piece of kit one after the other (oven, grill or hob steps: a microwave step has no kit) (and it isn't `noWash`), add a **wash** row running from the first step's end to the second step's start. If that gap is under 10 mins, raise a "Check this": "Only 5 mins to wash the small roasting tin between Stuffing balls and Pigs in blankets". With 1 minute it is "Only 1 min to wash…", and with none, "No time to wash…".
 
 **Reminders:** each reminder gives a 5-min moment at `step.start + afterMins`, then repeats every `everyMins` while it's still before the step ends.
 

@@ -1,5 +1,6 @@
 // Every piece of interface text, keyed. {name} is filled in; {name|time} shows minutes as HH:MM,
-// {name|lower} lowercases. {name|within} is for a kit, shelf or setup name inside a line: see within(). A { one, other } entry picks by the number in {n}.
+// {name|lower} lowercases. {name|within} is for a kit, shelf or setup name inside a line: see within(). A { one, other } entry picks by the number in {n},
+// and one with `none` uses that for 0.
 import { hm } from './model/time.js';
 
 export const STRINGS = {
@@ -403,7 +404,7 @@ export const STRINGS = {
   'issue.nowhereTemp': 'Nowhere fits {unit}: no oven with room for it goes up to {t}°C fan',
   'issue.tooHot': '{unit} is pinned to the {oven}, which only goes up to {max}°C, but it needs {temp}',
   'issue.setupClash': 'The {oven} can’t be set for both {a} and {b} at {at|time}',
-  'issue.setupShort': 'Only {gap} mins to move the {oven} shelves between {a} and {b}',
+  'issue.setupShort': { none: 'No time to move the {oven} shelves between {a} and {b}', one: 'Only 1 min to move the {oven} shelves between {a} and {b}', other: 'Only {n} mins to move the {oven} shelves between {a} and {b}' }, // temporary
   'issue.sameDishNone': 'Nowhere fits {unit}: no dish suits both {a} and {b}',
   'issue.sameDishOne': 'Nowhere fits {unit}: the {kit|within} suits {a} but not {b}',
   'issue.nowhereDish': 'dish',
@@ -424,7 +425,7 @@ export const STRINGS = {
   'issue.shelfFullItem': '{unit} ({kit|within})',
   'issue.hobClash': 'Hob clash {from|time}–{to|time}: {a} ({hobA}) and {b} ({hobB})',
   'issue.kitTwice': 'The {kit|within} is needed in two places {from|time}–{to|time}: {a} and {b}',
-  'issue.washShort': 'Only {gap} mins to wash the {kit|within} between {a} and {b}',
+  'issue.washShort': { none: 'No time to wash the {kit|within} between {a} and {b}', one: 'Only 1 min to wash the {kit|within} between {a} and {b}', other: 'Only {n} mins to wash the {kit|within} between {a} and {b}' }, // temporary
 
   'event.ovenOn': 'Turn the {oven} on to {temp}',
   'event.ovenUp': 'Turn the {oven} up to {temp}',
@@ -665,7 +666,7 @@ export const STRINGS = {
   'remove.reminder': 'the “{label}” reminder on {unit}',
   'remove.part': 'the {part} part of {item}',
   'remove.partNote': 'All its steps go with it.',
-  'remove.needNote': { one: '{parts} is needed for it, and will be needed for serving instead.', other: '{parts} are needed for it, and will be needed for serving instead.' }, // temporary
+  'remove.needNote': '{parts} will be needed for serving instead.', // temporary
   'remove.item': '{item} from the menu',
   'remove.itemNote': 'All its parts and steps go with it.',
   'remove.course': 'the {course} course',
@@ -682,7 +683,7 @@ export const STRINGS = {
   'remove.kit': '{name} from the kit',
   'remove.kitNote': 'Steps that used it go back to letting Placido choose.',
   'remove.hob': '{hob} from {kitchen}',
-  'remove.hobNote': 'Steps that used it will need a new hob zone.',
+  'remove.hobNote': 'Steps that used it go back to letting Placido choose.', // temporary
   'remove.kitchen': 'the kitchen “{name}”',
   'remove.kitchenNote': 'Plans cooking in it will switch to {other}.',
 
@@ -846,7 +847,7 @@ const FILTERS = { lower: (v) => String(v).toLowerCase(), within };
 export function t(key, vars = {}, time = hm) {
   let s = STRINGS[key];
   if (s == null) throw new Error(`No string for "${key}"`);
-  if (typeof s === 'object') s = vars.n === 1 ? s.one : s.other;
+  if (typeof s === 'object') s = vars.n === 1 ? s.one : vars.n === 0 && s.none != null ? s.none : s.other;
   return s.replace(/\{(\w+)(?:\|(\w+))?\}/g, (_, name, filter) => {
     const v = vars[name];
     if (v == null) throw new Error(`String "${key}" needs {${name}}`);

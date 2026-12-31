@@ -319,10 +319,10 @@ test('a move with less than 2 minutes costs 4 more: where food can go in first a
   // With nothing to go in first, the move is rushed, and that's a "Check this".
   const after = (mins) => planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Potatoes', `12:0${mins}`, '13:30', { cm: 6 }], ['Parsnips', `12:0${mins}`, '13:30', { cm: 6 }]]);
   assert.deepEqual(shelfRows(after(1)).slice(1), ['12:00 Move the Bottom oven shelves to two shelves']);
-  assert.deepEqual(worth(after(1)), ['Only 1 mins to move the Bottom oven shelves between Turkey and Potatoes']);
+  assert.deepEqual(worth(after(1)), ['Only 1 min to move the Bottom oven shelves between Turkey and Potatoes']);
   for (const mins of [2, 3, 5]) assert.deepEqual(worth(after(mins)), [], `expected ${mins} minutes to be enough`);
   assert.equal(shelfRows(after(0)).length, 2, 'expected a move with no time at all to be planned still');
-  assert.deepEqual(worth(after(0)), ['Only 0 mins to move the Bottom oven shelves between Turkey and Potatoes']);
+  assert.deepEqual(worth(after(0)), ['No time to move the Bottom oven shelves between Turkey and Potatoes']);
 });
 
 test('the number the old plans were made with can be given: a move with under 5 minutes is short', () => {

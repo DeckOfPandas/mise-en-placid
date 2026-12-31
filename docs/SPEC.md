@@ -433,7 +433,7 @@ Once it has loaded, the app opens with no network. Online, it looks for a newer 
 Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Keep it**, first and pink, or **Remove**. Focus starts on **Keep it**. The word is always "remove". Examples:
 
 - "Remove step 2 ("Roast") from Turkey?"
-- "Remove the “Glaze” reminder on Ham? The glaze is needed for it, and will be needed for serving instead." A step, a reminder or a part that another part is needed for says so, naming each part: "The glaze and the marmalade are needed for it, …". For a part, that is any of its steps or reminders, after "All its steps go with it."
+- "Remove the “Glaze” reminder on Ham? The glaze will be needed for serving instead." A step, a reminder or a part that another part is needed for says so, naming each part: "The glaze and the marmalade will be needed for serving instead." For a part, that is any of its steps or reminders, after "All its steps go with it."
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
 - "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
 - "Remove Medium roasting tin from the kit? Steps that used it go back to letting Placido choose."

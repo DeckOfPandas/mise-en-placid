@@ -509,23 +509,23 @@ test('removing a step, a reminder or a part that another part is needed for says
   // Nothing is needed for anything: a step and a reminder have no note, and a part only its own.
   assert.deepEqual([note('step', steam.id), note('reminder', 'stir', steam.id), note('part', greens.id)], [undefined, undefined, 'All its steps go with it.']);
   pancetta.neededFor = { stepId: steam.id, reminderId: 'stir' };
-  const one = 'The pancetta is needed for it, and will be needed for serving instead.';
+  const one = 'The pancetta will be needed for serving instead.';
   assert.equal(note('reminder', 'stir', steam.id), one);
   assert.equal(note('reminder', 'taste', steam.id), undefined, 'the other reminder of the same step');
   assert.equal(note('step', steam.id), one, 'the step goes, and its reminders with it');
   assert.equal(note('step', shred.id), undefined);
   assert.equal(note('part', greens.id), 'All its steps go with it. ' + one);
   assert.equal(note('part', chestnuts.id), 'All its steps go with it.');
-  // Several are each named; one whose name ends in "s" reads as several.
+  // Several are each named. The line has no "is" or "are", so one form does for a name that ends in "s" and one that doesn't.
   chestnuts.neededFor = { stepId: steam.id };
-  const two = 'The chestnuts and the pancetta are needed for it, and will be needed for serving instead.';
+  const two = 'The chestnuts and the pancetta will be needed for serving instead.';
   assert.equal(note('step', steam.id), two);
   assert.equal(note('part', greens.id), 'All its steps go with it. ' + two);
   assert.equal(note('reminder', 'stir', steam.id), one, 'only the pancetta is needed for the reminder');
   delete pancetta.neededFor;
-  assert.equal(note('step', steam.id), 'The chestnuts are needed for it, and will be needed for serving instead.');
+  assert.equal(note('step', steam.id), 'The chestnuts will be needed for serving instead.');
   cabbage.parts.push({ ...structuredClone(pancetta), id: 'butter', name: 'Butter', neededFor: { stepId: shred.id }, steps: [] });
-  assert.equal(note('part', greens.id), 'All its steps go with it. The chestnuts and the butter are needed for it, and will be needed for serving instead.');
+  assert.equal(note('part', greens.id), 'All its steps go with it. The chestnuts and the butter will be needed for serving instead.');
   // A "needed for" that doesn't count says nothing.
   chestnuts.neededFor = { stepId: steam.id, reminderId: 'gone' };
   assert.equal(note('step', steam.id), undefined);

@@ -346,3 +346,9 @@ test('removing kit names it and says the steps go back to Placido', () => {
   assert.deepEqual(kitchenRemovalText(doc, doc.kitchens[0].id, 'kit', x.id),
     { what: `${x.name} from the kit`, note: 'Steps that used it go back to letting Placido choose.' });
 });
+
+test('removing a hob zone names it and its kitchen, and says the steps go back to Placido', () => {
+  const { doc, k } = home();
+  assert.deepEqual(kitchenRemovalText(doc, k.id, 'hob', 'tr'),
+    { what: 'Top right from Home', note: 'Steps that used it go back to letting Placido choose.' });
+});
