@@ -458,3 +458,23 @@ Drawn, in WebKit and Chromium (`browser/test_cook.py`), in the states `tools/sho
 - **The only ways out are "Exit cook mode" and the pages:** the only links are the button, to Plan, and Cook, Plan, Food and Kitchen, with each kind of sheet open too, the oven and wash-up line's and an any-time job's among them; no field but the theme switch in the Key; the plan's name can't be typed in; sheets start at the column's edge.
 - **A wake lock is requested** on entering, on coming back into view and on coming back from Plan; the line under the controls shows when it's refused.
 - Each tap works the plan out once.
+
+## The probe's estimate (`model/estimate.test.js`)
+
+PLANNER.md section 8 says what `estimate.js` does. Nothing in the browser uses it, so it has no browser tests.
+
+- **Three real roasts,** in `tests/fixtures/probe/`: a turkey crown, a half ham and a whole ham. Each file has the probe's readings, the target, when the core really reached it (`reachedAtMin`) and the Python reference's answer for every whole minute (`expected`). At every one of those minutes the state is the same, and `point`, `lo` and `hi` are within 0.2.
+- **What the estimate promises on those three,** from the function's own answers at every whole minute and each file's `reachedAtMin`: once an estimate is first given, the state never goes back to `tooEarly`; the real time is inside the range at every minute an estimate is given; the point is never more than 8 minutes from it, and never more than 4 in the last 15 minutes; the first estimate comes at least 35 minutes before it.
+- **The constants were chosen on the same three roasts that test them,** so these results show what the method can do, not what it will do on a fourth roast.
+- **Made-up readings,** a core closing on steady oven air:
+  - under 12 minutes of readings is `tooEarly`, and so is 13 minutes 45 seconds, where 14 minutes is an estimate;
+  - five readings in the 20 minutes is `tooEarly`, and six is not;
+  - a core that is level, falling, or rising by under 0.01° a minute is `tooEarly`;
+  - oven air 2° above the target is `tooEarly`, and 2.5° above is an estimate;
+  - 241 seconds of silence is `noReading`, with the last reading's time and temperature, and 240 is still an estimate;
+  - a reading at the target is `takeOut`, also after a silence of any length, and one 0.1° under it is not;
+  - a curve that puts the core past the target while the last reading is under it gives a range ending 3 minutes from now;
+  - shuffled and repeated readings give the same answer as clean ones, on made-up readings and on the half ham, and so do two readings at one time that differ, whichever arrives first;
+  - readings later than now are ignored, and a clock before the first reading or no readings at all is `tooEarly`;
+  - calling twice gives the same answer and leaves the readings as they were.
+- **Not held by any test:** the cooling-law curve's smallest rate, 0.00001 a minute. With the core rising fast enough for the straight line to answer, only oven air about 1,000° above the core gets under it.

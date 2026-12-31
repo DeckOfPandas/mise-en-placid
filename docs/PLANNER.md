@@ -313,3 +313,56 @@ Rows use projected times (6b). Late rows show their latest start as their time.
 **could do:** see SPEC.md.
 
 **Time window:** "Show next 4 hours" shows 240 minutes starting at the half hour at or before *now − 60 mins*, kept within the plan's own range. "Show whole day" shows the plan's full range, rounded out to half hours.
+
+## 8. When a roast will reach its temperature (`estimate.js`)
+
+This stands apart from sections 1 to 7: nothing in the app calls it yet. `estimate(readings, nowS, target)` turns an oven probe's readings into an estimate of when the core of the food will reach its take-out temperature. It is a port of a Python reference, and the answers that reference gave are in `tests/fixtures/probe/`.
+
+**It takes**
+
+- the readings so far, each `[seconds from the first reading, core °C, oven air °C]`;
+- the time now, in seconds on that same clock;
+- the target temperature, in °C.
+
+Readings may arrive out of order or more than once: they are put in time order and exact repeats are dropped before anything else. Two readings at one time that differ are both kept, the one with the lower core first, so the order they arrive in never changes the answer. Readings later than now are ignored. It is pure: the same readings and clock always give the same answer, it keeps nothing between calls, and it leaves the readings as they were.
+
+**It gives** one of four states, checked in this order. Times out are minutes on the readings' clock; turning them into times of day is for whatever calls it.
+
+- `takeOut`: the latest core reading is at or above the target.
+- `noReading`: the latest reading is more than `SILENT_S` seconds old. It carries `lastAt`, in minutes, and `lastCore`.
+- `estimate`: `point`, and a range from `lo` to `hi`.
+- `tooEarly`: anything else, and when there is no reading yet.
+
+**The two methods** each look at the readings of the last `WINDOW_MIN` minutes, and each needs at least `MIN_READINGS` of them, across at least `MIN_SPAN_MIN` minutes.
+
+- **A straight line** through the core temperature, by least squares, followed up to the target. It has no answer unless the core is rising by more than 0.01° a minute.
+- **A cooling-law curve.** The gap between the core and the oven air closes at a steady rate, where the oven air is its average over the window. The rate comes from a straight line through the logarithm of the gap. It has no answer unless that average is more than 2° above the target, every core reading in the window is under it, and the gap is closing by more than 0.00001 of itself a minute. Where the curve puts the core at the target already, though the latest reading is under it, its answer is now.
+
+**An estimate is given** only when both methods have an answer and the two are within `AGREE_MIN` minutes of each other at `AGREE_FOR` clocks: now, 1 minute ago and 2 minutes ago, each worked out from the readings up to that minute. So the first estimate needs 14 minutes of readings: 12, and the two minutes before. The point is halfway between the two answers now. The range runs from `PAD_MIN` minutes before the earlier answer to `PAD_MIN` minutes after the later.
+
+| Constant | Value | What it is for |
+|---|---|---|
+| `WINDOW_MIN` | 20 | How many minutes back each method looks. |
+| `MIN_SPAN_MIN` | 12 | A method needs readings across at least this many of those minutes. |
+| `MIN_READINGS` | 6 | A method needs at least this many readings in the window. |
+| `AGREE_MIN` | 20 | The two methods' answers must be within this many minutes of each other. |
+| `AGREE_FOR` | 3 | They must agree at this many clocks, a minute apart, ending now. |
+| `PAD_MIN` | 3 | Minutes added to each end of the range. |
+| `SILENT_S` | 240 | More than this many seconds since the latest reading is `noReading`. |
+
+The three thresholds inside the methods (0.01° a minute, 2° above the target, 0.00001 a minute) have no names in the reference and have none in `estimate.js`.
+
+**On the three recorded roasts,** asked at every whole minute:
+
+| Roast | Reached its temperature at | First estimate at | Point furthest out | Point furthest out in the last 15 minutes | Nearest the real time came to an end of the range |
+|---|---|---|---|---|---|
+| Turkey crown, 4.4 kg, to 67.8° | minute 94.5 | minute 39, 55.5 minutes before | 4.9 minutes | 0.8 minutes | 1.8 minutes |
+| Half ham, 3.5 kg, to 65° | minute 101.8 | minute 64, 37.8 minutes before | 7.2 minutes | 3.6 minutes | 1.6 minutes |
+| Whole ham, 5.5 kg, to 60° | minute 193.1 | minute 122, 71.1 minutes before | 3.9 minutes | 0.3 minutes | 3.0 minutes |
+
+- Once an estimate is first given, the state never goes back to `tooEarly`.
+- The time the roast really reached its temperature is inside the range at every minute an estimate is given.
+- The point is never more than 8 minutes from that time, and never more than 4 in the last 15 minutes.
+- The first estimate comes at least 35 minutes before it.
+
+**The constants were chosen on the same three roasts that test them.** These results show what the method can do, not what it will do on a fourth roast. For a new recording, `node tools/app/probe-estimate.js <roast.json>` prints the state every 5 minutes and, for an estimate, the point, the range and how far the point is from when the roast was really ready.
