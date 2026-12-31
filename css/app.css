@@ -595,6 +595,7 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .ckslot .bubble { padding: var(--space-3); }
 .ckslot .bubble::before { top: calc(var(--ck-face) / 2 - var(--tail) / 2); }
 .bubble .head { font: 700 var(--type-cook-queue) var(--font-text); }
+.bubble .head .time { font-weight: inherit; }
 #v-cook .bubble .d { color: var(--ink); }
 .ckslot .fixacts { display: grid; grid-auto-columns: auto; grid-auto-flow: column; gap: var(--ck-act-gap); margin-top: var(--space-1); }
 
@@ -717,14 +718,22 @@ body.panning :is(.ckhead .ax, .ckopen) { cursor: grabbing; }
 .ckrow > .stops::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2)); z-index: -1; }
 .quiet.whenlink { position: relative; z-index: 2; display: inline; min-height: 0; min-width: 0; padding: 0; font: inherit; font-weight: 700; }
 .whenlink::before { content: ""; position: absolute; inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); }
+/* A ready time's room to tap starts under its row's title, which opens the sheet, and ends short of the next row.
+   Its words are taller than their line, and would take a tap a pixel into the title: it is a box, cut off at its
+   top edge and nowhere else. */
+.cklabel .whenlink[data-act=finish] { display: inline-block; clip-path: inset(0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2))); }
+.cklabel .whenlink[data-act=finish]::before { top: 0; bottom: calc(-1 * var(--space-2)); }
 .ckrow > .time { font-size: var(--cook-row); }
 .ckmain { display: grid; grid-template-columns: calc(var(--label) - var(--stops) - var(--ck-time) - 2 * var(--ck-gap) - var(--space-3)) 1fr; align-items: stretch; align-self: stretch; }
 /* Close-set, so that a title on two lines and its detail fit a row of --ck-row. */
 .cklabel { align-self: center; padding: 0 var(--space-2) 0 0; }
 .cktitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--cook-row)/1.1 var(--font-text); }
 #v-cook .cklabel .d { line-height: 1.2; }
-/* With a finish time set, a row's line is in two parts, and the second goes under the first where it must. */
-.cklabel .d.two { display: block; }
+/* With a finish time set, a row's line is in two parts, and the second goes under the first where it must. The dot
+   between them sits in the gap, left of where the second part begins: where that begins a line, the dot is outside
+   the line and isn't drawn. */
+.cklabel .d.two { display: flex; flex-wrap: wrap; column-gap: var(--dot-gap); overflow-x: clip; }
+.d.two .dot { display: inline-block; width: var(--dot-gap); margin-left: calc(-1 * var(--dot-gap)); }
 .cktitle .badge { margin-right: var(--space-2); }
 .ckday :is(.dtrack, .vlines) { --fade: var(--ck-fade); }
 .ckday .dtrack { background: none; }

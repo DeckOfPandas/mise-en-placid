@@ -11,6 +11,9 @@ import { tryServing, movedBetween, applyFix, SEARCH_BUDGET } from './fix.js';
 // and asks again this long before an answer's last chance. Serving moves in steps of STEP.
 export const ASK_FROM = 15, ASK_AFRESH = 10, AHEAD = 5;
 const STEP = 5;
+// The answer that brings the rest back to what the roast holds is worth offering only as a move of this much or
+// more, and this much or more short of the larger answer beside it.
+export const APART = 10;
 
 // The facts about an oven step with a finish time, where only resting is left after it in its part, or null:
 // { id, title, plural, sit, at, early, planned, most, now, ideal, course }. planned: the minutes it was to wait
@@ -55,13 +58,14 @@ function serving(doc, plan, clock, P, q, mins, budget) {
 
 // What he offers the first time: the moves, in minutes, the smallest first. The whole way if it can happen, or else
 // the largest move in STEPs that can (`atMost`); and before it, where the longer rest is more than the roast holds,
-// the smallest move that brings it back to that. Found with a small placing budget, then tried with the whole of it.
+// the smallest move that brings it back to that, if it is APART or more and APART or more short of the other.
+// Found with a small placing budget, then tried with the whole of it.
 function offersOf(q, tries) {
   const can = (mins) => !!tries(mins, SEARCH_BUDGET) && !!tries(mins);
   let top = can(q.early) ? q.early : null, atMost = null;
   for (let m = Math.floor((q.early - 1) / STEP) * STEP; top == null && m >= STEP; m -= STEP) if (can(m)) top = atMost = m;
   const part = q.ideal ? Math.ceil((q.now - q.most) / STEP) * STEP : null;
-  const offers = top == null ? [] : part != null && part < top && can(part) ? [part, top] : [top];
+  const offers = top == null ? [] : part != null && part >= APART && part <= top - APART && can(part) ? [part, top] : [top];
   return { offers, ...(atMost != null && { atMost }), ...(top == null && { none: true }) };
 }
 
@@ -94,6 +98,14 @@ export function askAbout(doc, plan, clock, P, id) {
   const top = serve.at(-1), next = serve.at(-2), last = top.last != null && P.now >= top.last - AHEAD, about = last ? next : top;
   return { ...q, answers: [{ kind: 'rest' }, ...serve], atMost: serve.some((x) => x.mins === a.atMost) ? a.atMost : null, last,
     later: { goes: last ? top.mins : null, mins: about?.mins ?? null, again: about?.last != null ? about.last - AHEAD : null } };
+}
+
+// Where he asks, he is about to ask about every step earlyOf() has the facts of, and his bubble says what "Resting
+// too long" would: P's issues without that one, for the rest after each such step, before he has asked as after.
+export function hushRests(P) {
+  const his = new Set(P.blocks.filter((b) => b.endsAt != null && earlyOf(P, b.step.id)).map((b) => P.blocks.filter((x) => x.unit === b.unit).at(-1).tooLong).filter(Boolean));
+  if (his.size) P.issues = P.issues.filter((i) => !his.has(i));
+  return P;
 }
 
 // The first question there is to ask, of the oven steps with a finish time: the one that finishes first.

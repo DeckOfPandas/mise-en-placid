@@ -443,7 +443,8 @@ const swatch = (cls, inner = '') => `<span class="sw ${cls}"><span class="dbar">
 const IN_OUT = '<i class="mk-in"></i><i class="mk-out"></i>';
 const KEY = [
   ['key.bars', [[swatch('k-oven', IN_OUT), 'key.oven'], [swatch('k-grill'), 'key.grill'], [swatch('k-microwave'), 'key.microwave'], [swatch('k-heat'), 'key.heat'], [swatch('k-setup'), 'key.setup'], [swatch('k-off'), 'key.off'], [swatch('k-hob', IN_OUT), 'key.hob'], [swatch('k-handsOn'), 'key.hands'],
-    [swatch('k-rest'), 'key.rest'], [swatch('k-wash'), 'key.wash'], [swatch('k-job'), 'key.task'], [swatch('k-serve'), 'key.serveDot'], [swatch('k-oven', '<i class="over" style="left:50%"></i>'), 'key.over']]],
+    [swatch('k-rest'), 'key.rest'], [swatch('k-wash'), 'key.wash'], [swatch('k-job'), 'key.task'], [swatch('k-serve'), 'key.serveDot'], [swatch('k-oven', '<i class="over" style="left:50%"></i>'), 'key.over'],
+    ['<span class="sw k-oven"><span class="dbar ghost"></span><span class="dbar" style="width:60%"><i class="mk-out"></i></span></span>', 'key.sooner']]],
   ['key.marks', [[swatch('k-oven', IN_OUT), 'key.inOut'], [swatch('k-oven', '<i class="mk-ck" style="left:50%"></i>'), 'key.check'],
     ['<span class="sw k-handsOn"><span class="dwin cap" style="left:0;width:55%"></span><span class="dbar" style="left:55%;width:45%"></span></span>', 'key.early']]],
   ['key.states', [[null, 'key.stops'], [stopsPicture('notStarted'), 'stop.notStarted'], [stopsPicture('started'), 'stop.started'], [stopsPicture('done'), 'stop.done'],
