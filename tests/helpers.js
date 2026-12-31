@@ -116,7 +116,7 @@ export function homeOvens() {
 // Kit for that kitchen, invented too: [name, kind, size, width, depth, height], and a pan. The deep tin and the trays
 // fit the two big ovens, the first casserole only the bottom one, exactly, and the cast iron none.
 export const homeKit = () => [['QZ 90 deep', 'roastingTin', 'large', 45, 35, 8], ['WX 30 deep', 'roastingTin', 'medium', 30, 25, 7], ['WX 50 cast iron', 'roastingTin', 'large', 55, 35, 12],
-  ['WX 60 oval casserole', 'casserole', 'large', 50, 40, 19], ['WX 70 oval casserole', 'casserole', 'medium', 48, 30, 15],
+  ['WX 60 oval casserole', 'casserole', 'large', 50, 40, 19], ['WX 70 oval casserole', 'casserole', 'medium', 48, 33, 15],
   ['QZ 90 medium', 'bakingTray', 'large', 45, 35, 5], ['QZ 90 shallow (1)', 'bakingTray', 'large', 45, 34, 3], ['QZ 90 shallow (2)', 'bakingTray', 'large', 45, 34, 3]]
   .map(([name, kind, size, widthCm, depthCm, heightCm], i) => ({ id: 'k' + i, name, kind, size, widthCm, depthCm, heightCm })).concat({ id: 'pan0', name: 'Big saucepan', kind: 'pan', size: 'medium' });
 
