@@ -740,6 +740,22 @@ test('a rest held where it was when the meal moved follows a finish given early 
   assert.equal(r.says('13:32', 'rest'), '13:00–14:50 started?');
 });
 
+test('Placido’s fix undone after the finish has changed: the written end goes, and the rest still goes by the finish', () => {
+  for (const rehearsing of [false, true]) {
+    for (const [then, rest] of [[(w) => w.when('13:22', 'roast', '13:10'), '13:10–14:10'], [(w) => { w.tick('13:22', 'roast', 'started'); w.tick('13:24', 'roast', 'done'); }, '13:24–14:10']]) {
+      const w = changed(rehearsing, CHANGES[1][1]);
+      then(w);
+      assert.equal(w.says('13:25', 'rest'), `${rest} started?`);
+      w.at('13:26');
+      undoFix(w.doc, w.plan, rehearsing ? OFF_DAY : w.clock('13:26'));
+      assert.equal(w.plan.courses.find((c) => c.id === 'main').servedAt, '14:30');
+      assert.equal(w.kept(), undefined, 'the tick the fix wrote is as it was before the fix: not there');
+      assert.equal(w.says('13:26', 'rest'), `${rest} started?`);
+      assert.equal(w.row('13:26', 'rest'), rest.slice(0, 5));
+    }
+  }
+});
+
 test('the end written down for a rest brought forward comes down only with the meal, whatever the finish is corrected to', () => {
   for (const rehearsing of [false, true]) {
     const w = either(rehearsing);
