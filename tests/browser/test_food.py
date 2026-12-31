@@ -788,3 +788,34 @@ def test_a_press_on_the_title_of_a_parts_about_puts_the_cursor_in_its_name_with_
     page.clock.run_for(50)
     assert [p['name'] for p in saved_item(a, page, 'Sprouts')['parts']] == ['', 'Bacon'] and title.inner_text() == 'About the bacon'
     assert a.errors == []
+
+
+def test_an_editors_foot_has_its_removal_at_the_left_end_and_done_last_at_the_right_end_also_when_it_wraps(food):
+    a, page = food('Turkey', 'Sprouts')
+    turkey, sprouts = page.locator(f'{OPEN}:has(.dn[data-value="Turkey"])'), page.locator(f'{OPEN}:has(.dn[data-value="Sprouts"])')
+    foot, buttons = page.locator('.editor .edacts'), page.locator('.editor .edacts button')
+    def laid_out():
+        box, each = foot.evaluate(BOX), buttons.evaluate_all(f'(els) => els.map({BOX})')
+        # In the order they're read, which is the order Tab takes them: each is to the right of the one before, or on a lower line.
+        for before, after in zip(each, each[1:]):
+            assert after['left'] >= before['right'] or after['top'] >= before['bottom'], (before, after)
+        assert abs(each[-1]['right'] - box['right']) <= 1 and abs(each[-1]['bottom'] - box['bottom']) <= 1, '"Done" is last and on the right'
+        return box, each
+    turkey.locator('.prow:has(.k-oven)').click()
+    assert buttons.evaluate_all('(els) => els.map((e) => e.dataset.act)') == ['del', 'undochanges', 'addreminder', 'done']
+    assert foot.locator('[tabindex]').count() == 0 and buttons.last.evaluate("(e) => e.matches('.btn.primary')")
+    box, each = laid_out()
+    assert abs(each[0]['left'] - box['left']) <= 1 and len({b['top'] + b['height'] / 2 for b in each}) == 1, 'one line, the removal at its left end'
+    assert each[1]['left'] - each[0]['right'] > 100, 'the removal stands apart from the rest'
+    # The About of a food's only part has no removal: "Undo changes" and "Done" are together at the right.
+    sprouts.locator('.prow.pabout').click()
+    assert buttons.evaluate_all('(els) => els.map((e) => e.dataset.act)') == ['undochanges', 'done']
+    box, each = laid_out()
+    assert each[0]['left'] - box['left'] > 100
+    # On a phone the foot wraps.
+    page.set_viewport_size({'width': 390, 'height': 844})
+    turkey.locator('.prow:has(.k-oven)').click()
+    box, each = laid_out()
+    assert abs(each[0]['left'] - box['left']) <= 1 and each[-1]['top'] >= each[0]['bottom'], 'the removal starts the foot and "Done" is on a lower line'
+    assert page.evaluate(SIDEWAYS) == 0
+    assert a.errors == []

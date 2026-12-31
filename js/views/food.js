@@ -187,9 +187,10 @@ function goesIn(P, x, s) {
   return `<p class="goes">${why ? issueHTML(why) : `${badge('broken')}<span><b>${esc(t(NOWHERE[s.kind]))}</b></span>`}</p>`;
 }
 
-// The foot of an editor: "Done" is its one main action. Undo is off until something has changed.
-const editorFoot = (changed, more, remove) => `<div class="edacts"><button class="btn primary" type="button" data-act="done">${esc(t('step.done'))}</button>${more}
-  <span class="edquiet"><button type="button" class="quiet" data-act="undochanges"${changed ? '' : ' aria-disabled="true"'}>${esc(t('step.undo'))}</button>${remove}</span></div>`;
+// The foot of an editor: the removal at its left end, and "Done", its one main action, at its right end. They are in
+// the order they're read, which is the order Tab takes them. Undo is off until something has changed.
+const editorFoot = (changed, more, remove) => `<div class="edacts">${remove}<button type="button" class="quiet" data-act="undochanges"${changed ? '' : ' aria-disabled="true"'}>${esc(t('step.undo'))}</button>${more}
+  <button class="btn primary" type="button" data-act="done">${esc(t('step.done'))}</button></div>`;
 
 function stepEditor(c, item, x, s, n) {
   const { P, plan } = c, a = (f) => at('step', s.id, f);

@@ -402,6 +402,19 @@ test('"Undo changes" is off until something has changed, and still holds the foc
   assert.match(card(day, 'Sprouts', { opened: { kind: 'step', id }, changed: true }), /<button type="button" class="quiet" data-act="undochanges">Undo changes<\/button>/);
 });
 
+test('an editor\'s foot: the removal first, then "Undo changes" and "+ Add a reminder", and "Done" last, its one primary button', () => {
+  const day = calm(), turkey = itemOf(day.plan, 'Turkey'), [butter, roast] = turkey.parts[0].steps;
+  const foot = (id) => { const ed = editor(card(day, 'Turkey', { opened: { kind: 'step', id } })); return ed.slice(ed.indexOf('<div class="edacts">')); };
+  const buttons = (html) => [...html.matchAll(/<button[^>]*class="([^"]*)"[^>]*data-act="(\w+)"/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual([butter.kind, roast.kind], ['handsOn', 'oven']);
+  assert.equal(text(foot(roast.id)), '✕ Remove this step Undo changes + Add a reminder Done');
+  assert.deepEqual(buttons(foot(roast.id)), [['del', 'quiet'], ['undochanges', 'quiet'], ['addreminder', 'btn add'], ['done', 'btn primary']]);
+  // A by-hand step has no reminders to add.
+  assert.equal(text(foot(butter.id)), '✕ Remove this step Undo changes Done');
+  // The removal is the foot's first child, which is what puts it at the left end.
+  assert.match(foot(roast.id), /^<div class="edacts"><button type="button" class="quiet" data-act="del" data-kind="step"/);
+});
+
 test('a step\'s arrows move it within its part; the first has no way up and the last no way down', () => {
   const day = calm(), steps = itemOf(day.plan, 'Roast potatoes').parts[0].steps;
   const of = (i) => arrows(editor(card(day, 'Roast potatoes', { opened: { kind: 'step', id: steps[i].id } })));
@@ -419,14 +432,14 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
   assert.deepEqual(fields(ed), ['part.name', 'part.whereToFind', 'part.neededFor', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
   assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Needed for', 'Required this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
   assert.deepEqual(arrows(ed), [['part', -1, 'Move the chestnuts part earlier', false], ['part', 1, 'Move the chestnuts part later', true]]);
-  assert.match(text(ed), /Done Undo changes ✕ Remove this part$/);
+  assert.match(text(ed), /✕ Remove this part Undo changes Done$/);
   assert.match(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }), /<div class="panel editing from-top"/);
   const one = editor(card(day, 'Sprouts', { opened: { kind: 'about', id: itemOf(day.plan, 'Sprouts').parts[0].id } }));
   assert.match(one, /<h4 id="edTitle">About the sprouts<\/h4>/);
   assert.doesNotMatch(one, /data-act="namepart"|class="editable"/, 'with no Name field, its title is plain words');
   assert.deepEqual(fields(one), ['part.whereToFind', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
   assert.deepEqual(arrows(one), []);
-  assert.match(text(one), /Done Undo changes$/);
+  assert.match(text(one), /How tall is it\? \(cm\) Undo changes Done$/);
   // Finishing steps: when they're ready and how long they sit, and nothing to move or remove.
   const fin = editor(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.id + '~fin' } }));
   assert.match(fin, /<h4 id="edTitle">About finishing<\/h4>/);

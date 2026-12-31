@@ -987,8 +987,8 @@ button.dhead .dn { padding-block: var(--space-2); }
 .g2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-2); }
 .g2 > :first-child:nth-last-child(odd):not(:has(~ .wide)), .g2 > .wide { grid-column: 1 / -1; }
 .goes { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; }
-.edacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: auto; }
-.edquiet { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-left: auto; }
+.edacts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-3); margin-top: auto; }
+.edacts > [data-act=del] { margin-right: auto; }
 .itemacts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .itemacts > span { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
@@ -1146,6 +1146,8 @@ button.dhead .dn { padding-block: var(--space-2); }
 .setups.addunder .ptabadd { position: absolute; left: 0; bottom: 0; padding: 0; }
 .asking p { margin: 0; }
 .askstays, .askacts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+/* On a phone its two buttons don't fit on one line: the one that makes the setup is still last, and on the right. */
+@media (width < 600px) { .askacts { justify-content: flex-end; } }
 
 /* The same tin, twice: a pale yellow band above the kit. */
 .twice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-card); background: var(--late-tint); }
