@@ -213,7 +213,7 @@ export function makeOne(doc, keepId, otherId, rightId = keepId) {
   return keep;
 }
 
-// They're two: the second gets a name of its own, "LC 33 deep (2)", so it isn't asked about again.
+// They're two: the second gets a name of its own, "WX 30 deep (2)", so it isn't asked about again.
 export function theyAreTwo(doc, keepId, otherId) {
   const keep = doc.kit.find((x) => x.id === keepId), other = doc.kit.find((x) => x.id === otherId);
   if (!keep || !other) return null;

@@ -106,7 +106,7 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 
 ## The same dish as the step before (`model/same-dish.test.js`)
 
-- A food 2 or 4 cm tall, baked in a tin and then grilled "in the same dish", stays in the tin, where left to Placido it moves to a tray on a closer shelf. The kitchen: a grilling oven whose setups have top shelves with 11.5 and 5.5 cm of headroom, small tins 6 cm tall and trays up to 4.
+- A food 2 or 4 cm tall, baked in a tin and then grilled "in the same dish", stays in the tin, where left to Placido it moves to a tray on a closer shelf. The kitchen: a grilling oven whose setups have top shelves with 11 and 5 cm of headroom, small tins 6 cm tall and trays up to 4.
 - A run of steps gets one dish, chosen to suit them all, past resting and microwave steps; the follower's own kind and size aren't used.
 - When no dish suits, the clash names both steps; when the dish is pinned, it names the dish.
 - With no dish before it, the step is planned as "auto", and `settleDishes` sets it back.
@@ -197,7 +197,7 @@ Use the fixture's *calm day* plan (one cook):
 ## Tokens and controls
 
 - No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The one width a container query has to write out, where a microwave bar changes to half-size pulses, is held to the pulse tokens there too.
-- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole; no interface string says "you" or "your" (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
+- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole; no interface string says "you" or "your" (`strings.test.js`); a grill row and its sheet show a tin called "QZ 90 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
 - Every button, and every label that stands for a file chooser, is exactly one of the six control styles; everything that adds looks the same, with "Add the built-in Christmas example" on Save the one exception, a link in a sentence; confirm boxes put keeping first and in pink; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
 - In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too and a lane's bars held to a tap area of 44 px each way in "Order by oven", Save at 48 px in each of its states (plain, the paste box open, after a load, and with a copy that can't be read) and the first visit at 48 px, a file chooser measured by its label, the header's tabs at 48 px on every size, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
 
@@ -295,13 +295,13 @@ In a browser (`browser/test_saved_data.py`), saved data and Save:
 
 ## Kitchen (`model/ovens.test.js`, `model/kitchens.test.js`, `views/kitchen.test.js`, `browser/test_kitchen.py`)
 
-Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `homeKit()`, a kitchen of three ovens. Its bottom oven has four setups whose base shelf is the only one in all of them; its top oven has one rack on one of three runners; its combi has one unnamed setup.
+Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `homeKit()`, an invented kitchen of three ovens and its kit, every name and measurement made up. Its bottom oven has four setups whose base shelf is the only one in all of them; its top oven has one rack on one of three runners; its combi has one unnamed setup.
 
 **The inside of an oven** (`model/ovens.test.js`):
 
 - A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` with each upper shelf given a name of its own, the inside is 27cm tall and the lower shelf is at 27 in all four setups.
 - `fourSetups()` as it is calls its upper shelf "Upper" in three setups, which the planner takes as one place: it is drawn 21cm down in all three, the lower shelf 42cm down in all four, and the inside 42cm tall.
-- The base shelf of the home kitchen's bottom oven sits at 26.5cm in all four setups, and the inside is 26.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
+- The base shelf of that kitchen's bottom oven sits at 29.5cm in all four setups, and the inside is 29.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
 - An oven with one setup has nothing that stays put; one with no shelves has no inside.
 - A moving shelf listed under one that stays put keeps its own headroom below it.
 - A place in two setups of three, with different headrooms above it, is drawn at one depth in both, the deepest it comes to. It doesn't stay put: only a place in every setup does.

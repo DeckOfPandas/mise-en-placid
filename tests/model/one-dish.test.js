@@ -38,9 +38,9 @@ test('leaving the dish costs 2: with the same dish free, a second one never ties
 });
 
 test('it is a tie-break and no more: under a grill 6 cm closer, a shallow food still moves to a tray', () => {
-  // The upper rack has two positions: 11.5 cm under the grill, or 5.5. A tin 6 cm deep only fits the first.
+  // The upper rack has two positions: 11 cm under the grill, or 5. A tin 6 cm deep only fits the first.
   const shelves = (id, upper, lower) => ({ id, name: id, how: '', shelves: [{ id: id + '-up', name: 'Upper', headroomCm: upper, crisps: true }, { id: id + '-low', name: 'Lower', headroomCm: lower, crisps: true }] });
-  const oven = { ...plainOven('top', 'Top oven', [], { grills: true }), setups: [shelves('far', 11.5, 20), shelves('near', 5.5, 26)] };
+  const oven = { ...plainOven('top', 'Top oven', [], { grills: true }), setups: [shelves('far', 11, 20), shelves('near', 5, 26)] };
   const kit = [...TINS, piece('tray', 'bakingTray', 'small', 2), piece('tray4', 'bakingTray', 'small', 4)];
   // The bake is kept to a tin. The tray saves 6 cm of closeness, which is more than the 2 it costs to change.
   for (const cm of [2, 4]) {

@@ -21,12 +21,12 @@ test('no interface string says "you" or "your"', () => {
 
 test('a kit, shelf or setup name inside a line loses its first capital, unless its first word is in capitals', () => {
   assert.deepEqual(['Large roasting tin', 'Tall below', 'Blue Le Creuset', 'A big tin', 'upper'].map(within), ['large roasting tin', 'tall below', 'blue Le Creuset', 'a big tin', 'upper']);
-  assert.deepEqual(['MC 42 deep', 'LC 33 deep', 'A4 tray', 'USA Pan loaf tin', '42 cm tray'].map(within), ['MC 42 deep', 'LC 33 deep', 'A4 tray', 'USA Pan loaf tin', '42 cm tray']);
+  assert.deepEqual(['QZ 90 deep', 'WX 30 deep', 'A4 tray', 'USA Pan loaf tin', '42 cm tray'].map(within), ['QZ 90 deep', 'WX 30 deep', 'A4 tray', 'USA Pan loaf tin', '42 cm tray']);
   // In the lines themselves: a kit, a shelf and a setup of each sort.
   const where = (shelf) => t('where.shelf', { oven: 'Top oven', shelf });
-  assert.equal(t('cook.grillDetail', { where: where('Upper shelf'), kit: 'MC 42 shallow (1)' }), 'Top oven, upper shelf · grill · MC 42 shallow (1)');
-  assert.equal(t('cook.ovenDetail', { where: where('LC shelf'), temp: '180°C', kit: 'Large roasting tin' }), 'Top oven, LC shelf · 180°C · large roasting tin');
-  assert.equal(t('event.wash', { kit: 'LC 33 deep' }), 'Wash the LC 33 deep');
+  assert.equal(t('cook.grillDetail', { where: where('Upper shelf'), kit: 'QZ 90 shallow (1)' }), 'Top oven, upper shelf · grill · QZ 90 shallow (1)');
+  assert.equal(t('cook.ovenDetail', { where: where('WX shelf'), temp: '180°C', kit: 'Large roasting tin' }), 'Top oven, WX shelf · 180°C · large roasting tin');
+  assert.equal(t('event.wash', { kit: 'WX 30 deep' }), 'Wash the WX 30 deep');
   assert.equal(t('event.setupMove', { oven: 'Double oven', setup: 'Tall below' }), 'Move the Double oven shelves to tall below');
   assert.equal(t('day.setupSet', { setup: 'XL roast' }), 'Set the shelves to XL roast');
 });

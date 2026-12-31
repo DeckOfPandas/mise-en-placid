@@ -29,13 +29,13 @@ test('fourSetups() calls its upper shelf "Upper" in three setups, so that is one
   assert.deepEqual(whenMoving(fourSetups(), 'two', 'two-up'), { kind: 'same', setups: ['Tall below', 'Tall above'] });
 });
 
-test('the base shelf of the home kitchen\'s bottom oven sits at 26.5cm in all four setups', () => {
-  assert.equal(insideOf(bottom()).heightCm, 26.5);
-  assert.deepEqual(drawn(bottom()), ['Middle shelf 15, Base shelf 26.5*', 'Upper shelf 5, Base shelf 26.5*', 'Lower shelf 21, Base shelf 26.5*', 'Base shelf 26.5*']);
+test('the base shelf of the three-oven kitchen\'s bottom oven sits at 29.5cm in all four setups', () => {
+  assert.equal(insideOf(bottom()).heightCm, 29.5);
+  assert.deepEqual(drawn(bottom()), ['Middle shelf 17, Base shelf 29.5*', 'Upper shelf 6, Base shelf 29.5*', 'Lower shelf 23, Base shelf 29.5*', 'Base shelf 29.5*']);
   // One rack on one of three runners: nothing is in every setup, and the inside is as tall as the lowest runner.
   const top = homeOvens()[0];
-  assert.equal(insideOf(top).heightCm, 16.5);
-  assert.deepEqual(drawn(top), ['Lower shelf 16.5', 'Middle shelf 11.5', 'Upper shelf 5.5']);
+  assert.equal(insideOf(top).heightCm, 18);
+  assert.deepEqual(drawn(top), ['Lower shelf 18', 'Middle shelf 12', 'Upper shelf 6']);
 });
 
 test('an oven with one setup has nothing that stays put, and one with no shelves has no inside', () => {
@@ -109,35 +109,35 @@ test('what becomes of a shelf when the setup changes: it stays put, is in the sa
   assert.deepEqual(whenMoving(oven, 'below', 'below-base'), { kind: 'stays', setups: ['Two shelves', 'Tall above', 'One shelf'] });
   assert.deepEqual(whenMoving(oven, 'below', 'below-upper'), { kind: 'moves', setups: [] });
   // A fifth setup with the middle shelf where "Two shelves" has it.
-  oven.setups.push({ id: 'five', name: 'Three', how: '', shelves: [{ id: 'five-middle', name: 'Middle shelf', headroomCm: 15, crisps: true }, { id: 'five-base', name: 'Base shelf', headroomCm: 11.5, crisps: false }] });
+  oven.setups.push({ id: 'five', name: 'Three', how: '', shelves: [{ id: 'five-middle', name: 'Middle shelf', headroomCm: 17, crisps: true }, { id: 'five-base', name: 'Base shelf', headroomCm: 12.5, crisps: false }] });
   assert.deepEqual(whenMoving(oven, 'five', 'five-middle'), { kind: 'same', setups: ['Two shelves'] });
   assert.deepEqual(names(placesOfOven(oven).filter((p) => p.every)), ['Base shelf']);
-  assert.deepEqual(placesOfOven(oven).map((p) => [p.name, p.depthCm]), [['Middle shelf', 15], ['Base shelf', 26.5], ['Upper shelf', 5], ['Lower shelf', 21]]);
+  assert.deepEqual(placesOfOven(oven).map((p) => [p.name, p.depthCm]), [['Middle shelf', 17], ['Base shelf', 29.5], ['Upper shelf', 6], ['Lower shelf', 23]]);
 });
 
 test('for a shelf, every piece of kit but pans fits, is too tall for it, or is too big for the oven', () => {
   const oven = bottom(), kit = homeKit(), shelf = (setup, id) => oven.setups.find((x) => x.id === setup).shelves.find((s) => s.id === id);
   const upper = fitsOn(oven, shelf('below', 'below-upper'), kit);
-  assert.deepEqual(names(upper.fits), ['MC 42 medium', 'MC 42 shallow (1)', 'MC 42 shallow (2)']);
-  assert.deepEqual(names(upper.tooTall), ['MC 42 deep', 'LC 33 deep', 'LC 40 oval casserole', 'LC 36 oval casserole']);
-  assert.deepEqual(names(upper.tooBig), ['LC 37 cast iron']);
+  assert.deepEqual(names(upper.fits), ['QZ 90 medium', 'QZ 90 shallow (1)', 'QZ 90 shallow (2)']);
+  assert.deepEqual(names(upper.tooTall), ['QZ 90 deep', 'WX 30 deep', 'WX 60 oval casserole', 'WX 70 oval casserole']);
+  assert.deepEqual(names(upper.tooBig), ['WX 50 cast iron']);
   const base = fitsOn(oven, shelf('below', 'below-base'), kit);
-  assert.deepEqual([names(base.tooTall), names(base.tooBig), base.fits.length], [[], ['LC 37 cast iron'], 7]);
+  assert.deepEqual([names(base.tooTall), names(base.tooBig), base.fits.length], [[], ['WX 50 cast iron'], 7]);
   // A piece exactly as tall as the headroom fits; a pan is in none of the lists.
-  const exact = fitsOn(oven, { headroomCm: 7 }, kit);
-  assert.ok(names(exact.fits).includes('MC 42 deep'));
+  const exact = fitsOn(oven, { headroomCm: 8 }, kit);
+  assert.ok(names(exact.fits).includes('QZ 90 deep'));
   assert.ok(![...exact.fits, ...exact.tooTall, ...exact.tooBig].some((x) => x.kind === 'pan'));
 });
 
 test('for a piece of kit, the ovens where it fits on at least one shelf of one setup, and why if there are none', () => {
   const kitchen = { ovens: homeOvens() }, piece = (name) => homeKit().find((x) => x.name === name);
   const said = (name) => { const f = ovensFor(kitchen, piece(name)); return [names(f.ovens), f.why]; };
-  assert.deepEqual(said('LC 33 deep'), [['Top oven', 'Bottom oven', 'Combi microwave'], null]);
-  assert.deepEqual(said('LC 40 oval casserole'), [['Bottom oven'], null]);
-  assert.deepEqual(said('LC 37 cast iron'), [[], 'big']);
+  assert.deepEqual(said('WX 30 deep'), [['Top oven', 'Bottom oven', 'Combi microwave'], null]);
+  assert.deepEqual(said('WX 60 oval casserole'), [['Bottom oven'], null]);
+  assert.deepEqual(said('WX 50 cast iron'), [[], 'big']);
   // Too tall for every shelf, though it would go in on its width and depth.
-  assert.deepEqual(ovensFor(kitchen, { ...piece('LC 33 deep'), heightCm: 40 }).why, 'tall');
+  assert.deepEqual(ovensFor(kitchen, { ...piece('WX 30 deep'), heightCm: 40 }).why, 'tall');
   // An oven that only microwaves has no shelf to fit on, and isn't one of the ovens counted.
   kitchen.ovens[2].kind = 'none';
-  assert.deepEqual([names(ovensFor(kitchen, piece('LC 33 deep')).ovens), ovensFor(kitchen, piece('LC 33 deep')).of], [['Top oven', 'Bottom oven'], 2]);
+  assert.deepEqual([names(ovensFor(kitchen, piece('WX 30 deep')).ovens), ovensFor(kitchen, piece('WX 30 deep')).of], [['Top oven', 'Bottom oven'], 2]);
 });

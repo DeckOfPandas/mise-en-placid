@@ -21,9 +21,9 @@ const bad = (P) => P.issues.filter((i) => i.lvl === 'bad').map((i) => i.msg);
 const steps = (plan, n = 0) => plan.items[n].parts[0].steps;
 const kitIds = (plan, n = 0) => steps(plan, n).map((s) => s.kitId ?? null);
 
-// The upper rack has two positions: 11.5 cm under the grill, or 5.5. A tin 6 cm deep only fits the first.
+// The upper rack has two positions: 11 cm under the grill, or 5. A tin 6 cm deep only fits the first.
 const shelves = (id, upper, lower) => ({ id, name: id, how: '', shelves: [{ id: id + '-up', name: 'Upper', headroomCm: upper, crisps: true }, { id: id + '-low', name: 'Lower', headroomCm: lower, crisps: true }] });
-const twoRacks = () => ({ ...plainOven('top', 'Top oven', [], { grills: true }), setups: [shelves('far', 11.5, 20), shelves('near', 5.5, 26)] });
+const twoRacks = () => ({ ...plainOven('top', 'Top oven', [], { grills: true }), setups: [shelves('far', 11, 20), shelves('near', 5, 26)] });
 const TRAYS = [piece('tray', 'bakingTray', 'small', 2), piece('tray4', 'bakingTray', 'small', 4)];
 
 test('a shallow food, baked in a tin and then grilled in the same dish, stays in the tin: closeness no longer moves it to a tray', () => {
@@ -58,8 +58,8 @@ test('three steps in one dish, past a rest and a microwave step: one choice for 
 });
 
 test('if no dish suits both steps, that is broken, and the message names both', () => {
-  // Kept to a tin 6 cm deep, under a grill whose shelf has 5.5 cm: the tin suits the bake but not the grill.
-  const near = plainOven('top', 'Top oven', [['Upper', 5.5], ['Lower', 26]], { grills: true });
+  // Kept to a tin 6 cm deep, under a grill whose shelf has 5 cm: the tin suits the bake but not the grill.
+  const near = plainOven('top', 'Top oven', [['Upper', 5], ['Lower', 26]], { grills: true });
   const one = planned([['Gratin', '13:00', [['Bake', 'oven', 30, { kitId: 'tin1' }], ['Brown the top', 'grill', 6, SAME]], { cm: 4 }]], { ovens: [near], kit: [...TINS, ...TRAYS] });
   assert.deepEqual(bad(one), ['Nowhere fits Gratin: the tin1 suits bake but not brown the top']);
   assert.deepEqual([kitOf(one, 'Bake'), kitOf(one, 'Brown the top'), one.issues[0].ids], ['tin1', null, ['part-Gratin/Bake', 'part-Gratin/Brown the top']]);

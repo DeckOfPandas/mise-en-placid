@@ -698,7 +698,7 @@ export const STRINGS = {
   // In a table, where the row says what it is: the heading of the column of "✕"s, and what each one says aloud.
   'row.remove': 'Remove',
   'row.removeNamed': 'Remove {name}',
-  // A folded oven: "Fan, grill, microwave 900 W · 44 × 37cm inside · 240°C at most".
+  // A folded oven: "Fan, grill, microwave 800 W · 48 × 40cm inside · 250°C at most".
   'oven.sumGrill': 'grill',
   'oven.sumMicrowave': 'microwave',
   'oven.sumInside': '{w} × {d}cm inside',
@@ -834,7 +834,7 @@ export const STRINGS = {
 };
 
 // A kit, shelf or setup name inside a line loses its first capital, and only that. A name whose first word is in
-// capitals keeps it: "MC 42 deep". One capital alone is an ordinary word ("A big tin"); a capital and a digit isn't.
+// capitals keeps it: "QZ 90 deep". One capital alone is an ordinary word ("A big tin"); a capital and a digit isn't.
 export const within = (name) => {
   const s = String(name), first = s.trim().split(/\s/, 1)[0];
   const capitals = !/\p{Ll}/u.test(first) && first.replace(/[^\p{Lu}\d]/gu, '').length > 1;

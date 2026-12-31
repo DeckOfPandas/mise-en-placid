@@ -78,17 +78,17 @@ test('a new shelf goes first, with half the headroom of the shelf that was first
   const { doc, kitchen, bot } = home(), two = bot.setups[0], was = depths(bot)[0];
   const added = k.addShelf(doc, kitchen.id, bot.id, two.id);
   assert.equal(two.shelves[0], added);
-  assert.deepEqual(shelves(two), ['Shelf 7.5', 'Middle shelf 7.5', 'Base shelf 10']);
-  assert.equal(depths(bot)[0], 'Shelf 7.5, ' + was);
+  assert.deepEqual(shelves(two), ['Shelf 8.5', 'Middle shelf 8.5', 'Base shelf 11']);
+  assert.equal(depths(bot)[0], 'Shelf 8.5, ' + was);
   // An odd headroom splits without losing any of it.
-  two.shelves[0].headroomCm = 5.5;
+  two.shelves[0].headroomCm = 6.5;
   k.addShelf(doc, kitchen.id, bot.id, two.id);
-  assert.deepEqual(shelves(two).slice(0, 2), ['Shelf 2.75', 'Shelf 2.75']);
+  assert.deepEqual(shelves(two).slice(0, 2), ['Shelf 3.25', 'Shelf 3.25']);
   // In an empty setup the new shelf gets the whole inside.
   const one = bot.setups[3];
   one.shelves = [];
   k.addShelf(doc, kitchen.id, bot.id, one.id);
-  assert.deepEqual(shelves(one), ['Shelf 26.5']);
+  assert.deepEqual(shelves(one), ['Shelf 29.5']);
   // With no setup named it goes in the oven's first.
   assert.ok(two.shelves.includes(k.addShelf(doc, kitchen.id, bot.id)));
 });
@@ -101,8 +101,8 @@ test('a shelf moves one place within its setup, keeping its id and headroom, and
   assert.deepEqual(two.shelves, [middle, base], 'expected no move past the top');
   k.moveShelf(doc, kitchen.id, bot.id, middle.id, 1);
   assert.deepEqual(two.shelves, [base, middle]);
-  assert.deepEqual(shelves(two), ['Base shelf 10', 'Middle shelf 15']);
-  assert.deepEqual(bot.setups.slice(1).map(shelves), [['Upper shelf 5', 'Base shelf 21'], ['Lower shelf 21', 'Base shelf 5.5'], ['Base shelf 26']], 'expected the other setups untouched');
+  assert.deepEqual(shelves(two), ['Base shelf 11', 'Middle shelf 17']);
+  assert.deepEqual(bot.setups.slice(1).map(shelves), [['Upper shelf 6', 'Base shelf 23'], ['Lower shelf 23', 'Base shelf 6.5'], ['Base shelf 29']], 'expected the other setups untouched');
   assert.equal(k.canMoveShelf(doc, kitchen.id, bot.id, 'no-such-shelf', 1), false);
 });
 
@@ -110,16 +110,16 @@ test('a new setup starts with the shelves that stay, each with the headroom that
   const { doc, kitchen, bot } = home(), ids = bot.setups.flatMap((x) => [x.id, ...x.shelves.map((s) => s.id)]);
   const made = k.addSetup(doc, kitchen.id, bot.id, { stays: [place(bot, 'Base shelf')], name: ' Three thin shelves ', how: ' Both racks in ' });
   assert.equal(bot.setups.at(-1), made);
-  assert.deepEqual([made.name, made.how, shelves(made)], ['Three thin shelves', 'Both racks in', ['Base shelf 26.5']]);
+  assert.deepEqual([made.name, made.how, shelves(made)], ['Three thin shelves', 'Both racks in', ['Base shelf 29.5']]);
   assert.equal(made.shelves[0].crisps, false, 'expected the shelf to crisp as it does in the other setups');
   assert.deepEqual(bot.setups.flatMap((x) => [x.id, ...x.shelves.map((s) => s.id)]).slice(0, ids.length), ids, 'expected every id there before to be unchanged');
   assert.equal(new Set(bot.setups.flatMap((x) => x.shelves.map((s) => s.id))).size, bot.setups.flatMap((x) => x.shelves).length);
-  assert.equal(depths(bot).at(-1), 'Base shelf 26.5');
+  assert.equal(depths(bot).at(-1), 'Base shelf 29.5');
   // Two that stay: the upper at its deepest, then the base the rest of the way down.
-  assert.deepEqual(shelves({ shelves: k.shelvesThatStay(bot, [place(bot, 'Base shelf'), place(bot, 'Middle shelf')]) }), ['Middle shelf 15', 'Base shelf 11.5']);
+  assert.deepEqual(shelves({ shelves: k.shelvesThatStay(bot, [place(bot, 'Base shelf'), place(bot, 'Middle shelf')]) }), ['Middle shelf 17', 'Base shelf 12.5']);
   // None ticked: one shelf as tall as the inside. No name: "Setup 6".
   const bare = k.addSetup(doc, kitchen.id, bot.id);
-  assert.deepEqual([bare.name, shelves(bare)], ['Setup 6', ['Shelf 26.5']]);
+  assert.deepEqual([bare.name, shelves(bare)], ['Setup 6', ['Shelf 29.5']]);
 });
 
 test('the first time an oven gets a second setup, the one already there becomes "Setup 1"', () => {
@@ -127,7 +127,7 @@ test('the first time an oven gets a second setup, the one already there becomes 
   const made = k.addSetup(doc, kitchen.id, combi.id, { stays: [place(combi, 'Base')] });
   assert.deepEqual(combi.setups.map((x) => x.name), ['Setup 1', 'Setup 2']);
   assert.equal(combi.setups[0], only);
-  assert.deepEqual(shelves(made), ['Base 21.5']);
+  assert.deepEqual(shelves(made), ['Base 20']);
   assert.equal(k.addSetup(doc, kitchen.id, 'no-such-oven'), null);
 });
 

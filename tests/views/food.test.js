@@ -281,7 +281,7 @@ test('"Goes in" is a line under the fields: a tick and where, or the broken badg
 // A kitchen of three zones and a bridge, with a frying pan, a casserole and two saucepans.
 const ZONES = [{ id: 'tl', name: 'Top left', note: 'low power' }, { id: 'tr', name: 'Top right', note: '' }, { id: 'both', name: 'Bridge', note: '', occupies: ['tl', 'tr'] }];
 const HOB_KIT = [...TINS, { id: 'fry', name: 'Large frying pan', kind: 'fryingPan', size: 'large' }, piece('pot', 'casserole', 'small', 12),
-  { id: 'medium', name: 'Medium Ingenio saucepan', kind: 'pan', size: 'medium' }, { id: 'large', name: 'Large stock pot', kind: 'pan', size: 'large' }];
+  { id: 'medium', name: 'Medium saucepan', kind: 'pan', size: 'medium' }, { id: 'large', name: 'Large stock pot', kind: 'pan', size: 'large' }];
 const hobDay = (foods) => { const { doc, plan } = meal(foods, { zones: ZONES, kit: HOB_KIT }); return { doc, plan, P: compute(doc, plan, OFF_DAY) }; };
 const goesLine = (day, name, id) => { const ed = editor(card(day, name, { opened: { kind: 'step', id } })); return ed.slice(ed.indexOf('<p class="goes">'), ed.indexOf('<div class="edacts">')).trim(); };
 
@@ -295,7 +295,7 @@ test('the hob groups: "Which zone" starts with "Placido decides", then every zon
   assert.deepEqual(options(ed('Sweat'), 'hobZoneId'), ['Placido decides', 'Top left (low power)', 'Top right', 'Bridge']);
   assert.deepEqual([chosen(ed('Sweat'), 'hobZoneId'), chosen(ed('Warm'), 'hobZoneId')], ['Placido decides', 'Bridge']);
   // In the kit's own order. A tin isn't offered on the hob, and a pan or frying pan isn't offered in an oven.
-  assert.deepEqual(options(ed('Sweat'), 'kitId'), ['Nothing', 'Placido decides', 'Large frying pan', 'pot', 'Medium Ingenio saucepan', 'Large stock pot']);
+  assert.deepEqual(options(ed('Sweat'), 'kitId'), ['Nothing', 'Placido decides', 'Large frying pan', 'pot', 'Medium saucepan', 'Large stock pot']);
   assert.match(ed('Sweat'), /<label class="f grow">Cooks in<select data-edit="step" data-id="Sweat" data-field="kitId"><option value="" selected>Nothing<\/option><option value="auto">Placido decides<\/option>/);
   assert.deepEqual([chosen(ed('Sweat'), 'kitId'), chosen(ed('Warm'), 'kitId')], ['Nothing', 'Large frying pan']);
   // Nor is a frying pan a dish for the oven step after it to stay in.
@@ -321,14 +321,14 @@ test('"Goes on" is the result line of every hob step: the zone, and the pan if i
   const day = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'auto', kitId: 'auto', minSize: 'small' }], ['Cool', 'rest', 5], ['Warm', 'hob', 5, { hobZoneId: 'auto', kitId: null }]]],
     ['Sprouts', '13:00', [['Char', 'hob', 5, { hobZoneId: 'tr', kitId: 'fry' }]]], ['Fish', '13:30', [['Poach', 'hob', 5, { hobZoneId: 'both', kitId: null }]]]]);
   const line = (words) => `<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Goes on:</b> ${words}</span></p>`;
-  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, in the medium Ingenio saucepan'));
+  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, in the medium saucepan'));
   assert.equal(goesLine(day, 'Sauce', 'Warm'), line('Top left'));
   assert.equal(goesLine(day, 'Sprouts', 'Char'), line('Top right, in the large frying pan'));
   assert.equal(goesLine(day, 'Fish', 'Poach'), line('Bridge'));
   // Nothing in the editor, or in its row, says who chose.
   for (const [name, id] of [['Sauce', 'Sweat'], ['Sprouts', 'Char']]) assert.doesNotMatch(text(goesLine(day, name, id)), /Placido|pinned|by hand/i);
   const rows = (name) => [...card(day, name).matchAll(/<span class="rd(?: rkind)?">(.*?)<\/span>/g)].map((m) => text(m[1])).filter(Boolean);
-  assert.deepEqual([rows('Sauce'), rows('Sprouts')], [['Top left · medium Ingenio saucepan', 'Resting or waiting', 'Top left'], ['Top right · large frying pan']]);
+  assert.deepEqual([rows('Sauce'), rows('Sprouts')], [['Top left · medium saucepan', 'Resting or waiting', 'Top left'], ['Top right · large frying pan']]);
 });
 
 test('with nowhere to go or no pan, the issue is in the result line\'s place, and at the top of the food', () => {

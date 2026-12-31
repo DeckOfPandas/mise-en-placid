@@ -56,7 +56,7 @@ function pictureHTML(inside, setup, small = false) {
 /* ---------- what fits ---------- */
 
 // Names in a line: up to three, then "and 2 more". One that differs from the one before it only by its number is
-// its number alone: "MC 42 shallow (1) and (2)".
+// its number alone: "QZ 90 shallow (1) and (2)".
 function named(pieces) {
   const numbered = (name) => /^(.*\S)\s*(\(\d+\))$/.exec(name), shown = pieces.slice(0, NAMED).map((x) => String(x.name));
   const said = shown.map((name, i) => {
@@ -87,7 +87,7 @@ function kitFits(kitchen, piece) {
 
 /* ---------- an oven ---------- */
 
-// "Fan, grill, microwave 900 W · 44 × 37cm inside · 240°C at most"
+// "Fan, grill, microwave 800 W · 48 × 40cm inside · 250°C at most"
 function ovenSummary(o) {
   const does = [can(o, 'roast') ? t('ovenKind.' + o.kind) : '', o.grills ? t('oven.sumGrill') : '', o.microwaves ? [t('oven.sumMicrowave'), wattsText(o)].filter(Boolean).join(' ') : ''].filter(Boolean);
   return [cap(does.join(', ')), t('oven.sumInside', { w: num(o.widthCm), d: num(o.depthCm) }), can(o, 'roast') && +o.maxDialC > 0 ? t('oven.sumMax', { c: num(o.maxDialC) }) : ''].filter(Boolean).join('\u00a0· ');

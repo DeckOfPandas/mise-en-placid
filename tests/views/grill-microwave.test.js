@@ -43,16 +43,16 @@ test('a grill step\'s row: "Top oven, upper · grill · small1"; a microwave ste
   assert.deepEqual([rowOf(none, 'Toast: grill').sub, rowOf(none, 'Peas: microwave').sub], ['Grill · nowhere to grill yet', 'Microwave · no microwave yet']);
 });
 
-test('names inside a row: a tin called "MC 42 shallow (1)" keeps its capitals, and "Small roasting tin" loses its first', () => {
+test('names inside a row: a tin called "QZ 90 shallow (1)" keeps its capitals, and "Small roasting tin" loses its first', () => {
   const named = (name) => {
     const { doc, plan } = roasts([FOODS[1]], [top()]);
     for (const k of doc.kit) if (k.id.startsWith('small')) k.name = name;
     const P = compute(doc, plan, OFF_DAY), toast = rowOf(planRows(plan, P), 'Toast: grill');
     return [toast.detail, text(stepSheetHTML(P, P.blocks.find((b) => b.step.id === 'Toast').key))];
   };
-  const [caps, sheet] = named('MC 42 shallow (1)');
-  assert.equal(caps, 'Top oven, upper · grill · MC 42 shallow (1)');
-  assert.match(sheet, /in the MC 42 shallow \(1\)/);
+  const [caps, sheet] = named('QZ 90 shallow (1)');
+  assert.equal(caps, 'Top oven, upper · grill · QZ 90 shallow (1)');
+  assert.match(sheet, /in the QZ 90 shallow \(1\)/);
   const [plain, sheet2] = named('Small roasting tin');
   assert.equal(plain, 'Top oven, upper · grill · small roasting tin');
   assert.match(sheet2, /in the small roasting tin/);
