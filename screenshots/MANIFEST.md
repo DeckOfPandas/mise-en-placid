@@ -128,7 +128,7 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `plan-shelves-by-oven-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | yes | Plan, ordered by oven, with a double oven whose shelves move. |
 | `plan-oven-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, ordered by oven: an oven's sheet, with its shelf and heat rows, each with its stops. |
 | `plan-step-sheet-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Plan, ordered by oven: a step's sheet, which starts with its row and its stops, with their words. |
-| `kitchen-grill-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven that roasts, grills and microwaves at 900 W. |
+| `kitchen-grill-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Kitchen: an oven that roasts, grills and microwaves at 800 W. |
 | `food-step-grill-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a grill step (the pigs in blankets). |
 | `food-step-hob-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a hob step, its zone and its pan left to Placido (the roast potatoes' parboil). |
 | `food-step-microwave-<size>-<scheme>.png` | 1366, 1024, 390 | WebKit | viewport | Food: the step editor for a microwave step (reheating the bread sauce). |

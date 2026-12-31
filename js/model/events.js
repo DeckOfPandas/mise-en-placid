@@ -193,7 +193,7 @@ export function ovenEvents(P, issue) {
       const stuck = inside.some((r) => earlier(r.b, m.b) && r.b.end > m.b.start && !canStay(places, r, m.setup));
       shelves(m.b, m.setup, offBefore.has(m.b) ? turnedOn(m.b) : stuck ? m.b.start : Math.max(m.last?.end ?? -1e9, m.prev.start), true);
       const gap = m.last ? m.b.start - m.last.end : turn.move;
-      if (gap < turn.move) issue('warn', t('issue.setupShort', { gap, oven: o.name, a: m.last.unit.title, b: m.b.unit.title }), [m.last.key, m.b.key]);
+      if (gap < turn.move) issue('warn', t('issue.setupShort', { n: gap, oven: o.name, a: m.last.unit.title, b: m.b.unit.title }), [m.last.key, m.b.key]);
     }
     extras.splice(first, 0, ...moved);
   }
@@ -228,7 +228,7 @@ export function kitEvents(P, issue) {
       if (a.unit === b.unit || b.start < a.end || x.noWash) continue;
       const gap = b.start - a.end;
       extras.push({ type: 'wash', kit: x, at: a.end, end: b.start, id: `wash:${x.id}:${a.step.id}`, text: t('event.wash', { kit: x.name }), detail: t('event.washDetail', { a: a.unit.title, b: b.unit.title, at: b.start }), needed: { b: b.unit.title, at: b.start } });
-      if (gap < 10) issue('warn', t('issue.washShort', { gap, kit: x.name, a: a.unit.title, b: b.unit.title }), [a.key, b.key]);
+      if (gap < 10) issue('warn', t('issue.washShort', { n: gap, kit: x.name, a: a.unit.title, b: b.unit.title }), [a.key, b.key]);
     }
   }
   return extras;

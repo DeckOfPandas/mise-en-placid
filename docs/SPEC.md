@@ -113,7 +113,7 @@ This is the source of truth on the day. It answers "what's happening, and what's
     2. **the band**: "7 not confirmed" and **Everything up to now went to plan**, whenever a job isn't confirmed besides the one on the Next line. When the broken box and a late band are showing too, its button says **All to plan**
     3. **the Next line**: at most one job that isn't confirmed (see "On the day")
     4. the next two things, each with its time, a large instruction and a smaller detail
-    5. **could do**: up to three early-able jobs whose window is open, then every any-time job, each with its stops and "(any time)".
+    5. **could do**: up to three early-able jobs whose window is open, then every any-time job, each with its stops and "(any time)". A dot between two jobs stays with the job before it: it never starts a line.
   - **The day bar**, in one layout. On the left, what the plan is:
     - the **meal's name**, edited in place: a field with the solid underline Food's names have, and no pen. A new or copied plan selects its name, ready to type over
     - its **date**, edited in place: "Fri 25 Dec" until it's tapped, then a date field, and words again once the field is left. A plan with no date says **Date**, a quiet link that turns into the field
@@ -269,7 +269,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 **Placido's verdict** is his bubble, with his face, in the first person. Only one bubble shows at a time: while he is proposing a fix, that is the bubble.
 
 - "I chose an oven, shelf and kit for 6 steps, and nothing clashes." or "… but 2 things clash." He counts oven and grill steps where he chose the oven, the kit, or both; a microwave step has no shelf or kit to choose.
-- Then the pinned steps by name, each a quiet link that opens that step: "One is pinned: Cauliflower cheese, bake is staying in LC 33 deep." Up to three are named, then "and 2 more". A step is pinned when its oven or its kit is kept to one; a step in the same dish as the one before isn't.
+- Then the pinned steps by name, each a quiet link that opens that step: "One is pinned: Cauliflower cheese, bake is staying in WX 30 deep." Up to three are named, then "and 2 more". A step is pinned when its oven or its kit is kept to one; a step in the same dish as the one before isn't.
 - **Unpin it and let me choose**, or "Unpin all 3 and let me choose".
 - Under the bubble: the **broken box**, like Plan's, when something is broken, then the list of clashes ("!") and "Check this" items ("?"). Nothing is listed when there's nothing to say.
 - If nothing fits, the fix box offers a **suggestion** with a **Make it so** button, as on Plan.
@@ -301,16 +301,16 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 **A step's editor** is headed "Step 1 of the chestnuts: Roast", or "Step 1 of finishing: Carve", with the step's mark, and ↑ ↓ to move the step within its part. Its fields are in groups, and a group with nothing in it is left out:
 
 - **WHAT**, for every kind: **Kind of step** (by hand, in the oven, under the grill, in the microwave, on the hob, resting or waiting), **Name**, **Takes (mins)**, **Can start early from** (a time of day, optional). By hand and resting steps have only this group.
-- **OVEN**, in the oven: **Which oven** (Placido decides, or one of them), **°C, fan**, **Wants crisping**. Under the grill: which oven, from those that grill. In the microwave: which oven, from those that microwave, each with its power ("Single oven (900 W)").
+- **OVEN**, in the oven: **Which oven** (Placido decides, or one of them), **°C, fan**, **Wants crisping**. Under the grill: which oven, from those that grill. In the microwave: which oven, from those that microwave, each with its power ("Single oven (800 W)").
   - **Which oven** lists the ovens that can do that kind of step, and the one the step is pinned to if it can't, so that the pin can be seen and changed.
 - **HOB**, on the hob: **Which zone**: "Placido decides", then every zone of the kitchen by its name and note, bridged zones included. A new hob step starts on "Placido decides".
 - **KIT**, for oven, grill and hob steps: **Cooks in**, one choice.
-  - Oven and grill: "Same dish as step 3: LC 33 deep" when there's a dish before it in its part to stay in, then "Placido decides", then each piece of kit. **What kind** (roasting tin, tin or tray, baking tray, ovenproof dish, casserole, plates, anything ovenproof) and **At least** (small, medium, large) show only under "Placido decides".
+  - Oven and grill: "Same dish as step 3: WX 30 deep" when there's a dish before it in its part to stay in, then "Placido decides", then each piece of kit. **What kind** (roasting tin, tin or tray, baking tray, ovenproof dish, casserole, plates, anything ovenproof) and **At least** (small, medium, large) show only under "Placido decides".
   - Hob: "Nothing", then "Placido decides", then every pan, frying pan and casserole. **At least** (small, medium, large) shows only under "Placido decides", which starts on small; there is no "What kind", because he chooses only pans. A new hob step starts on "Nothing", unless the step before it in its part, or in its food's finishing steps, is a hob step: then it starts with that step's pan, or "Placido decides" with the same "At least".
   - A microwave step has no kit.
 - **Reminders,** under the groups: [Baste] after / every … mins, each with a bare "✕". A by-hand step has none.
 - **Goes in:** a line with the "✓" badge and where Placido put it ("Double oven, lower shelf, large roasting tin"), or the "!" badge and why nowhere fits.
-- **Goes on:** the same line for a hob step: "Top left, in the medium Ingenio saucepan", or "Top left" for a step in nothing, or the "!" badge and the issue when there is no zone or no pan for it. The line, the step's row, the Plan and the Cook page say the zone and the pan in the same words whoever chose them: nothing marks which.
+- **Goes on:** the same line for a hob step: "Top left, in the medium saucepan", or "Top left" for a step in nothing, or the "!" badge and the issue when there is no zone or no pan for it. The line, the step's row, the Plan and the Cook page say the zone and the pan in the same words whoever chose them: nothing marks which.
 - Its foot: **✕ Remove this step** at the left end, then **Undo changes**, **+ Add a reminder** and, at the right end, **Done** (the editor's one primary button). Where the foot wraps on a narrow screen, **Done** is still last and on the right. That is their order in the page too, so Tab follows it.
 
 **About the part:** **Name**, **Where is it?**, **Needed for**, **Required this many mins before serving**, **Can sit for (mins)**, **Made ahead as**, **How tall is it? (cm)**, with ← → to move the part along the tabs, and a foot like a step's: **✕ Remove this part** at the left end, **Undo changes** and **Done** at the right. A food of one part has no name for it, no "Needed for", no arrows and no removal. Finishing steps have only when they're ready and how long they sit. Where there is a **Name**, the title "About the chestnuts" can be pressed: a tap on it, or Enter or Space with the focus on it, puts the cursor in **Name** with the name selected, as pressing the chosen tab does while About is open. It is a button inside the editor's heading, and the name in it is underlined as a name typed in place is. With no **Name** (a food's only part, and the finishing steps) the title is plain words.
@@ -342,7 +342,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
 - **Kitchens are tabs** joined to one panel. Each tab has the kitchen's name and one line: "Christmas dinner cooks here", "Christmas dinner and Boxing Day cook here", "3 plans cook here" or "No plans cook here yet". **+ Add a kitchen** follows the tabs.
 - **The panel's head:** the kitchen's name, typed in place; **Copy this kitchen**; **✕ Remove this kitchen** when there is more than one.
 - **Ovens**, each a card that folds, then **+ Add an oven**. More than one can be open. A new oven starts open, and so does a kitchen's only oven. What is open, and which setup an oven shows, belong to the page: they aren't saved.
-  - **Folded:** the whole card is one button: the oven's name, one line ("Fan, grill, microwave 900 W · 44 × 37cm inside · 240°C at most"), and a small picture of each shelf setup with its name.
+  - **Folded:** the whole card is one button: the oven's name, one line ("Fan, grill, microwave 800 W · 48 × 40cm inside · 250°C at most"), and a small picture of each shelf setup with its name.
   - **Open:** the name, typed in place, and **✕ Remove Bottom oven**. Then one row: **Roasts** (Fan, Conventional, Doesn't roast), **Grills**, **Microwaves**, **Microwave power (W)** for one that microwaves (blank, hinted "not known", when it isn't), **Inside width (cm)**, **Inside depth (cm)** (faint hints "wall to wall", "door to back wall"), and **Hottest it goes (°C)** and **Heats up from cold in (mins)** for one that roasts.
   - **Heats up from cold in** is 10 unless it's changed, and blank means 10, shown faintly. The oven's "turn on" row comes that long before its first food. A hot oven is turned up 5 minutes before the next food and turned down as it goes in.
   - **Hottest it goes**, blank for none, is the number on the oven's own dial. Placido never puts a hotter step there (for a conventional oven he compares it with the fan temperature plus 20). "Nowhere fits" says when temperature is the reason, and a step pinned to an oven that doesn't go hot enough is a clash that says so.
@@ -352,7 +352,7 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
   - **The pictures are the tabs:** a setup's name over its picture, the chosen one joined to the panel below, then **+ Add a shelf setup**. Where the tabs and the button don't fit on one line, the button goes under the setup's panel, at its left, so it is never scrolled out of sight; the tabs still scroll sideways by themselves when they alone don't fit. An oven with one setup shows its one picture with no name.
   - **The panel**, with more than one setup: **Name of this setup**, **How to set it** ("Upper rack on the middle runner") and **✕ Remove this setup**, which asks first. Then a table of its shelves, top first: **Order** (↑ ↓), **Shelf**, **Headroom (cm)**, **Crisps well**, **When moving**, **What fits**, and a bare "✕".
   - **When moving**, only with more than one setup: **Stays put** (the place is in every setup), "Same place in Two shelves" (in some), or "↕ Moves".
-  - **What fits** is one sentence about every piece of kit but pans, the shorter list winning: "Everything is fine.", "Only MC 42 medium, MC 42 shallow (1) and (2).", "Everything but LC 37 cast iron, which is too big for this oven.", "Everything but LC 36 oval casserole and 2 more, which are too tall.", or "Nothing fits here." with the "?" badge. Up to three pieces are named for each reason. A piece fits when it goes in the oven alone on its width and depth and is no taller than the shelf's headroom (`fitsOn()`).
+  - **What fits** is one sentence about every piece of kit but pans, the shorter list winning: "Everything is fine.", "Only QZ 90 medium, QZ 90 shallow (1) and (2).", "Everything but WX 50 cast iron, which is too big for this oven.", "Everything but WX 70 oval casserole and 2 more, which are too tall.", or "Nothing fits here." with the "?" badge. Up to three pieces are named for each reason. A piece fits when it goes in the oven alone on its width and depth and is no taller than the shelf's headroom (`fitsOn()`).
   - **↑ ↓** move a shelf one place within its setup; each keeps its own headroom. One with nowhere to go is disabled, and the focus stays on the button.
   - **+ Add a shelf** puts the new shelf first, at the top, with half the headroom of the shelf that was first, which keeps the other half, so the shelves below stay where they were. In an empty setup it gets the whole inside.
   - Under the table, when a shelf stays put: "Base shelf is in every setup, so food on it stays in while the others move." In an oven that grills: "The top shelf is the one under the grill."
@@ -364,9 +364,9 @@ Top to bottom: Placido's verdict, the plan's panel, the menu, and the table and 
   - A piece that only some plans use, because it was loaded with them, says so under its name: "Only Boxing Day uses this."
   - **Fits, in this kitchen:** "Every oven", or the ovens by name ("Top oven and Bottom oven"), or "No oven here: too big" or "No oven here: too tall" with the "?" badge. An oven counts when the piece fits on at least one shelf of one of its setups (`ovensFor()`); one that only microwaves has no shelves and isn't counted.
   - **+ Add a tin or dish** and **+ Add a pan**, which adds a pan; its Type makes it a frying pan.
-- **The same tin twice.** Two pieces look like one when they are the same kind and their names match but for capitals, outer spaces and a "(loaded …)" ending. One band above the table asks about the first such pair: "LC 33 deep is here twice, 33 × 26 × 6cm and 33 × 26 × 5cm. Is that one tin?", with **Make them one** and **They're two**.
+- **The same tin twice.** Two pieces look like one when they are the same kind and their names match but for capitals, outer spaces and a "(loaded …)" ending. One band above the table asks about the first such pair: "WX 30 deep is here twice, 34 × 25 × 7cm and 34 × 25 × 6cm. Is that one tin?", with **Make them one** and **They're two**.
   - **Make them one:** if they measure differently the band asks "Which measurements are right?", with a button for each, and "Not now". Then one entry stays, with those measurements, for every plan; every step that used either uses it, pins and where Placido last put things included. Plans that used the other may now place things differently.
-  - **They're two:** the second gets a name of its own, "LC 33 deep (2)".
+  - **They're two:** the second gets a name of its own, "WX 30 deep (2)".
 - No words on the page say "you" or "your".
 - Sizes start as placeholders. Helen will measure.
 
@@ -436,7 +436,7 @@ Once it has loaded, the app opens with no network. Online, it looks for a newer 
 Every removal opens a box that names exactly what's going, adds any knock-on effect, and offers **Keep it**, first and pink, or **Remove**. Focus starts on **Keep it**. The word is always "remove". Examples:
 
 - "Remove step 2 ("Roast") from Turkey?"
-- "Remove the “Glaze” reminder on Ham? The glaze is needed for it, and will be needed for serving instead." A step, a reminder or a part that another part is needed for says so, naming each part: "The glaze and the marmalade are needed for it, …". For a part, that is any of its steps or reminders, after "All its steps go with it."
+- "Remove the “Glaze” reminder on Ham? The glaze will be needed for serving instead." A step, a reminder or a part that another part is needed for says so, naming each part: "The glaze and the marmalade will be needed for serving instead." For a part, that is any of its steps or reminders, after "All its steps go with it."
 - "Remove the finishing steps of Turkey? “Finish and serve” has 2 steps, and they all go."
 - "Remove the kitchen "Mum's"? Plans cooking in it will switch to Home."
 - "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
@@ -479,12 +479,12 @@ The plan shows each job at its **latest** start. That's honest, but not placid. 
 - **A grill step** is like an oven step with no temperature. It goes only in an oven that grills, on the top shelf of a setup (the first listed), as close under the grill as the food and its kit fit. Two grill steps can share that shelf if their kit fits side by side.
 - **A microwave step** has minutes and an oven. It takes the whole oven for its length, and prefers one that hasn't roasted or grilled in the 30 minutes before.
 - **Clashes:** "The Top oven can't grill Toast while Ham roasts"; "The Top oven can't microwave Peas while Ham is in it"; a step pinned to an oven that can't grill, or can't microwave; no oven that can; no top shelf with room.
-- **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 900 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
+- **The rows' detail lines:** grill "Top oven, upper shelf · grill · small roasting tin"; microwave "Top oven · 800 W", or just the oven when its power is blank. On Plan the kind comes first, as for other steps: "Grill · Top oven, upper shelf · grill · small roasting tin". Kit names are lower case there, as on oven rows.
 - **The grill's own row:** "Top oven: turn the grill on", 5 minutes before the first grill step of a run, worded and ticked like the other oven rows; on Plan, under the oven's name, "Turn the grill on"; in Plan's Next lines, "Turn the Top oven grill on". Then "turn off", or the next roast's turn-on row (PLANNER.md, section 4, has the rules). A microwave step has no rows of its own.
-- **Too little time to heat:** a roast that follows a grill or microwave step in its oven by less than the oven takes to heat from cold is a "Check this": "Only 5 mins to heat the Top oven after Toast".
+- **Too little time to heat:** a roast that follows a grill or microwave step in its oven by less than the oven takes to heat from cold is a "Check this": "Only 5 mins to heat the Top oven after Toast", or with none at all, "No time to heat the Top oven after Toast".
 - **Next lines:** "Toast under the Top oven grill" and "Peas into the Top oven to microwave", then for each "… out of the Top oven". In cook mode a step under way has a card to take it out: "Toast: out from under the grill", "Peas: out of the microwave".
 - Both tick, hold, catch up and go "not confirmed" exactly as oven steps do, count as cooking steps for the rule about the first Next card, and are in Placido's fix, its undo and "Unpin it and let me choose".
-- The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 900 W, 5 mins") and offers **Keep it here**.
+- The step sheet says where each is ("Grill: Top oven, upper shelf, under the grill, 10 mins, in the small roasting tin"; "Microwave: Top oven, 800 W, 5 mins") and offers **Keep it here**.
 
 ### Shelf setups
 
@@ -584,7 +584,7 @@ The colour-blind rules are not optional: each status has a shape of its own, wit
 - **All interface text lives in one strings module** (`js/strings.js`), keyed. Helen's wording is now **built into the prototype as its default text**: take every string from `prototype-v0.10.html` (the second argument of each `T(...)` and `Tp(...)` call, and the HTML text), and rename keys to the new words as you go. There's no separate wording file any more.
 - The prototype had a "wording mode" for Helen to rewrite text in place. **It is not part of the product.**
 - Handle singular and plural properly. The prototype says "1 have something pinned by you", which is wrong.
-- Copy style: British English, sentence case, no exclamation marks, numbers as digits. Inside a line, a kit, shelf or setup name loses its first capital when it starts with an ordinary word ("large roasting tin", "tall below") and keeps it when it starts with a word in capitals ("MC 42 deep", "LC 33 deep"). The rest of the name is left as typed: "blue Le Creuset". Times are 24-hour `14:30`. Durations are "mins" in labels and "minutes" in sentences. Temperatures are °C fan.
+- Copy style: British English, sentence case, no exclamation marks, numbers as digits. Inside a line, a kit, shelf or setup name loses its first capital when it starts with an ordinary word ("large roasting tin", "tall below") and keeps it when it starts with a word in capitals ("QZ 90 deep", "WX 30 deep"). The rest of the name is left as typed: "blue Le Creuset". Times are 24-hour `14:30`. Durations are "mins" in labels and "minutes" in sentences. Temperatures are °C fan.
 
 ## Deliberately not built (decided, don't re-add)
 

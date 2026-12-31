@@ -22,7 +22,7 @@ All times are `"HH:MM"` (24-hour, local, no date). All durations are whole minut
       kind: "fan" | "conventional" | "none",                  // how it roasts; "none" never roasts
       grills: true | false,
       microwaves: true | false,
-      microwaveWatts: 900 | null,                             // null = not known
+      microwaveWatts: 800 | null,                             // null = not known
       widthCm, depthCm,                                       // inside, wall to wall
       maxDialC: 230 | null,                                   // the most its own dial goes to; null = no limit
       heatMins: 10 | null,                                    // minutes to heat from cold; null = the usual 10

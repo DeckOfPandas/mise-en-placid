@@ -38,9 +38,9 @@ test('leaving the dish costs 2: with the same dish free, a second one never ties
 });
 
 test('it is a tie-break and no more: under a grill 6 cm closer, a shallow food still moves to a tray', () => {
-  // The upper rack has two positions: 11.5 cm under the grill, or 5.5. A tin 6 cm deep only fits the first.
+  // The upper rack has two positions: 11 cm under the grill, or 5. A tin 6 cm deep only fits the first.
   const shelves = (id, upper, lower) => ({ id, name: id, how: '', shelves: [{ id: id + '-up', name: 'Upper', headroomCm: upper, crisps: true }, { id: id + '-low', name: 'Lower', headroomCm: lower, crisps: true }] });
-  const oven = { ...plainOven('top', 'Top oven', [], { grills: true }), setups: [shelves('far', 11.5, 20), shelves('near', 5.5, 26)] };
+  const oven = { ...plainOven('top', 'Top oven', [], { grills: true }), setups: [shelves('far', 11, 20), shelves('near', 5, 26)] };
   const kit = [...TINS, piece('tray', 'bakingTray', 'small', 2), piece('tray4', 'bakingTray', 'small', 4)];
   // The bake is kept to a tin. The tray saves 6 cm of closeness, which is more than the 2 it costs to change.
   for (const cm of [2, 4]) {
@@ -78,6 +78,11 @@ test('between two foods, using kit again costs what it did: 2, and 5 more with u
     assert.deepEqual([washes(one), worth(one)], [['Wash the tin1'], said], `${gap} mins apart`);
     assert.deepEqual([kitOf(two, 'Roast ham'), kitOf(two, 'Bake pie'), washes(two)], ['tin1', 'tin2', []], 'expected a tin each, with two');
   }
+});
+
+test('too little time to wash says how little: "Only 2 mins", "Only 1 min", and with none "No time"', () => {
+  const tight = (gap) => worth(planned([['Ham', '12:00', [['Roast ham', 'oven', 60]], { cm: 5 }], ['Pie', `12:${30 + gap}`, [['Bake pie', 'oven', 30]], { cm: 5 }]], { kit: TINS.slice(0, 1) }));
+  assert.deepEqual([2, 1, 0].map(tight), [['Only 2 mins to wash the tin1 between Ham and Pie'], ['Only 1 min to wash the tin1 between Ham and Pie'], ['No time to wash the tin1 between Ham and Pie']]);
 });
 
 test('a part and its food\'s finishing steps are two: the same dish in both is used again, with a wash-up', () => {

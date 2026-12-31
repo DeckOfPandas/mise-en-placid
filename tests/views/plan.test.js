@@ -28,6 +28,21 @@ test('the calm day at 11:00: Next is the basting and the potatoes, and "could do
   assert.deepEqual(could.map((b) => `${b.unit.title} by ${hm(b.latest)}`), ['Bread sauce by 12:25', 'Pigs in blankets by 13:00']);
 });
 
+test('in "could do" a dot is inside the last words of the job before it, after a space that can\'t break, and the last job has none', () => {
+  const doc = christmas(), plan = planOf(doc, 'calm'), html = nextHTML(plan, compute(doc, plan, OFF_DAY));
+  const jobs = html.slice(html.indexOf('<span class="cd">') + '<span class="cd">'.length).replace(/<span class="stops".*?<\/button><\/span>/gs, '');
+  const dot = '<span class="cdsep" aria-hidden="true">\u00a0· </span>';
+  assert.equal(jobs, `<span>Bread sauce: infuse the milk with onion and cloves <span class="cdby">by <time class="time">12:25</time>${dot}</span></span>`
+    + `<span>Pigs in blankets: wrap in bacon <span class="cdby">by <time class="time">13:00</time>${dot}</span></span>`
+    + '<span class="anyjob">Empty the dishwasher <span class="cdby">(any time)</span></span></span>');
+  // One job alone has no dot at all.
+  plan.jobs = [];
+  for (const item of plan.items) if (item.name !== 'Bread sauce') for (const s of [...item.parts.flatMap((p) => p.steps), ...(item.finish?.steps || [])]) s.earliestFrom = null;
+  const one = nextHTML(plan, compute(doc, plan, OFF_DAY));
+  assert.match(one, /<span class="cd"><span>Bread sauce: /);
+  assert.equal(one.split('cdsep').length, 1);
+});
+
 test('rows are sorted by start, and "Show next 4 hours" is 240 minutes starting on a half hour', () => {
   const doc = christmas(), plan = planOf(doc, 'calm');
   const P = compute(doc, plan, OFF_DAY), rows = planRows(plan, P);

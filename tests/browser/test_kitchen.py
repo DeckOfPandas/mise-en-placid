@@ -18,14 +18,14 @@ def shelf(setup, name, headroom, crisps):
 
 
 def four_setups(doc):
-    """The home kitchen's double oven with four setups: its base shelf is in all of them, 27cm down, and each
+    """The home kitchen's double oven with four setups: its base shelf is in all of them, 28cm down, and each
     shelf that moves has a name of its own."""
     double = doc['kitchens'][0]['ovens'][1]
     double['setups'] = [
-        {'id': 'two', 'name': 'Two shelves', 'how': '', 'shelves': [shelf('two', 'Middle shelf', 15, True), shelf('two', 'Base shelf', 10, False)]},
-        {'id': 'below', 'name': 'Tall below', 'how': '', 'shelves': [shelf('below', 'Upper shelf', 5, True), shelf('below', 'Base shelf', 21, False)]},
-        {'id': 'above', 'name': 'Tall above', 'how': '', 'shelves': [shelf('above', 'Lower shelf', 21, True), shelf('above', 'Base shelf', 6, False)]},
-        {'id': 'one', 'name': 'One shelf', 'how': '', 'shelves': [shelf('one', 'Base shelf', 26, False)]},
+        {'id': 'two', 'name': 'Two shelves', 'how': '', 'shelves': [shelf('two', 'Middle shelf', 13, True), shelf('two', 'Base shelf', 11, False)]},
+        {'id': 'below', 'name': 'Tall below', 'how': '', 'shelves': [shelf('below', 'Upper shelf', 4, True), shelf('below', 'Base shelf', 20, False)]},
+        {'id': 'above', 'name': 'Tall above', 'how': '', 'shelves': [shelf('above', 'Lower shelf', 22, True), shelf('above', 'Base shelf', 6, False)]},
+        {'id': 'one', 'name': 'One shelf', 'how': '', 'shelves': [shelf('one', 'Base shelf', 27, False)]},
     ]
 
 
@@ -140,24 +140,27 @@ def test_a_setups_picture_is_its_tab_and_is_drawn_to_scale(kitchen):
     tabs = oven.locator('.stabs [role=tab]')
     assert [t.split('\n')[0] for t in tabs.all_inner_texts()] == ['Two shelves', 'Tall below', 'Tall above', 'One shelf']
     assert tabs.nth(0).get_attribute('aria-selected') == 'true'
-    # 27cm at 4px to a centimetre, open at the foot, and hidden from a screen reader.
+    # 28cm at 4px to a centimetre, open at the foot, and hidden from a screen reader.
     inside = oven.locator('.stab .inside')
-    assert inside.evaluate_all("(els) => els.map((e) => [e.clientHeight, e.getAttribute('aria-hidden'), ...['Top', 'Left', 'Right', 'Bottom'].map((s) => getComputedStyle(e)[`border${s}Width`])].join(' '))") == ['108 true 2px 2px 2px 0px'] * 4
+    assert inside.evaluate_all("(els) => els.map((e) => [e.clientHeight, e.getAttribute('aria-hidden'), ...['Top', 'Left', 'Right', 'Bottom'].map((s) => getComputedStyle(e)[`border${s}Width`])].join(' '))") == ['112 true 2px 2px 2px 0px'] * 4
     assert inside.first.evaluate("(e) => getComputedStyle(e).backgroundColor") == page.evaluate(COLOUR, '--oven-inside')
     assert inside.first.evaluate("(e) => getComputedStyle(e).borderTopColor") == page.evaluate(COLOUR, '--oven')
     # A shelf that moves is a 3px purple line with its foot at its depth; one that stays put is 4px, in ink.
     lines = "(els) => els.map((e) => { const b = e.getBoundingClientRect(), box = e.parentElement.getBoundingClientRect(); return [Math.round(b.bottom - box.top - 2), b.height, getComputedStyle(e).backgroundColor].join(' '); })"
     oven_c, ink = page.evaluate(COLOUR, '--oven'), page.evaluate(COLOUR, '--ink')
-    assert oven.locator('.stab .ishelf:not(.stays)').evaluate_all(lines) == [f'60 3 {oven_c}', f'20 3 {oven_c}', f'84 3 {oven_c}']
-    assert oven.locator('.stab .ishelf.stays').evaluate_all(lines) == [f'108 4 {ink}'] * 4
-    assert [t.replace('\n', ' ') for t in oven.locator('.stab .ispace').all_inner_texts()] == ['Middle 15cm', 'Base 10cm', 'Upper 5cm', 'Base 21cm', 'Lower 21cm', 'Base 6cm', 'Base 26cm']
+    assert oven.locator('.stab .ishelf:not(.stays)').evaluate_all(lines) == [f'52 3 {oven_c}', f'16 3 {oven_c}', f'88 3 {oven_c}']
+    assert oven.locator('.stab .ishelf.stays').evaluate_all(lines) == [f'112 4 {ink}'] * 4
+    # The 4cm over the upper shelf of Tall below is 16px tall: too small for its words.
+    assert [t.replace('\n', ' ') for t in oven.locator('.stab .ispace').all_inner_texts()] == ['Middle 13cm', 'Base 11cm', 'Base 20cm', 'Lower 22cm', 'Base 6cm', 'Base 27cm']
     # Every word is inside its picture.
-    for words in oven.locator('.stab .ispace > *').all():
-        w, box = words.evaluate(BOX), words.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; }")
-        assert w['left'] >= box['left'] and w['right'] <= box['right'] and w['top'] >= box['top'] - 1 and w['bottom'] <= box['bottom'] + 1
+    def words_inside():
+        for words in oven.locator('.stab .ispace > *').all():
+            w, box = words.evaluate(BOX), words.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; }")
+            assert w['left'] >= box['left'] and w['right'] <= box['right'] and w['top'] >= box['top'] - 1 and w['bottom'] <= box['bottom'] + 1, words.inner_text()
+    words_inside()
 
     tabs.nth(1).click()
-    assert oven.locator('.shelftbl [data-field=headroomCm]').evaluate_all('(els) => els.map((e) => e.value)') == ['5', '21']
+    assert oven.locator('.shelftbl [data-field=headroomCm]').evaluate_all('(els) => els.map((e) => e.value)') == ['4', '20']
     assert page.evaluate(ACTIVE)['id'] == 'stab-double-below'
     assert oven.locator('.spanel').get_attribute('aria-labelledby') == 'stab-double-below'
     page.keyboard.press('ArrowRight')
@@ -166,6 +169,16 @@ def test_a_setups_picture_is_its_tab_and_is_drawn_to_scale(kitchen):
     tab, panel = oven.locator('.stabs .is-chosen .ptab').evaluate(BOX), oven.locator('.spanel').evaluate(BOX)
     assert tab['bottom'] >= panel['top'] + 3
     assert [c.replace('\n', ' ') for c in oven.locator('.shelftbl td.said').all_inner_texts()][0::2] == ['↕ Moves', 'Stays put']
+    # A space only just tall enough for its words, at the top of its picture: 5cm is 20px, and the words stay inside.
+    tabs.nth(0).click()
+    oven.locator('.shelftbl [data-field=headroomCm]').first.fill('5')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    least = oven.locator('.stabs .is-chosen .ispace').first
+    assert least.inner_text().replace('\n', ' ') == 'Middle 5cm'
+    space, box = least.evaluate(BOX), least.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { top: b.top + e.closest('.inside').clientTop }; }")
+    assert (round(space['top'] - box['top']), space['height']) == (0, 20)
+    words_inside()
     assert a.errors == []
 
 
@@ -186,8 +199,8 @@ def test_the_arrows_move_a_shelf_within_its_setup_and_the_focus_stays_on_the_but
     page.locator('[data-act=kmove][data-id=two-middle][data-v="-1"]').click()
     assert order() == ['two-middle', 'two-base']
     assert page.evaluate(ACTIVE)['v'] == '-1'
-    # The picture follows: the middle shelf is back at 15cm.
-    assert page.locator('.stabs .is-chosen .ispace').first.inner_text().replace('\n', ' ') == 'Middle 15cm'
+    # The picture follows: the middle shelf is back at 13cm.
+    assert page.locator('.stabs .is-chosen .ispace').first.inner_text().replace('\n', ' ') == 'Middle 13cm'
     assert a.errors == []
 
 
@@ -196,7 +209,7 @@ def test_a_new_shelf_goes_first_with_half_the_headroom_of_the_one_that_was(kitch
     toggle(page, 'double')
     page.locator('.oven.open [data-act=addshelf]').click()
     shelves = oven_of(saved(a, page), 'double')['setups'][0]['shelves']
-    assert [(s['name'], s['headroomCm']) for s in shelves] == [('Shelf', 7.5), ('Middle shelf', 7.5), ('Base shelf', 10)]
+    assert [(s['name'], s['headroomCm']) for s in shelves] == [('Shelf', 6.5), ('Middle shelf', 6.5), ('Base shelf', 11)]
     active = page.evaluate(ACTIVE)
     assert (active['kedit'], active['did'], active['field'], active['all']) == ('shelf', shelves[0]['id'], 'name', True)
     assert page.locator('.shelftbl tbody tr').count() == 3
@@ -225,7 +238,7 @@ def test_adding_a_setup_asks_which_shelves_stay_and_makes_it_with_those(kitchen)
     assert [t.split('\n')[0] for t in oven.locator('.stabs .tname').all_inner_texts()] == ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New kitchen setup']
     assert oven.locator('.stabs [aria-selected=true]').count() == 0 and oven.locator('[data-act=asksetup]').count() == 0
     new = oven.locator('.stabs .is-chosen')
-    assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Base 27cm']
+    assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Base 28cm']
     assert page.locator('.btn.primary:visible').count() == 1 and page.locator('.btn.primary:visible').inner_text() == 'Make this setup'
     # "Not now" is on the left and "Make this setup" on its right, on one line, in that order in the page.
     assert ask.locator('.askacts button').all_inner_texts() == ['Not now', 'Make this setup']
@@ -236,7 +249,7 @@ def test_adding_a_setup_asks_which_shelves_stay_and_makes_it_with_those(kitchen)
     lower = ask.locator('[data-ask=stay]').nth(3)
     lower.check()
     page.clock.run_for(50)
-    assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Lower 21cm', 'Base 6cm']
+    assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Lower 22cm', 'Base 6cm']
     assert ask.locator('[data-ask=stay]').evaluate_all('(els) => els.map((e) => e.checked)') == [True, False, False, True]
     name = ask.locator('[data-ask=name]')
     name.focus()
@@ -251,7 +264,7 @@ def test_adding_a_setup_asks_which_shelves_stay_and_makes_it_with_those(kitchen)
     now = oven_of(saved(a, page), 'double')
     assert now['setups'][:4] == before['setups'], 'the setups it had are untouched, ids and all'
     made = now['setups'][4]
-    assert (made['name'], made['how'], [(s['name'], s['headroomCm'], s['crisps']) for s in made['shelves']]) == ('Thin', 'Both racks in', [('Lower shelf', 21, True), ('Base shelf', 6, False)])
+    assert (made['name'], made['how'], [(s['name'], s['headroomCm'], s['crisps']) for s in made['shelves']]) == ('Thin', 'Both racks in', [('Lower shelf', 22, True), ('Base shelf', 6, False)])
     ids = [s['id'] for x in now['setups'] for s in x['shelves']] + [x['id'] for x in now['setups']]
     assert len(set(ids)) == len(ids)
     assert page.locator('.asking').count() == 0

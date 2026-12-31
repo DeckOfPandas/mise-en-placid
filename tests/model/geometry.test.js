@@ -24,7 +24,7 @@ test('the 2 cm gap is between pieces only, never against the oven walls', () => 
 
 test('memoised answers match unmemoised ones', () => {
   const sets = [[large], [large, large], [small, enamel], [small, small, enamel], [enamel, enamel, enamel], [piece(20, 18), piece(20, 18), piece(20, 18), piece(20, 18)]];
-  for (const shelf of [[46, 40], [48, 42], [34, 34], [44, 38]]) {
+  for (const shelf of [[46, 40], [48, 42], [35, 35], [44, 38]]) {
     for (const set of sets) {
       assert.equal(fits(set, ...shelf), fitsUncached(set, ...shelf), `memo disagrees for ${set.map((p) => p.widthCm + '×' + p.depthCm).join(', ')} on ${shelf.join('×')}`);
     }

@@ -131,7 +131,7 @@ test('too little time to heat after a grill step is measured by the oven\'s own 
 test('shelves that nothing else decides are set at the minute the oven is turned on, by its own time, and before that row', () => {
   const two = (heatMins) => ({ ...oven({ heatMins }), setups: [
     { id: 'a', name: 'Two shelves', how: '', shelves: [{ id: 'a-up', name: 'Upper', headroomCm: 12, crisps: true }, { id: 'a-low', name: 'Lower', headroomCm: 12, crisps: true }] },
-    { id: 'b', name: 'One shelf', how: '', shelves: [{ id: 'b-low', name: 'Lower', headroomCm: 26, crisps: true }] }] });
+    { id: 'b', name: 'One shelf', how: '', shelves: [{ id: 'b-low', name: 'Lower', headroomCm: 24, crisps: true }] }] });
   const first = (heatMins) => rows(planned([['Turkey', '10:00', '13:00', { cm: 20 }]], [two(heatMins)])).slice(0, 2);
   assert.deepEqual(first(10), ['09:50 Set the Main oven shelves to one shelf', '09:50 Turn the Main oven on to 180°C fan']);
   assert.deepEqual(first(20), ['09:40 Set the Main oven shelves to one shelf', '09:40 Turn the Main oven on to 180°C fan']);

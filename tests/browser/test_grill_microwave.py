@@ -43,10 +43,10 @@ def test_an_oven_is_told_it_grills_and_microwaves_on_kitchen(app, calm):
     oven.locator('[data-field=microwaves]').check()
     watts = oven.locator('[data-field=microwaveWatts]')
     assert watts.input_value() == '', 'blank until someone knows it'
-    watts.fill('900')
+    watts.fill('800')
     watts.blur()
     now = single_oven(a, page)
-    assert (now['kind'], now['grills'], now['microwaves'], now['microwaveWatts']) == ('fan', True, True, 900)
+    assert (now['kind'], now['grills'], now['microwaves'], now['microwaveWatts']) == ('fan', True, True, 800)
     assert now['setups'] == before['setups'], 'its shelves are untouched'
 
     watts = oven.locator('[data-field=microwaveWatts]')
@@ -58,14 +58,14 @@ def test_an_oven_is_told_it_grills_and_microwaves_on_kitchen(app, calm):
 
 @pytest.fixture
 def kitchen(browser, base):
-    """The calm day, seen on another day, in a kitchen whose single oven also grills and microwaves at 900 W. Then the
+    """The calm day, seen on another day, in a kitchen whose single oven also grills and microwaves at 800 W. Then the
     same browser at 16:14 on the day itself: make(saved) opens it."""
     doc = copy.deepcopy(shots.example_doc(browser, base))
     doc['currentPlanId'] = 'calm'
     plan = plan_of(doc)
     plan.update(rehearsalTime=None, rehearsalProgress={}, progress={})
     ovens = {o['name']: o for k in doc['kitchens'] if k['id'] == plan['kitchenId'] for o in k['ovens']}
-    ovens['Single oven'].update(grills=True, microwaves=True, microwaveWatts=900)
+    ovens['Single oven'].update(grills=True, microwaves=True, microwaveWatts=800)
     pudding = next(i for i in plan['items'] if i['name'] == 'Christmas pudding')
     # It steams for 15 minutes less, which leaves room for the two steps the test adds after it.
     pudding['parts'][0]['steps'][0]['mins'] -= 15
@@ -100,7 +100,7 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
     fields = editor.locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)')
     assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId'], 'a microwave step has no temperature and no kit'
     ovens = editor.locator('[data-field=ovenId] option').all_inner_texts()
-    assert ovens == ['Placido decides', 'Single oven (900 W)', 'Microwave combi'], 'only the ovens that microwave, with their power'
+    assert ovens == ['Placido decides', 'Single oven (800 W)', 'Microwave combi'], 'only the ovens that microwave, with their power'
     assert 'Goes in:' in editor.inner_text()
     editor.locator('[data-act=done]').click()
 
@@ -158,7 +158,7 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
             })''', widths)
             assert drawn == [[4, 4, 'small'], [9, 4, 'small'], [10, 10, 'small'], [16, 16, 'small'], [31.5, 28, 'small'],
                              [32, 32, 'full'], [43.5, 32, 'full'], [44, 44, 'full'], [100, 92, 'full']], drawn
-            assert 'Single oven · 900 W' in row.inner_text() or 'Microwave combi' in row.inner_text()
+            assert 'Single oven · 800 W' in row.inner_text() or 'Microwave combi' in row.inner_text()
         else:
             assert bar['fill'].startswith('linear-gradient'), 'half filled'
             assert 'Single oven, upper shelf · grill ·' in row.inner_text()

@@ -27,14 +27,14 @@ const where = (P, name) => {
 // An oven's on, off and grill rows, in order.
 const heat = (P) => P.extras.filter((x) => ['on', 'change', 'off', 'grill'].includes(x.type)).sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.text}`);
 
-// The top oven roasts, grills and microwaves at 900 W. Its upper rack has three positions and comes out: as listed,
-// the top shelf has 15, 5 and 21 cm above it, and with the rack out the top shelf is the lower one, with 26.
-const top = (more = {}) => ({ ...fourSetups(), id: 'top', name: 'Top oven', grills: true, microwaves: true, microwaveWatts: 900, ...more });
+// The top oven roasts, grills and microwaves at 800 W. Its upper rack has three positions and comes out: as listed,
+// the top shelf has 13, 4 and 22 cm above it, and with the rack out the top shelf is the lower one, with 27.
+const top = (more = {}) => ({ ...fourSetups(), id: 'top', name: 'Top oven', grills: true, microwaves: true, microwaveWatts: 800, ...more });
 // The main oven only roasts.
 const main = () => plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]]);
 // One that roasts and microwaves, with one shelf.
 const combi = (id, name, more = {}) => plainOven(id, name, [['Shelf', 20]], { microwaves: true, ...more });
-// Cheese on toast: 4 cm tall, in a small tin 5 cm deep, so it needs 5 cm of headroom.
+// Cheese on toast: 4 cm tall, in a small tin 4 cm deep, so it needs 4 cm of headroom.
 const TOAST = { kind: 'grill', cm: 4, minSize: 'small' };
 const PEAS = { kind: 'microwave' };
 
@@ -110,10 +110,10 @@ test('3. a grill step goes to the oven that grills, on the top shelf of the setu
   const at = (cm) => planned([['Toast', '12:00', '12:10', { ...TOAST, cm }]], [main(), top()]);
   assert.equal(where(at(4), 'Toast'), 'Top oven: tall below, upper, small1');
   assert.equal(where(at(12), 'Toast'), 'Top oven: two shelves, upper, small1');
-  assert.equal(where(at(20), 'Toast'), 'Top oven: tall above, upper, small1', 'expected the upper shelf with 21 cm, never the lower shelf with 21 cm under the rack');
+  assert.equal(where(at(20), 'Toast'), 'Top oven: tall above, upper, small1', 'expected the upper shelf with 22 cm, never the lower shelf with 20 cm under the rack');
   assert.equal(where(at(24), 'Toast'), 'Top oven: one shelf, lower, small1', 'expected the lower shelf once the rack above it is out');
-  for (let cm = 1; cm <= 26; cm++) {
-    const p = at(cm).place.get('Toast'), need = Math.max(cm, 5);
+  for (let cm = 1; cm <= 27; cm++) {
+    const p = at(cm).place.get('Toast'), need = Math.max(cm, 4);
     const tops = top().setups.map((x) => +x.shelves[0].headroomCm).filter((h) => h >= need);
     assert.equal(p.shelf.id, p.setup.shelves[0].id, `${cm} cm: expected the first shelf listed in its setup`);
     assert.equal(+p.shelf.headroomCm, Math.min(...tops), `${cm} cm: expected the least headroom that fits`);
@@ -164,7 +164,7 @@ test('6. a microwave step never overlaps anything in its oven', () => {
 
   // With room elsewhere he never overlaps one: every pair that overlaps in time is in two ovens.
   const busy = [['Ham', '11:00', '13:00', { cm: 9 }], ['Toast', '12:00', '12:10', TOAST], ['Gravy', '12:00', '12:05', PEAS], ['Peas', '12:02', '12:07', PEAS], ['Sauce', '12:07', '12:09', PEAS]];
-  const free = planned(busy, [top(), combi('combi', 'Combi', { microwaveWatts: 1200 }), main(), plainOven('g', 'Grill oven', [['Upper', 18]], { grills: true })]);
+  const free = planned(busy, [top(), combi('combi', 'Combi', { microwaveWatts: 1000 }), main(), plainOven('g', 'Grill oven', [['Upper', 18]], { grills: true })]);
   assert.deepEqual(free.issues, []);
   const ovens = new Set();
   for (const a of free.blocks) for (const b of free.blocks) {
@@ -217,7 +217,10 @@ test('8. a roast after a grill or microwave step gets its turn-on row no earlier
   assert.deepEqual(worth(afterGrill('12:19')), ['Only 9 mins to heat the Top oven after Toast']);
   // An oven that takes longer needs longer.
   assert.deepEqual(worth(planned([['Toast', '12:00', '12:10', TOAST], ['Pie', '12:24', '13:30', { cm: 9 }]], [top({ heatMins: 15 })])), ['Only 14 mins to heat the Top oven after Toast']);
+  assert.deepEqual(worth(afterGrill('12:12')), ['Only 2 mins to heat the Top oven after Toast']);
   assert.deepEqual(worth(afterGrill('12:11')), ['Only 1 min to heat the Top oven after Toast']);
+  // In as the toast comes out, there is none at all.
+  assert.deepEqual(worth(afterGrill('12:10')), ['No time to heat the Top oven after Toast']);
 
   const afterMicrowave = planned([['Peas', '12:00', '12:05', PEAS], ['Pie', '12:10', '13:00', { cm: 9 }]], [top()]);
   assert.deepEqual(heat(afterMicrowave), ['12:05 Turn the Top oven on to 180°C fan', '13:00 Turn the Top oven off']);
@@ -276,7 +279,7 @@ test('grill closeness stops at 8, under a rushed move (9): he never rushes a mov
 
 test('grill closeness is measured from the food, not its tin: he never takes a deeper tin to look closer', () => {
   const P = planned([['Toast', '12:00', '12:10', TOAST]], [plainOven('g', 'Grill oven', [['Upper', 18]], { grills: true })]);
-  assert.equal(where(P, 'Toast'), 'Grill oven: upper, small1', 'expected the small tin, 5 cm deep, though a big one is 7');
+  assert.equal(where(P, 'Toast'), 'Grill oven: upper, small1', 'expected the small tin, 4 cm deep, though a big one is 7');
   // A food with no height counts from the shelf, so the least headroom its tin fits under still comes first.
   const none = planned([['Toast', '12:00', '12:10', { kind: 'grill', minSize: 'small' }]], [top()]);
   assert.equal(where(none, 'Toast'), 'Top oven: tall below, upper, small1');
@@ -389,8 +392,8 @@ test('Kitchen: what an oven can do is saved beside its kind, a blank power is no
   const doc = christmas(), k = doc.kitchens[0], oven = k.ovens[0];
   kitchens.setField(doc, k.id, 'oven', oven.id, 'grills', true);
   kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaves', true);
-  kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaveWatts', '900');
-  assert.deepEqual([oven.kind, oven.grills, oven.microwaves, oven.microwaveWatts], ['fan', true, true, 900]);
+  kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaveWatts', '800');
+  assert.deepEqual([oven.kind, oven.grills, oven.microwaves, oven.microwaveWatts], ['fan', true, true, 800]);
   kitchens.setField(doc, k.id, 'oven', oven.id, 'microwaveWatts', '');
   assert.equal(oven.microwaveWatts, null);
   kitchens.setField(doc, k.id, 'oven', oven.id, 'kind', 'none');

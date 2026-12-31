@@ -177,12 +177,12 @@ def moving_shelves(until=NOW):
 
 
 def grill_and_microwave(doc, plan='calm'):
-    """The calm day in a kitchen whose single oven also grills and microwaves at 900 W, beside a 1,200 W combi: the pigs
+    """The calm day in a kitchen whose single oven also grills and microwaves at 800 W, beside a 1,000 W combi: the pigs
     in blankets are grilled once the potatoes are out, and the bread sauce and the pudding are microwaved."""
     p = next(p for p in doc['plans'] if p['id'] == plan)
     ovens = {o['name']: o for k in doc['kitchens'] if k['id'] == p['kitchenId'] for o in k['ovens']}
-    ovens['Single oven'].update(grills=True, microwaves=True, microwaveWatts=900)
-    ovens['Microwave combi'].update(microwaveWatts=1200)
+    ovens['Single oven'].update(grills=True, microwaves=True, microwaveWatts=800)
+    ovens['Microwave combi'].update(microwaveWatts=1000)
     part = lambda name: next(i for i in p['items'] if i['name'] == name)['parts'][0]
     next(s for s in part('Pigs in blankets')['steps'] if s['kind'] == 'oven').update(kind='grill', label='Grill', mins=15)
     part('Bread sauce')['steps'][-1].update(kind='microwave', label='Reheat', mins=5, ovenId='auto')
@@ -348,7 +348,7 @@ def shots():
              act=both(click('[data-act=order][data-v=oven]'), click('.lanes button.llabel')), full=False),
         Shot('plan-step-sheet', 'Plan, ordered by oven: a step\'s sheet, which starts with its row and its stops, with their words.', setup=moving_shelves(), at=ON_THE_DAY,
              act=both(click('[data-act=order][data-v=oven]'), click('.lanes .lbar.k-oven')), full=False),
-        Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 900 W.', hash='kitchen', setup=grilling(ticked=False),
+        Shot('kitchen-grill-microwave', 'Kitchen: an oven that roasts, grills and microwaves at 800 W.', hash='kitchen', setup=grilling(ticked=False),
              act=both(click('[data-act=oventoggle][data-id=single]'), scroll_to('.oven.open')), full=False),
         Shot('food-step-grill', 'Food: the step editor for a grill step (the pigs in blankets).', hash='food', setup=both_setups(grilling(ticked=False), open_items('Pigs in blankets')),
              act=both(click('.dish.open .prow:has(.k-grill)'), scroll_to('.dish.open')), full=False),

@@ -260,6 +260,10 @@ export const bandHTML = (n, small) => `<div class="band${small ? ' small' : ''}"
 export const lineHTML = (u, now) => `<div class="nextline${u.stake ? ' stake' : ''}"><span class="t">${timeHTML(u.at)}</span><span class="a">${stopsHTML({ ...u, unconfirmed: true }, u.text, now)}${badge('ask')}${esc(u.text)}
     ${u.stake ? `<span class="d">${esc(stakeText(u.stake))}</span>` : ''}</span></div>`;
 
+// The dot between two jobs in "could do" is inside the last words of the job before it, after a space that can't
+// break: a line never starts with it. Each job is an item of a row that wraps, so a dot of its own could.
+const CD_DOT = '<span class="cdsep" aria-hidden="true">\u00a0· </span>';
+
 export function nextHTML(plan, P) {
   const { late, unticked, line, next, could } = nextStrip(plan, P);
   let html = late.slice(0, 2).map((l) => lateHTML(l, P.now)).join('');
@@ -268,9 +272,10 @@ export function nextHTML(plan, P) {
   if (line) html += lineHTML(line, P.now);
   if (next.length) html += next.map((e) => `<span class="t">${timeHTML(e.at)}</span><span class="a">${e.id && P.now != null ? stopsOf(P, e.id, e.text) : ''}${esc(e.text)}${e.by != null ? ` <span class="d">${timed('moment.job', { by: e.by })}</span>` : e.detail ? ` <span class="d">${mono(e.detail)}</span>` : ''}</span>`).join('');
   else if (!late.length && !unticked.length) html += `<span class="t"></span><span class="a">${esc(t('day.done'))}</span>`;
-  const any = P.jobs.filter((j) => j.any).map((j) => `<span class="anyjob">${stopsHTML({ id: j.job.id, state: j.state, moment: isMoment(j) }, j.job.name, P.now)}${esc(j.job.name)} <span class="cdby">${esc(t('day.anyTime'))}</span></span>`);
-  const steps = could.map((b) => `<span>${esc(stepName(b))} <span class="cdby">${timed('day.by', { at: b.latest })}</span></span>`);
-  if (steps.length || any.length) html += `<span class="t cdl">${esc(t('day.could'))}</span><span class="cd">${[...steps, ...any].join('<span class="cdsep" aria-hidden="true"> · </span>')}</span>`;
+  const any = P.jobs.filter((j) => j.any).map((j) => (dot) => `<span class="anyjob">${stopsHTML({ id: j.job.id, state: j.state, moment: isMoment(j) }, j.job.name, P.now)}${esc(j.job.name)} <span class="cdby">${esc(t('day.anyTime'))}${dot}</span></span>`);
+  const steps = could.map((b) => (dot) => `<span>${esc(stepName(b))} <span class="cdby">${timed('day.by', { at: b.latest })}${dot}</span></span>`);
+  const jobs = [...steps, ...any];
+  if (jobs.length) html += `<span class="t cdl">${esc(t('day.could'))}</span><span class="cd">${jobs.map((job, i) => job(i < jobs.length - 1 ? CD_DOT : '')).join('')}</span>`;
   return html;
 }
 

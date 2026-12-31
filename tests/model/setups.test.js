@@ -31,7 +31,7 @@ function onTheDay(foods, ovens) {
 
 const TURKEY_THEN_TINS = [['Turkey', '10:00', '13:00', { cm: 20 }], ['Roast potatoes', '13:10', '14:00', { cm: 6 }], ['Parsnips', '13:10', '14:00', { cm: 6 }]];
 // A ham on the lower shelf all morning, a gratin above it, then a goose that needs the lower shelf's height.
-const HAM_STAYS = [['Ham', '11:00', '14:00', { cm: 9, minSize: 'small', kitId: 'small1' }], ['Gratin', '12:00', '13:00', { cm: 12 }], ['Goose', '13:10', '14:00', { cm: 20, kitId: 'small2' }]];
+const HAM_STAYS = [['Ham', '11:00', '14:00', { cm: 10, minSize: 'small', kitId: 'small1' }], ['Gratin', '12:00', '13:00', { cm: 12 }], ['Goose', '13:10', '14:00', { cm: 20, kitId: 'small2' }]];
 
 test('1. with one setup an oven, the four example plans come out as they did: placements, rows and issues', () => {
   const was = JSON.parse(fixture('plans-on-schema-1.json')), doc = christmas();
@@ -281,7 +281,7 @@ test('he moves them to avoid two lots of sharing a shelf (8), which cost more th
 
 test('he moves them to avoid a compromise temperature (10), and not when the temperatures match', () => {
   // The squash can join the sprouts in the top oven, or the ham in the bottom one once its upper rack comes down.
-  const foods = (sprouts) => [['Ham', '10:00', '14:00', { cm: 9, minSize: 'small', kitId: 'small1', tempC: 190, ovenId: 'bottom' }], ['Goose', '10:00', '12:00', { cm: 20, minSize: 'small', kitId: 'small2', tempC: 190, ovenId: 'bottom' }],
+  const foods = (sprouts) => [['Ham', '10:00', '14:00', { cm: 10, minSize: 'small', kitId: 'small1', tempC: 190, ovenId: 'bottom' }], ['Goose', '10:00', '12:00', { cm: 20, minSize: 'small', kitId: 'small2', tempC: 190, ovenId: 'bottom' }],
     ['Sprouts', '12:30', '13:30', { cm: 5, tempC: sprouts, ovenId: 'top', kitId: 'big1' }], ['Squash', '12:30', '13:30', { cm: 12, tempC: 190, kitId: 'big2' }]];
   const top = plainOven('top', 'Top oven', [['Upper', 15], ['Lower', 15]]);
   const apart = planned(foods(180), [top, fourSetups()]);
@@ -319,10 +319,10 @@ test('a move with less than 2 minutes costs 4 more: where food can go in first a
   // With nothing to go in first, the move is rushed, and that's a "Check this".
   const after = (mins) => planned([['Turkey', '10:00', '12:00', { cm: 20 }], ['Potatoes', `12:0${mins}`, '13:30', { cm: 6 }], ['Parsnips', `12:0${mins}`, '13:30', { cm: 6 }]]);
   assert.deepEqual(shelfRows(after(1)).slice(1), ['12:00 Move the Bottom oven shelves to two shelves']);
-  assert.deepEqual(worth(after(1)), ['Only 1 mins to move the Bottom oven shelves between Turkey and Potatoes']);
+  assert.deepEqual(worth(after(1)), ['Only 1 min to move the Bottom oven shelves between Turkey and Potatoes']);
   for (const mins of [2, 3, 5]) assert.deepEqual(worth(after(mins)), [], `expected ${mins} minutes to be enough`);
   assert.equal(shelfRows(after(0)).length, 2, 'expected a move with no time at all to be planned still');
-  assert.deepEqual(worth(after(0)), ['Only 0 mins to move the Bottom oven shelves between Turkey and Potatoes']);
+  assert.deepEqual(worth(after(0)), ['No time to move the Bottom oven shelves between Turkey and Potatoes']);
 });
 
 test('the number the old plans were made with can be given: a move with under 5 minutes is short', () => {

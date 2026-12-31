@@ -60,7 +60,7 @@ test('a folded oven is one button: its name, one line about it, and a small pict
   const { doc, plan } = home(), html = kitchenHTML(doc, plan), cards = ovens(html);
   assert.equal(cards.length, 3);
   for (const c of cards) assert.match(c, /^"><button type="button" class="dhead ohead row-btn" data-act="oventoggle" data-id="\w+" aria-expanded="false"><span class="tri" aria-hidden="true">▸<\/span>/);
-  assert.deepEqual(all(html, /<span class="osum">(.*?)<\/span>/g), ['Fan, grill, microwave 900 W · 44 × 37cm inside · 240°C at most', 'Fan · 45 × 37cm inside · 200°C at most', 'Fan, microwave 1,200 W · 34 × 34cm inside']);
+  assert.deepEqual(all(html, /<span class="osum">(.*?)<\/span>/g), ['Fan, grill, microwave 800 W · 48 × 40cm inside · 250°C at most', 'Fan · 49 × 40cm inside · 220°C at most', 'Fan, microwave 1,000 W · 35 × 35cm inside']);
   assert.deepEqual(cards.map((c) => all(c, /<small>(.*?)<\/small>/g)), [['Lower runner', 'Middle runner', 'Upper runner'], ['Two shelves', 'Tall below', 'Tall above', 'One shelf'], ['']]);
   // The pictures are hidden from a screen reader, which hears the setups' names instead.
   assert.equal(count(html, '<span class="osmalls" aria-hidden="true">'), 3);
@@ -100,14 +100,17 @@ test('a setup\'s picture is drawn to scale: a box as tall as the inside, each sh
   const { doc, plan } = home(), html = kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } });
   const tabs = html.slice(html.indexOf('<div class="ptabs stabs">'), html.indexOf('<div class="panel spanel"'));
   const pictures = [...tabs.matchAll(/<span class="inside" aria-hidden="true" style="height:([\d.]+)px">(.*?)<\/span><\/button>/gs)];
-  // 26.5cm at 4px to a centimetre, the same for all four.
-  assert.deepEqual(pictures.map((m) => m[1]), ['106', '106', '106', '106']);
+  // 29.5cm at 4px to a centimetre, the same for all four.
+  assert.deepEqual(pictures.map((m) => m[1]), ['118', '118', '118', '118']);
   const shelves = (m) => [...m[2].matchAll(/<i class="ishelf( stays)?" style="top:([\d.]+)px"><\/i>/g)].map((x) => x[2] + (x[1] ? '*' : ''));
-  assert.deepEqual(pictures.map(shelves), [['60', '106*'], ['20', '106*'], ['84', '106*'], ['106*']]);
+  assert.deepEqual(pictures.map(shelves), [['68', '118*'], ['24', '118*'], ['92', '118*'], ['118*']]);
   // "Base", not "Base shelf", and the headroom as typed; every space here is at least 18px tall.
-  assert.deepEqual(pictures.map((m) => all(m[2], /<span class="ispace"[^>]*>(.*?<\/b>)<\/span>/g)), [['Middle 15cm', 'Base 10cm'], ['Upper 5cm', 'Base 21cm'], ['Lower 21cm', 'Base 5.5cm'], ['Base 26cm']]);
-  assert.match(pictures[1][2], /<span class="ispace" style="top:0px;height:20px"><span>Upper<\/span><b>5cm<\/b><\/span>/);
-  // A space under 18px tall has no words: 4cm is 16px.
+  assert.deepEqual(pictures.map((m) => all(m[2], /<span class="ispace"[^>]*>(.*?<\/b>)<\/span>/g)), [['Middle 17cm', 'Base 11cm'], ['Upper 6cm', 'Base 23cm'], ['Lower 23cm', 'Base 6.5cm'], ['Base 29cm']]);
+  assert.match(pictures[1][2], /<span class="ispace" style="top:0px;height:24px"><span>Upper<\/span><b>6cm<\/b><\/span>/);
+  // A space 18px tall or more has its words, and one under that has none: 5cm is 20px, 4cm is 16px.
+  doc.kitchens[0].ovens[1].setups[0].shelves[0].headroomCm = 5;
+  assert.match(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } }), /<span class="ispace" style="top:0px;height:20px"><span>Middle<\/span><b>5cm<\/b><\/span>/);
+  doc.kitchens[0].ovens[1].setups[0].shelves[0].headroomCm = 17;
   doc.kitchens[0].ovens[1].setups[1].shelves[0].headroomCm = 4;
   const thin = kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } });
   assert.equal(count(thin, '<span>Upper</span>'), 0);
@@ -117,7 +120,7 @@ test('a setup\'s picture is drawn to scale: a box as tall as the inside, each sh
   assert.deepEqual(all(tall.slice(tall.indexOf('<div class="ptabs stabs">')), /<span class="inside" aria-hidden="true" style="height:([\d.]+)px">/g), ['130', '130', '130', '130']);
   // The small pictures on a folded oven: 2.4px to a centimetre, and no words.
   const folded = ovens(kitchenHTML(home().doc, plan))[1];
-  assert.deepEqual(all(folded, /<span class="inside small" aria-hidden="true" style="height:([\d.]+)px">/g), ['63.6', '63.6', '63.6', '63.6']);
+  assert.deepEqual(all(folded, /<span class="inside small" aria-hidden="true" style="height:([\d.]+)px">/g), ['70.8', '70.8', '70.8', '70.8']);
   assert.equal(count(folded, 'class="ispace"'), 0);
 });
 
@@ -151,7 +154,7 @@ test('a setup\'s shelves are a table: order, shelf, headroom, crisps well, when 
   assert.deepEqual(cells(table, 'When moving'), ['↕ Moves', 'Stays put']);
   assert.match(table, /<b>Stays put<\/b>/);
   assert.match(table, /<span class="moves">↕ Moves<\/span>/);
-  assert.deepEqual(cells(table, 'What fits'), ['Only MC 42 medium, MC 42 shallow (1) and (2).', 'Everything but LC 37 cast iron, which is too big for this oven.']);
+  assert.deepEqual(cells(table, 'What fits'), ['Only QZ 90 medium, QZ 90 shallow (1) and (2).', 'Everything but WX 50 cast iron, which is too big for this oven.']);
   // The arrows: the top shelf can't go up, nor the bottom one down.
   assert.deepEqual(all(table, /<button type="button" class="btn secondary arrow" data-act="kmove" data-oven="bot" (data-id="[\w-]+" data-v="-?1" aria-label="[^"]*"(?: aria-disabled="true")?)>/g), [
     'data-id="below-upper" data-v="-1" aria-label="Move Upper shelf up" aria-disabled="true"', 'data-id="below-upper" data-v="1" aria-label="Move Upper shelf down"',
@@ -170,26 +173,26 @@ test('a setup\'s shelves are a table: order, shelf, headroom, crisps well, when 
 
 test('"When moving" says a shelf is in the same place in some setups, by name', () => {
   const { doc, plan, bot } = home();
-  bot.setups.push({ id: 'five', name: 'Three', how: '', shelves: [{ id: 'five-middle', name: 'Middle shelf', headroomCm: 15, crisps: true }, { id: 'five-base', name: 'Base shelf', headroomCm: 11.5, crisps: false }] });
+  bot.setups.push({ id: 'five', name: 'Three', how: '', shelves: [{ id: 'five-middle', name: 'Middle shelf', headroomCm: 17, crisps: true }, { id: 'five-base', name: 'Base shelf', headroomCm: 12.5, crisps: false }] });
   assert.deepEqual(cells(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'five' } }), 'When moving'), ['Same place in Two shelves', 'Stays put']);
 });
 
 test('"What fits" is one sentence, the shorter list winning, with up to three names for each reason', () => {
   const { doc, plan, bot } = home(), says = (headroom, kit = homeKit()) => { bot.setups[3].shelves[0].headroomCm = headroom; doc.kit = kit; return cells(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'one' } }), 'What fits')[0]; };
-  const all8 = homeKit(), noCastIron = all8.filter((x) => x.name !== 'LC 37 cast iron');
-  assert.equal(says(26, noCastIron), 'Everything is fine.');
-  assert.equal(says(26), 'Everything but LC 37 cast iron, which is too big for this oven.');
-  assert.equal(says(15), 'Everything but LC 37 cast iron, which is too big for this oven, and LC 40 oval casserole, which is too tall.');
-  assert.equal(says(5), 'Only MC 42 medium, MC 42 shallow (1) and (2).');
+  const all8 = homeKit(), noCastIron = all8.filter((x) => x.name !== 'WX 50 cast iron');
+  assert.equal(says(29, noCastIron), 'Everything is fine.');
+  assert.equal(says(29), 'Everything but WX 50 cast iron, which is too big for this oven.');
+  assert.equal(says(16), 'Everything but WX 50 cast iron, which is too big for this oven, and WX 60 oval casserole, which is too tall.');
+  assert.equal(says(6), 'Only QZ 90 medium, QZ 90 shallow (1) and (2).');
   assert.equal(says(1), '? Nothing fits here.');
   assert.match(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'one' } }), /<span class="nofit"><span class="badge b-ask"[^>]*>.*?<\/span><b>Nothing fits here\.<\/b><\/span>/s);
   // Five too tall: three by name, "and 2 more". A name loses its capital in a sentence, as kit does everywhere.
   // A tie goes to what fits.
   const tall = (n) => Array.from({ length: n }, (_, i) => ({ id: 't' + i, name: `Tall ${i + 1}`, kind: 'casserole', size: 'large', widthCm: 30, depthCm: 30, heightCm: 30 }));
-  assert.equal(says(26, [...noCastIron, ...tall(5)]), 'Everything but tall 1, tall 2, tall 3 and 2 more, which are too tall.');
-  assert.equal(says(26, [...noCastIron.slice(0, 2), ...tall(2)]), 'Only MC 42 deep and LC 33 deep.');
+  assert.equal(says(29, [...noCastIron, ...tall(5)]), 'Everything but tall 1, tall 2, tall 3 and 2 more, which are too tall.');
+  assert.equal(says(29, [...noCastIron.slice(0, 2), ...tall(2)]), 'Only QZ 90 deep and WX 30 deep.');
   // No kit but pans: nothing to say.
-  assert.equal(says(26, all8.filter((x) => x.kind === 'pan')), '');
+  assert.equal(says(29, all8.filter((x) => x.kind === 'pan')), '');
 });
 
 test('adding a setup opens a new tab with a question: which shelves stay, a name, how to set it, and the one primary button', () => {
@@ -201,9 +204,9 @@ test('adding a setup opens a new tab with a question: which shelves stay, a name
   assert.equal(count(card, 'aria-selected="true"'), 0);
   assert.equal(count(card, 'data-act="asksetup"'), 0);
   assert.match(card, /style="--tabs:5"/);
-  // Its picture is what the answer makes: the base shelf at 26.5cm, with all of the inside over it.
+  // Its picture is what the answer makes: the base shelf at 29.5cm, with all of the inside over it.
   const preview = card.slice(card.indexOf('New kitchen setup'), card.indexOf('<div class="panel spanel asking"'));
-  assert.match(preview, /<span class="ispace" style="top:0px;height:106px"><span>Base<\/span><b>26.5cm<\/b><\/span><i class="ishelf stays" style="top:106px"><\/i>/);
+  assert.match(preview, /<span class="ispace" style="top:0px;height:118px"><span>Base<\/span><b>29.5cm<\/b><\/span><i class="ishelf stays" style="top:118px"><\/i>/);
   const panel = card.slice(card.indexOf('<div class="panel spanel asking"'));
   assert.equal(text(panel), 'Which shelves stay where they currently are? Food on a shelf that stays can keep cooking while the others move. Base shelf Middle shelf Upper shelf Lower shelf Name of kitchen setup How to set it Not now Make this setup');
   // One checkbox for each shelf name in the oven; those in every setup start ticked.
@@ -214,7 +217,7 @@ test('adding a setup opens a new tab with a question: which shelves stay, a name
   assert.equal(count(html, 'class="btn primary"'), 1, 'expected one primary button on the page');
   // None ticked: one shelf as tall as the inside.
   const none = ovens(kitchenHTML(doc, plan, { open: open('bot'), asking: { oven: 'bot', stays: [], name: '', how: '' } }))[1];
-  assert.match(none.slice(none.indexOf('New kitchen setup')), /<span class="ispace" style="top:0px;height:106px"><span>Shelf<\/span><b>26.5cm<\/b><\/span><i class="ishelf" style="top:106px"><\/i>/);
+  assert.match(none.slice(none.indexOf('New kitchen setup')), /<span class="ispace" style="top:0px;height:118px"><span>Shelf<\/span><b>29.5cm<\/b><\/span><i class="ishelf" style="top:118px"><\/i>/);
   // In an oven with one setup, that setup's picture stands beside the new one.
   const combi = ovens(kitchenHTML(doc, plan, { open: open('combi'), asking: { oven: 'combi', stays: [], name: '', how: '' } }))[2];
   assert.deepEqual([count(combi.slice(0, combi.indexOf('<div class="panel spanel asking"')), 'class="inside"'), count(combi, 'role="tab"')], [2, 0]);
@@ -227,7 +230,7 @@ test('an oven that neither roasts nor grills has no shelves, and says so', () =>
   assert.match(text(card), /Microwave only: Placido never roasts in it\.$/);
   assert.deepEqual([count(card, 'data-act="addshelf"'), count(card, 'data-act="asksetup"'), count(card, 'class="inside"'), count(card, 'data-field="maxDialC"')], [0, 0, 0, 0]);
   // Folded, it has no pictures, and its line says what it does.
-  assert.equal(text(ovens(kitchenHTML(doc, plan))[2].slice(2)), '▸ Combi microwave Microwave 1,200 W · 34 × 34cm inside');
+  assert.equal(text(ovens(kitchenHTML(doc, plan))[2].slice(2)), '▸ Combi microwave Microwave 1,000 W · 35 × 35cm inside');
   k.ovens[2].microwaves = false;
   assert.match(text(ovens(kitchenHTML(doc, plan, { open: open('combi') }))[2]), /Say what this oven does: roast, grill or microwave\.$/);
 });
@@ -274,16 +277,16 @@ test('the kit is one table grouped by type, in the order of the types, and a pan
   assert.deepEqual(all(table, /<th scope="col">(.*?)<\/th>/g), ['Name', 'Type', 'Size', 'Width', 'Depth', 'Height', 'Fits, in this kitchen', 'Remove']);
   // A group for each type there is kit of, under its name; none for a type with no kit.
   const groups = table.split('<tbody>').slice(1).map((g) => [all(g, /<tr class="rowgroup"><th colspan="8" scope="rowgroup">(.*?)<\/th>/g)[0], all(g, /data-field="name" aria-label="Name" value="([^"]*)"/g)]);
-  assert.deepEqual(groups, [['Roasting tins', ['MC 42 deep', 'LC 33 deep', 'LC 37 cast iron']], ['Baking trays', ['MC 42 medium', 'MC 42 shallow (1)', 'MC 42 shallow (2)']], ['Casseroles', ['LC 40 oval casserole', 'LC 36 oval casserole']], ['Pans', ['Big saucepan']]]);
+  assert.deepEqual(groups, [['Roasting tins', ['QZ 90 deep', 'WX 30 deep', 'WX 50 cast iron']], ['Baking trays', ['QZ 90 medium', 'QZ 90 shallow (1)', 'QZ 90 shallow (2)']], ['Casseroles', ['WX 60 oval casserole', 'WX 70 oval casserole']], ['Pans', ['Big saucepan']]]);
   assert.deepEqual(groups.map(([name]) => name), KIT_KINDS.filter((kind) => doc.kit.some((x) => x.kind === kind)).map((kind) => t('kitGroup.' + kind)));
   const row = (name) => { const at = table.indexOf(`value="${name}"`); return table.slice(table.lastIndexOf('<tr', at), table.indexOf('</tr>', at)); };
-  assert.deepEqual(all(row('LC 33 deep'), /<(?:input|select)[^>]*data-field="(\w+)"/g), ['name', 'kind', 'size', 'widthCm', 'depthCm', 'heightCm']);
-  assert.deepEqual(all(row('LC 33 deep'), /<(?:input|select)[^>]*aria-label="([^"]*)"/g), ['Name', 'Type', 'Size', 'Width', 'Depth', 'Height']);
+  assert.deepEqual(all(row('WX 30 deep'), /<(?:input|select)[^>]*data-field="(\w+)"/g), ['name', 'kind', 'size', 'widthCm', 'depthCm', 'heightCm']);
+  assert.deepEqual(all(row('WX 30 deep'), /<(?:input|select)[^>]*aria-label="([^"]*)"/g), ['Name', 'Type', 'Size', 'Width', 'Depth', 'Height']);
   assert.deepEqual(all(row('Big saucepan'), /<(?:input|select)[^>]*data-field="(\w+)"/g), ['name', 'kind', 'size']);
   assert.match(row('Big saucepan'), /<td class="gap" colspan="4"><\/td>\s*<td class="x"><button type="button" class="quiet bare" data-act="kdel" data-kind="kit" data-id="pan0" aria-label="Remove Big saucepan">/);
   // Which ovens of this kitchen each fits: all of them, some by name, or none with the reason and a "?".
   assert.deepEqual(cells(table, 'Fits, in this kitchen'), ['Top oven and Bottom oven', 'Every oven', '? No oven here: too big', 'Top oven and Bottom oven', 'Top oven and Bottom oven', 'Top oven and Bottom oven', 'Bottom oven', 'Top oven and Bottom oven']);
-  assert.match(row('LC 37 cast iron'), /<span class="nofit"><span class="badge b-ask"[^>]*>.*?<\/span><b>No oven here: too big<\/b><\/span>/s);
+  assert.match(row('WX 50 cast iron'), /<span class="nofit"><span class="badge b-ask"[^>]*>.*?<\/span><b>No oven here: too big<\/b><\/span>/s);
   doc.kit[1].heightCm = 40;
   assert.equal(cells(kitchenHTML(doc, plan), 'Fits, in this kitchen')[1], '? No oven here: too tall');
   assert.match(kit, /<\/table><\/div>\s*<p class="addrow"><button class="btn add" type="button" data-act="addkit" data-kind="tin">\+ Add a tin or dish<\/button> <button class="btn add" type="button" data-act="addkit" data-kind="pan">\+ Add a pan<\/button><\/p>$/);
@@ -301,20 +304,20 @@ test('a piece of kit only some plans use says so under its name', () => {
 test('the same tin twice: one pale yellow band above the table for the first pair, with a "?" and two secondary buttons', () => {
   const { doc, plan } = home(), band = (page) => { const html = kitchenHTML(doc, plan, page); return html.includes('<div class="twice"') ? html.slice(html.indexOf('<div class="twice"'), html.indexOf('<div class="tblbox"><table class="tbl kittbl">')) : ''; };
   assert.equal(band({}), '');
-  doc.kit.splice(2, 0, { ...doc.kit[1], id: 'k1b', name: ' lc 33 DEEP (loaded 3 Dec)', heightCm: 5 });
-  assert.equal(text(band({})), '? LC 33 deep is here twice, 33 × 26 × 6cm and 33 × 26 × 5cm. Is that one tin? Make them one They’re two');
+  doc.kit.splice(2, 0, { ...doc.kit[1], id: 'k1b', name: ' wx 30 DEEP (loaded 3 Dec)', heightCm: 6 });
+  assert.equal(text(band({})), '? WX 30 deep is here twice, 34 × 25 × 7cm and 34 × 25 × 6cm. Is that one tin? Make them one They’re two');
   assert.match(band({}), /^<div class="twice" role="group" aria-label="The same piece of kit, twice"><span class="badge b-ask big"/);
   assert.deepEqual(all(band({}), /<button class="btn (\w+" type="button" data-act="\w+" data-a="\w+" data-b="\w+")>/g), ['secondary" type="button" data-act="twiceone" data-a="k1" data-b="k1b"', 'secondary" type="button" data-act="twicetwo" data-a="k1" data-b="k1b"']);
   // "Make them one", when they measure differently, asks which is right: a button for each.
-  assert.equal(text(band({ which: true })), '? Which measurements are right? 33 × 26 × 6cm 33 × 26 × 5cm Not now');
+  assert.equal(text(band({ which: true })), '? Which measurements are right? 34 × 25 × 7cm 34 × 25 × 6cm Not now');
   assert.deepEqual(all(band({ which: true }), /data-act="(\w+" data-a="k1" data-b="k1b"(?: data-right="\w+")?)>/g), ['twiceright" data-a="k1" data-b="k1b" data-right="k1"', 'twiceright" data-a="k1" data-b="k1b" data-right="k1b"', 'twicenot" data-a="k1" data-b="k1b"']);
   // Two that measure the same have nothing to choose between, and are asked about by name alone.
   doc.kit.splice(2, 1);
   doc.kit.push({ ...doc.kit[0], id: 'k0b' });
-  assert.equal(text(band({ which: true })), '? MC 42 deep is here twice. Is that one tin? Make them one They’re two');
+  assert.equal(text(band({ which: true })), '? QZ 90 deep is here twice. Is that one tin? Make them one They’re two');
   // The same measurements in two sizes: each says its size.
   doc.kit.at(-1).size = 'medium';
-  assert.equal(text(band({})), '? MC 42 deep is here twice, large, 42 × 32 × 7cm and medium, 42 × 32 × 7cm. Is that one tin? Make them one They’re two');
+  assert.equal(text(band({})), '? QZ 90 deep is here twice, large, 45 × 35 × 8cm and medium, 45 × 35 × 8cm. Is that one tin? Make them one They’re two');
 });
 
 test('no words on the page say "you" or "your", and the only word for a place on the hob is "zone"', () => {
@@ -346,4 +349,10 @@ test('removing kit names it and says the steps go back to Placido', () => {
   const doc = christmas(), x = doc.kit[0];
   assert.deepEqual(kitchenRemovalText(doc, doc.kitchens[0].id, 'kit', x.id),
     { what: `${x.name} from the kit`, note: 'Steps that used it go back to letting Placido choose.' });
+});
+
+test('removing a hob zone names it and its kitchen, and says the steps go back to Placido', () => {
+  const { doc, k } = home();
+  assert.deepEqual(kitchenRemovalText(doc, k.id, 'hob', 'tr'),
+    { what: 'Top right from Home', note: 'Steps that used it go back to letting Placido choose.' });
 });

@@ -302,7 +302,7 @@ test('"Goes in" is a line under the fields: a tick and where, or the broken badg
   assert.match(goes(fits, 'Brown the top'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes in:<\/b> Main oven, upper, tin1<\/span><\/p>/);
   assert.match(goes(fits, 'Boil'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes on:<\/b> Front left<\/span><\/p>/);
   assert.equal(goes(fits, 'Bake').includes('Goes on'), false);
-  doc.kitchens[0].ovens[0].setups[0].shelves[0].headroomCm = 5.5;
+  doc.kitchens[0].ovens[0].setups[0].shelves[0].headroomCm = 5.75;
   const none = { doc, plan, P: compute(doc, plan, OFF_DAY) };
   assert.match(goes(none, 'Brown the top'), /^<p class="goes"><span class="badge b-broken" aria-hidden="true">!<\/span><span><span class="vh">Clash: <\/span>Nowhere fits Gratin: the tin1 suits bake but not brown the top<\/span><\/p>/);
 });
@@ -310,7 +310,7 @@ test('"Goes in" is a line under the fields: a tick and where, or the broken badg
 // A kitchen of three zones and a bridge, with a frying pan, a casserole and two saucepans.
 const ZONES = [{ id: 'tl', name: 'Top left', note: 'low power' }, { id: 'tr', name: 'Top right', note: '' }, { id: 'both', name: 'Bridge', note: '', occupies: ['tl', 'tr'] }];
 const HOB_KIT = [...TINS, { id: 'fry', name: 'Large frying pan', kind: 'fryingPan', size: 'large' }, piece('pot', 'casserole', 'small', 12),
-  { id: 'medium', name: 'Medium Ingenio saucepan', kind: 'pan', size: 'medium' }, { id: 'large', name: 'Large stock pot', kind: 'pan', size: 'large' }];
+  { id: 'medium', name: 'Medium saucepan', kind: 'pan', size: 'medium' }, { id: 'large', name: 'Large stock pot', kind: 'pan', size: 'large' }];
 const hobDay = (foods) => { const { doc, plan } = meal(foods, { zones: ZONES, kit: HOB_KIT }); return { doc, plan, P: compute(doc, plan, OFF_DAY) }; };
 const goesLine = (day, name, id) => { const ed = editor(card(day, name, { opened: { kind: 'step', id } })); return ed.slice(ed.indexOf('<p class="goes">'), ed.indexOf('<div class="edacts">')).trim(); };
 
@@ -324,7 +324,7 @@ test('the hob groups: "Which zone" starts with "Placido decides", then every zon
   assert.deepEqual(options(ed('Sweat'), 'hobZoneId'), ['Placido decides', 'Top left (low power)', 'Top right', 'Bridge']);
   assert.deepEqual([chosen(ed('Sweat'), 'hobZoneId'), chosen(ed('Warm'), 'hobZoneId')], ['Placido decides', 'Bridge']);
   // In the kit's own order. A tin isn't offered on the hob, and a pan or frying pan isn't offered in an oven.
-  assert.deepEqual(options(ed('Sweat'), 'kitId'), ['Nothing', 'Placido decides', 'Large frying pan', 'pot', 'Medium Ingenio saucepan', 'Large stock pot']);
+  assert.deepEqual(options(ed('Sweat'), 'kitId'), ['Nothing', 'Placido decides', 'Large frying pan', 'pot', 'Medium saucepan', 'Large stock pot']);
   assert.match(ed('Sweat'), /<label class="f grow">Cooks in<select data-edit="step" data-id="Sweat" data-field="kitId"><option value="" selected>Nothing<\/option><option value="auto">Placido decides<\/option>/);
   assert.deepEqual([chosen(ed('Sweat'), 'kitId'), chosen(ed('Warm'), 'kitId')], ['Nothing', 'Large frying pan']);
   // Nor is a frying pan a dish for the oven step after it to stay in.
@@ -350,14 +350,14 @@ test('"Goes on" is the result line of every hob step: the zone, and the pan if i
   const day = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'auto', kitId: 'auto', minSize: 'small' }], ['Cool', 'rest', 5], ['Warm', 'hob', 5, { hobZoneId: 'auto', kitId: null }]]],
     ['Sprouts', '13:00', [['Char', 'hob', 5, { hobZoneId: 'tr', kitId: 'fry' }]]], ['Fish', '13:30', [['Poach', 'hob', 5, { hobZoneId: 'both', kitId: null }]]]]);
   const line = (words) => `<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Goes on:</b> ${words}</span></p>`;
-  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, in the medium Ingenio saucepan'));
+  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, in the medium saucepan'));
   assert.equal(goesLine(day, 'Sauce', 'Warm'), line('Top left'));
   assert.equal(goesLine(day, 'Sprouts', 'Char'), line('Top right, in the large frying pan'));
   assert.equal(goesLine(day, 'Fish', 'Poach'), line('Bridge'));
   // Nothing in the editor, or in its row, says who chose.
   for (const [name, id] of [['Sauce', 'Sweat'], ['Sprouts', 'Char']]) assert.doesNotMatch(text(goesLine(day, name, id)), /Placido|pinned|by hand/i);
   const rows = (name) => [...card(day, name).matchAll(/<span class="rd(?: rkind)?">(.*?)<\/span>/g)].map((m) => text(m[1])).filter(Boolean);
-  assert.deepEqual([rows('Sauce'), rows('Sprouts')], [['Top left · medium Ingenio saucepan', 'Resting or waiting', 'Top left'], ['Top right · large frying pan']]);
+  assert.deepEqual([rows('Sauce'), rows('Sprouts')], [['Top left · medium saucepan', 'Resting or waiting', 'Top left'], ['Top right · large frying pan']]);
 });
 
 test('with nowhere to go or no pan, the issue is in the result line\'s place, and at the top of the food', () => {
@@ -568,23 +568,23 @@ test('removing a step, a reminder or a part that another part is needed for says
   // Nothing is needed for anything: a step and a reminder have no note, and a part only its own.
   assert.deepEqual([note('step', steam.id), note('reminder', 'stir', steam.id), note('part', greens.id)], [undefined, undefined, 'All its steps go with it.']);
   pancetta.neededFor = { stepId: steam.id, reminderId: 'stir' };
-  const one = 'The pancetta is needed for it, and will be needed for serving instead.';
+  const one = 'The pancetta will be needed for serving instead.';
   assert.equal(note('reminder', 'stir', steam.id), one);
   assert.equal(note('reminder', 'taste', steam.id), undefined, 'the other reminder of the same step');
   assert.equal(note('step', steam.id), one, 'the step goes, and its reminders with it');
   assert.equal(note('step', shred.id), undefined);
   assert.equal(note('part', greens.id), 'All its steps go with it. ' + one);
   assert.equal(note('part', chestnuts.id), 'All its steps go with it.');
-  // Several are each named; one whose name ends in "s" reads as several.
+  // Several are each named. The line has no "is" or "are", so one form does for a name that ends in "s" and one that doesn't.
   chestnuts.neededFor = { stepId: steam.id };
-  const two = 'The chestnuts and the pancetta are needed for it, and will be needed for serving instead.';
+  const two = 'The chestnuts and the pancetta will be needed for serving instead.';
   assert.equal(note('step', steam.id), two);
   assert.equal(note('part', greens.id), 'All its steps go with it. ' + two);
   assert.equal(note('reminder', 'stir', steam.id), one, 'only the pancetta is needed for the reminder');
   delete pancetta.neededFor;
-  assert.equal(note('step', steam.id), 'The chestnuts are needed for it, and will be needed for serving instead.');
+  assert.equal(note('step', steam.id), 'The chestnuts will be needed for serving instead.');
   cabbage.parts.push({ ...structuredClone(pancetta), id: 'butter', name: 'Butter', neededFor: { stepId: shred.id }, steps: [] });
-  assert.equal(note('part', greens.id), 'All its steps go with it. The chestnuts and the butter are needed for it, and will be needed for serving instead.');
+  assert.equal(note('part', greens.id), 'All its steps go with it. The chestnuts and the butter will be needed for serving instead.');
   // A "needed for" that doesn't count says nothing.
   chestnuts.neededFor = { stepId: steam.id, reminderId: 'gone' };
   assert.equal(note('step', steam.id), undefined);

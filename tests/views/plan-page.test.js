@@ -51,7 +51,7 @@ test('by oven: a bar says its status in words, with its badge before its name', 
 });
 
 test('by oven: a step with nowhere to go is a by-time row above the lanes, with its "!"', () => {
-  const { doc, plan } = roasts([['A', '12:00', '13:00', { cm: 5, minSize: 'small' }], ['Tower', '12:30', '13:00', { cm: 60, minSize: 'small' }]]);
+  const { doc, plan } = roasts([['A', '12:00', '13:00', { cm: 4, minSize: 'small' }], ['Tower', '12:30', '13:00', { cm: 60, minSize: 'small' }]]);
   const P = compute(doc, plan, { today: plan.date, minutes: toMin('11:00') });
   applyPicks(plan, P.picks);
   const html = dayHTML(plan, P, BY_OVEN).rows, [above, lanes] = html.split('<div class="lanes">');

@@ -48,7 +48,7 @@ test('an oven lane: tinted from "turn on" to "turn off", heating until the food 
   assert.deepEqual(o.heat.map(span), ['09:50-10:00']);
   // Lines run from the start of the row that sets them, once the oven is on, until it goes off: here from "turn
   // on", a quarter of an hour before the turkey goes in.
-  assert.deepEqual([...new Set(o.lines.map((l) => l.y))].sort((a, b) => a - b), [105, 210]);
+  assert.deepEqual([...new Set(o.lines.map((l) => l.y))].sort((a, b) => a - b), [110, 210]);
   assert.equal(Math.min(...o.lines.map((l) => l.from)), toMin('09:50'));
   assert.equal(o.tint[0].from, toMin('09:50'));
   assert.equal(Math.max(...o.lines.map((l) => l.to)), toMin('14:00'));
@@ -58,17 +58,17 @@ test('an oven lane: tinted from "turn on" to "turn off", heating until the food 
 test('a bar sits on its shelf\'s line, as tall as the food or its dish, never under 26px or over its shelf\'s space', () => {
   const { doc, plan } = roasts(TURKEY_THEN_TINS), { L } = lanes(doc, plan, '09:00'), [o] = L.ovens;
   const turkey = barOf(o, 'Turkey'), potatoes = barOf(o, 'Roast potatoes'), parsnips = barOf(o, 'Parsnips');
-  // The turkey is 20 cm: 100px, on the line at 105 less the line itself.
-  assert.deepEqual([turkey.y0, turkey.y1], [2, 102]);
+  // The turkey is 20 cm: 100px, on the line at 110 less the line itself.
+  assert.deepEqual([turkey.y0, turkey.y1], [7, 107]);
   // A food 6 cm tall in a tin 7 cm deep is drawn as the tin: 35px.
   assert.deepEqual([potatoes.y1 - potatoes.y0, parsnips.y1 - parsnips.y0], [35, 35]);
-  assert.deepEqual([potatoes.y1, parsnips.y1].sort((a, b) => a - b), [102, 207]);
+  assert.deepEqual([potatoes.y1, parsnips.y1].sort((a, b) => a - b), [107, 207]);
   // Under 26px it's 26; over its shelf's space it's the space.
-  const { doc: d2, plan: p2 } = roasts([['Biscuits', '12:00', '12:30', { cm: 1, needs: 'bakingTray', minSize: 'medium' }], ['Goose', '11:00', '12:30', { cm: 21 }]]);
+  const { doc: d2, plan: p2 } = roasts([['Biscuits', '12:00', '12:30', { cm: 1, needs: 'bakingTray', minSize: 'medium' }], ['Goose', '11:00', '12:30', { cm: 22 }]]);
   const { L: L2 } = lanes(d2, p2, '09:00'), [o2] = L2.ovens;
   const biscuits = barOf(o2, 'Biscuits'), goose = barOf(o2, 'Goose');
   assert.equal(biscuits.y1 - biscuits.y0, LANE.barMin);
-  assert.equal(goose.y1 - goose.y0, 21 * 5 - LANE.line);
+  assert.equal(goose.y1 - goose.y0, 22 * 5 - LANE.line);
 });
 
 test('when the shelves move, the moving ones stop and start again and a shelf that stays runs through the gap', () => {
@@ -84,6 +84,8 @@ test('when the shelves move, the moving ones stop and start again and a shelf th
   // The first setup's lines start when the oven comes on. After the move: the gap, then the lines.
   assert.equal(Math.min(...upper.map((l) => l.from)), o.tint[0].from);
   assert.ok(upper.filter((l) => l.from >= toMin('13:00')).every((l) => l.from === toMin('13:10')));
+  // Nothing is in while they move: the turkey out as the gap starts and the tins in as it ends leave it the whole lane.
+  assert.deepEqual([o.gaps[0].y0, o.gaps[0].y1], [0, o.height]);
   // A gap this narrow has "↕" alone.
   assert.deepEqual([o.gaps[0].arrow, o.gaps[0].words], [true, false]);
   const wide = lanes(doc, plan, '09:00', { px: 4000 }).L.ovens[0].gaps[0];
@@ -92,7 +94,7 @@ test('when the shelves move, the moving ones stop and start again and a shelf th
 
 test('food on a shelf that stays put is drawn across the gap, and the words keep to the band no bar is in', () => {
   // The ham stays in, on the lower shelf, while the upper shelf moves for the tins.
-  const { doc, plan } = roasts([['Turkey', '10:00', '13:00', { cm: 20 }], ['Ham', '11:00', '14:00', { cm: 5, minSize: 'small' }], ['Roast potatoes', '13:10', '14:00', { cm: 6 }],
+  const { doc, plan } = roasts([['Turkey', '10:00', '13:00', { cm: 20 }], ['Ham', '11:00', '14:00', { cm: 4, minSize: 'small' }], ['Roast potatoes', '13:10', '14:00', { cm: 6 }],
     ['Parsnips', '13:10', '14:00', { cm: 8, minSize: 'small' }]], [movingOven()]);
   const { L } = lanes(doc, plan, '09:00', { px: 4000 }), [o] = L.ovens, [gap] = o.gaps;
   assert.deepEqual(o.gaps.map(span), ['13:00-13:10']);

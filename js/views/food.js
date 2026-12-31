@@ -320,11 +320,10 @@ export function foodHTML(doc, plan, P, ui, proposal) {
 // What a removal names, and its knock-on effect, for the Remove / Keep it box.
 export function removalText(doc, plan, kind, id, stepId) {
   const unitName = (item, partOrNull) => partOrNull ? (partOrNull.name || item.name) : t('remove.finishing', { item: item.name });
-  // The parts needed for what's going, which will be needed for serving instead: "The glaze and the marmalade". One
-  // part whose name ends in "s" reads as several: "The chestnuts are".
+  // The parts needed for what's going, which will be needed for serving instead: "The glaze and the marmalade".
   const needNote = (what) => {
     const names = neededBy(plan, what).map(({ item, part }) => t('part.the', { name: part.name || item.name }));
-    return names.length ? { note: t('remove.needNote', { n: names.length > 1 || /s$/.test(names[0]) ? 2 : 1, parts: cap(names.length < 2 ? names[0] : t('backup.and', { most: names.slice(0, -1).join(', '), last: names.at(-1) })) }) } : {};
+    return names.length ? { note: t('remove.needNote', { parts: cap(names.length < 2 ? names[0] : t('backup.and', { most: names.slice(0, -1).join(', '), last: names.at(-1) })) }) } : {};
   };
   switch (kind) {
     case 'step': {

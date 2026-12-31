@@ -48,7 +48,7 @@ Use the Christmas example fixture:
 
 ## Shelf setups and the maximum temperature (`model/setups.test.js`, `views/setups.test.js`)
 
-The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups: Two shelves (lower 10, upper 15), Tall below (lower 21, upper 5), Tall above (lower 6, upper 21) and One shelf (lower 26). The uppers crisp; the lower doesn't.
+The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups: Two shelves (lower 11, upper 13), Tall below (lower 20, upper 4), Tall above (lower 6, upper 22) and One shelf (lower 27). Every headroom is made up. The uppers crisp; the lower doesn't.
 
 1. With one setup an oven, the four example plans come out as they did: placements, rows and issues (`tests/fixtures/plans-on-schema-1.json`).
 2. A tall roast until 13:00, then two deep tins from 13:10: a tall setup first, one move, both tins placed.
@@ -73,7 +73,7 @@ In a browser (`browser/test_setups.py`; adding a setup on Kitchen is in `browser
 
 ## Grill and microwave steps (`model/grill-microwave.test.js`, `views/grill-microwave.test.js`)
 
-The ovens: `top()` is `fourSetups()` grilling and microwaving at 900 W; `main()` only roasts; `combi()` roasts and microwaves.
+The ovens: `top()` is `fourSetups()` grilling and microwaving at 800 W; `main()` only roasts; `combi()` roasts and microwaves.
 
 1. A document saved before this (`tests/fixtures/saved-by-schema-2.json`) loads and plans the same: placements, rows and issues; saving again changes nothing. An oven that neither grills nor microwaves gets no new rows and no new issues.
 2. A "combi" comes through the migration as a fan oven that microwaves, and a "microwave" as one that only microwaves; the prototype's v4 export still loads.
@@ -103,11 +103,11 @@ In a browser (`browser/test_grill_microwave.py`): an oven is told it grills and 
 - It's a tie-break: under a grill 6 cm closer, a food 2 or 4 cm tall still moves from its tin to a tray.
 - Only a dish that can go in an oven counts: a saucepan then a tin is no change; a casserole then the oven stays in the casserole.
 - A change is measured from the nearest step before with a dish, past resting, by-hand and microwave steps and a saucepan.
-- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. A part and its food's finishing steps count as two.
+- Between two foods, using kit again costs what it did (2, and 5 more with under 10 mins to wash), with its wash row. Too little time to wash says how little: "Only 2 mins", "Only 1 min", and with none "No time"; `strings.test.js` holds the three forms for washing, for moving the shelves and for heating an oven after a grill or microwave step. A part and its food's finishing steps count as two.
 
 ## The same dish as the step before (`model/same-dish.test.js`)
 
-- A food 2 or 4 cm tall, baked in a tin and then grilled "in the same dish", stays in the tin, where left to Placido it moves to a tray on a closer shelf. The kitchen: a grilling oven whose setups have top shelves with 11.5 and 5.5 cm of headroom, small tins 6 cm tall and trays up to 4.
+- A food 2 or 4 cm tall, baked in a tin and then grilled "in the same dish", stays in the tin, where left to Placido it moves to a tray on a closer shelf. The kitchen: a grilling oven whose setups have top shelves with 11 and 5 cm of headroom, small tins 6 cm tall and trays up to 4.
 - A run of steps gets one dish, chosen to suit them all, past resting and microwave steps; the follower's own kind and size aren't used.
 - When no dish suits, the clash names both steps; when the dish is pinned, it names the dish.
 - With no dish before it, the step is planned as "auto", and `settleDishes` sets it back.
@@ -200,7 +200,7 @@ Use the fixture's *calm day* plan (one cook):
 ## Tokens and controls
 
 - No type size, colour, corner or space is written out anywhere but `css/tokens.css`: not in the stylesheet, the views or the kitchen sink (`tokens.test.js`). The one width a container query has to write out, where a microwave bar changes to half-size pulses, is held to the pulse tokens there too.
-- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole; no interface string says "you" or "your" (`strings.test.js`); a grill row and its sheet show a tin called "MC 42 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
+- A kit, shelf or setup name inside a line loses its first capital unless its first word is in capitals, and no line lower-cases one whole; no interface string says "you" or "your" (`strings.test.js`); a grill row and its sheet show a tin called "QZ 90 shallow (1)" as typed (`views/grill-microwave.test.js`). The shapes of the timeline marks are drawn in pixels of their own.
 - Every button, and every label that stands for a file chooser, is exactly one of the six control styles; everything that adds looks the same, with "Add the built-in Christmas example" on Save the one exception, a link in a sentence; confirm boxes put keeping first and in pink; the button that goes ahead comes last, "Done" in every editor's foot on Food with the removal first, and "Make this setup" after "Not now" on Kitchen; every removal looks the same and nothing is "deleted"; standalone times come from one function (`views/controls.test.js`).
 - In a browser (`browser/test_controls.py`): how big every control's tappable part is, cook mode's included, with the rehearsal bar held to the header's 48 px on Plan too and a lane's bars held to a tap area of 44 px each way in "Order by oven", Save at 48 px in each of its states (plain, the paste box open, after a load, and with a copy that can't be read) and the first visit at 48 px, a file chooser measured by its label, the header's tabs at 48 px on every size, that no two ticks in the now column overlap, one left edge per page, the times and titles on Plan in straight lines, "Start cooking" pink only when nothing is broken, and that a press shows.
 
@@ -211,7 +211,7 @@ Use the fixture's *calm day* plan (one cook):
 - **Scale:** 5px to a cm; 7 where the smallest shelf space is 4 cm; 220px for an inside 60 cm tall, even where that leaves a space under 28px; 64px and no scale for one setup of one shelf.
 - **An oven's lane:** tinted from "turn on" to "turn off"; heating until the food goes in; shelf lines from "turn on" for its first setup, and after a move from the end of the gap, until the oven is off; its shelf and heat rows kept for its sheet.
 - **Bars:** on the shelf's line, as tall as the food or its dish, 26px at the least and its shelf's space at the most. Two on a shelf: first in at the bottom, 2px apart. Three too tall for that share the space. A microwave bar is 28px on the foot, and joins a shelf's bars when that shelf is down there.
-- **A move:** the moving shelves' lines stop at the gap and start again at another depth; the shelf that stays runs through, and so does a ham on it; the gap's words keep off that bar; a narrow gap has "↕" alone.
+- **A move:** the moving shelves' lines stop at the gap and start again at another depth; the shelf that stays runs through, and so does a ham on it; the gap's words keep off that bar; with nothing in while they move (food out as the gap starts, in as it ends) the gap has the whole lane; a narrow gap has "↕" alone.
 - **Captions:** what's already so at the left edge; two changes joined; none across the now line, into the next, or off the track, at 300, 1000 and the near window. "off" alone with room, left out with none, and in no joined caption at five widths, both windows and three times, for the test day and the real day. The heat alone where a setup and a heat have no room, and all of it with 50px more. Nothing moved past the now line once the next change has come, and the room a dropped setup name leaves used by the caption after it.
 - **Hob:** a lane for each zone used, in the kitchen's order; a bridge over neighbours spans their two lanes and has none of its own; over zones apart it has its own.
 - **By hand and Resting:** which kinds are in each; fewer lines than bars; no bar or name shares its line's space with another, or runs off the track, at 330, 700 and 1150 in both windows.
@@ -227,6 +227,7 @@ Use the fixture's *calm day* plan (one cook):
 - Any-time jobs are in "could do" with their stops and "(any time)". The day bar's name has no pen; the date is words, a link when there's none, a field while edited; the picker comes after it; `index.html` has the two halves and the Key's button. The Key has no button of its own.
 - **The axis:** over a hundred cases of two courses 30 and 15 minutes apart with now 10, 5, 0 minutes before and 5 after the first, at six widths and three windows: three flags, none overlapping on its row, none off either end, no hour under a flag's line. One course far from now needs one row.
 - A time inside a sentence is marked up as a time; a duration and a ratio are not.
+- **In "could do" a dot is inside the last words of the job before it,** after a space that can't break; the last job has none, and one job alone has none (`views/plan.test.js`). In a browser (`browser/test_phone.py`), in the calm day's rehearsal at 11:00 and 390 wide, each of the two dots is on the line of the last word before it, after it: none starts a line or has one to itself. Each is as dark as its job's name, not as pale as the "by …" words it sits in. At 720 wide, beside a job with no time whose name runs to three lines, "(any time)" stays on one line and the dot after it ends inside "could do".
 
 **In a browser** (`browser/test_plan_lanes.py`), WebKit and Chromium:
 
@@ -297,13 +298,13 @@ In a browser (`browser/test_saved_data.py`), saved data and Save:
 
 ## Kitchen (`model/ovens.test.js`, `model/kitchens.test.js`, `views/kitchen.test.js`, `browser/test_kitchen.py`)
 
-Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `homeKit()`, a kitchen of three ovens. Its bottom oven has four setups whose base shelf is the only one in all of them; its top oven has one rack on one of three runners; its combi has one unnamed setup.
+Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `homeKit()`, an invented kitchen of three ovens and its kit, every name and measurement made up. Its bottom oven has four setups whose base shelf is the only one in all of them; its top oven has one rack on one of three runners; its combi has one unnamed setup.
 
 **The inside of an oven** (`model/ovens.test.js`):
 
-- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` with each upper shelf given a name of its own, the inside is 27cm tall and the lower shelf is at 27 in all four setups.
-- `fourSetups()` as it is calls its upper shelf "Upper" in three setups, which the planner takes as one place: it is drawn 21cm down in all three, the lower shelf 42cm down in all four, and the inside 42cm tall.
-- The base shelf of the home kitchen's bottom oven sits at 26.5cm in all four setups, and the inside is 26.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
+- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` with each upper shelf given a name of its own, the inside is 28cm tall and the lower shelf is at 28 in all four setups.
+- `fourSetups()` as it is calls its upper shelf "Upper" in three setups, which the planner takes as one place: it is drawn 22cm down in all three, the lower shelf 42cm down in all four, and the inside 42cm tall.
+- The base shelf of that kitchen's bottom oven sits at 29.5cm in all four setups, and the inside is 29.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
 - An oven with one setup has nothing that stays put; one with no shelves has no inside.
 - A moving shelf listed under one that stays put keeps its own headroom below it.
 - A place in two setups of three, with different headrooms above it, is drawn at one depth in both, the deepest it comes to. It doesn't stay put: only a place in every setup does.
@@ -326,14 +327,14 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 - **No example plan breaks:** each piece of the Christmas example's kit in turn is given a twin that half its steps use, and made one; no plan has a new problem.
 - "They're two" gives the second the first free number.
 
-**Drawn** (`views/kitchen.test.js`): "Frying pan" in the Type list and the Frying pans group after Pans, its row a pan's row; the kitchens' tabs and their lines for one, two and three plans; the panel's head; a folded oven (one button, its line, its small pictures and what a screen reader hears); an open one (its fields in one row, more than one open); a setup's picture (the box's height, each shelf's place, the stay-put mark, words only where a space is 18 px tall, the scale dropping for a tall inside, the small pictures); the pictures as tabs, and one setup with no name; the shelves' table, its arrows and its two lines under it; "Same place in …"; every form of "What fits"; the question a new setup starts with and its one primary button; an oven with no shelves; the hob's table; the kit's groups, a pan's three fields and each form of "Fits"; a piece only some plans use; the band and its second question; and that no words on the page, or in its removals, say "you" or "your".
+**Drawn** (`views/kitchen.test.js`): "Frying pan" in the Type list and the Frying pans group after Pans, its row a pan's row; the kitchens' tabs and their lines for one, two and three plans; the panel's head; a folded oven (one button, its line, its small pictures and what a screen reader hears); an open one (its fields in one row, more than one open); a setup's picture (the box's height, each shelf's place, the stay-put mark, words only where a space is 18 px tall, the scale dropping for a tall inside, the small pictures); the pictures as tabs, and one setup with no name; the shelves' table, its arrows and its two lines under it; "Same place in …"; every form of "What fits"; the question a new setup starts with and its one primary button; an oven with no shelves; the hob's table; the kit's groups, a pan's three fields and each form of "Fits"; a piece only some plans use; the band and its second question; and that no words on the page, or in its removals, say "you" or "your". Removing a piece of kit, and removing a hob zone, each says its steps go back to Placido.
 
 **In a browser** (`browser/test_kitchen.py`, WebKit and Chromium):
 
 - Kitchens are tabs joined to their panel, and the arrow keys, Home and End move between them.
 - An oven opens and folds, more than one can be open, the focus stays on the button, and none of it is saved: a fresh page starts folded.
 - A new oven starts open with its name ready to type over, and so does a kitchen's only oven.
-- A setup's picture: its box, outline, fill and scale; a moving shelf 3 px in `--oven` and a stay-put one 4 px in `--ink`, each with its foot at its depth; every word inside its picture. The pictures are tabs, from the keyboard too.
+- A setup's picture: its box, outline, fill and scale; a moving shelf 3 px in `--oven` and a stay-put one 4 px in `--ink`, each with its foot at its depth; every word inside its picture, those of a 20 px space at the top of one included (5 cm typed in the table), and no words in a 16 px space. The pictures are tabs, from the keyboard too.
 - The arrows move a shelf and the focus stays on the button pressed, which then does nothing when it has nowhere to go.
 - A new shelf goes first with half the headroom; a headroom typed in the table is kept, and the picture follows.
 - Adding a setup: the question has the focus, the stay-put shelf is first and ticked, the new tab's picture follows the ticks, a name typed survives the page's own redraw, nothing is made until asked for, the setups there before are untouched, and "Not now" gives the focus back. "Not now" is on the left of "Make this setup", on one line; at 390 wide "Make this setup" is under it, both at the right.

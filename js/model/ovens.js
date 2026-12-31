@@ -4,7 +4,7 @@ import { fits } from './geometry.js';
 import { can, isPan, placesIn, setupsOf } from './planner.js';
 
 const cm = (x) => Math.max(0, +x || 0);
-// Sums of headrooms, without the dust floating point leaves: 5.5 + 21 is 26.5.
+// Sums of headrooms, without the dust floating point leaves: 6.5 + 23 is 29.5.
 const tidy = (x) => Math.round(x * 100) / 100;
 
 // An oven with shelves: one that roasts or grills. One that only microwaves has none to draw or to fit kit on.

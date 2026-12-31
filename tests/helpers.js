@@ -87,35 +87,38 @@ export function oldSnapshot(doc, plan, clock = OFF_DAY) {
   return planSnapshot(old, old.plans.find((p) => p.id === plan.id), clock, { turn: OLD_TURN });
 }
 
-// One oven whose upper rack has three positions and comes out: four shelf setups. The upper shelves crisp.
+// One oven whose upper rack has three positions and comes out: four shelf setups, every headroom made up. The upper
+// shelves crisp.
 export function fourSetups() {
   const shelves = (id, upper, lower) => [...(upper ? [{ id: id + '-up', name: 'Upper', headroomCm: upper, crisps: true }] : []), { id: id + '-low', name: 'Lower', headroomCm: lower, crisps: false }];
   return { id: 'bottom', name: 'Bottom oven', kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 46, depthCm: 40, maxDialC: null, setups: [
-    { id: 'two', name: 'Two shelves', how: 'Upper rack on the middle runner', shelves: shelves('two', 15, 10) },
-    { id: 'below', name: 'Tall below', how: 'Upper rack on the top runner', shelves: shelves('below', 5, 21) },
-    { id: 'above', name: 'Tall above', how: 'Upper rack on the bottom runner', shelves: shelves('above', 21, 6) },
-    { id: 'one', name: 'One shelf', how: 'Upper rack out', shelves: shelves('one', 0, 26) },
+    { id: 'two', name: 'Two shelves', how: 'Upper rack on the middle runner', shelves: shelves('two', 13, 11) },
+    { id: 'below', name: 'Tall below', how: 'Upper rack on the top runner', shelves: shelves('below', 4, 20) },
+    { id: 'above', name: 'Tall above', how: 'Upper rack on the bottom runner', shelves: shelves('above', 22, 6) },
+    { id: 'one', name: 'One shelf', how: 'Upper rack out', shelves: shelves('one', 0, 27) },
   ] };
 }
 
-// A kitchen of three ovens: a top oven that grills and microwaves, with one rack on one of three runners; a bottom
-// oven whose base shelf is in all four of its setups, at 26.5cm; and a combi with one shelf and one unnamed setup.
+// An invented kitchen of three ovens, every measurement made up: a top oven that grills and microwaves, with one rack
+// on one of three runners; a bottom oven whose base shelf is in all four of its setups, at 29.5cm, the deepest any of
+// them puts it; and a combi with one shelf and one unnamed setup.
 export function homeOvens() {
   const oven = (id, name, widthCm, depthCm, more, setups) => ({ id, name, kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm, depthCm, maxDialC: null, ...more,
     setups: setups.map(([sid, sname, shelves]) => ({ id: sid, name: sname, how: '', shelves: shelves.map(([shelf, headroomCm, crisps]) => ({ id: `${sid}-${shelf.split(' ')[0].toLowerCase()}`, name: shelf, headroomCm, crisps })) })) });
   return [
-    oven('top', 'Top oven', 44, 37, { grills: true, microwaves: true, microwaveWatts: 900, maxDialC: 240 }, [
-      ['lower', 'Lower runner', [['Lower shelf', 16.5, true]]], ['middle', 'Middle runner', [['Middle shelf', 11.5, true]]], ['upper', 'Upper runner', [['Upper shelf', 5.5, true]]]]),
-    oven('bot', 'Bottom oven', 45, 37, { maxDialC: 200 }, [
-      ['two', 'Two shelves', [['Middle shelf', 15, true], ['Base shelf', 10, false]]], ['below', 'Tall below', [['Upper shelf', 5, true], ['Base shelf', 21, false]]],
-      ['above', 'Tall above', [['Lower shelf', 21, true], ['Base shelf', 5.5, false]]], ['one', 'One shelf', [['Base shelf', 26, false]]]]),
-    oven('combi', 'Combi microwave', 34, 34, { microwaves: true, microwaveWatts: 1200 }, [['only', '', [['Base', 21.5, true]]]]),
+    oven('top', 'Top oven', 48, 40, { grills: true, microwaves: true, microwaveWatts: 800, maxDialC: 250 }, [
+      ['lower', 'Lower runner', [['Lower shelf', 18, true]]], ['middle', 'Middle runner', [['Middle shelf', 12, true]]], ['upper', 'Upper runner', [['Upper shelf', 6, true]]]]),
+    oven('bot', 'Bottom oven', 49, 40, { maxDialC: 220 }, [
+      ['two', 'Two shelves', [['Middle shelf', 17, true], ['Base shelf', 11, false]]], ['below', 'Tall below', [['Upper shelf', 6, true], ['Base shelf', 23, false]]],
+      ['above', 'Tall above', [['Lower shelf', 23, true], ['Base shelf', 6.5, false]]], ['one', 'One shelf', [['Base shelf', 29, false]]]]),
+    oven('combi', 'Combi microwave', 35, 35, { microwaves: true, microwaveWatts: 1000 }, [['only', '', [['Base', 20.5, true]]]]),
   ];
 }
-// Kit for that kitchen: [name, kind, size, width, depth, height], and a pan.
-export const homeKit = () => [['MC 42 deep', 'roastingTin', 'large', 42, 32, 7], ['LC 33 deep', 'roastingTin', 'medium', 33, 26, 6], ['LC 37 cast iron', 'roastingTin', 'large', 49, 32, 11],
-  ['LC 40 oval casserole', 'casserole', 'large', 45, 37, 17], ['LC 36 oval casserole', 'casserole', 'medium', 44, 30, 14],
-  ['MC 42 medium', 'bakingTray', 'large', 42, 32, 4], ['MC 42 shallow (1)', 'bakingTray', 'large', 42, 31, 2], ['MC 42 shallow (2)', 'bakingTray', 'large', 42, 31, 2]]
+// Kit for that kitchen, invented too: [name, kind, size, width, depth, height], and a pan. The deep tin and the trays
+// fit the two big ovens, the first casserole only the bottom one, exactly, and the cast iron none.
+export const homeKit = () => [['QZ 90 deep', 'roastingTin', 'large', 45, 35, 8], ['WX 30 deep', 'roastingTin', 'medium', 34, 25, 7], ['WX 50 cast iron', 'roastingTin', 'large', 53, 35, 12],
+  ['WX 60 oval casserole', 'casserole', 'large', 49, 40, 19], ['WX 70 oval casserole', 'casserole', 'medium', 48, 33, 15],
+  ['QZ 90 medium', 'bakingTray', 'large', 45, 35, 5], ['QZ 90 shallow (1)', 'bakingTray', 'large', 45, 34, 3], ['QZ 90 shallow (2)', 'bakingTray', 'large', 45, 34, 3]]
   .map(([name, kind, size, widthCm, depthCm, heightCm], i) => ({ id: 'k' + i, name, kind, size, widthCm, depthCm, heightCm })).concat({ id: 'pan0', name: 'Big saucepan', kind: 'pan', size: 'medium' });
 
 // An oven with one setup: its shelves as [name, headroom]. All of them crisp.
@@ -128,7 +131,7 @@ export const plainOven = (id, name, shelves, more = {}) => ({ id, name, kind: 'f
 const LABELS = { grill: 'Grill', microwave: 'Microwave' };
 export function roasts(foods, ovens = [fourSetups()]) {
   const tin = (id, size, w, d, h) => ({ id, name: id, kind: 'roastingTin', size, widthCm: w, depthCm: d, heightCm: h });
-  const kit = [tin('big1', 'large', 40, 30, 7), tin('big2', 'large', 40, 30, 7), tin('big3', 'large', 40, 30, 7), tin('small1', 'small', 20, 20, 5), tin('small2', 'small', 20, 20, 5),
+  const kit = [tin('big1', 'large', 40, 30, 7), tin('big2', 'large', 40, 30, 7), tin('big3', 'large', 40, 30, 7), tin('small1', 'small', 20, 20, 4), tin('small2', 'small', 20, 20, 4),
     { id: 'tray', name: 'tray', kind: 'bakingTray', size: 'medium', widthCm: 38, depthCm: 28, heightCm: 2 }];
   const times = [...new Set(foods.map((f) => f[2]))];
   const plan = {
