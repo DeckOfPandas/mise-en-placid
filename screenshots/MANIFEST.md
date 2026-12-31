@@ -161,10 +161,16 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `cook-shelves-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a double oven with two shelf setups, 25 Dec 13:20: the shelves move between the turkey and the chestnuts. |
 | `cook-shelves-move-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 13:27, the turkey out: moving the shelves is due, and counted in the oven and wash-up line. |
 | `cook-grill-microwave-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, a grill bar and a microwave bar among oven and hob bars, 25 Dec 14:21. |
+| `cook-finish-planned-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the calm day at 12:40 with the turkey in the oven: its "In the oven" card, as planned. |
+| `cook-finish-early-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same after five taps on "− 5 mins": the card says 25 mins early, the row says "ready at about", and the bar ends at 13:00 over a ghost of the plan's. |
+| `cook-finish-foot-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same from the row: a tap on its ready time opens the finish-time line at the foot of the timeline. |
+| `cook-early-question-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, 11:00 with the turkey's finish time set to 12:50, 35 mins early: Placido's question, with three answers. |
+| `cook-early-again-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same after "Decide later", at 11:05: he asks again, with the last chance to serve 35 mins earlier. |
+| `cook-early-cant-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, 12:52 with the turkey's finish time set to 13:10: no other step can move earlier, so he says so, with "OK". |
 | `cook-microwave-next-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 16:21: a 5 minute microwave step is the first Next card. |
 | `cook-gone-wrong-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, it's all gone wrong at 13:40, the board's own example. |
 | `cook-gone-wrong-placido-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, with Placido's fix previewed. |
-| `cook-gone-wrong-fixed-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, after Do it: the Undo line, and "Was" on what moved. |
+| `cook-gone-wrong-fixed-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same, after Make it so: the Undo line, and "Was" on what moved. |
 | `cook-caught-up-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, after "All 18 went to plan": the group holds still while its Undo shows. |
 | `cook-stops-<size>-<scheme>.png` | 1366, 1180, 1024, 820, 390 | WebKit | as it opens | Cook mode, the three stops: six jobs to confirm, four of them assumed finished, one late, and one just set going, with the "when" line. |
 | `cook-to-confirm-<size>-<scheme>.png` | 1366, 390 | WebKit | as it opens | Cook mode, the "To confirm" group as cook mode opens, with nothing tapped. |

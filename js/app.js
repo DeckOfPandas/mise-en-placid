@@ -6,13 +6,14 @@ import { addFrom, isStarter } from './model/adding.js';
 import { COPY_KEY, printsOf, changedSince } from './model/copy.js';
 import { inIOSTab } from './model/device.js';
 import { compute, applyPicks, pin, kitOf, kitchenOf } from './model/compute.js';
-import { idOf, nowOf, useRealTime, rehearse, setStop, setWhen, whenOf, confirmAll, findTickable, isMoment, tickCount } from './model/progress.js';
+import { idOf, nowOf, useRealTime, rehearse, setStop, setWhen, whenOf, confirmAll, findTickable, finishOf, isMoment, stepFinish, tickCount } from './model/progress.js';
+import { answer, question, saidOf } from './model/early.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
 import { hm, toMin } from './model/time.js';
 import { nextHTML, dayHTML, kitUsedHTML, clashHTML, mealHTML, keyHTML, stepName, planRows, timeHTML } from './views/plan.js';
-import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, kitchenSheetHTML, rowSheetHTML, replaceHTML, fixHTML, removeHTML, undoHTML, whenHTML, versionText } from './views/sheet.js';
+import { realTimeHTML, noticeHTML, stepSheetHTML, cookKeyHTML, clashesHTML, kitchenSheetHTML, rowSheetHTML, replaceHTML, finishHTML, fixHTML, removeHTML, undoHTML, whenHTML, versionText } from './views/sheet.js';
 import { backupHTML, addedHTML, refusedHTML } from './views/backup.js';
 import { welcomeHTML } from './views/welcome.js';
 import { foodHTML, removalText } from './views/food.js';
@@ -22,7 +23,7 @@ import { placesOfOven } from './model/ovens.js';
 import { kitchenHTML, kitchenRemovalText } from './views/kitchen.js';
 import { ovenSheetHTML, laneRowSheetHTML } from './views/lanes.js';
 import { patch } from './views/patch.js';
-import { columnHTML, cookAny, cookCards, cookDayHTML, cookRows, cookSlot, fitColumn, kitchenShown, BACK, AHEAD } from './views/cook.js';
+import { columnHTML, cookAny, cookCards, cookDayHTML, cookOvens, cookRows, cookSlot, fitColumn, kitchenShown, BACK, AHEAD } from './views/cook.js';
 
 const THEME_KEY = 'mise-en-placid.theme';
 const EXAMPLE_URL = 'js/data/christmas-example.json';
@@ -145,9 +146,12 @@ function drawPage(settled) {
   edit.settleDishes(plan, kitOf(doc, plan));
   edit.settleZones(plan, kitchenOf(doc, plan));
   edit.settleNeeds(plan);
-  const P = compute(doc, plan, now);
-  drawn = { plan, P };
+  let P = compute(doc, plan, now);
   applyPicks(plan, P.picks);
+  // Asking is remembered in the plan, and once he has asked about a rest it's no longer "Resting too long".
+  const was = JSON.stringify(plan), early = roastNow(plan, P, now);
+  if (JSON.stringify(plan) !== was) P = compute(doc, plan, now);
+  drawn = { plan, P, early: early && saidOf(early, plan) };
   save();
   const unread = saved.original() != null;
   const notice = noticeHTML({ unread: unread && v !== 'backup', paused: saved.isPaused(), cantSave });
@@ -321,28 +325,38 @@ function renderPlan(plan, P, draw) {
 let hold = null, held = null, showing = false, anyOpen = false;
 // False once the browser has said no to keeping the screen on.
 let awake = true;
+// Placido's question about a roast that will be ready early, as last worked out: { key, q }. Working it out tries
+// the plan several times over, so it's done again only once the plan or the minute has changed. settling: a finish
+// time was tapped less than UNDO_MS ago, and until then he asks nothing.
+let roast = null, settling = false;
+function roastNow(plan, P, now) {
+  if (!isCook() || P.now == null || settling) return null;
+  const key = () => `${P.now} ${JSON.stringify(plan)}`;
+  if (roast?.key !== key()) { const q = question(doc, plan, now, P); roast = { key: key(), q }; }
+  return roast.q;
+}
 const SLIDE_MS = 200, IDLE_MS = 60000;
 
 // What cook mode draws: the plan or, while Placido is proposing a fix, the plan as it would be.
 function cookView(plan, P) {
   const tried = proposal?.plan ? proposal : null, undo = plan.undo;
-  return { plan: tried?.plan ?? plan, P: tried?.P ?? P, opts: { hold, showing, before: tried && { plan, P }, due: undoable?.planId === plan.id ? null : undo?.due, when: whenNow(plan, P)?.id } };
+  return { plan: tried?.plan ?? plan, P: tried?.P ?? P, opts: { hold, showing, before: tried && { plan, P }, due: undoable?.planId === plan.id ? null : undo?.due, when: (finishNow(plan, P) ?? whenNow(plan, P))?.id } };
 }
 
 function renderCook(plan, P, draw, shown) {
   if (!fixHTML(P, proposal)) proposal = null;
   if (P.now == null) anyOpen = false;
-  const slide = watchRows();
-  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
+  const slide = watchRows(), asking = drawn.early;
+  draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen, asking }));
   // A held slot that no longer fits is let go where that makes the column fit. Where it doesn't, the column scrolls
   // either way, and keeps the slot as it was held.
   if (fit() && held?.slot) {
     const slot = held.slot;
     held = { ...held, slot: null };
-    draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
+    draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen, asking }));
     if (fit()) {
       held = { ...held, slot };
-      draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen }));
+      draw('#nowCol', columnHTML(plan, P, { proposal, shown, awake, held, any: anyOpen, asking }));
       fit();
     }
   }
@@ -479,13 +493,13 @@ function fit() {
   fade();
   return over;
 }
-// Where the column rests once it is drawn: at its top for a broken box or a late band that wasn't there before, and
+// Where the column rests once it is drawn: at its top for a broken box, a question or a late band that wasn't there before, and
 // otherwise where it was, or at its end if it has got shorter than that. With the any-time panel open there is no
 // box that scrolls, and nothing is forgotten.
 function rest() {
   const box = $('#ckScroll');
   if (!box || !document.body.classList.contains('two')) return;
-  const now = new Set([...box.querySelectorAll('.ckslot > :is([data-id=broken], [data-id^="late "], [data-id=more])')].map((e) => e.dataset.id));
+  const now = new Set([...box.querySelectorAll('.ckslot > :is([data-id=broken], [data-id=early], [data-id^="late "], [data-id=more])')].map((e) => e.dataset.id));
   if ([...now].some((id) => !urgent.has(id))) box.scrollTop = 0;
   urgent = now;
   colTop = box.scrollTop;
@@ -515,7 +529,7 @@ function heldRows(plan) {
 function heldColumn(plan) {
   const tall = (sel) => { const all = new Map([...document.querySelectorAll(sel)].map((c) => [c.dataset.id, c.getBoundingClientRect().height])); return (c) => ({ ...c, tall: all.get(c.key) }); };
   const cards = cookCards(plan, drawn.P), line = document.querySelector('button.ckmore:not([hidden])');
-  return { slot: cookSlot(plan, drawn.P, proposal).blocks.map(tall('.ckslot > *')), cards: cards.map(tall('.ckcard, .ckq')),
+  return { slot: cookSlot(plan, drawn.P, proposal, drawn.early).blocks.map(tall('.ckslot > *')), cards: cards.map(tall('.ckcard, .ckq')), ovens: cookOvens(plan, drawn.P).map(tall('.ckoven')),
     kitchen: line ? { jobs: kitchenShown(line), tall: line.getBoundingClientRect().height } : null, any: cookAny(plan, drawn.P, cards).map(tall('.anycard')) };
 }
 
@@ -526,7 +540,7 @@ function watchRows() {
   const still = !letGo || matchMedia('(prefers-reduced-motion: reduce)').matches;
   letGo = false;
   if (still) return () => {};
-  const rows = () => [...document.querySelectorAll('.ckrow, .ckgroup, .ckslot > *, .cknext > h2, .ckcard, .ckq, .ckmore, .ckanybtn, .anycard')].filter((r) => r.checkVisibility());
+  const rows = () => [...document.querySelectorAll('.ckrow, .ckgroup, .ckslot > *, .ckovens > h2, .ckoven, .cknext > h2, .ckcard, .ckq, .ckmore, .ckanybtn, .anycard')].filter((r) => r.checkVisibility());
   const name = (r) => (r.closest('.ckslot') ? 'slot' : r.className.split(' ')[0]) + ' ' + (r.dataset.id ?? '');
   const tops = new Map(rows().map((r) => [name(r), r.getBoundingClientRect().top]));
   return () => {
@@ -559,7 +573,7 @@ for (const kind of ['pointerdown', 'touchmove', 'wheel', 'keydown']) document.ad
 let undoable = null, undoTimer = 0;
 const UNDO_MS = 8000;
 // What can be pressed without ending them: what doesn't change this plan, and what makes its own offer.
-const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'backnow', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
+const CHANGES_NOTHING = new Set(['switchto', 'newplan', 'copyplan', 'newkitchen', 'copykitchen', 'bar', 'close', 'stop', 'when', 'whenat', 'whenback', 'confirmall', 'undo', 'row', 'clashes', 'cookkey', 'backnow', 'fold', 'anytime', 'kitchensheet', 'fixme', 'fixno', 'fixdo', 'finish', 'finishstep', 'finishclose', 'early', 'realtime', 'realyes', 'key', 'givedate', 'clockstep', 'zoom', 'order', 'download', 'downloadoriginal',
   'forget', 'paste', 'import', 'example', 'reset', 'del', 'kdel', 'pickkitchen', 'toggle', 'openall', 'tab', 'open', 'done', 'oventoggle', 'picksetup', 'asksetup', 'asknot', 'twicenot', 'ovensheet', 'rowsheet', 'namepart']);
 // Call it before a change to the plan, and settle() with what it gives after it. own: see holdStill().
 function planChanged(own = null) {
@@ -582,10 +596,23 @@ function whenNow(plan, P) {
   const about = undoable?.planId === plan.id ? undoable.when : null, when = about && whenOf(plan, P, about.id);
   return when ? { ...about, ...when } : null;
 }
-// The Undo line or, after a tap on Going or Finished, the "when" line in its place.
+// The oven step whose finish time is being set where the Undo line goes: { planId, id, food }, after a tap on its
+// ready time, until Close or UNDO_MS after the last tap there.
+let finishing = null, finishTimer = 0;
+// That step and its finish time, { id, food, finish }, while it's still going.
+function finishNow(plan, P) {
+  const finish = finishing?.planId === plan.id ? finishOf(P, finishing.id) : null;
+  return finish ? { ...finishing, finish } : null;
+}
+function keepFinishing() {
+  clearTimeout(finishTimer);
+  finishTimer = setTimeout(() => { finishing = null; if (isCook()) rerender(); else drawUndo(); }, UNDO_MS);
+}
+// The Undo line or, in its place: the finish-time line, after a tap on a ready time; the "when" line, after a tap
+// on Going or Finished.
 function undoLine(plan, P) {
-  const when = whenNow(plan, P);
-  return when ? whenHTML(when.name, when) : undoHTML(undoSays());
+  const fin = finishNow(plan, P), when = !fin && whenNow(plan, P);
+  return fin ? finishHTML(fin.id, fin.food, fin.finish) : when ? whenHTML(when.name, when) : undoHTML(undoSays());
 }
 // The page gets as much longer as the line is tall, so whatever it's over can be scrolled clear of it.
 function drawUndo() {
@@ -601,6 +628,7 @@ const nameOf = (x) => (!x ? '' : (isCook() && planRows(currentPlan(), drawn.P).f
 
 // Takes the plan as it was before a tap on a stop; call it once the tap has done its work. when: see undoable.
 function offerUndo(plan, was, said, when = null) {
+  finishing = null;
   undoable = { planId: plan.id, said, was, undoAll: plan.undoAll, when };
   delete plan.undoAll;
   if (proposal?.kind === 'none') proposal = null;
@@ -612,6 +640,7 @@ function holdForUndo(plan) {
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
     undoable = null;
+    settling = false;
     release();
     if (isCook()) rerender(); else drawUndo();
   }, UNDO_MS);
@@ -819,6 +848,36 @@ document.addEventListener('click', (e) => {
       } else undoFix(doc, plan, clock());
       undoable = null;
       break;
+    // A ready time, tapped: the finish-time line. A sheet it was tapped in closes, so that the line shows.
+    case 'finish': {
+      const r = planRows(plan, seen()).find((x) => x.tick === b.dataset.id);
+      if (!r?.finish) return;
+      finishing = { planId: plan.id, id: r.tick, food: r.food };
+      keepFinishing();
+      if (!$('#modal').hidden) closeSheet();
+      if (isCook()) holdForUndo(plan);
+      break;
+    }
+    // Five minutes sooner or later. An Undo from before it would take the time back with it, so that offer ends.
+    // Everything holds still as after a tick, and Placido asks nothing until it's let go.
+    case 'finishstep': {
+      if (!stepFinish(plan, seen(), b.dataset.id, +b.dataset.d)) return;
+      undoable = null;
+      delete plan.undoAll;
+      settling = true;
+      if (b.closest('.finacts')) keepFinishing();
+      holdForUndo(plan);
+      break;
+    }
+    case 'finishclose': finishing = null; break;
+    // An answer to Placido's question. Serving earlier moves the plan as "Make it so" does, with its Undo line.
+    case 'early': {
+      const P = seen(), q = roastNow(plan, P, clock()), { which } = b.dataset, mins = Number(which);
+      if (!q || !answer(plan, P, q, Number.isFinite(mins) ? mins : which)) return;
+      if (Number.isFinite(mins)) { proposal = undoable = null; delete plan.undoAll; }
+      release();
+      break;
+    }
     case 'fixme': proposal = proposeFix(doc, plan, clock(), seen()); break;
     case 'fixno': proposal = null; break;
     case 'fixdo': {

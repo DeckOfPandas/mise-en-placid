@@ -11,6 +11,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
 SIZES = [(1366, 1024), (1024, 1366), (390, 844)]
+# At 13:20 the turkey and the potatoes each have an "In the oven" card, and on a 13-inch iPad the queue gives way to
+# them. A screen tall enough for both cards and the whole queue, for what is about the queue.
+TALL = (1366, 1440)
 # A screen that can be kept awake, and how often it was asked to be.
 WAKE = """globalThis.asked = 0; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
     globalThis.asked++; globalThis.lock = Object.assign(new EventTarget(), { release: async () => {} }); return lock; } } });"""
@@ -95,8 +98,10 @@ COVERED = """() => {
     }
     const box = (e) => e.getBoundingClientRect(), apart = (els, what) => els.forEach((e, i) => { if (i && box(e).top < box(els[i - 1]).bottom - .5) out.push(`${what} ${named(e)}`); });
     apart([...document.querySelectorAll('.ckrow')], 'row on row');
-    // In one column the pages stay at the top of the screen while the page scrolls: the column's blocks are measured where none has.
+    // In one column the pages stay at the top of the screen while the page scrolls, and in two the column scrolls
+    // under them: its blocks are measured where neither has.
     scrollTo(0, 0);
+    document.querySelector('#ckScroll')?.scrollTo(0, 0);
     apart([...document.querySelectorAll('#nowCol > :not(.ckscroll), #ckScroll > *')].filter((e) => e.checkVisibility()), 'block on block');
     if (!document.querySelector('#ckScroll > *')) out.push('no blocks under the pages');
     const head = box(document.querySelector('#cookHead'));
@@ -156,7 +161,7 @@ MIXES = """async ([text, long]) => {
         const over = fitColumn(col), name = JSON.stringify({ broken, late, ticked, awake, tag }), slot = [...(col.querySelector('.ckslot')?.children || [])].map((e) => e.classList[0]);
         const shown = (sel) => [...col.querySelectorAll(sel)].filter((e) => !e.hidden && e.checkVisibility()), cards = shown('.ckcard, .ckq'), box = col.querySelector('.ckscroll'), end = box.lastElementChild.getBoundingClientRect().bottom + box.scrollTop;
         const cut = [...col.querySelectorAll('.problem, .why span:last-child, .time, .keep, .bubble p')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent);
-        out.push({ name, over, slot, cards: cards.length, full: shown('.ckcard').length, queue: shown('.ckq').length, line: shown('button.ckmore').length, any: shown('.ckanybtn').length,
+        out.push({ name, over, slot, cards: cards.length, full: shown('.ckcard').length, queue: shown('.ckq').length, line: shown('button.ckmore').length, any: shown('.ckanybtn').length, ovens: shown('.ckoven').length,
             past: end > innerHeight - 24 + .5, cut, trims: col.className.replace(/nowcol|more-\w+/g, '').trim() });
     }
     return out;
@@ -172,12 +177,15 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     kinds = {k for m in mixes for k in m['slot']}
     assert len(mixes) >= 60 and kinds == {'fixbox', 'says', 'latecard', 'ckband', 'band'}
     assert [m for m in mixes if m['over'] or m['past'] or not 1 <= m['cards'] <= 5 or m['cut']] == []
-    # What gives way: the queue's cards from the last, then the oven and wash-up line, then words. Never the full card
-    # or "Any time".
+    # What gives way: the queue's cards from the last, down to one; then the oven and wash-up line; then the "In the
+    # oven" cards, the second first; then the queue's last card; then words. Never the full card or "Any time".
     assert [m for m in mixes if m['full'] != 1 or m['any'] != 1] == []
-    assert [m for m in mixes if m['trims'] and (m['queue'] or m['line'])] == [], 'words are cut only once the queue and the line have gone'
-    # A calm column has the whole queue, unless every title is as long as a title can be.
-    assert {m['queue'] for m in mixes} >= {0, 3 if long else 4} and any(m['line'] for m in mixes)
+    assert [m for m in mixes if m['ovens'] < 2 and (m['queue'] > 1 or m['line'])] == [], 'an "In the oven" card goes only once the queue is down to one card and the line has gone'
+    assert [m for m in mixes if m['queue'] == 0 and m['ovens']] == [], 'the last queue card goes only once both "In the oven" cards have'
+    assert [m for m in mixes if m['trims'] and (m['queue'] or m['line'] or m['ovens'])] == [], 'words are cut only once the queue, the line and the "In the oven" cards have gone'
+    # At 13:20 the turkey and the potatoes are both in: a calm column has both cards and one card of the queue.
+    # With every title as long as a title can be, the full card leaves room for one of them.
+    assert {m['ovens'] for m in mixes} == ({0, 1} if long else {0, 1, 2}) and {m['queue'] for m in mixes} == {0, 1}
     trims = {m['trims'] for m in mixes}
     assert trims <= {'', 'trim-reason', 'trim-reason trim-title', 'trim-reason trim-title trim-late'}, 'words give way in this order'
     # Ordinary words are cut only when the slot is at its fullest: something broken with two jobs late, or three late.
@@ -562,6 +570,7 @@ def test_each_tap_works_the_plan_out_once(app, calm):
 # ---- the review of step 4: cards that hold, a sheet that changes nothing, a Key with everything in reach ----
 
 CARDS = "() => [...document.querySelectorAll('.ckcard, .ckq')].filter((e) => e.checkVisibility()).map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)])"
+NEXT_TOP = "() => Math.round(document.querySelector('.cknext').getBoundingClientRect().top)"
 CARDS_SLIDING = "() => [...document.querySelectorAll('.ckcard, .ckq')].filter((e) => e.getAnimations().some((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))).length"
 
 
@@ -570,9 +579,10 @@ def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_m
     # The rehearsal's first card is the turkey coming out, 10 minutes before its time. Finished early it takes its
     # rest, the second card, with it: the rest starts there and then. So that screen is tall enough for a third card.
     early = name == 'rehearsal'
-    page = state(name, size=(1366, 1300)) if early else state(name)
+    page = state(name, size=(1366, 1700)) if early else state(name, size=TALL)
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
-    before = page.evaluate(CARDS)
+    before, under_next = page.evaluate(CARDS), None
+    under_next = before[0][1] - page.evaluate(NEXT_TOP)
     assert len(before) >= (3 if early else 2)
     first = page.locator('.ckcard').first
     stops = first.locator('.stops.worded')
@@ -590,7 +600,8 @@ def test_a_tapped_card_stays_with_its_new_stop_for_eight_seconds_then_the_rest_m
     page.evaluate("for (const e of document.querySelectorAll('#nowCol *, .ckrow')) for (const a of e.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish()")
     after = page.evaluate(CARDS)
     assert before[0][0] not in [c[0] for c in after]
-    assert after[0][1] == before[0][1], 'a card is where the ticked one was'
+    # A turkey taken out has no "In the oven" card any more, and Next moves up by as much.
+    assert abs(after[0][1] - page.evaluate(NEXT_TOP) - under_next) <= 1, 'a card is where the ticked one was, under Next'
     # Confirming the step at stake can put another at stake, which then comes first.
     assert before[2 if early else 1][0] in [c[0] for c in after[:1 if name != 'at-stake' else 2]]
     if early:
@@ -614,7 +625,8 @@ def test_a_tap_on_a_row_holds_the_cards_too_and_undo_puts_them_back(state):
 def test_the_step_sheet_changes_nothing_in_cook_mode_but_its_stops_and_a_tap_on_one_closes_it(state):
     page = state('at-stake')
     row = page.locator('.ckrow[data-id="%s"]' % page.locator('.ckrow.k-oven.s-unconfirmed').first.get_attribute('data-id'))
-    row.locator('.ckopen').click()
+    # The top of its title: under the middle of it is the ready time, a link with room around it to tap.
+    row.locator('.ckopen').click(position={'x': 4, 'y': 2})
     sheet = page.locator('#modalBox')
     assert sheet.locator('h3').inner_text() == 'Turkey: roast'
     assert 'Double oven, lower shelf' in sheet.inner_text() and 'Ready at' in sheet.inner_text()
@@ -626,8 +638,8 @@ def test_the_step_sheet_changes_nothing_in_cook_mode_but_its_stops_and_a_tap_on_
     assert page.locator('#modal').is_hidden(), 'the sheet closes: the row and the line under it show'
     assert at(row.locator('.stops')) == ('started', False)
     assert 'Turkey: roast Started 10:25. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
-    row.locator('.ckopen').click()
-    assert [b.get_attribute('data-act') for b in sheet.locator('button').all()] == ['close', 'stop', 'stop', 'stop', 'when'], 'confirmed: its stops, and the time someone gave'
+    row.locator('.ckopen').click(position={'x': 4, 'y': 2})
+    assert [b.get_attribute('data-act') for b in sheet.locator('button').all()] == ['close', 'stop', 'stop', 'stop', 'when', 'finish'], 'confirmed: its stops, the time someone gave, and when it will be ready'
     page.locator('.modal [data-act=close]').click()
     page.locator('#nowCol .ckpages a[href="#plan"]').click()
     page.locator('#dayRows .drow.k-oven .dmain').first.click()
@@ -673,7 +685,7 @@ MIDDLE = "(e) => { const b = e.getBoundingClientRect(); return [b.left + b.width
 def test_a_tapped_late_job_stays_where_it_is_for_eight_seconds_then_what_is_under_it_moves_up(state, name, still):
     page = state(name)
     page.emulate_media(reduced_motion='reduce' if still else 'no-preference')
-    before = page.evaluate(COLUMN)
+    before, ovens = page.evaluate(COLUMN), page.locator('.ckoven:visible').count()
     stops = page.locator('.ckslot .lateband .stops').first
     # One late job has the card, and its stops have their words. A band has their shapes only.
     assert ('worded' in stops.get_attribute('class')) is (before[0][1] == 'latecard')
@@ -695,7 +707,8 @@ def test_a_tapped_late_job_stays_where_it_is_for_eight_seconds_then_what_is_unde
     if name == 'two-late':
         assert [b[1] for b in after if b[0].startswith('late ')] == ['latecard'], 'the one still late has the card now'
     else:
-        assert cards(after)[0][2] < cards(before)[0][2], 'and the cards move up'
+        back = page.locator('.ckoven:visible').count() > ovens
+        assert back or cards(after)[0][2] < cards(before)[0][2], 'and the cards move up, unless an "In the oven" card that had given way has room again'
     assert page.evaluate("document.body.classList.contains('two')")
 
 
@@ -817,7 +830,7 @@ def test_a_reminders_card_and_its_row_are_one_job_and_a_tick_on_either_shows_on_
     """Every reminder has a row in the list, and one coming up has a card in the now column too. The two are one job
     with one id: finished on the card, the row says so; put back, and finished on the row, the card says so. The row
     keeps its place through the half-minute redraw while it is held, then folds, and "to go" counts one fewer."""
-    page = state('calm')
+    page = state('calm', TALL)
     to_go = lambda: int(page.locator('#cookLast .togo').inner_text().split()[0])
     card = page.locator('#nowCol .ckq[data-id^="check:"]').first
     id = card.get_attribute('data-id')
@@ -990,8 +1003,8 @@ def test_undo_on_the_when_line_puts_back_everything_from_before_the_tap(state):
 def test_a_time_someone_gave_is_a_link_to_the_when_line_and_its_undo_puts_that_time_back(state):
     page = state('calm')
     row = page.locator('.ckrow:has(.whenlink)').first
-    id, was = row.get_attribute('data-id'), row.locator('.whenlink').inner_text()
-    link = row.locator('.whenlink')
+    link = row.locator('.whenlink[data-act=when]')
+    id, was = row.get_attribute('data-id'), link.inner_text()
     assert link.evaluate("(e) => getComputedStyle(e).textDecorationLine") == 'underline', 'in the quiet link style'
     link.click()
     assert page.locator('#modal').is_hidden(), 'the link is not the row: no sheet opens'
@@ -1038,7 +1051,7 @@ SAYS = "(e) => e.innerText.replace(/\\s+/g, ' ').trim()"
 
 
 def test_the_column_at_its_new_sizes_the_full_card_the_queue_the_line_and_any_time(state):
-    page = state('queue')
+    page = state('queue', TALL)
     look = lambda sel: page.evaluate(LOOK, sel)
     assert page.locator('#nowCol .ckwm, #nowCol .ckcould').count() == 0 and page.locator('#nowCol .cktop .ckexit').inner_text() == 'Exit cook mode'
     # The face on the left and the clock on the right, at 52.
@@ -1085,7 +1098,7 @@ def test_a_row_is_64_tall_with_52_stops_and_a_22_bar_and_a_title_on_two_lines_fi
 
 
 def test_a_tapped_queue_card_holds_everything_under_the_pages_for_eight_seconds(state):
-    page = state('queue')
+    page = state('queue', TALL)
     before = page.evaluate(NEXTCOL)
     card = page.locator('.ckq').nth(1)
     id, spot = card.get_attribute('data-id'), card.locator(GO).evaluate(MIDDLE)
@@ -1103,7 +1116,7 @@ def test_a_tapped_queue_card_holds_everything_under_the_pages_for_eight_seconds(
 
 
 def test_the_oven_and_wash_up_line_opens_a_sheet_of_its_jobs_which_stays_open_while_they_are_ticked(state):
-    page = state('queue')
+    page = state('queue', TALL)
     before = page.evaluate(NEXTCOL)
     line = page.locator('.ckmore')
     line.click()
@@ -1146,10 +1159,10 @@ def test_the_line_with_nothing_left_to_count_keeps_its_place_and_shows_nothing(s
 
 def test_the_line_counts_the_kitchen_jobs_due_by_the_last_card_that_shows(state):
     """On a shorter screen the queue gives way from its last card, and the line counts up to the one that's left."""
-    page = state('queue', (1366, 1024))
+    page = state('queue', TALL)
     upto = lambda: page.evaluate("() => { const cards = [...document.querySelectorAll('.ckcard, .ckq')].filter((e) => !e.hidden), line = document.querySelector('.ckmore'); return [cards.length, +cards.at(-1).dataset.at, +line.dataset.upto, line.hidden]; }")
     assert upto() == [5, 815, 815, False]
-    page.set_viewport_size({'width': 1366, 'height': 860})
+    page.set_viewport_size({'width': 1366, 'height': TALL[1] - 300})
     page.wait_for_function("document.querySelectorAll('.ckq[hidden]').length > 0")
     cards, last, counted, hidden = upto()
     assert 1 <= cards < 5 and counted == last and not hidden and page.evaluate("document.body.classList.contains('two')")
@@ -1173,6 +1186,8 @@ def test_the_any_time_panel_opens_over_the_lower_part_of_the_column_and_stays_un
     button = page.locator('.ckanybtn')
     assert button.get_attribute('aria-expanded') == 'false'
     button.click()
+    # On a phone the button is a scroll down the page, under the "In the oven" cards: the panel is measured from the top.
+    page.evaluate('scrollTo(0, 0)')
     was = page.evaluate(PANEL)
     assert was['covered'] == [] and was['left_out'] == [] and was['under'], 'over the slot, Next and the button: the face, the clock, the pages and Key stay'
     assert was['line'] == was['ink'] and was['bg'] == was['page'], 'the page background, and a 3px ink line across its top'

@@ -432,6 +432,13 @@ body { padding-bottom: var(--dock); }
 .whensays { flex: 1 1 0; display: grid; min-width: min(100%, var(--field)); }
 :is(.undobar, .cklast) .whensays b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .whenacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* The finish-time line: what it sets, the two buttons with the time between them, how that compares, and Close at
+   the far end. */
+.whensays:has(+ .finacts) { flex: 0 1 auto; min-width: 0; }
+.finacts { flex: 1 1 auto; align-items: center; }
+.finacts .finclose { margin-left: auto; }
+.finstep { min-width: var(--ck-step); white-space: nowrap; }
+.fintime { font-size: var(--text-heading); line-height: 1; }
 .undobar:empty { display: none; }
 
 /* ---------- broken, saving trouble, and Placido's proposal ---------- */
@@ -589,8 +596,25 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 #v-cook .bubble .d { color: var(--ink); }
 .ckslot .fixacts { display: grid; grid-auto-columns: auto; grid-auto-flow: column; gap: var(--ck-act-gap); margin-top: var(--space-1); }
 
+/* Placido's question about a roast that will be ready early. Every answer is fine, so each is a whole outlined
+   button and none is pink; "Decide later" is a link under them. */
+.earlyans { display: grid; justify-items: start; align-content: center; gap: var(--space-1); width: 100%; min-height: var(--control-big); padding: var(--space-2) var(--space-3); border-radius: var(--radius-card); background: var(--panel); text-align: left; }
+.earlyans b { font: 700 var(--type-cook-queue) var(--font-text); }
+#v-cook .earlyans:active .d { color: inherit; }
+.earlylater { display: grid; justify-items: start; }
+.earlylater .quiet { --control-height: var(--control-small); font: 700 var(--type-cook-detail) var(--font-text); }
+.early .fixacts { justify-content: start; }
+.early .fixacts .btn { --control-height: var(--control-big); min-width: var(--ck-step); font: 700 var(--type-cook-row) var(--font-text); }
+/* "In the oven": a card for each long oven step that's going, to set its finish time on. Nothing on a card is pink. */
+.ckovens { display: grid; gap: var(--space-2); }
+.ckoven { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3) var(--space-3); border: var(--border) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
+.ckoven h3 { overflow: hidden; font: 700 var(--type-cook-queue) var(--font-text); white-space: nowrap; text-overflow: ellipsis; }
+.finset { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+body.cook .finstep { --control-height: var(--control-big); font: 700 var(--type-cook-row) var(--font-text); }
+.ckoven .fintime { font-size: var(--cook-late); }
+.cklast .fintime { font-size: var(--cook-next); }
 .cknext { display: grid; gap: var(--space-2); }
-:is(.cknext, .ckany) h2 { color: var(--pink-text); }
+:is(.cknext, .ckovens, .ckany) h2 { color: var(--pink-text); }
 .ckcard { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-card); background: var(--panel); }
 /* The queue under the full card, a little closer to each other than to it. */
 .ckcard:not(:last-child) { margin-bottom: var(--space-1); }
@@ -697,6 +721,8 @@ body.panning :is(.ckhead .ax, .ckopen) { cursor: grabbing; }
 .cklabel { align-self: center; padding: 0 var(--space-2) 0 0; }
 .cktitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--cook-row)/1.1 var(--font-text); }
 #v-cook .cklabel .d { line-height: 1.2; }
+/* With a finish time set, a row's line is in two parts, and the second goes under the first where it must. */
+.cklabel .d.two { display: block; }
 .cktitle .badge { margin-right: var(--space-2); }
 .ckday :is(.dtrack, .vlines) { --fade: var(--ck-fade); }
 .ckday .dtrack { background: none; }

@@ -51,7 +51,7 @@
     "detail": "Double oven, lower shelf · 160°C · large roasting tin",
     "lane": "shelf:double:low",
     "state": "started",
-    "stat": "Started 10:25 · out at 13:25"
+    "stat": "Started 10:25 · ready at 13:25"
    },
    {
     "kind": "handsOn",
@@ -664,7 +664,7 @@
     "detail": "Double oven, lower shelf · 160°C · large roasting tin",
     "lane": "shelf:double:low",
     "state": "started",
-    "stat": "Started 10:30 · out at 13:30"
+    "stat": "Started 10:30 · ready at 13:30"
    },
    {
     "kind": "handsOn",
@@ -846,7 +846,7 @@
     "detail": "Single oven, upper shelf · 200°C · medium roasting tin",
     "lane": "shelf:single:up",
     "state": "started",
-    "stat": "Started 13:15 · out at 14:15"
+    "stat": "Started 13:15 · ready at 14:15"
    },
    {
     "kind": "wash",
@@ -1298,7 +1298,7 @@
     "detail": "Double oven, lower shelf · 160°C · large roasting tin",
     "lane": "shelf:double:low",
     "state": "started",
-    "stat": "Started 10:50 · out at 13:50"
+    "stat": "Started 10:50 · ready at 13:50"
    },
    {
     "kind": "handsOn",
@@ -1480,7 +1480,7 @@
     "detail": "Single oven, upper shelf · 200°C · medium roasting tin",
     "lane": "shelf:single:up",
     "state": "started",
-    "stat": "Started 13:15 · out at 14:15"
+    "stat": "Started 13:15 · ready at 14:15"
    },
    {
     "kind": "wash",
@@ -1536,7 +1536,7 @@
     "detail": "Microwave combi, turntable · 200°C · enamel tray",
     "lane": "shelf:combi:turn",
     "state": "started",
-    "stat": "Started 13:35 · out at 13:55"
+    "stat": "Started 13:35 · ready at 13:55"
    },
    {
     "kind": "handsOn",
