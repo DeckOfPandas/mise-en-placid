@@ -153,9 +153,11 @@ def test_a_setups_picture_is_its_tab_and_is_drawn_to_scale(kitchen):
     # The 4cm over the upper shelf of Tall below is 16px tall: too small for its words.
     assert [t.replace('\n', ' ') for t in oven.locator('.stab .ispace').all_inner_texts()] == ['Middle 13cm', 'Base 11cm', 'Base 20cm', 'Lower 22cm', 'Base 6cm', 'Base 27cm']
     # Every word is inside its picture.
-    for words in oven.locator('.stab .ispace > *').all():
-        w, box = words.evaluate(BOX), words.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; }")
-        assert w['left'] >= box['left'] and w['right'] <= box['right'] and w['top'] >= box['top'] - 1 and w['bottom'] <= box['bottom'] + 1
+    def words_inside():
+        for words in oven.locator('.stab .ispace > *').all():
+            w, box = words.evaluate(BOX), words.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; }")
+            assert w['left'] >= box['left'] and w['right'] <= box['right'] and w['top'] >= box['top'] - 1 and w['bottom'] <= box['bottom'] + 1, words.inner_text()
+    words_inside()
 
     tabs.nth(1).click()
     assert oven.locator('.shelftbl [data-field=headroomCm]').evaluate_all('(els) => els.map((e) => e.value)') == ['4', '20']
@@ -167,6 +169,16 @@ def test_a_setups_picture_is_its_tab_and_is_drawn_to_scale(kitchen):
     tab, panel = oven.locator('.stabs .is-chosen .ptab').evaluate(BOX), oven.locator('.spanel').evaluate(BOX)
     assert tab['bottom'] >= panel['top'] + 3
     assert [c.replace('\n', ' ') for c in oven.locator('.shelftbl td.said').all_inner_texts()][0::2] == ['↕ Moves', 'Stays put']
+    # A space only just tall enough for its words, at the top of its picture: 5cm is 20px, and the words stay inside.
+    tabs.nth(1).click()
+    oven.locator('.shelftbl [data-field=headroomCm]').first.fill('5')
+    page.keyboard.press('Tab')
+    page.clock.run_for(50)
+    least = oven.locator('.stabs .is-chosen .ispace').first
+    assert least.inner_text().replace('\n', ' ') == 'Upper 5cm'
+    space, box = least.evaluate(BOX), least.evaluate("(e) => { const b = e.closest('.inside').getBoundingClientRect(); return { top: b.top + e.closest('.inside').clientTop }; }")
+    assert (round(space['top'] - box['top']), space['height']) == (0, 20)
+    words_inside()
     assert a.errors == []
 
 
