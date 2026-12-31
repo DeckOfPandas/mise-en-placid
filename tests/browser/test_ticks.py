@@ -394,6 +394,55 @@ def test_a_serving_time_changed_and_put_back_in_one_visit_puts_a_rest_brought_fo
     assert a.errors == []
 
 
+def test_in_a_rehearsal_a_rest_brought_forward_goes_by_the_roasts_finish_once_the_meal_has_moved(app, calm):
+    """The turkey out at 12:45, said then, and its rest going. The main moved to 15:10, then the roast put back."""
+    steps = [s for i in plan_of(calm)['items'] if i['name'] == 'Turkey' for p in i['parts'] for s in p['steps']]
+    roast, rest = (next(s['id'] for s in steps if s['kind'] == kind) for kind in ('oven', 'rest'))
+    plan_of(calm).update(rehearsalTime=770, rehearsalProgress={roast: {'state': 'done', 'startedAt': 625, 'doneAt': 765}})
+    a = app(calm)
+    page = a.open('#food')
+    box = page.locator('[data-field=servedAt]').first
+    box.focus()
+    box.evaluate("(el) => { el.value = '15:10'; el.dispatchEvent(new Event('change', { bubbles: true })); }")
+    page.clock.run_for(50)
+    page.locator('[data-edit=course][data-field=name]').first.focus()
+    page.clock.run_for(50)
+    assert rest_of(a, page) == [765, 850], 'the move leaves the rest as it was'
+
+    def cook(minutes):
+        """Cook mode at that time of the rehearsal, with the plan as saved, and every group of rows open."""
+        doc = json.loads(a.saved(page))
+        plan_of(doc)['rehearsalTime'] = minutes
+        b = app(doc)
+        p = b.open('#cook')
+        fold = p.locator('#cookRows [data-act=fold][aria-expanded=false]')
+        if fold.count():
+            fold.first.click()
+            p.clock.run_for(100)
+        return b, p
+
+    def tap(to):
+        page.locator(f'#cookRows button.stop[data-id="{roast}"][data-to="{to}"]').first.click()
+        page.clock.run_for(200)
+
+    def row(id):
+        return page.locator(f'#cookRows li.ckrow[data-id="{id}"]').first.evaluate(
+            "(r) => [r.querySelector('time').textContent, r.classList.contains('s-done'), r.querySelector('.stop[aria-pressed=true]').dataset.to]")
+    a, page = cook(775)
+    assert row(rest) == ['12:45', False, 'started']
+    tap('started')
+    assert row(roast)[2] == 'started'
+    assert row(rest) == ['14:05', False, 'notStarted'], 'to do, after the roast'
+    assert rest_of(a, page) == [845, 890]
+    a, page = cook(815)
+    tap('done')
+    assert row(roast)[1:] == [True, 'done']
+    assert 'Finished 13:35' in page.locator(f'#cookRows li.ckrow[data-id="{roast}"]').first.inner_text()
+    assert row(rest) == ['14:05', False, 'notStarted'], 'not over before the turkey came out'
+    assert rest_of(a, page) == [845, 890]
+    assert a.errors == []
+
+
 # ---------- saying when ----------
 
 def test_the_when_line_moves_a_start_earlier_and_each_tap_starts_its_eight_seconds_again(day):
