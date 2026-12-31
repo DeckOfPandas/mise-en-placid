@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from .conftest import plan_of
+from .conftest import ON_THE_DAY, plan_of
 
 CABBAGE = 'Cabbage with pancetta and chestnuts'
 OPEN = '.dish.open'
@@ -806,6 +806,25 @@ def test_a_press_on_the_title_of_a_parts_about_puts_the_cursor_in_its_name_with_
     page.keyboard.press('Tab')
     page.clock.run_for(50)
     assert [p['name'] for p in saved_item(a, page, 'Sprouts')['parts']] == ['', 'Bacon'] and title.inner_text() == 'About the bacon'
+    assert a.errors == []
+
+
+def test_a_press_on_the_title_of_a_parts_about_leaves_the_undo_line_where_it_is(app, calm):
+    calm['ui']['openItems'] = {item_of(calm, CABBAGE)['id']: True}
+    a = app(calm, at=ON_THE_DAY)
+    page = a.open('#plan')
+    page.locator('[data-act=stop]:not([disabled]):not(.on)').first.click()
+    bar = lambda: ' '.join(page.locator('#undoBar').inner_text().split())
+    said = bar()
+    assert page.locator('#undoBar [data-act=undo]').count() == 1 and 'Undo' in said
+    page.evaluate("location.hash = '#food'")
+    page.locator(f'{OPEN} .prow.pabout').click()
+    assert bar() == said
+    # The press changes nothing in the plan, so it ends neither the Undo line nor what Placido has proposed.
+    page.locator('#edTitle button').click()
+    page.clock.run_for(50)
+    assert page.evaluate("document.activeElement.matches('.editor [data-edit=part][data-field=name]')")
+    assert bar() == said and page.locator('#undoBar [data-act=undo]').count() == 1
     assert a.errors == []
 
 
