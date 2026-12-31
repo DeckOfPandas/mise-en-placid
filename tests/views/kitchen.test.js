@@ -60,7 +60,7 @@ test('a folded oven is one button: its name, one line about it, and a small pict
   const { doc, plan } = home(), html = kitchenHTML(doc, plan), cards = ovens(html);
   assert.equal(cards.length, 3);
   for (const c of cards) assert.match(c, /^"><button type="button" class="dhead ohead row-btn" data-act="oventoggle" data-id="\w+" aria-expanded="false"><span class="tri" aria-hidden="true">▸<\/span>/);
-  assert.deepEqual(all(html, /<span class="osum">(.*?)<\/span>/g), ['Fan, grill, microwave 800 W · 48 × 40cm inside · 250°C at most', 'Fan · 50 × 40cm inside · 220°C at most', 'Fan, microwave 1,000 W · 35 × 35cm inside']);
+  assert.deepEqual(all(html, /<span class="osum">(.*?)<\/span>/g), ['Fan, grill, microwave 800 W · 48 × 40cm inside · 250°C at most', 'Fan · 49 × 40cm inside · 220°C at most', 'Fan, microwave 1,000 W · 35 × 35cm inside']);
   assert.deepEqual(cards.map((c) => all(c, /<small>(.*?)<\/small>/g)), [['Lower runner', 'Middle runner', 'Upper runner'], ['Two shelves', 'Tall below', 'Tall above', 'One shelf'], ['']]);
   // The pictures are hidden from a screen reader, which hears the setups' names instead.
   assert.equal(count(html, '<span class="osmalls" aria-hidden="true">'), 3);
@@ -107,7 +107,9 @@ test('a setup\'s picture is drawn to scale: a box as tall as the inside, each sh
   // "Base", not "Base shelf", and the headroom as typed; every space here is at least 18px tall.
   assert.deepEqual(pictures.map((m) => all(m[2], /<span class="ispace"[^>]*>(.*?<\/b>)<\/span>/g)), [['Middle 17cm', 'Base 11cm'], ['Upper 6cm', 'Base 23cm'], ['Lower 23cm', 'Base 6.5cm'], ['Base 29cm']]);
   assert.match(pictures[1][2], /<span class="ispace" style="top:0px;height:24px"><span>Upper<\/span><b>6cm<\/b><\/span>/);
-  // A space under 18px tall has no words: 4cm is 16px.
+  // A space 18px tall or more has its words, and one under that has none: 5cm is 20px, 4cm is 16px.
+  doc.kitchens[0].ovens[1].setups[1].shelves[0].headroomCm = 5;
+  assert.match(kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } }), /<span class="ispace" style="top:0px;height:20px"><span>Upper<\/span><b>5cm<\/b><\/span>/);
   doc.kitchens[0].ovens[1].setups[1].shelves[0].headroomCm = 4;
   const thin = kitchenHTML(doc, plan, { open: open('bot'), shown: { bot: 'below' } });
   assert.equal(count(thin, '<span>Upper</span>'), 0);
@@ -301,11 +303,11 @@ test('the same tin twice: one pale yellow band above the table for the first pai
   const { doc, plan } = home(), band = (page) => { const html = kitchenHTML(doc, plan, page); return html.includes('<div class="twice"') ? html.slice(html.indexOf('<div class="twice"'), html.indexOf('<div class="tblbox"><table class="tbl kittbl">')) : ''; };
   assert.equal(band({}), '');
   doc.kit.splice(2, 0, { ...doc.kit[1], id: 'k1b', name: ' wx 30 DEEP (loaded 3 Dec)', heightCm: 6 });
-  assert.equal(text(band({})), '? WX 30 deep is here twice, 30 × 25 × 7cm and 30 × 25 × 6cm. Is that one tin? Make them one They’re two');
+  assert.equal(text(band({})), '? WX 30 deep is here twice, 34 × 25 × 7cm and 34 × 25 × 6cm. Is that one tin? Make them one They’re two');
   assert.match(band({}), /^<div class="twice" role="group" aria-label="The same piece of kit, twice"><span class="badge b-ask big"/);
   assert.deepEqual(all(band({}), /<button class="btn (\w+" type="button" data-act="\w+" data-a="\w+" data-b="\w+")>/g), ['secondary" type="button" data-act="twiceone" data-a="k1" data-b="k1b"', 'secondary" type="button" data-act="twicetwo" data-a="k1" data-b="k1b"']);
   // "Make them one", when they measure differently, asks which is right: a button for each.
-  assert.equal(text(band({ which: true })), '? Which measurements are right? 30 × 25 × 7cm 30 × 25 × 6cm Not now');
+  assert.equal(text(band({ which: true })), '? Which measurements are right? 34 × 25 × 7cm 34 × 25 × 6cm Not now');
   assert.deepEqual(all(band({ which: true }), /data-act="(\w+" data-a="k1" data-b="k1b"(?: data-right="\w+")?)>/g), ['twiceright" data-a="k1" data-b="k1b" data-right="k1"', 'twiceright" data-a="k1" data-b="k1b" data-right="k1b"', 'twicenot" data-a="k1" data-b="k1b"']);
   // Two that measure the same have nothing to choose between, and are asked about by name alone.
   doc.kit.splice(2, 1);

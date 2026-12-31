@@ -127,7 +127,7 @@ test('the first time an oven gets a second setup, the one already there becomes 
   const made = k.addSetup(doc, kitchen.id, combi.id, { stays: [place(combi, 'Base')] });
   assert.deepEqual(combi.setups.map((x) => x.name), ['Setup 1', 'Setup 2']);
   assert.equal(combi.setups[0], only);
-  assert.deepEqual(shelves(made), ['Base 20']);
+  assert.deepEqual(shelves(made), ['Base 20.5']);
   assert.equal(k.addSetup(doc, kitchen.id, 'no-such-oven'), null);
 });
 

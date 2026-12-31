@@ -108,16 +108,16 @@ export function homeOvens() {
   return [
     oven('top', 'Top oven', 48, 40, { grills: true, microwaves: true, microwaveWatts: 800, maxDialC: 250 }, [
       ['lower', 'Lower runner', [['Lower shelf', 18, true]]], ['middle', 'Middle runner', [['Middle shelf', 12, true]]], ['upper', 'Upper runner', [['Upper shelf', 6, true]]]]),
-    oven('bot', 'Bottom oven', 50, 40, { maxDialC: 220 }, [
+    oven('bot', 'Bottom oven', 49, 40, { maxDialC: 220 }, [
       ['two', 'Two shelves', [['Middle shelf', 17, true], ['Base shelf', 11, false]]], ['below', 'Tall below', [['Upper shelf', 6, true], ['Base shelf', 23, false]]],
       ['above', 'Tall above', [['Lower shelf', 23, true], ['Base shelf', 6.5, false]]], ['one', 'One shelf', [['Base shelf', 29, false]]]]),
-    oven('combi', 'Combi microwave', 35, 35, { microwaves: true, microwaveWatts: 1000 }, [['only', '', [['Base', 20, true]]]]),
+    oven('combi', 'Combi microwave', 35, 35, { microwaves: true, microwaveWatts: 1000 }, [['only', '', [['Base', 20.5, true]]]]),
   ];
 }
 // Kit for that kitchen, invented too: [name, kind, size, width, depth, height], and a pan. The deep tin and the trays
 // fit the two big ovens, the first casserole only the bottom one, exactly, and the cast iron none.
-export const homeKit = () => [['QZ 90 deep', 'roastingTin', 'large', 45, 35, 8], ['WX 30 deep', 'roastingTin', 'medium', 30, 25, 7], ['WX 50 cast iron', 'roastingTin', 'large', 55, 35, 12],
-  ['WX 60 oval casserole', 'casserole', 'large', 50, 40, 19], ['WX 70 oval casserole', 'casserole', 'medium', 48, 33, 15],
+export const homeKit = () => [['QZ 90 deep', 'roastingTin', 'large', 45, 35, 8], ['WX 30 deep', 'roastingTin', 'medium', 34, 25, 7], ['WX 50 cast iron', 'roastingTin', 'large', 53, 35, 12],
+  ['WX 60 oval casserole', 'casserole', 'large', 49, 40, 19], ['WX 70 oval casserole', 'casserole', 'medium', 48, 33, 15],
   ['QZ 90 medium', 'bakingTray', 'large', 45, 35, 5], ['QZ 90 shallow (1)', 'bakingTray', 'large', 45, 34, 3], ['QZ 90 shallow (2)', 'bakingTray', 'large', 45, 34, 3]]
   .map(([name, kind, size, widthCm, depthCm, heightCm], i) => ({ id: 'k' + i, name, kind, size, widthCm, depthCm, heightCm })).concat({ id: 'pan0', name: 'Big saucepan', kind: 'pan', size: 'medium' });
 
