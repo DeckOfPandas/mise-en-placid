@@ -969,14 +969,9 @@ button.dhead .dn { padding-block: var(--space-2); }
 .rkind, .rds:has(> .rkind:only-child) { display: none; }
 .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .pready { color: var(--soft); font: 400 var(--type-small) var(--font-text); }
-/* The part's removal is at the far end of its foot from "+ Add a step". Under 600 px it has no margin to push it there:
-   where it wraps to a line of its own it starts that line. There the food's removal, under the panel, ends each of
-   its lines at the right, also when a long name wraps it. */
-.pfoot > .quiet { margin-left: auto; }
-@media (width < 600px) {
-  .pfoot > .quiet { margin-left: 0; }
-  .itemacts > .quiet { text-align: right; }
-}
+/* The part's removal has no margin of its own: it follows the ready time, or starts the next line. Under 600 px the
+   words of the food's removal, under the panel, are right-aligned, so that a long name's lines each end at the right. */
+@media (width < 600px) { .itemacts > .quiet { text-align: right; } }
 
 /* The editor of the open row. */
 .editor { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-control); background: var(--panel); }
@@ -1000,6 +995,8 @@ button.dhead .dn { padding-block: var(--space-2); }
 .goes { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; }
 .edacts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-3); margin-top: auto; }
 .edacts > [data-act=del] { margin-right: auto; }
+/* On a phone its buttons are closer together, so that a step's removal and "Undo changes" share its first line. */
+@media (width < 600px) { .edacts { column-gap: var(--space-2); } }
 .itemacts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .itemacts > span { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
@@ -1032,7 +1029,6 @@ button.dhead .dn { padding-block: var(--space-2); }
   .editing .prow.is-open .pbox, .editing .prow.is-open:is(:hover, :active) .pbox { padding-right: calc(2 * var(--space-3)); border: var(--border-strong) solid var(--ink); border-right: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); background: var(--panel); }
   .editing .pfoot { flex-direction: column; align-items: flex-start; }
   .editing .pready { order: -1; padding: var(--space-1) var(--space-3); }
-  .editing .pfoot > .quiet { margin-left: 0; }
 }
 
 /* Tables: one small bold header row over a rule, rows with a hairline between, fields with no label of their own, and
