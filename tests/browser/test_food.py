@@ -727,14 +727,24 @@ def test_a_part_is_removed_from_the_foot_of_its_steps_and_the_tab_before_it_take
 
 
 def test_the_parts_removal_and_the_foods_are_apart_on_a_phone_and_on_one_row_with_add_a_step_with_room(food):
-    a, page = food('Turkey', size=(390, 844))
-    card = page.locator(OPEN)
+    a, page = food('Turkey', CABBAGE, size=(390, 844))
+    card, cabbage = page.locator(f'{OPEN}:has(.dn[data-value="Turkey"])'), page.locator(f'{OPEN}:has(.dn[data-value="{CABBAGE}"])')
     card.locator('[role=tab]').last.click()
-    boxes = lambda: [card.locator(sel).evaluate(BOX) for sel in ('.panel', '.pfoot [data-act=addstep]', '.pfoot [data-act=del]', '.itemacts [data-act=del]')]
+    boxes = lambda c=card: [c.locator(sel).evaluate(BOX) for sel in ('.panel', '.pfoot [data-act=addstep]', '.pfoot [data-act=del]', '.itemacts [data-act=del]')]
     panel, add, part, whole = boxes()
-    # On a phone: inside the panel, on a line of its own that it starts; the food's is under the panel and ends its line.
+    # At 390 wide: inside the panel, on a line of its own that it starts; the food's is under the panel and ends its line.
     assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['bottom'] < panel['bottom']
     assert whole['top'] > panel['bottom'] and whole['left'] > part['left'] + 50 and abs(whole['right'] - panel['right']) <= 1
+    # A long name wraps the food's removal onto two lines. Each ends at the right, and the last starts well in from the left.
+    panel, add, part, whole = boxes(cabbage)
+    assert part['top'] >= add['bottom'] and part['left'] == add['left'] and part['bottom'] < panel['bottom'] < whole['top']
+    words = cabbage.locator('.itemacts [data-act=del]').evaluate(
+        '(e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((x) => [x.top, x.left, x.right]); }')
+    tops = [t for i, t in enumerate(sorted(x[0] for x in words)) if i == 0 or t - sorted(x[0] for x in words)[i - 1] >= 8]
+    lines = [(min(x[1] for x in words if 0 <= x[0] - t < 8), max(x[2] for x in words if 0 <= x[0] - t < 8)) for t in tops]
+    assert len(lines) == 2, lines
+    assert all(abs(right - panel['right']) <= 1 for left, right in lines), lines
+    assert lines[-1][0] > part['left'] + 50, lines
     assert page.evaluate(SIDEWAYS) == 0
     page.set_viewport_size({'width': 1366, 'height': 1024})
     panel, add, part, whole = boxes()

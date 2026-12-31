@@ -962,10 +962,14 @@ button.dhead .dn { padding-block: var(--space-2); }
 .rkind, .rds:has(> .rkind:only-child) { display: none; }
 .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .pready { color: var(--soft); font: 400 var(--type-small) var(--font-text); }
-/* The part's removal is at the far end of its foot from "+ Add a step". On a phone it wraps to a line of its own,
-   and starts that line: the food's removal, under the panel, ends its own. */
+/* The part's removal is at the far end of its foot from "+ Add a step". Under 600 px it has no margin to push it there:
+   where it wraps to a line of its own it starts that line. There the food's removal, under the panel, ends each of
+   its lines at the right, also when a long name wraps it. */
 .pfoot > .quiet { margin-left: auto; }
-@media (width < 600px) { .pfoot > .quiet { margin-left: 0; } }
+@media (width < 600px) {
+  .pfoot > .quiet { margin-left: 0; }
+  .itemacts > .quiet { text-align: right; }
+}
 
 /* The editor of the open row. */
 .editor { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: var(--border-strong) solid var(--ink); border-radius: var(--radius-control); background: var(--panel); }
@@ -1146,7 +1150,8 @@ button.dhead .dn { padding-block: var(--space-2); }
 .setups.addunder .ptabadd { position: absolute; left: 0; bottom: 0; padding: 0; }
 .asking p { margin: 0; }
 .askstays, .askacts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-/* On a phone its two buttons don't fit on one line: the one that makes the setup is still last, and on the right. */
+/* Under 600 px its two buttons are at the right: where they don't fit on one line, the one that makes the setup is
+   still last, and on the right. */
 @media (width < 600px) { .askacts { justify-content: flex-end; } }
 
 /* The same tin, twice: a pale yellow band above the kit. */

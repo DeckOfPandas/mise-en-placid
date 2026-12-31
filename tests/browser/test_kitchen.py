@@ -509,7 +509,7 @@ def test_add_a_shelf_setup_is_never_scrolled_out_of_sight(kitchen, size, below, 
     new, strip = oven.locator('.stabs .is-chosen').evaluate(BOX), oven.locator('.stabs').evaluate(BOX)
     assert oven.locator('.stabs .tname').last.inner_text() == 'New kitchen setup' and oven.locator('[data-act=asksetup]').count() == 0
     assert strip['left'] - 1 <= new['left'] and new['right'] <= strip['right'] + 1, (new, strip)
-    # "Make this setup" is to the right of "Not now". On a phone, where the two don't fit on one line, it is under it, and still on the right.
+    # "Make this setup" is to the right of "Not now". At 390 wide, where the two don't fit on one line, it is under it, and still on the right.
     no, make, row = (oven.locator(sel).evaluate(BOX) for sel in ('[data-act=asknot]', '[data-act=makesetup]', '.askacts'))
     if size[0] < 600:
         assert make['top'] >= no['bottom'] and abs(make['right'] - row['right']) <= 1 and abs(no['right'] - row['right']) <= 1, (no, make, row)
