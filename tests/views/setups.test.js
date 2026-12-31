@@ -146,7 +146,7 @@ test('at one time, for one oven: the food comes out, then the shelves move, then
 
 test('the sheet for a shelf row gives how to set it, what it\'s for, and the setup\'s shelves and headrooms', () => {
   const { plan, P } = at('12:58'), row = planRows(plan, P).find((r) => r.tick === 'setup:bottom:Roast potatoes:two');
-  assert.equal(text(rowSheetHTML(row, P)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 To do ✓ Finished Before Roast potatoes go in at 13:10. Upper rack on the middle runner. Upper: 15cm of headroom, crisps well Lower: 10cm of headroom');
+  assert.equal(text(rowSheetHTML(row, P)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 To do ✓ Finished Before Roast potatoes go in at 13:10. Upper rack on the middle runner. Upper: 13cm of headroom, crisps well Lower: 11cm of headroom');
 });
 
 test('the Key has a line for the shelf rows, drawn like a change of temperature', () => {

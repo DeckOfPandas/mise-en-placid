@@ -47,7 +47,7 @@ Use the Christmas example fixture:
 
 ## Shelf setups and the maximum temperature (`model/setups.test.js`, `views/setups.test.js`)
 
-The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups: Two shelves (lower 10, upper 15), Tall below (lower 21, upper 5), Tall above (lower 6, upper 21) and One shelf (lower 26). The uppers crisp; the lower doesn't.
+The fixture (`fourSetups()` in `tests/helpers.js`) is one oven with four setups: Two shelves (lower 11, upper 13), Tall below (lower 20, upper 4), Tall above (lower 6, upper 22) and One shelf (lower 27). Every headroom is made up. The uppers crisp; the lower doesn't.
 
 1. With one setup an oven, the four example plans come out as they did: placements, rows and issues (`tests/fixtures/plans-on-schema-1.json`).
 2. A tall roast until 13:00, then two deep tins from 13:10: a tall setup first, one move, both tins placed.
@@ -299,8 +299,8 @@ Two fixtures in `tests/helpers.js`: `fourSetups()`, and `homeOvens()` with `home
 
 **The inside of an oven** (`model/ovens.test.js`):
 
-- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` with each upper shelf given a name of its own, the inside is 27cm tall and the lower shelf is at 27 in all four setups.
-- `fourSetups()` as it is calls its upper shelf "Upper" in three setups, which the planner takes as one place: it is drawn 21cm down in all three, the lower shelf 42cm down in all four, and the inside 42cm tall.
+- A shelf is drawn as deep as the headrooms down to it. In `fourSetups()` with each upper shelf given a name of its own, the inside is 28cm tall and the lower shelf is at 28 in all four setups.
+- `fourSetups()` as it is calls its upper shelf "Upper" in three setups, which the planner takes as one place: it is drawn 22cm down in all three, the lower shelf 42cm down in all four, and the inside 42cm tall.
 - The base shelf of that kitchen's bottom oven sits at 29.5cm in all four setups, and the inside is 29.5cm tall. In its top oven nothing is in every setup, and the inside is as tall as its lowest runner.
 - An oven with one setup has nothing that stays put; one with no shelves has no inside.
 - A moving shelf listed under one that stays put keeps its own headroom below it.

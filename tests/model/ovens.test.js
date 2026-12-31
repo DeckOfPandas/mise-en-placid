@@ -13,18 +13,18 @@ test('a shelf is drawn as deep as the headrooms down to it, and one in every set
   const apart = fourSetups();
   ['Middle', 'High', 'Low'].forEach((name, i) => { apart.setups[i].shelves[0].name = name; });
   const inside = insideOf(apart);
-  assert.equal(inside.heightCm, 27);
-  assert.deepEqual(drawn(apart), ['Middle 15, Lower 27*', 'High 5, Lower 27*', 'Low 21, Lower 27*', 'Lower 27*']);
+  assert.equal(inside.heightCm, 28);
+  assert.deepEqual(drawn(apart), ['Middle 13, Lower 28*', 'High 4, Lower 28*', 'Low 22, Lower 28*', 'Lower 28*']);
   assert.deepEqual(inside.outOfOrder, []);
   // The space over each shelf is what's drawn; its headroom is what was typed.
-  assert.deepEqual(inside.setups[0].shelves.map((s) => [s.spaceCm, s.headroomCm]), [[15, 15], [12, 10]]);
+  assert.deepEqual(inside.setups[0].shelves.map((s) => [s.spaceCm, s.headroomCm]), [[13, 13], [15, 11]]);
 });
 
 test('fourSetups() calls its upper shelf "Upper" in three setups, so that is one place, at its deepest in all three', () => {
-  // The planner keeps food on "Upper" in while the shelves move between those three, so it is drawn 21 down in each,
-  // and the lower shelf under the tallest space below it: 21 more.
+  // The planner keeps food on "Upper" in while the shelves move between those three, so it is drawn 22 down in each,
+  // and the lower shelf under the tallest space below it: 20 more.
   const inside = insideOf(fourSetups());
-  assert.deepEqual(drawn(fourSetups()), ['Upper 21, Lower 42*', 'Upper 21, Lower 42*', 'Upper 21, Lower 42*', 'Lower 42*']);
+  assert.deepEqual(drawn(fourSetups()), ['Upper 22, Lower 42*', 'Upper 22, Lower 42*', 'Upper 22, Lower 42*', 'Lower 42*']);
   assert.deepEqual([inside.heightCm, inside.outOfOrder], [42, []]);
   assert.deepEqual(whenMoving(fourSetups(), 'two', 'two-up'), { kind: 'same', setups: ['Tall below', 'Tall above'] });
 });

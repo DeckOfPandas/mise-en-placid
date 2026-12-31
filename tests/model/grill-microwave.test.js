@@ -28,13 +28,13 @@ const where = (P, name) => {
 const heat = (P) => P.extras.filter((x) => ['on', 'change', 'off', 'grill'].includes(x.type)).sort((a, b) => a.at - b.at).map((x) => `${hm(x.at)} ${x.text}`);
 
 // The top oven roasts, grills and microwaves at 900 W. Its upper rack has three positions and comes out: as listed,
-// the top shelf has 15, 5 and 21 cm above it, and with the rack out the top shelf is the lower one, with 26.
+// the top shelf has 13, 4 and 22 cm above it, and with the rack out the top shelf is the lower one, with 27.
 const top = (more = {}) => ({ ...fourSetups(), id: 'top', name: 'Top oven', grills: true, microwaves: true, microwaveWatts: 900, ...more });
 // The main oven only roasts.
 const main = () => plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]]);
 // One that roasts and microwaves, with one shelf.
 const combi = (id, name, more = {}) => plainOven(id, name, [['Shelf', 20]], { microwaves: true, ...more });
-// Cheese on toast: 4 cm tall, in a small tin 5 cm deep, so it needs 5 cm of headroom.
+// Cheese on toast: 4 cm tall, in a small tin 4 cm deep, so it needs 4 cm of headroom.
 const TOAST = { kind: 'grill', cm: 4, minSize: 'small' };
 const PEAS = { kind: 'microwave' };
 
@@ -110,10 +110,10 @@ test('3. a grill step goes to the oven that grills, on the top shelf of the setu
   const at = (cm) => planned([['Toast', '12:00', '12:10', { ...TOAST, cm }]], [main(), top()]);
   assert.equal(where(at(4), 'Toast'), 'Top oven: tall below, upper, small1');
   assert.equal(where(at(12), 'Toast'), 'Top oven: two shelves, upper, small1');
-  assert.equal(where(at(20), 'Toast'), 'Top oven: tall above, upper, small1', 'expected the upper shelf with 21 cm, never the lower shelf with 21 cm under the rack');
+  assert.equal(where(at(20), 'Toast'), 'Top oven: tall above, upper, small1', 'expected the upper shelf with 22 cm, never the lower shelf with 20 cm under the rack');
   assert.equal(where(at(24), 'Toast'), 'Top oven: one shelf, lower, small1', 'expected the lower shelf once the rack above it is out');
-  for (let cm = 1; cm <= 26; cm++) {
-    const p = at(cm).place.get('Toast'), need = Math.max(cm, 5);
+  for (let cm = 1; cm <= 27; cm++) {
+    const p = at(cm).place.get('Toast'), need = Math.max(cm, 4);
     const tops = top().setups.map((x) => +x.shelves[0].headroomCm).filter((h) => h >= need);
     assert.equal(p.shelf.id, p.setup.shelves[0].id, `${cm} cm: expected the first shelf listed in its setup`);
     assert.equal(+p.shelf.headroomCm, Math.min(...tops), `${cm} cm: expected the least headroom that fits`);
@@ -276,7 +276,7 @@ test('grill closeness stops at 8, under a rushed move (9): he never rushes a mov
 
 test('grill closeness is measured from the food, not its tin: he never takes a deeper tin to look closer', () => {
   const P = planned([['Toast', '12:00', '12:10', TOAST]], [plainOven('g', 'Grill oven', [['Upper', 18]], { grills: true })]);
-  assert.equal(where(P, 'Toast'), 'Grill oven: upper, small1', 'expected the small tin, 5 cm deep, though a big one is 7');
+  assert.equal(where(P, 'Toast'), 'Grill oven: upper, small1', 'expected the small tin, 4 cm deep, though a big one is 7');
   // A food with no height counts from the shelf, so the least headroom its tin fits under still comes first.
   const none = planned([['Toast', '12:00', '12:10', { kind: 'grill', minSize: 'small' }]], [top()]);
   assert.equal(where(none, 'Toast'), 'Top oven: tall below, upper, small1');
