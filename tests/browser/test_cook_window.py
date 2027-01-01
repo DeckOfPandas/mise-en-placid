@@ -385,7 +385,7 @@ def test_no_flag_covers_another_flag_or_a_time_or_runs_off_the_axis_wherever_the
     axis, away = page.locator('#cookAxis'), page.locator('#cookAxis button.flag.away')
     axis.focus()
     home = axis.inner_html()
-    seen, taps = [], 0
+    seen, taps, pairs = [], 0, 0
     # Where it opens, on to the day's end, back with a tap on the "now" button, towards the day's start, and back again.
     for key in [None] + ['ArrowRight'] * 4 + ['tap'] + ['ArrowLeft'] * 9 + ['tap']:
         if key == 'tap':
@@ -404,12 +404,19 @@ def test_no_flag_covers_another_flag_or_a_time_or_runs_off_the_axis_wherever_the
         assert [b['what'] for b in boxes if b['left'] < -0.5 or b['right'] > wide + 0.5] == [], f'{where}: off an end of the axis'
         assert [(b['what'], c['what']) for i, b in enumerate(boxes) for c in boxes[i + 1:]
                 if b['left'] < c['right'] - 0.5 and c['left'] < b['right'] - 0.5 and b['top'] < c['bottom'] - 0.5 and c['top'] < b['bottom'] - 0.5] == [], f'{where}: one on another'
+        # Two times keep a character clear between them, and a time is five characters.
+        times = sorted((b for b in boxes if b['what'].startswith('time')), key=lambda b: b['left'])
+        assert [(b['what'], c['what']) for b, c in zip(times, times[1:]) if c['left'] - b['right'] < (b['right'] - b['left']) / 5 - 0.5] == [], f'{where}: two times with no clear gap'
+        pairs += len(times) - 1 if times else 0
         # Now out of view has its button, with nothing over it; in view it has its line in the rows.
         assert away.count() == (0 if page.locator('#cookRows .vl.now').count() else 1), f'{where}: the "now" button'
         assert away.count() == 0 or away.evaluate(ON_TOP), f'{where}: something is over the "now" button'
         seen.append([b['what'] for b in boxes])
     flags = [what for stop in seen for what in stop]
-    assert sum('f-serve' in what for what in flags) >= 6 and sum(what.startswith('time') for what in flags) >= 20
+    # At 1100 wide the axis is too short for every half-hour, and has the full hours alone: half as many times.
+    times, hours = [what for what in flags if what.startswith('time')], size[0] == 1100
+    assert sum('f-serve' in what for what in flags) >= 6 and len(times) >= (10 if hours else 20) and pairs >= 3
+    assert any(what.endswith(':30') for what in times) != hours
     assert sum(any('away' in what for what in stop) for stop in seen) >= 5 and sum(any(what.startswith('flag f-now') and 'away' not in what for what in stop) for stop in seen) >= 3
     assert any('f-serve low' in what for what in flags) == low
     assert any('gone' in what for what in flags) == fix
