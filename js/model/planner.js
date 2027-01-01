@@ -73,13 +73,16 @@ export const setupOfShelf = (oven, shelfId) => setupsOf(oven).find((x) => (x.she
 export const dialTemp = (oven, tempC) => (oven.kind === 'conventional' ? tempC + 20 : tempC);
 export const tooHot = (oven, tempC) => +oven.maxDialC > 0 && dialTemp(oven, +tempC || 0) > +oven.maxDialC;
 
+// A shelf's name as two shelves are compared by it: capitals and the spaces at its ends make no difference.
+export const shelfNameKey = (name) => String(name ?? '').trim().toLowerCase();
+
 // Where a shelf is in its oven. With one setup, each shelf is its own place. With more, a shelf with the same name
 // in two setups is in the same place in both, whatever the capitals; two of one name in one setup pair up in order.
 export function placesIn(oven, setup) {
   const seen = new Map(), out = new Map();
   for (const shelf of setup.shelves || []) {
     if (setupsOf(oven).length < 2) { out.set(shelf.id, shelf); continue; }
-    const name = String(shelf.name ?? '').trim().toLowerCase(), n = seen.get(name) || 0;
+    const name = shelfNameKey(shelf.name), n = seen.get(name) || 0;
     seen.set(name, n + 1);
     out.set(`${name}#${n}`, shelf);
   }

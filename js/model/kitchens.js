@@ -1,7 +1,7 @@
 // Changes made on the Kitchen page. Kitchens hold ovens, each with its shelf setups, and hob zones; kit is shared by
 // every kitchen.
 import { uid } from './time.js';
-import { isPan, setupsOf, shelvesOf, usesKit, HEAT } from './planner.js';
+import { isPan, setupsOf, shelfNameKey, shelvesOf, usesKit, HEAT } from './planner.js';
 import { insideOf, placesOfOven } from './ovens.js';
 import { plainName, unloaded } from './adding.js';
 import { t } from '../strings.js';
@@ -42,6 +42,15 @@ export function setField(doc, kitchenId, kind, id, field, raw, ovenId = null) {
 // A new oven's one shelf, and a shelf with no inside to go by.
 const HEADROOM = 18;
 const shelf = (name, headroomCm) => ({ id: uid('h'), name, headroomCm, crisps: true });
+// A new shelf's name: "Shelf", then "Shelf 2", "Shelf 3": the first that no shelf in any setup of its oven has. Two
+// shelves of one name in two setups are one place (placesIn() in planner.js), and a new shelf is a place of its own.
+function newShelfName(oven) {
+  const taken = new Set(shelvesOf(oven || {}).map((s) => shelfNameKey(s.name)));
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? t('shelf.newName') : t('shelf.newNameN', { n });
+    if (!taken.has(shelfNameKey(name))) return name;
+  }
+}
 const oneSetup = (shelves) => [{ id: uid('u'), name: '', how: '', shelves }];
 const fanOven = (name, shelves) => ({ id: uid('o'), name, kind: 'fan', grills: false, microwaves: false, microwaveWatts: null, widthCm: 45, depthCm: 40, maxDialC: null, heatMins: HEAT, setups: oneSetup(shelves) });
 
@@ -79,7 +88,7 @@ export function addShelf(doc, kitchenId, ovenId, setupId = null) {
   const setup = setups.find((x) => x.id === setupId) || setups[0], first = setup?.shelves[0];
   if (!setup) return null;
   const half = first ? Math.round((+first.headroomCm || 0) * 50) / 100 : 0;
-  const added = shelf(t('shelf.newName'), first ? half : insideOf(oven).heightCm || HEADROOM);
+  const added = shelf(newShelfName(oven), first ? half : insideOf(oven).heightCm || HEADROOM);
   if (first) first.headroomCm = Math.round(((+first.headroomCm || 0) - half) * 100) / 100;
   setup.shelves.unshift(added);
   return added;
@@ -99,8 +108,8 @@ export function moveShelf(doc, kitchenId, ovenId, shelfId, by) {
 }
 
 // The shelves a new setup starts with: only those that stay exactly where they are (`stays`: their places, as
-// placesOfOven() keys them), each with the headroom that keeps it at its depth. With none, one shelf as tall as the
-// inside.
+// placesOfOven() keys them), each with its name and the headroom that keeps it at its depth. With none, one shelf as
+// tall as the inside, with a name no shelf of the oven has.
 export function shelvesThatStay(oven, stays = []) {
   const kept = placesOfOven(oven).filter((p) => stays.includes(p.key)).sort((a, b) => a.depthCm - b.depthCm);
   let above = 0;
@@ -109,7 +118,7 @@ export function shelvesThatStay(oven, stays = []) {
     above = p.depthCm;
     return made;
   });
-  return shelves.length ? shelves : [shelf(t('shelf.newName'), insideOf(oven).heightCm || HEADROOM)];
+  return shelves.length ? shelves : [shelf(newShelfName(oven), insideOf(oven).heightCm || HEADROOM)];
 }
 
 // Every setup needs a name once there are two: one without becomes "Setup 3", and the one already there "Setup 1".

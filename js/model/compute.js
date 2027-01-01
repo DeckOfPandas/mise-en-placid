@@ -13,10 +13,20 @@ export const kitchenOf = (doc, plan) => doc.kitchens.find((k) => k.id === plan.k
 export const kitOf = (doc, plan) => doc.kit.filter((x) => (!x.onlyFor || x.onlyFor.includes(plan.id)) && !plan.withoutKit?.includes(x.id));
 
 // When everything happens, and what's late, as things stand at `now`. It needs no kitchen, so it costs very little.
+const issueOf = (lvl, msg, ids) => ({ lvl, msg, ids });
+
+// What fitting says about the by-hand steps waits until project() has put back the parts whose steps didn't go
+// where they were fitted: with any put back, it is said over again for where they ended up. It comes first all the
+// same, so a plan with nothing put back reads as if each had spoken in turn. What project() says is made at once and
+// listed after it: project() keeps hold of an issue it raises (a block's `tooLong`), so it must be the one listed.
 export function timing(plan, now, issue = () => ({})) {
   const { blocks, units } = timeBlocks(plan);
-  fitHands(plan, blocks, issue, ticksOf(plan));
-  return { blocks, units, ...project(plan, blocks, units, now, issue) };
+  const fitted = [], projected = [];
+  const again = fitHands(plan, blocks, (...said) => { fitted.push(said); }, ticksOf(plan));
+  const { late, jobs, itemReady, back } = project(plan, blocks, units, now, (...said) => { const i = issueOf(...said); projected.push(i); return i; });
+  for (const said of back.size ? again(back) : fitted) issue(...said);
+  for (const i of projected) issue(i.lvl, i.msg, i.ids, i);
+  return { blocks, units, late, jobs, itemReady, back };
 }
 
 // clock: { today: 'YYYY-MM-DD', minutes }. turn: any of TURN's numbers (turning an oven up and down, setting its
@@ -26,10 +36,11 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
   const byId = (list) => (id) => list.find((x) => x.id === id);
   const oven = byId(kitchen.ovens), hob = byId(kitchen.hobZones), kitById = byId(doc.kit);
   const issues = [];
-  const issue = (lvl, msg, ids) => { const i = { lvl, msg, ids }; issues.push(i); return i; };
+  // i: the issue itself, where timing() made it before its turn to be listed.
+  const issue = (lvl, msg, ids, i = issueOf(lvl, msg, ids)) => { issues.push(i); return i; };
 
   const now = nowOf(plan, clock);
-  const { blocks, units, late, jobs, itemReady } = timing(plan, now, issue);
+  const { blocks, units, late, jobs, itemReady, back } = timing(plan, now, issue);
   // Placing reads an oven step whose finish time is sooner than the plan's as ending when the plan had it: it's given
   // the blocks it was given before the time was set, so no other step changes oven, shelf, zone or kit for it.
   const sooner = blocks.filter((b) => b.placeEnd != null), ends = sooner.map((b) => b.end);
@@ -59,7 +70,7 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
   P.extras = [...ovenEvents(P, issue)];
   hobClashes(P, issue);
   P.extras.push(...kitEvents(P, issue));
-  projectMoments(plan, P);
+  projectMoments(plan, P, back);
   return P;
 }
 

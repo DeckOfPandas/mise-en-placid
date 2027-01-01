@@ -100,8 +100,10 @@ export function moveCourses(plan, servedAt) {
 }
 
 // shift: { unitId: extra mins ready early }, for trying out a fix. A part needed for another part's step is timed
-// after that part, back from its moment (unit.need: { part, step, reminder, unit, block }); blocks and units keep the
-// menu's order all the same.
+// after that part, back from its moment (unit.need: { part, step, reminder, unit, block, unfitted }); blocks and
+// units keep the menu's order all the same. That step's block lists the units needed for it (`needing`), for
+// fitHands() to move with it; `unfitted` stays the moment as timed here, so `unfitted - unit.needed` is how far
+// the part has followed.
 export function timeBlocks(plan, shift = {}) {
   const units = unitsOf(plan), blocks = [];
   const chain = (unit, ready) => {
@@ -129,7 +131,7 @@ export function timeBlocks(plan, shift = {}) {
     const time = (unit) => {
       if (timed.has(unit)) return timed.get(unit);
       const need = neededFor(item, unit.part), block = need && time(mine.find((u) => u.part === need.part)).find((b) => b.step === need.step);
-      if (block) { unit.need = { ...need, unit: block.unit, block }; unit.needed = neededAt(block, need.reminder); }
+      if (block) { unit.needed = neededAt(block, need.reminder); unit.need = { ...need, unit: block.unit, block, unfitted: unit.needed }; (block.needing ||= []).push(unit); }
       else unit.needed = needed;
       const ready = unit.needed - unit.readyEarlyMins - (shift[unit.id] || 0);
       const [bs, start] = chain(unit, ready);

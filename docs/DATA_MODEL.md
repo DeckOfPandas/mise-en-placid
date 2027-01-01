@@ -194,7 +194,7 @@ They are written at each download and compared with the document as it is now, t
 ## Shelf setups and the maximum temperature
 
 - An oven is in one setup at a time. A shelf id is unique within its oven, across setups, so `lastPlacement` (`oven|shelf|kit`) names the setup as well.
-- A shelf with the same name in two setups of one oven is the same shelf in the same place (PLANNER.md, section 2a). Nothing is stored to say so: the name is the link.
+- A shelf with the same name in two setups of one oven is the same shelf in the same place (PLANNER.md, section 2a). Nothing is stored to say so: the name is the link. So a new shelf is given a name its oven doesn't have yet ("Shelf", "Shelf 2", "Shelf 3"); shelves already saved are never renamed.
 - An oven with one setup shows no setup name and makes no shelf rows; its setup's `name` and `how` may be blank.
 - `maxDialC` is the one temperature that isn't fan: it's the number on the oven's own dial. For a conventional oven the planner compares it with the step's fan temperature plus 20.
 

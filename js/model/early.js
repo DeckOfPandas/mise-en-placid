@@ -5,7 +5,7 @@ import { t } from '../strings.js';
 import { toMin, hm } from './time.js';
 import { ticksOf, dueTimes } from './progress.js';
 import { courseOf } from './schedule.js';
-import { tryServing, movedBetween, applyFix, SEARCH_BUDGET } from './fix.js';
+import { tryServing, timesServing, movedBetween, applyFix, SEARCH_BUDGET } from './fix.js';
 
 // He asks from this many minutes early; asks afresh once the finish time is this far from the one he asked about;
 // and asks again this long before an answer's last chance. Serving moves in steps of STEP.
@@ -41,30 +41,39 @@ function servedEarlier(plan, course, mins) {
 }
 
 // One serving answer, tried: { kind, mins, rest, served, moved, steps, last, tried }, or null if it can't happen.
-// rest: what the roast then waits. served: [{ course, at }], the roast's course first. steps: { n, mins }, the
-// largest group of steps that move by as much, as his fix counts them. last: its last chance, the minute the first
-// step it moves would have to start, or null if it moves none. budget: for placing; the whole of it if left out.
+// rest: what the roast then waits, read from the plan as tried where the roast's part is needed for a step: that
+// step is fitted to the cooks afresh when serving moves, and needn't go `mins` sooner. A move the roast would rest
+// no less for is no answer, nor is one that has the step before the roast is ready. served: [{ course, at }], the
+// roast's course first. steps: { n, mins }, the largest group of steps that move by as much, as his fix counts
+// them. last: its last chance, the minute the first step it moves would have to start, or null if it moves none.
+// budget: for placing; the whole of it if left out.
 function serving(doc, plan, clock, P, q, mins, budget) {
   const servedAt = servedEarlier(plan, q.course, mins), tried = servedAt && tryServing(doc, plan, P, clock, servedAt, budget);
   if (!tried) return null;
+  const roast = tried.P.blocks.find((b) => b.step.id === q.id), rest = roast.unit.need ? roast.unit.needed - roast.end : q.now - mins;
+  if (rest < 0 || rest >= q.now) return null;
   const moved = movedBetween(P, tried.P), then = dueTimes(tried.P), steps = new Set(tried.P.blocks.map((b) => b.step.id)), jobs = new Set(P.jobs.map((j) => j.job.id));
   const by = new Map();
   for (const [id, d] of moved) if (!jobs.has(id)) by.set(d, (by.get(d) || 0) + 1);
   const [most] = [...by].sort((a, b) => b[1] - a[1]);
   const starts = [...moved.keys()].filter((id) => steps.has(id)).map((id) => then.get(id));
   const served = plan.courses.filter((c) => servedAt[c.id]).map((c) => ({ course: c, at: toMin(servedAt[c.id]) })).sort((a, b) => (b.course === q.course) - (a.course === q.course));
-  return { kind: 'serve', mins, rest: q.now - mins, served, steps: most ? { n: most[1], mins: Math.abs(most[0]) } : null, last: starts.length ? Math.min(...starts) : null, tried };
+  return { kind: 'serve', mins, rest, served, steps: most ? { n: most[1], mins: Math.abs(most[0]) } : null, last: starts.length ? Math.min(...starts) : null, tried };
 }
 
 // What he offers the first time: the moves, in minutes, the smallest first. The whole way if it can happen, or else
 // the largest move in STEPs that can (`atMost`); and before it, where the longer rest is more than the roast holds,
 // the smallest move that brings it back to that, if it is APART or more and APART or more short of the other.
 // Found with a small placing budget, then tried with the whole of it.
-function offersOf(q, tries) {
+// rests(mins): given where the roast's part is needed for a step and a step of the plan can start early, so what a
+// move brings the rest to is known only from the plan as moved: the smallest is then the first, from STEP up, whose
+// tried plan gives that rest. It says the rest by the steps' times alone, so only a move that gives it is tried.
+function offersOf(q, tries, rests) {
   const can = (mins) => !!tries(mins, SEARCH_BUDGET) && !!tries(mins);
   let top = can(q.early) ? q.early : null, atMost = null;
   for (let m = Math.floor((q.early - 1) / STEP) * STEP; top == null && m >= STEP; m -= STEP) if (can(m)) top = atMost = m;
-  const part = q.ideal ? Math.ceil((q.now - q.most) / STEP) * STEP : null;
+  let part = q.ideal ? Math.ceil((q.now - q.most) / STEP) * STEP : null;
+  if (part != null && rests) for (part = STEP; part <= top - APART && !(rests(part) <= q.most && tries(part, SEARCH_BUDGET)?.rest <= q.most); part += STEP);
   const offers = top == null ? [] : part != null && part >= APART && part <= top - APART && can(part) ? [part, top] : [top];
   return { offers, ...(atMost != null && { atMost }), ...(top == null && { none: true }) };
 }
@@ -85,9 +94,12 @@ export function askAbout(doc, plan, clock, P, id) {
   const q = earlyOf(P, id), tick = q && ticksOf(plan)[id];
   if (!tick) return null;
   const tries = (mins, budget) => serving(doc, plan, clock, P, q, mins, budget);
+  // What the roast would wait with serving `mins` sooner, as serving() reads it, or NaN where serving can't be then.
+  const rests = (mins) => { const at = servedEarlier(plan, q.course, mins), b = at && timesServing(plan, P, at).find((x) => x.step.id === id); return b ? b.unit.needed - b.end : NaN; };
+  const fitted = P.blocks.find((b) => b.step.id === id).unit.need && P.blocks.some((b) => b.step.earliestFrom);
   let a = tick.asked;
   const open = a && !a.answer && !a.later;
-  if (!a || typeof a !== 'object' || !Number.isFinite(a.at) || Math.abs(a.at - q.at) >= ASK_AFRESH || (open && a.at !== q.at)) a = tick.asked = { at: q.at, ...offersOf(q, tries) };
+  if (!a || typeof a !== 'object' || !Number.isFinite(a.at) || Math.abs(a.at - q.at) >= ASK_AFRESH || (open && a.at !== q.at)) a = tick.asked = { at: q.at, ...offersOf(q, tries, fitted ? rests : null) };
   if (a.answer) return null;
   if (a.none) return { ...q, none: true };
   if (a.later && !(Number.isFinite(a.again) && P.now >= a.again)) return null;

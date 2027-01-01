@@ -230,23 +230,25 @@ export function useRealTime(plan) {
   if (plan.undo?.then) plan.undo.then.rehearsalProgress = {};
 }
 
-// "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh.
-const saidNotStarted = (x, due) => x?.state === 'notStarted' && (x.saidAt == null || due <= x.saidAt);
+// "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh. Not so
+// one whose part project() put back (`put` minutes) for a tick on the step it's needed for: said where the part
+// was fitted, it holds wherever the part is put back to.
+const saidNotStarted = (x, due, put = 0) => x?.state === 'notStarted' && (x.saidAt == null || due - put <= x.saidAt);
 // "Still going" holds for the end it was said about, in the same way.
 const saidStillGoing = (x, end) => x.saidAt != null && end <= x.saidAt;
 
 export function project(plan, blocks, units, now, issue) {
-  const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan);
+  const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan), calmAt = new Map(), back = new Map();
   // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
   // mins: how long it takes, or a function giving that from when it starts. free: a start a hold wrote down for it
-  // doesn't count.
-  const effective = (id, due, mins, ready, slot = 0, free = false) => {
+  // doesn't count. put: the minutes its part is put back.
+  const effective = (id, due, mins, ready, slot = 0, free = false, put = 0) => {
     const x = ticks[id], held = x?.assumed, ends = (from) => from + (typeof mins === 'function' ? mins(from) : mins);
     if (x?.state === 'started' && !held && !rehearsing && now != null && ends(x.startedAt) < now && !saidStillGoing(x, ends(x.startedAt))) {
       return { state: 'done', startedAt: x.startedAt, doneAt: ends(x.startedAt), implicit: true, unfinished: true };
     }
-    if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
+    if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due, put))) return x;
     if (now == null || !ready) return NOT_STARTED;
     const asBefore = held && !free && x.startedAt <= now;
     if (!asBefore && !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
@@ -264,10 +266,15 @@ export function project(plan, blocks, units, now, issue) {
   // early if that is sooner than it was due to end, though nobody has said it's finished. placeEnd: the end it would
   // have had, for placing to go on reading (compute). asked: Placido has asked about that finish time, so the
   // longer rest after it is his to speak of, and no "Check this".
+
+  // calm: where a step is, or is due, by what has been said and nothing else: a late step counts from when it was
+  // due and one running over from its own minutes, not from now. It is kept for a step a part is needed for
+  // (`calmAt`), so that time passing alone never moves that part.
   const run = (chain, after, prevDone) => {
-    let prevEnd = after, early = false, asked = false;
+    let prevEnd = after, early = false, asked = false, calmEnd = after;
     for (const b of chain) {
       const x = ticks[b.step.id], own = b.dur, rest = b.step.kind === 'rest', forward = rest && early && prevEnd < b.start;
+      const calm = Math.max(b.start, calmEnd);
       const follows = rest && early && (!x || !!x.assumed);
       const due = forward ? prevEnd : Math.max(b.start, prevEnd);
       const real = !!x && !x.assumed && x.state !== 'notStarted';
@@ -277,12 +284,14 @@ export function project(plan, blocks, units, now, issue) {
       // held in, its `due` and its own minutes.
       const kept = rest && real && x.until != null, cap = x?.until ?? (real && x.due != null ? x.due + own : Infinity);
       const longer = forward || byHand || kept, until = longer ? Math.min(cap, b.end) : null, ends = endsAtOf(x, b.step);
-      const d = (from) => (ends != null ? Math.max(0, ends - from) : longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows);
+      const d = (from) => (ends != null ? Math.max(0, ends - from) : longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows, back.get(b.unit));
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d(ps); }
       else if (e.state === 'started') { ps = e.startedAt; pe = e.implicit ? e.doneAt : ps + d(ps); if (now != null && now > pe) { b.overdue = true; pe = now; } }
       else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d(ps); }
+      if (b.needing) calmAt.set(b, e.state === 'notStarted' ? calm : ps);
+      calmEnd = e.state === 'notStarted' ? calm + d(calm) : b.overdue ? ps + d(ps) : pe;
       b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing; b.unfinished = !!e.unfinished;
       b.due = due; b.actualStart = ps; b.start = ps; b.end = pe; b.follows = follows;
       b.endsAt = ends; b.placeEnd = ends != null && pe < ps + own ? ps + own : null;
@@ -299,17 +308,34 @@ export function project(plan, blocks, units, now, issue) {
     return { end: prevEnd, done: prevDone };
   };
 
-  const late = [], itemReady = new Map();
+  const late = [], itemReady = new Map(), ran = new Set();
   for (const item of plan.items) {
     const serve = toMin(courseOf(plan, item.courseId)?.servedAt) ?? 0;
     const mine = units.filter((u) => u.item === item), fin = mine.find((u) => u.finish);
     let ready = -1e9, allDone = true;
     // A part needed for another part's step isn't what the food waits for: the finishing steps go ahead without it.
-    for (const u of mine.filter((x) => !x.finish)) {
-      const r = run(blocks.filter((b) => b.unit === u), -1e9, true);
+    // One that followed its step when the steps were fitted (fitHands) goes only as far as that step went: where the
+    // step is, or is due, later than it was fitted (`calmAt`), the part's plan goes back by as much, and never past
+    // where it was timed. So it's projected after the part it's needed for; the rest keep the menu's order.
+    const go = (u) => {
+      if (ran.has(u)) return;
+      ran.add(u);
+      const chain = blocks.filter((b) => b.unit === u), followed = u.need ? u.need.unfitted - u.needed : 0;
+      if (followed > 0) {
+        go(u.need.unit);
+        const to = u.need.block, was = back.get(to.unit) || 0;
+        const mins = was + Math.min(Math.max(0, calmAt.get(to) - to.latest), followed - was);
+        if (mins) {
+          for (const b of chain) { b.start += mins; b.end += mins; b.latest += mins; }
+          u.needed += mins; u.ready += mins; u.start += mins;
+          back.set(u, mins);
+        }
+      }
+      const r = run(chain, -1e9, true);
       u.projectedReady = r.end;
       if (!u.need) { ready = Math.max(ready, r.end); allDone = allDone && r.done; }
-    }
+    };
+    for (const u of mine.filter((x) => !x.finish)) go(u);
     if (fin) ready = run(blocks.filter((b) => b.unit === fin), ready, allDone).end;
     // It's needed when that step starts, or its reminder first comes, as things stand. Late for that is something to
     // check, and never a late food.
@@ -341,14 +367,18 @@ export function project(plan, blocks, units, now, issue) {
     if (isLate) issue('warn', t('issue.jobLate', { job: job.name, at: latest }), ['job:' + job.id]);
     return { job, state: x.state, implicit: !!x.implicit, unconfirmed: !!x.implicit && !rehearsing, unfinished: !!x.unfinished, start: ps, end: pe, due: latest, latest, by, late: isLate, overdue };
   });
-  return { late, jobs, itemReady };
+  return { late, jobs, itemReady, back };
 }
 
 // Oven on and off, washing up and reminders, once the plan has placed them. One ticked keeps its real time; the
 // rest follow the steps they're for. A step that's over takes its reminders with it, but one only assumed over
 // leaves each of them to be confirmed: nothing not confirmed is dropped.
-export function projectMoments(plan, P) {
+export function projectMoments(plan, P, back) {
   const now = P.now, ticks = ticksOf(plan), rehearsing = plan.rehearsalTime != null;
+  // The minutes a moment's part was put back (`back`, from project()): a reminder's step's part, and for an oven's
+  // or a pan's row the part of the step its time is counted from, which its id names third.
+  const step = back.size ? new Map(P.blocks.map((b) => [b.step.id, b])) : null;
+  const put = (x) => (step ? back.get((x.block ?? step.get(x.id.split(':')[2]))?.unit) || 0 : 0);
   for (const x of [...P.extras, ...P.reminders]) {
     const e = ticks[x.id], held = e?.assumed && now != null && e.startedAt <= now, passed = held || (now != null && x.at + MOMENT_MINS <= now);
     Object.assign(x, { due: x.at, state: 'notStarted', implicit: false, unconfirmed: false, late: false });
@@ -357,7 +387,7 @@ export function projectMoments(plan, P) {
       x.state = 'done';
       x.doneAt = e.doneAt ?? x.at;
       if (!x.block) { x.at = x.doneAt; x.end = Math.max(x.at, x.end); }
-    } else if (saidNotStarted(e, x.due)) x.late = now != null && x.due < now;
+    } else if (saidNotStarted(e, x.due, put(x))) x.late = now != null && x.due < now;
     else if (passed) {
       Object.assign(x, { state: 'done', implicit: true, unconfirmed: !rehearsing });
       if (held && !x.block) { x.at = e.startedAt; x.end = Math.max(x.at, x.end); }

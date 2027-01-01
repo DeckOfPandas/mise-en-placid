@@ -220,6 +220,10 @@ def test_a_new_shelf_goes_first_with_half_the_headroom_of_the_one_that_was(kitch
     page.clock.run_for(50)
     assert oven_of(saved(a, page), 'double')['setups'][0]['shelves'][0]['headroomCm'] == 4.5
     assert page.locator('.stabs .is-chosen .ispace').first.inner_text().replace('\n', ' ') == 'Shelf 4.5cm'
+    # A second new shelf has a name of its own: two called "Shelf" could be taken for one shelf.
+    page.locator('.oven.open [data-act=addshelf]').click()
+    assert [s['name'] for s in oven_of(saved(a, page), 'double')['setups'][0]['shelves']] == ['Shelf 2', 'Shelf', 'Middle shelf', 'Base shelf']
+    assert page.locator('.shelftbl tbody tr input[data-field=name]').first.input_value() == 'Shelf 2'
     assert a.errors == []
 
 
