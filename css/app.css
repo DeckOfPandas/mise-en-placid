@@ -718,11 +718,20 @@ body.panning :is(.ckhead .ax, .ckopen) { cursor: grabbing; }
 .ckrow > .stops::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2)); z-index: -1; }
 .quiet.whenlink { position: relative; z-index: 2; display: inline; min-height: 0; min-width: 0; padding: 0; font: inherit; font-weight: 700; }
 .whenlink::before { content: ""; position: absolute; inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); }
-/* A ready time's room to tap starts under its row's title, which opens the sheet, and ends short of the next row.
-   Its words are taller than their line, and would take a tap a pixel into the title: it is a box, cut off at its
-   top edge and nowhere else. */
+/* A ready time's room to tap starts under its row's title, which opens the sheet. Its words are taller than their
+   line, and would take a tap a pixel into the title: it is a box, cut off at its top edge. Where the stops are
+   under it, it ends short of them. */
 .cklabel .whenlink[data-act=finish] { display: inline-block; clip-path: inset(0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2))); }
 .cklabel .whenlink[data-act=finish]::before { top: 0; bottom: calc(-1 * var(--space-2)); }
+/* Beside the stops it has more room: down to --tap-into into the row below, whose title stays over it. Only the row
+   knows where that is, so the room is the row's, cut to the link's width and from its top edge down. The link has
+   no place of its own for that, and is over the row as an item of its line. */
+@media (width >= 700px) {
+  .cklabel .keep:has(> .whenlink[data-act=finish]) { display: inline-flex; align-items: baseline; }
+  .cklabel .whenlink[data-act=finish] { position: static; clip-path: inset(0 calc(-1 * var(--space-2)) -100vh); }
+  .cklabel .whenlink[data-act=finish]::before { inset: 0 0 calc(-1 * (var(--border-hair) + var(--tap-into))); }
+  .ckrow:has(.whenlink[data-act=finish]) + .ckrow .cktitle { position: relative; z-index: 3; }
+}
 .ckrow > .time { font-size: var(--cook-row); }
 .ckmain { display: grid; grid-template-columns: calc(var(--label) - var(--stops) - var(--ck-time) - 2 * var(--ck-gap) - var(--space-3)) 1fr; align-items: stretch; align-self: stretch; }
 /* Close-set, so that a title on two lines and its detail fit a row of --ck-row. */

@@ -10,7 +10,9 @@ from .conftest import ON_THE_DAY, plan_of
 # for a bar in a lane or a time that's a link, which are drawn smaller than they can be tapped, or its ::after's
 # for a row in cook mode, where it's the whole row, and a job in the any-time panel, where it's its name and detail.
 # One of the three stops is 44 wide at least, inside a control 52 tall with its edge. Cook mode's pages and its oven
-# and wash-up line are 44 tall. A ready time in a row has only the room under its row's title: 24 tall.
+# and wash-up line are 44 tall. A ready time in a row has the room under its row's title, found by where a tap
+# lands: 24 tall on a phone, and beside the stops 35 before a finish time is set (test_finish_time.py has the 44
+# after).
 SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, input, textarea')].filter((e) => {
     if (e.matches('.modal *') !== !!document.querySelector('.modal:not([hidden])')) return false;
     return e.checkVisibility({ visibilityProperty: true }) && !e.matches('.toggle > input');
@@ -18,9 +20,15 @@ SMALL = """(least) => [...document.querySelectorAll('button, a[href], select, in
     const target = e.matches('[type=checkbox], [type=file]') ? e.closest('label') : e;
     let { width, height } = target.getBoundingClientRect();
     if (e.matches('.lbar, .whenlink')) { const s = getComputedStyle(e, '::before'); width = parseFloat(s.width); height = parseFloat(s.height); }
+    const ready = e.matches('.cklabel .whenlink[data-act=finish]');
+    if (ready) { e.scrollIntoView({ block: 'center' });
+        const b = e.getBoundingClientRect(), on = (x, y) => document.elementFromPoint(x, y) === e;
+        width = height = 0;
+        for (let y = b.top - 60; y < b.bottom + 60; y += .5) if (on((b.left + b.right) / 2, y)) height += .5;
+        for (let x = b.left - 30; x < b.right + 30; x += .5) if (on(x, (b.top + b.bottom) / 2)) width += .5; }
     if (e.matches('.ckopen, .anyopen')) { const s = getComputedStyle(e, '::after'); width = parseFloat(s.width); height = parseFloat(s.height); }
     if (e.matches('.stop') && Math.round(e.closest('.stops').getBoundingClientRect().height) !== 52) return [`${e.outerHTML.slice(0, 90)} is in a control that isn't 52 tall`];
-    const need = e.matches('.stop') ? 48 : e.matches('.cklabel .whenlink[data-act=finish]') ? 24 : e.matches('.ckfold, .lbar, .whenlink, .ckpages > a, .ckmore, .anyopen') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
+    const need = e.matches('.stop') ? 48 : ready ? (innerWidth < 700 ? 24 : 35) : e.matches('.ckfold, .lbar, .whenlink, .ckpages > a, .ckmore, .anyopen') ? 44 : e.closest('header, .clock, footer, .modal:not(.cook *), .kitused') ? 48 : least;
     return height >= need - .5 && width >= (e.matches('.lbar, .stop, .whenlink') ? 43.5 : 47.5) ? [] : [`${e.outerHTML.slice(0, 90)} is ${width.toFixed(1)}×${height.toFixed(1)}`];
 })"""
 LEFT = "(sel) => { const e = document.querySelector(sel), s = getComputedStyle(e); return e.getBoundingClientRect().left + parseFloat(s.paddingLeft); }"

@@ -206,7 +206,7 @@ def test_a_steps_sheet_has_the_same_line_and_its_link_opens_the_control_on_plan_
     said.locator('[data-act=finish]').click()
     assert page.locator('#modal').is_hidden() and page.locator('#cookLast').evaluate(SAYS) == 'Turkey: set finish time to − 5 mins 13:05 + 5 mins 20 mins early Close'
     # On Plan the row says the same, the sheet has the link, and the control is in the bar at the foot of the page.
-    page.locator('#nowCol .ckpages a[href="#plan"]').click()
+    to_plan(page)
     plan_row = page.locator('#dayRows .drow.k-oven').first
     assert 'Started 10:25 · ready at about 13:05 · planned 13:25' in plan_row.evaluate(SAYS)
     plan_row.locator('.dmain').dispatch_event('click')
@@ -501,7 +501,7 @@ def test_resting_too_long_is_quiet_in_the_eight_seconds_before_he_asks_and_shows
     assert page.locator(BUBBLE).count() == 0 and 'asked' not in saved_tick(a, page)
     assert page.evaluate(REST_BADGE) == [0]
     # Plan, where he doesn't ask, says it as before.
-    page.locator('#nowCol .ckpages a[href="#plan"]').click()
+    to_plan(page)
     rest = page.locator('#dayRows .drow', has_text='Rest under foil').first
     assert rest.locator('.badge').count() == 1 and 'asked' not in saved_tick(a, page)
     rest.locator('.dmain').dispatch_event('click')
@@ -511,7 +511,7 @@ def test_resting_too_long_is_quiet_in_the_eight_seconds_before_he_asks_and_shows
     page.locator('nav.tabs a[href="#cook"]').click()
     page.locator(BUBBLE).wait_for()
     assert page.evaluate(REST_BADGE) == [0] and saved_tick(a, page)['asked']['at'] == 12 * 60 + 45
-    page.locator('#nowCol .ckpages a[href="#plan"]').click()
+    to_plan(page)
     assert page.locator('#dayRows .drow', has_text='Rest under foil').first.locator('.badge').count() == 0
 
 
@@ -538,24 +538,33 @@ def test_the_plans_time_on_a_line_of_its_own_has_no_dot_before_it(cook, size, un
         assert two['shows'] and abs(two['gap'] - sep) <= .5 and abs(two['dot'] - sep) <= .5
 
 
-# For each ready time in the list: what a tap lands on across its row's title, and how tall its own room to tap is.
+def to_plan(page):
+    """Plan, once it is drawn: a tap on its link changes the page a moment later."""
+    page.locator('#nowCol .ckpages a[href="#plan"]').click()
+    page.wait_for_function("document.body.dataset.view === 'plan'")
+
+
+# For each ready time in the list: how many points of the titles near it a tap there lands on it, how tall its own
+# room to tap is, and how far into the row below that goes.
 TAPS = """() => [...document.querySelectorAll('.ckrow .whenlink[data-act=finish]')].map((a) => { a.scrollIntoView({ block: 'center' });
-    const row = a.closest('.ckrow'), b = a.getBoundingClientRect(), on = (x, y) => document.elementFromPoint(x, y);
-    const titles = [...document.querySelectorAll('.ckrow .cktitle')].map((t) => t.getBoundingClientRect()).filter((t) => t.bottom > b.top - 40 && t.top < b.bottom + 40);
-    let over = 0, tall = 0;
-    for (const t of titles) for (let x = b.left - 12; x <= b.right + 12; x += 2) for (let y = t.top + .5; y < t.bottom; y += 1) if (on(x, y) === a) over++;
-    for (let y = b.top - 20; y < b.bottom + 20; y += .5) if (on((b.left + b.right) / 2, y) === a) tall += .5;
-    return { name: row.querySelector('.cktitle').innerText.trim(), over, tall, wide: Math.round(b.width) }; })"""
+    const row = a.closest('.ckrow'), b = a.getBoundingClientRect(), end = row.getBoundingClientRect().bottom, on = (x, y) => document.elementFromPoint(x, y);
+    const titles = [...document.querySelectorAll('.ckrow .cktitle')].map((t) => t.getBoundingClientRect()).filter((t) => t.bottom > b.top - 40 && t.top < end + 40);
+    let over = 0, tall = 0, into = 0;
+    for (const t of titles) for (let x = Math.max(b.left - 12, t.left + .5); x <= Math.min(b.right + 12, t.right - .5); x += 2) for (let y = t.top + .5; y < t.bottom; y += 1) if (on(x, y) === a) over++;
+    for (let y = b.top - 20; y < end + 40; y += .5) if (on((b.left + b.right) / 2, y) === a) { tall += .5; if (y >= end) into += .5; }
+    return { name: row.querySelector('.cktitle').innerText.trim(), over, tall, into, wide: Math.round(b.width) }; })"""
+IPADS = [(1366, 1024), (1024, 1366)]
 
 
-@pytest.mark.parametrize('size', [(1366, 1024), (390, 844)])
+@pytest.mark.parametrize('size', [*IPADS, (820, 1180), (390, 844)])
 def test_a_ready_times_room_to_tap_covers_no_title_and_a_tap_on_the_title_opens_the_sheet(cook, size):
     a, page = cook(shots.the_day(), size=size)
     taps = page.evaluate(TAPS)
     assert len(taps) >= 2, 'the turkey and the potatoes are both in'
     for tap in taps:
         assert tap['over'] == 0, f"{tap['name']}: its ready time takes taps meant for a title"
-        assert tap['tall'] >= 24, f"{tap['name']}: {tap['tall']} px tall to tap"
+        assert tap['tall'] >= (35 if size in IPADS else 24), f"{tap['name']}: {tap['tall']} px tall to tap"
+        assert tap['into'] <= (0 if size[0] < 700 else 5), f"{tap['name']}: {tap['into']} px into the row below"
     # A tap on the title, right above the ready time, opens the step's sheet and not the finish-time line.
     row = page.locator('.ckrow:has([data-act=finish])').first
     row.evaluate("(e) => e.scrollIntoView({ block: 'center' })")
@@ -567,3 +576,29 @@ def test_a_ready_times_room_to_tap_covers_no_title_and_a_tap_on_the_title_opens_
     link = row.locator('[data-act=finish]').bounding_box()
     page.mouse.click(link['x'] + link['width'] / 2, link['y'] + link['height'] + 4)
     assert page.locator('#modal').is_hidden() and page.locator('#cookLast [data-act=finishstep]').count() == 2
+
+
+@pytest.mark.parametrize('size', [*IPADS, (820, 1180)])
+def test_beside_the_stops_a_ready_times_room_to_tap_goes_5_px_into_the_row_below_and_that_rows_title_stays_over_it(cook, size):
+    """With a finish time set the row's line is two lines, and the room is 44 px tall. At 820 wide the title below is
+    on two lines and starts 2 px into its row: inside the 5."""
+    a, page = cook(shots.finish_time(785, until=shots.NOON_40), at=AT_12_40, size=size)
+    tap, = page.evaluate(TAPS)
+    assert tap['over'] == 0 and tap['into'] <= 5
+    if size in IPADS: assert tap['into'] >= 4.5 and tap['tall'] >= 43.5, f"{tap['tall']} px tall to tap, {tap['into']} into the row below"
+    row = page.locator('.ckrow:has([data-act=finish])')
+    below = page.locator('.ckrow:has([data-act=finish]) + .ckrow')
+    link, end = row.locator('[data-act=finish]').bounding_box(), row.evaluate('(e) => e.getBoundingClientRect().bottom')
+    x, title = link['x'] + link['width'] / 2, below.locator('.cktitle').bounding_box()
+    assert title['x'] < x < title['x'] + title['width'], 'the title below runs under the time'
+    assert size in IPADS or (title['y'] - end < 3 and tap['into'] >= title['y'] - end - 1), 'at 820 the room ends where that title starts'
+    # Its stops are not under the time, and its title, wherever that starts, opens its own sheet.
+    stops = below.locator('.stops').bounding_box()
+    assert not stops['x'] - 8 < x < stops['x'] + stops['width'] + 8
+    page.mouse.click(x, title['y'] + 1)
+    assert page.locator('#modal').is_visible() and below.locator('.cktitle').inner_text().strip() in page.locator('#modalTitle').inner_text()
+    page.keyboard.press('Escape')
+    # Just inside the row below, over no title, a tap is still the ready time's.
+    if title['y'] - end > 4:
+        page.mouse.click(x, end + 3)
+        assert page.locator('#modal').is_hidden() and page.locator('#cookLast [data-act=finishstep]').count() == 2
