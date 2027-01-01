@@ -447,6 +447,17 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 - "Remove Medium roasting tin from the kit? Steps that used it go back to letting Placido choose."
 - "Remove the plan "Christmas 2026"? There's no undo. Download a copy first to be able to get it back."
 
+**After Remove, the focus is on the nearest thing left of the same kind,** or on the button that adds one. It is always on a button: a field would bring up the keyboard on an iPad.
+
+- **A step:** the row of the step that took its place, or of the one before when it was the last. When its part has no step left, **+ Add a step**. A part and the finishing steps: the tab before, as Food says.
+- **A reminder:** **+ Add a reminder**, whichever one went. A step by hand has no such button, and **Done** has it.
+- **A food:** the button that opens the next food, or the one before, then **+ Add a food**.
+- **A course, a table job, a shelf, a cooking zone and a piece of kit,** which are rows of fields: the "✕" of the row that took its place, or of the one before, then the row's own "+ Add" button. A shelf's rows are its oven's own. One course alone has no "✕", so **+ Add a new course** has it. After the last piece of kit, **+ Add a pan** if that was a pan.
+- **An oven:** the button that folds the next oven, or the one before, then **+ Add an oven**.
+- **A shelf setup:** the tab before it is chosen and has the focus, or the one that took its place when it was the first. With one setup left there are no tabs, and **+ Add a shelf setup** has it.
+- **A kitchen:** the tab of the kitchen now shown, which is the one its plans went to.
+- **A plan:** **✕ Remove this plan**, for the plan now shown, or **+ New plan** when that is the only one left.
+
 ### A fresh browser
 
 Opens with a **skeleton**:

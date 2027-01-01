@@ -165,6 +165,7 @@ These came with the small fixes.
 | 22v2 | Time your own ovens from cold to 180°C once, and put the minutes in. What were they? | |
 | 22w | On Food, clear the **Date**, then press **Start cooking**. Does the box in the left column say "This plan has no date yet." with **Rehearse it** on the left and **It's today** on the right, side by side, neither cut off? | |
 | 22w2 | Press **It's today**. Does the box go and cook mode start, with the clock's real time? On Food, is the **Date** today's? | |
+| 22x | On Food, add two reminders to a step, then remove the first with its "✕" and **Remove**. Does the on-screen keyboard stay down? The same on Kitchen, after removing a tin with its "✕". | |
 
 ## 5. No wifi, and bad wifi
 

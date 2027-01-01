@@ -70,6 +70,38 @@ const pageOf = (kitchenId) => (kitchenPage[kitchenId] ||= { open: {}, shown: {} 
 // The name field of something on Kitchen, to give it the focus.
 const named = (kind, id) => `[data-kedit=${kind}][data-id="${CSS.escape(id)}"][data-field=name]`;
 const edited = (kind, id, field) => `[data-edit=${kind}][data-id="${CSS.escape(id)}"][data-field=${field}]`;
+// A control, as a selector that finds it again once the page is redrawn.
+const sameAs = (el) => [...el.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+// Of the things in a list, the one that takes the place of one that is going, or the one before it: its control,
+// as a selector. all: that control of each thing, in the page's order. mine: the one going. Asked while it's drawn.
+function neighbour(all, mine) {
+  const list = [...document.querySelectorAll(all)], at = list.findIndex((el) => el.matches(mine));
+  const to = at < 0 ? null : list[at + 1] ?? list[at - 1];
+  return to ? sameAs(to) : null;
+}
+// What takes the focus once `r` (see `removing`) is removed, as selectors: the first that is there after the redraw.
+// The nearest thing left of its kind, then its "+ Add". No field ever takes it, which on an iPad would bring up the
+// keyboard: in a row of fields it is the row's own removal, and after a reminder always "+ Add a reminder", or
+// "Done" on a step by hand, which has no such button. A step, a part, a setup and the finishing steps change what
+// is open or chosen too, and are worked out where they go.
+function afterRemoval(r) {
+  const id = `[data-id="${CSS.escape(r.id ?? '')}"]`, oven = `[data-oven="${CSS.escape(r.oven ?? '')}"]`;
+  const list = (all, add) => [neighbour(all, all + id), add];
+  switch (r.kind) {
+    case 'reminder': return [`[data-act=addreminder][data-id="${CSS.escape(r.step ?? '')}"]`, '.editor [data-act=done]'];
+    case 'item': return list('[data-act=toggle]', '[data-act=additem]');
+    case 'course': return list('[data-act=del][data-kind=course]', '[data-act=addcourse]');
+    case 'job': return list('[data-act=del][data-kind=job]', '[data-act=addjob]');
+    case 'plan': return ['[data-act=del][data-kind=plan]', '[data-act=newplan]'];
+    // The kitchen its plans went to is the one shown.
+    case 'kitchen': return ['.ktab[aria-selected=true]'];
+    case 'oven': return list('[data-act=oventoggle]', '[data-act=addoven]');
+    case 'shelf': return list(`[data-act=kdel][data-kind=shelf]${oven}`, `[data-act=addshelf]${oven}`);
+    case 'hob': return list('[data-act=kdel][data-kind=hob]', '[data-act=addhob]');
+    case 'kit': return list('[data-act=kdel][data-kind=kit]', `[data-act=addkit][data-kind=${document.querySelector(`.pan [data-act=kdel]${id}`) ? 'pan' : 'tin'}]`);
+    default: return null;
+  }
+}
 
 /* ---------- routing ---------- */
 
@@ -653,7 +685,7 @@ function holdForUndo(plan) {
 let restoring = false;
 function rerender(settled) {
   const a = document.activeElement;
-  const sel = a && a !== document.body ? [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
+  const sel = a && a !== document.body ? sameAs(a) : '';
   render(settled);
   if (sel && document.activeElement !== a) {
     restoring = true;
@@ -777,8 +809,9 @@ document.addEventListener('click', (e) => {
   if (b.getAttribute('aria-disabled') === 'true') return;
   takeNews();
   const plan = currentPlan(), u = ui();
-  // What takes the focus once the page is drawn, and whether to select what's in it. still: where the pressed
-  // button was on the screen, if it should stay under the finger.
+  // What takes the focus once the page is drawn, a selector or several, of which the first that is there takes it,
+  // and whether to select what's in it. still: where the pressed button was on the screen, if it should stay under
+  // the finger.
   let focus = null, select = false, still = null;
   const held = CHANGES_NOTHING.has(b.dataset.act) ? null : planChanged();
   switch (b.dataset.act) {
@@ -954,13 +987,30 @@ document.addEventListener('click', (e) => {
       const r = removing;
       closeSheet();
       if (!r) return;
+      focus = afterRemoval(r);
       if (r.kind === 'originals') saved.forget();
-      else if (r.kitchen) kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
-      else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
+      else if (r.kitchen) {
+        // A setup's tab goes with it: the tab before it is chosen and takes the focus, as a part's is. With one
+        // setup left there are no tabs, and "+ Add a shelf setup" takes it.
+        if (r.kind === 'setup') {
+          const tabs = [...document.querySelectorAll(`[data-act=picksetup][data-oven="${CSS.escape(r.oven)}"]`)].map((el) => el.dataset.id);
+          const to = tabs.filter((x) => x !== r.id)[Math.max(0, tabs.indexOf(r.id) - 1)];
+          if (to) pageOf(r.kitchen).shown[r.oven] = to;
+          focus = [to && `#${CSS.escape(`stab-${r.oven}-${to}`)}`, `[data-act=asksetup][data-oven="${CSS.escape(r.oven)}"]`];
+        }
+        kitchens.remove(doc, r.kitchen, r.kind, r.id, r.oven);
+      } else if (r.kind === 'plan') edit.deletePlan(doc, r.id);
       else {
         const unit = r.kind === 'part' ? r.id : r.kind === 'finish' ? r.id + '~fin' : r.kind === 'step' ? edit.unitIdOf(plan, r.id) : null;
         const item = unit && edit.itemOfUnit(plan, unit), at = item ? edit.unitIdsOf(item).indexOf(unit) : -1;
+        // A step's row goes with it: the row of the step that took its place takes the focus, or of the one before
+        // it, and "+ Add a step" when the part has none left.
+        const steps = r.kind === 'step' ? edit.findStep(plan, r.id)?.list : null, place = steps ? steps.findIndex((s) => s.id === r.id) : -1;
         edit.remove(plan, r.kind, r.id, r.step);
+        if (place >= 0) {
+          const to = steps[place] ?? steps[place - 1];
+          focus = to ? rowOf({ kind: 'step', id: to.id }) : `[data-act=addstep][data-owner="${CSS.escape(unit)}"]`;
+        }
         // A part's tab goes with it, and the finishing steps' with them or with the last of them. The tab before it is
         // chosen and takes the focus, unless something still open is in another. With no tabs left, the food's own
         // button takes it.
@@ -1109,7 +1159,7 @@ document.addEventListener('click', (e) => {
   settle(doc, held);
   rerender();
   if (focus) {
-    const el = document.querySelector(focus);
+    const el = [focus].flat().map((sel) => sel && document.querySelector(sel)).find(Boolean);
     el?.focus();
     if (select) el?.select?.();
   }
