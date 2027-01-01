@@ -224,6 +224,7 @@ Its own layout, for the kitchen iPad on the day: read from a metre away, on a 13
   - **The "now" flag in view gives way to a serving flag in the same way:** for the minutes after a course is served, when its flag has no room on either side of the serving flag, it sits a row down, among the axis's times, and the axis has no time under it.
   - **No flag covers another flag, a time or an end of the axis,** at any width and wherever the window is. A flag stands right of its line, or left of it. The "now" button goes a row down under a serving flag that reaches it from either side of that flag's line. Two serving flags with no room side by side, as at 1100 wide where the axis is 196 px: the later one goes a row down, among the times, and the times it would cover are left out. On an axis too short for a flag on either side of its line, the flag is pinned to an end of the axis with its line coming out of it. A proposed serving time is a row down, beside the old one, or in the top row where it has no room there: two proposed times too close for one row have one in each.
   - **Where there's still no room, a flag is left out and its line stays:** an old serving time first, then "now", then a serving time, and a proposed time last. The order is strict, however many flags it takes: every old time and "now" go before one serving time does, and every other flag before a proposed time. Of two of a kind the later goes. The "now" button, which is there whenever now is out of view, has no line to stand in for it, so it is never left out: where it has no room in either row, an old time is left out for it, and then the later serving flag. In the example no serving flag is ever left out, and "now" is only on an axis under 260 px with the window dragged. With Placido's fix showing there is less room, and on an axis that narrow an old time is often left out; a proposed time never is.
+  - **Two times on the axis never touch.** The axis has a time each half-hour where that leaves the width of one character between two of them. On a shorter axis every other one is left out, which keeps the full hours: that is an axis under 236 px, which two columns have from 1100 wide, where half an hour is as wide as a time, to 1139. Of the times that are left, the flags' rules leave out those they always did.
   - **A reminder's mark is never cut by the window's edge:** one due in the window's first or last minutes is drawn whole, just inside the edge, from the first draw on arriving in cook mode. One whose time is outside the window has no mark, so that no part of one shows at an edge.
   - **The now line and the serve lines run the whole height of the list.** In two columns, where the list scrolls in its own box, they cross that box from top to bottom wherever it is scrolled, and reach the bottom of its space when the list is shorter than that.
   - **On a phone,** where each row's time and name are over its bar, the now line passes behind the times, the names and the folded row, and crosses no words.
@@ -446,6 +447,22 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 - "Remove the “Tall” shelf setup of the Double oven? Its shelves go with it."
 - "Remove Medium roasting tin from the kit? Steps that used it go back to letting Placido choose."
 - "Remove the plan "Christmas 2026"? There's no undo. Download a copy first to be able to get it back."
+
+**After Remove, the focus is on the nearest thing left of the same kind,** or on the button that adds one. It is always on a button: a field would bring up the keyboard on an iPad.
+
+- **A step:** the row of the step that took its place, or of the one before when it was the last. When its part has no step left, **+ Add a step**. A part and the finishing steps: the tab before, as Food says.
+- **A reminder:** **+ Add a reminder**, whichever one went. A step by hand has no such button, and **Done** has it.
+- **A food:** the button that opens the next food, or the one before, then **+ Add a food**.
+- **A course, a table job, a shelf, a cooking zone and a piece of kit,** which are rows of fields: the "✕" of the row that took its place, or of the one before, then the row's own "+ Add" button. A shelf's rows are its oven's own. One course alone has no "✕", so **+ Add a new course** has it. After the last piece of kit, **+ Add a pan** if that was a pan.
+- **An oven:** the button that folds the next oven, or the one before, then **+ Add an oven**.
+- **A shelf setup:** the tab before it is chosen and has the focus, or the one that took its place when it was the first. With one setup left there are no tabs, and **+ Add a shelf setup** has it.
+- **A kitchen:** the tab of the kitchen now shown, which is the one its plans went to.
+- **A plan:** **✕ Remove this plan**, for the plan now shown, or **+ New plan** when that is the only one left.
+- **The unreadable copy,** on Save: **✕ Remove the unreadable copy** of an older one, if Save now shows one, or **Download a copy**.
+
+What takes the focus is on the screen: where the removal left it wholly out of sight, as "+ Add a food" is after the only food goes from the foot of a long page, the page brings it to the middle of the screen. Where any of it is in sight the app doesn't move the page: a button at the very edge of the window stays there, and one partly showing is the browser's to bring in, by no more than it takes.
+
+**Enter held on Remove** until it repeats removes one thing. The repeats press nothing, though the focus is by then on another button, and another key pressed meanwhile changes nothing. The next press of Enter is a press of its own, and repeats as it always did.
 
 ### A fresh browser
 

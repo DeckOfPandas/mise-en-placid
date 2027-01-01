@@ -257,6 +257,49 @@ test('what is left out is a strict order: where one flag out is not enough, an o
   assert.ok(outs > 50, `the sweep meets flags left out: ${outs}`);
 });
 
+// A character of a time as it's drawn: the least that two times keep clear between them.
+const CHAR = DRAWN.time / 5;
+const gapsOf = (html, W) => boxes(html, W).filter((b) => b.time).sort((a, b) => a.from - b.from).map((b, i, all) => (i ? b.from - all[i - 1].to : Infinity));
+
+test('on an axis too short for every half-hour, every other time is left out, and the full hours are the ones kept', () => {
+  // 1100 wide: the axis is 196 px and half an hour is 42 px of it, a time's own width. "15:30" and "16:00" would touch.
+  assert.deepEqual(timesOf(cookAxisHTML(T('14:20'), 196), 196), ['15:00', '16:00']);
+  // 1133 wide, 229 px: half an hour is 49 px, which leaves 7 px between two times, less than a character.
+  assert.deepEqual(timesOf(cookAxisHTML(T('14:20'), 229), 229), ['15:00', '16:00']);
+  // 1150 wide and wider has every half-hour, as does a phone: only those at an end of the axis are left out.
+  for (const W of [246, 276, 291, 342]) assert.deepEqual(timesOf(cookAxisHTML(T('14:20'), W), W), ['15:00', '15:30', '16:00'], `${W} px`);
+  for (const W of [390, 398, 480]) assert.deepEqual(timesOf(cookAxisHTML(T('14:20'), W), W), ['14:30', '15:00', '15:30', '16:00', '16:30'], `${W} px`);
+  // An axis too short even for the hours, which no screen has, would have every other hour.
+  assert.deepEqual(timesOf(cookAxisHTML(T('13:20'), 110), 110), ['14:00']);
+  assert.deepEqual(timesOf(cookAxisHTML(T('11:20'), 110), 110), ['12:00']);
+  assert.deepEqual(timesOf(cookAxisHTML(T('12:10'), 110), 110), [], '13:00 is an odd hour, and 14:00 is at the end');
+});
+
+test('at any width, wherever the window is, two times on the axis keep a character clear between them', () => {
+  const seen = { pairs: 0, hours: 0, halves: 0 };
+  for (const [name, set] of Object.entries({ NONE: {}, EXAMPLE, BOTH_MOVE, THREE })) for (const W of [110, 150, ...WIDTHS, 205, 218, 235, 236, 260]) {
+    for (const now of [null, T('13:20'), T('14:50')]) for (let lo = T('11:30'); lo <= T('17:30'); lo += 3) {
+      const html = cookAxisHTML(lo, W, { ...set, now }), where = `${name}, ${W} px, now ${now == null ? 'none' : hm(now)}, from ${hm(lo)}`;
+      const times = timesOf(html, W), gaps = gapsOf(html, W);
+      assert.ok(Math.min(...gaps, Infinity) >= CHAR - 0.01, `${where}: ${times.join(' ')} are ${Math.min(...gaps).toFixed(1)} px apart`);
+      // Under 236 px half an hour leaves less than a character: only full hours are drawn. From there on, half-hours are.
+      if (W < 236) assert.deepEqual(times.filter((x) => !x.endsWith(':00')), [], where);
+      seen.pairs += Math.max(0, times.length - 1);
+      seen.hours += W < 236 ? times.length : 0;
+      seen.halves += times.filter((x) => x.endsWith(':30')).length;
+    }
+  }
+  for (const [kind, n] of Object.entries(seen)) assert.ok(n > 1000, `expected to have looked at many of: ${kind} (${n})`);
+});
+
+test('leaving times out for room never leaves out more than it takes: with no flag, every full hour clear of the ends is there', () => {
+  for (const W of [196, 205, 218, 229]) for (let lo = T('11:30'); lo <= T('17:30'); lo++) {
+    const near = 26 / W * SPAN, hours = [];
+    for (let m = Math.ceil(lo / 60) * 60; m <= lo + SPAN; m += 60) if (m - near >= lo && m + near <= lo + SPAN) hours.push(hm(m));
+    assert.deepEqual(timesOf(cookAxisHTML(lo, W), W), hours, `${W} px, from ${hm(lo)}`);
+  }
+});
+
 test('the day in cook mode draws its axis with the real width, the real courses and the real time', () => {
   const d = realDay(), P = d.at('14:50'), day = cookDayHTML(d.plan, P, { width: 246 });
   assert.equal(day.lo, T('14:30'));

@@ -15,6 +15,8 @@ export const BACK = 20, AHEAD = 120;
 const FLAG_PX = { serve: { wide: 128, bare: 109 }, was: { wide: 112, bare: 92 }, now: { wide: 52, bare: 41 }, away: { wide: 72, bare: 54 } };
 // The least a flag keeps clear on the side away from its line, and a flag a row down from a time on the axis.
 const FLAG_CLEAR = 2, TIME_GAP = 26;
+// A time on the axis, in pixels, and the least two of them keep clear between them: one of its five characters.
+const TIME_PX = 42, TIME_CLEAR = TIME_PX / 5;
 // What each way a drawn flag can go costs: of the answers that leave out the same flags, placeFlags() takes the
 // cheapest. So the "now" button goes a row down before a serving flag changes side, "now" before two flags lose the
 // gap between them (`tight`), and that before a serving flag goes down. freshTop: a proposed time up from the row
@@ -93,9 +95,9 @@ function placeFlags(flags) {
   return best;
 }
 
-// The axis of cook mode's window: its half-hours and its flags. lo: the window's first minute. width: in pixels.
+// The axis of cook mode's window: its times and its flags. lo: the window's first minute. width: in pixels.
 // serves: the serving times; gone: those a fix would replace; fresh: those of `serves` that it proposes.
-// No flag covers another, a time, or the end of the axis, at any width.
+// No flag covers another, a time, or the end of the axis, and no two times touch, at any width.
 export function cookAxisHTML(lo, width, { now = null, serves = [], gone = [], fresh = [] } = {}) {
   const span = BACK + AHEAD, hi = lo + span, inside = (m) => m >= lo && m <= hi, X = (m) => (m - lo) / span * width, pct = (m) => ((m - lo) / span * 100).toFixed(3) + '%';
   const lines = [...serves, ...gone, ...(now == null ? [] : [now])].filter(inside);
@@ -124,9 +126,13 @@ export function cookAxisHTML(lo, width, { now = null, serves = [], gone = [], fr
   // In the page: the courses' flags, now, the old times, the proposed ones, then the button.
   const order = (f) => (f.kind === 'away' ? 4 : f.kind === 'now' ? 1 : f.gone ? 2 : f.fresh ? 3 : 0);
   const flags = shown.map((f, i) => [order(f), f.m ?? 0, i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(([, , , f]) => flagHTML(f));
-  // A time is left out beside any line, and under any flag that is a row down, where the times are.
+  // The times are half an hour apart where that leaves TIME_CLEAR between two. On a shorter axis every other one is
+  // left out, which keeps the full hours, and so on, as many as it takes. Of those, a time is left out beside any
+  // line, and under any flag that is a row down, where the times are.
+  let apart = 30;
+  while (apart < span && apart / span * width < TIME_PX + TIME_CLEAR) apart *= 2;
   const near = TIME_GAP / width * span, under = shown.filter((f) => f.row), times = [];
-  for (let m = Math.ceil(lo / 30) * 30; m <= hi; m += 30) {
+  for (let m = Math.ceil(lo / apart) * apart; m <= hi; m += apart) {
     const hidden = lines.some((x) => Math.abs(x - m) < near) || under.some((f) => X(m) > f.from - TIME_GAP && X(m) < f.to + TIME_GAP);
     if (m - near >= lo && m + near <= hi && !hidden) times.push(timeHTML(m).replace('class="time"', `class="time" style="left:${pct(m)}"`));
   }
