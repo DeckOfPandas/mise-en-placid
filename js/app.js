@@ -1164,9 +1164,11 @@ document.addEventListener('click', (e) => {
     const el = [focus].flat().map((sel) => sel && document.querySelector(sel)).find(Boolean);
     el?.focus();
     if (select) el?.select?.();
-    // After a removal the page can be much shorter, and WebKit then leaves what has the focus out of sight.
+    // After a removal the page can be much shorter, and WebKit then leaves what has the focus out of sight. Only what
+    // is wholly out of sight is brought in: a thing with any of it showing is the browser's to move, which lines a
+    // button up with the window's edge to within a fraction of a pixel.
     const at = b.dataset.act === 'delyes' && el?.getBoundingClientRect();
-    if (at && (at.top < 0 || at.bottom > innerHeight)) el.scrollIntoView({ block: 'center' });
+    if (at && (at.bottom <= 0 || at.top >= innerHeight)) el.scrollIntoView({ block: 'center' });
   }
   if (still != null && ['move', 'kmove'].includes(document.activeElement?.dataset.act)) window.scrollBy(0, document.activeElement.getBoundingClientRect().top - still);
   // An editor that opened out of sight, from a link in Placido's verdict or at the foot of a long card.
@@ -1269,12 +1271,13 @@ function fieldRow(el) {
   return null;
 }
 // Enter held on "Remove" repeats, and by its first repeat the focus is on another button: the thing that took the
-// place of what went, or its "+ Add". Until another key goes down, the repeats of that one press do nothing, so
-// that it removes one thing and presses nothing else.
+// place of what went, or its "+ Add". The repeats of that one press do nothing, so that it removes one thing and
+// presses nothing else. Another key pressed meanwhile changes nothing; the next press of Enter is judged afresh.
 let heldOnRemove = false;
 document.addEventListener('keydown', (e) => {
-  if (!e.repeat) heldOnRemove = e.key === 'Enter' && !!e.target.closest?.('[data-act=delyes]');
-  else if (heldOnRemove && e.key === 'Enter') e.preventDefault();
+  if (e.key !== 'Enter') return;
+  if (!e.repeat) heldOnRemove = !!e.target.closest?.('[data-act=delyes]');
+  else if (heldOnRemove) e.preventDefault();
 }, true);
 
 // byEnter: the "+ Add" being pressed is Enter's, so the cursor goes to the new row's first field.

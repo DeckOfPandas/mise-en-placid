@@ -1,6 +1,7 @@
 """Where the focus is once something is removed, on Food, Kitchen and Save: on the nearest thing left of its kind, or
 on the "+ Add" button for that kind, always on a button and always on the screen. A field would bring up the keyboard
-on an iPad. Enter held on "Remove" until it repeats removes one thing and presses nothing else."""
+on an iPad. The page moves only for what is wholly out of sight. Enter held on "Remove" until it repeats removes one
+thing and presses nothing else."""
 import copy
 
 import pytest
@@ -10,29 +11,32 @@ from .test_kitchen import four_setups
 
 ACTIVE = """() => { const a = document.activeElement, b = a.getBoundingClientRect(); return { tag: a.tagName, id: a.id, act: a.dataset.act,
     kind: a.dataset.kind, did: a.dataset.id, owner: a.dataset.owner, oven: a.dataset.oven, chosen: a.getAttribute('aria-selected'),
-    seen: b.top >= 0 && b.bottom <= innerHeight, top: b.top, asking: !document.querySelector('#modal').hidden }; }"""
+    seen: b.top > -1 && b.bottom < innerHeight + 1, top: b.top, asking: !document.querySelector('#modal').hidden }; }"""
 IDS = '(els) => els.map((e) => e.dataset.id)'
 
 
 @pytest.fixture
 def removed():
     """Remove what a button removes, through the box that asks first: what has the focus after it, as the values
-    of these keys of ACTIVE. held: by Enter, held on "Remove" for three repeats. A key that is down and goes down
-    again is a repeat."""
+    of these keys of ACTIVE. held: by Enter, held on "Remove" for three repeats, with another key tapped between
+    them. A key that is down and goes down again is a repeat."""
     def remove(page, button, *keys, held=False):
         if held:
             button.focus()
             page.keyboard.press('Enter')
             page.locator('#modalBox [data-act=delyes]').focus()
-            for _ in range(4):
-                page.keyboard.down('Enter')
+            page.keyboard.down('Enter')
+            page.keyboard.down('Enter')
+            page.keyboard.press('Shift')
+            page.keyboard.down('Enter')
+            page.keyboard.down('Enter')
             page.keyboard.up('Enter')
         else:
             button.click()
             page.locator('#modalBox [data-act=delyes]').click()
         now = page.evaluate(ACTIVE)
         assert now['tag'] == 'BUTTON', f'the focus is on a button, neither lost nor in a field: {now}'
-        assert now['seen'] and not now['asking'], f'what has the focus is on the screen, and the box that asks is shut: {now}'
+        assert now['seen'] and not now['asking'], f'what has the focus is on the screen, to a pixel, and the box that asks is shut: {now}'
         return tuple(now[k] for k in keys or ('act', 'kind', 'did'))
     return remove
 
@@ -42,12 +46,15 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     potatoes, turkey = (next(i for i in plan['items'] if i['name'] == name) for name in ('Roast potatoes', 'Turkey'))
     part, steps = potatoes['parts'][0]['id'], [s['id'] for s in potatoes['parts'][0]['steps']]
     roast = next(s for s in turkey['parts'][0]['steps'] if s['reminders'])
-    roast['reminders'].append({**roast['reminders'][0], 'id': 'again', 'label': 'Turn', 'afterMins': 30})
     by_hand = next(s for s in turkey['parts'][0]['steps'] if s['kind'] == 'handsOn')
     by_hand['reminders'] = [{'id': 'left', 'label': 'Wash hands', 'afterMins': 5, 'everyMins': None}]
     calm['ui']['openItems'] = {potatoes['id']: True, turkey['id']: True}
     # The last plan, which is the one shown once the others are removed: the calm day with one food, and that open.
-    calm['plans'][-1] = {**copy.deepcopy(plan), 'id': 'one', 'name': 'One food', 'items': [copy.deepcopy(turkey)]}
+    # Its roast has a dozen reminders, so that "+ Add a reminder" is a screen below the first of them.
+    only_food = copy.deepcopy(turkey)
+    next(s for s in only_food['parts'][0]['steps'] if s['id'] == roast['id'])['reminders'] = [
+        {'id': f'r{n}', 'label': f'Baste {n}', 'afterMins': 10 * n + 10, 'everyMins': None} for n in range(12)]
+    calm['plans'][-1] = {**copy.deepcopy(plan), 'id': 'one', 'name': 'One food', 'items': [only_food]}
     a = app(calm)
     page = a.open('#food')
     row = lambda id: page.locator(f'.prow[data-kind=step][data-id="{id}"]')
@@ -67,12 +74,15 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     assert removed(page, step, 'act', 'owner', held=True) == ('addstep', part), 'no step left'
     assert page.locator(f'.prow[data-kind=step][data-id="{steps[2]}"]').count() == 0 and page.locator('.editor').count() == 0
 
-    # A reminder: "+ Add a reminder" whichever went, so that no field has the focus. With Enter held, one reminder
-    # goes and the repeats add none. The next press of Enter is a press of its own, and adds one.
+    # A reminder: "+ Add a reminder" whichever went, so that no field has the focus. With Enter held, the reminder
+    # goes and the repeats add none. The next press of Enter is a press of its own: held on "+ Add a reminder" it
+    # repeats as it always did, and adds one each time.
     row(roast['id']).click()
-    assert reminder.count() == 2
-    assert removed(page, reminder.first, 'act', 'did', held=True) == ('addreminder', roast['id']) and reminder.count() == 1
-    page.keyboard.press('Enter')
+    assert reminder.count() == 1
+    assert removed(page, reminder, 'act', 'did', held=True) == ('addreminder', roast['id']) and reminder.count() == 0
+    page.keyboard.down('Enter')
+    page.keyboard.down('Enter')
+    page.keyboard.up('Enter')
     assert reminder.count() == 2 and page.evaluate(ACTIVE)['act'] == 'addreminder'
     assert removed(page, reminder.first, 'act', 'did') == ('addreminder', roast['id']), 'with a reminder after it'
     assert removed(page, reminder.first, 'act', 'did') == ('addreminder', roast['id']), 'the only one'
@@ -116,9 +126,21 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     assert removed(page, plans)[:2] == ('del', 'plan')
     assert removed(page, plans, 'act') == ('newplan',) and plans.count() == 0
 
-    # The only food, at the foot of a long page on a short screen: "+ Add a food", far above, is brought into view.
-    only = page.locator('.dish.open .itemacts [data-act=del]')
+    # On a short screen, what takes the focus a screen away is brought into view. Below: "+ Add a reminder", under
+    # a dozen reminders, after the first of them goes. Both engines do that by themselves, so for this one removal
+    # focus() is made not to scroll, as WebKit's doesn't in the case after it: the app's rule alone brings it in.
     page.set_viewport_size({'width': 1100, 'height': 744})
+    row(roast['id']).click()
+    assert reminder.count() == 12
+    reminder.first.scroll_into_view_if_needed()
+    assert page.locator('.editor [data-act=addreminder]').evaluate('(e) => e.getBoundingClientRect().top - innerHeight') > 0
+    page.evaluate("""() => { const focus = HTMLElement.prototype.focus;
+        HTMLElement.prototype.focus = function () { focus.call(this, { preventScroll: true }); };
+        window.scrollAgain = () => { HTMLElement.prototype.focus = focus; }; }""")
+    assert removed(page, reminder.first, 'act', 'did') == ('addreminder', roast['id'])
+    page.evaluate('window.scrollAgain()')
+    # Above: "+ Add a food", after the only food goes from the foot of a long page.
+    only = page.locator('.dish.open .itemacts [data-act=del]')
     assert page.locator('[data-act=toggle]').count() == 1 and only.count() == 1
     only.scroll_into_view_if_needed()
     assert page.locator('[data-act=additem]').first.evaluate('(e) => e.getBoundingClientRect().bottom') < 0
@@ -157,7 +179,13 @@ def test_on_kitchen_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on
     tabs, setup = page.locator('[data-act=picksetup][data-oven=double]'), page.locator('[data-act=kdel][data-kind=setup][data-oven=double]')
     assert tabs.evaluate_all(IDS) == ['two', 'below', 'above', 'one']
     tabs.nth(2).click()
-    assert removed(page, setup, 'id', 'chosen') == ('stab-double-below', 'true')
+    # The tab that takes the focus is a fraction of a pixel over the top of the window, as a browser leaves a thing it
+    # has lined up with the edge. That is in sight: the page stays where it is, but for the pixel that lines a chosen
+    # tab up with the window.
+    over = page.locator('#stab-double-below').evaluate('(e) => { scrollBy(0, Math.ceil(e.getBoundingClientRect().top)); return e.getBoundingClientRect().top; }')
+    scrolled = page.evaluate('scrollY')
+    assert -1 < over < 0 < scrolled
+    assert removed(page, setup, 'id', 'chosen') == ('stab-double-below', 'true') and abs(page.evaluate('scrollY') - scrolled) <= 1
     tabs.nth(0).click()
     assert removed(page, setup, 'id', 'chosen') == ('stab-double-below', 'true')
     assert tabs.evaluate_all(IDS) == ['below', 'one']

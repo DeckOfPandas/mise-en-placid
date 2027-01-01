@@ -459,9 +459,9 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 - **A plan:** **✕ Remove this plan**, for the plan now shown, or **+ New plan** when that is the only one left.
 - **The unreadable copy,** on Save: **✕ Remove the unreadable copy** of an older one, if Save now shows one, or **Download a copy**.
 
-What takes the focus is on the screen: where the removal left it out of sight, as "+ Add a food" is after the only food goes from the foot of a long page, the page scrolls to it. Where it is in sight already the page stays where it is.
+What takes the focus is on the screen: where the removal left it wholly out of sight, as "+ Add a food" is after the only food goes from the foot of a long page, the page brings it to the middle of the screen. Where any of it is in sight the app doesn't move the page: a button at the very edge of the window stays there, and one partly showing is the browser's to bring in, by no more than it takes.
 
-**Enter held on Remove** until it repeats removes one thing. The repeats press nothing, though the focus is by then on another button; the next press of Enter is a press of its own.
+**Enter held on Remove** until it repeats removes one thing. The repeats press nothing, though the focus is by then on another button, and another key pressed meanwhile changes nothing. The next press of Enter is a press of its own, and repeats as it always did.
 
 ### A fresh browser
 
