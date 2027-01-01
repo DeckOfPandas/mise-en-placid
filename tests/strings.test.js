@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { STRINGS, t, within } from '../js/strings.js';
 
 // In an object literal the later of two keys wins, in silence.
@@ -8,6 +8,47 @@ test('no string is defined twice', () => {
   const keys = [...readFileSync(new URL('../js/strings.js', import.meta.url), 'utf8').matchAll(/^  '([^']+)':/gm)].map((m) => m[1]);
   assert.ok(keys.length > 200);
   assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
+});
+
+// Everything that can ask for a string: the modules under js/ but the strings themselves, and the two pages.
+const ROOT = new URL('../', import.meta.url);
+const MODULES = readdirSync(new URL('js', ROOT), { recursive: true }).filter((f) => f.endsWith('.js') && f !== 'strings.js').map((f) => `js/${f}`);
+const SOURCE = [...MODULES, 'index.html', 'kitchen-sink.html'].map((f) => readFileSync(new URL(f, ROOT), 'utf8')).join('\n');
+const QUOTES = ['\'', '"', '`'];
+
+// The keys that code puts together, which no search for the whole key finds: what each starts with in the source,
+// and every ending the code can give it. Any other key has to be in the source whole, in quotes.
+const STATES = ['started', 'done'], KINDS = ['handsOn', 'oven', 'grill', 'microwave', 'hob', 'rest'], SIZES = ['small', 'medium', 'large'];
+const KIT = ['roastingTin', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'pan', 'fryingPan'];
+const BUILT = {
+  'welcome.': ['kitchen', 'kitchenNote', 'menu', 'menuNote', 'plan', 'planNote'],
+  'day.assumed.': STATES,
+  'status.assumed.': STATES,
+  'when.': STATES,
+  'next.spare': ['', 'None', 'Later', 'LaterNone'],
+  'finish.': ['early', 'late', 'earlyShort', 'lateShort', 'minusLabel', 'plusLabel', 'minusLabelPlural', 'plusLabelPlural'],
+  'early.': ['rest', 'sit', 'rests', 'sits', 'longer.rest', 'longer.sit', 'longerIdeal.rest', 'longerIdeal.sit'],
+  'step.': KINDS,
+  'kind.': KINDS,
+  'needs.': ['roastingTin', 'tinOrTray', 'bakingTray', 'ovenproofDish', 'casserole', 'plates', 'any'],
+  'size.': SIZES,
+  'group.': ['what', 'oven', 'hob', 'kit'],
+  'ovenKind.': ['fan', 'conventional', 'none'],
+  'kitKind.': KIT,
+  'kitGroup.': KIT,
+  'kitOne.': KIT,
+};
+
+test('every string has a use: it is in the source whole, or it is one of those that code puts together', () => {
+  const whole = (key) => QUOTES.some((q) => SOURCE.includes(q + key + q));
+  // Built on: in quotes with something added to it, or at the head of a template.
+  const builtOn = (start) => QUOTES.some((q) => SOURCE.includes(`${q}${start}${q} +`)) || SOURCE.includes(`\`${start}\${`);
+  const built = Object.entries(BUILT).flatMap(([start, ends]) => ends.map((end) => start + end));
+  assert.ok(MODULES.length > 30 && Object.keys(STRINGS).length > 200, `expected every module and every string, got ${MODULES.length} and ${Object.keys(STRINGS).length}`);
+  // The list is no way round the search: it names only keys that exist, and only starts the source still builds on.
+  assert.deepEqual(built.filter((key) => !(key in STRINGS)), [], 'named as put together, and not a string');
+  assert.deepEqual(Object.keys(BUILT).filter((start) => !builtOn(start)), [], 'named as the start of keys, and nothing in the source builds on it');
+  assert.deepEqual(Object.keys(STRINGS).filter((key) => !whole(key) && !built.includes(key)), [], 'nothing in the source asks for these');
 });
 
 // The interface names the thing, or Placido says "I": it never addresses whoever is reading.
