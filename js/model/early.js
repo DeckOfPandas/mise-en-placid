@@ -38,34 +38,41 @@ function servedEarlier(plan, course, mins) {
 }
 
 // One serving answer, tried: { kind, mins, rest, served, moved, steps, last, tried }, or null if it can't happen.
-// rest: what the roast then waits. served: [{ course, at }], the roast's course first. steps: { n, mins }, the
-// largest group of steps that move by as much, as his fix counts them. last: its last chance, the minute the first
-// step it moves would have to start, or null if it moves none. budget: for placing; the whole of it if left out.
+// rest: what the roast then waits, read from the plan as tried where the roast's part is needed for a step: that
+// step is fitted to the cooks afresh when serving moves, and needn't go `mins` sooner. A move the roast would rest
+// no less for is no answer, nor is one that has the step before the roast is ready. served: [{ course, at }], the
+// roast's course first. steps: { n, mins }, the largest group of steps that move by as much, as his fix counts
+// them. last: its last chance, the minute the first step it moves would have to start, or null if it moves none.
+// budget: for placing; the whole of it if left out.
 function serving(doc, plan, clock, P, q, mins, budget) {
   const servedAt = servedEarlier(plan, q.course, mins), tried = servedAt && tryServing(doc, plan, P, clock, servedAt, budget);
   if (!tried) return null;
-  // A by-hand step the roast's part is needed for is fitted afresh when serving moves, and needn't go `mins` sooner:
-  // the answer can happen only if the roast then waits `mins` less, as its line says.
-  const roast = tried.P.blocks.find((b) => b.step.id === q.id);
-  if (roast.unit.need && roast.unit.needed - roast.end !== q.now - mins) return null;
+  const roast = tried.P.blocks.find((b) => b.step.id === q.id), rest = roast.unit.need ? roast.unit.needed - roast.end : q.now - mins;
+  if (rest < 0 || rest >= q.now) return null;
   const moved = movedBetween(P, tried.P), then = dueTimes(tried.P), steps = new Set(tried.P.blocks.map((b) => b.step.id)), jobs = new Set(P.jobs.map((j) => j.job.id));
   const by = new Map();
   for (const [id, d] of moved) if (!jobs.has(id)) by.set(d, (by.get(d) || 0) + 1);
   const [most] = [...by].sort((a, b) => b[1] - a[1]);
   const starts = [...moved.keys()].filter((id) => steps.has(id)).map((id) => then.get(id));
   const served = plan.courses.filter((c) => servedAt[c.id]).map((c) => ({ course: c, at: toMin(servedAt[c.id]) })).sort((a, b) => (b.course === q.course) - (a.course === q.course));
-  return { kind: 'serve', mins, rest: q.now - mins, served, steps: most ? { n: most[1], mins: Math.abs(most[0]) } : null, last: starts.length ? Math.min(...starts) : null, tried };
+  return { kind: 'serve', mins, rest, served, steps: most ? { n: most[1], mins: Math.abs(most[0]) } : null, last: starts.length ? Math.min(...starts) : null, tried };
 }
 
 // What he offers the first time: the moves, in minutes, the smallest first. The whole way if it can happen, or else
 // the largest move in STEPs that can (`atMost`); and before it, where the longer rest is more than the roast holds,
 // the smallest move that brings it back to that. Found with a small placing budget, then tried with the whole of it.
-function offersOf(q, tries) {
-  const can = (mins) => !!tries(mins, SEARCH_BUDGET) && !!tries(mins);
-  let top = can(q.early) ? q.early : null, atMost = null;
+// fitted: the roast's part is needed for a step, so a move's rest is known only once it is tried: the smallest is
+// then looked for among the moves that can happen.
+function offersOf(q, tries, fitted) {
+  const can = (mins) => (tries(mins, SEARCH_BUDGET) && tries(mins)) || null;
+  let top = can(q.early) ? q.early : null, atMost = null, part = null;
   for (let m = Math.floor((q.early - 1) / STEP) * STEP; top == null && m >= STEP; m -= STEP) if (can(m)) top = atMost = m;
-  const part = q.ideal ? Math.ceil((q.now - q.most) / STEP) * STEP : null;
-  const offers = top == null ? [] : part != null && part < top && can(part) ? [part, top] : [top];
+  if (q.ideal && top != null && !fitted) {
+    const m = Math.ceil((q.now - q.most) / STEP) * STEP;
+    if (m < top && can(m)) part = m;
+  }
+  for (let m = STEP; q.ideal && fitted && part == null && m < top; m += STEP) if (can(m)?.rest <= q.most) part = m;
+  const offers = top == null ? [] : part != null ? [part, top] : [top];
   return { offers, ...(atMost != null && { atMost }), ...(top == null && { none: true }) };
 }
 
@@ -87,7 +94,7 @@ export function askAbout(doc, plan, clock, P, id) {
   const tries = (mins, budget) => serving(doc, plan, clock, P, q, mins, budget);
   let a = tick.asked;
   const open = a && !a.answer && !a.later;
-  if (!a || typeof a !== 'object' || !Number.isFinite(a.at) || Math.abs(a.at - q.at) >= ASK_AFRESH || (open && a.at !== q.at)) a = tick.asked = { at: q.at, ...offersOf(q, tries) };
+  if (!a || typeof a !== 'object' || !Number.isFinite(a.at) || Math.abs(a.at - q.at) >= ASK_AFRESH || (open && a.at !== q.at)) a = tick.asked = { at: q.at, ...offersOf(q, tries, !!P.blocks.find((b) => b.step.id === id).unit.need) };
   if (a.answer) return null;
   if (a.none) return { ...q, none: true };
   if (a.later && !(Number.isFinite(a.again) && P.now >= a.again)) return null;
