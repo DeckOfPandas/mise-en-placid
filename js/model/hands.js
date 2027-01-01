@@ -13,9 +13,11 @@ const setWindow = (b) => { const from = toMin(b.step.earliestFrom); b.from = fro
 // by a later step of its part, every step of that part goes as much sooner, and its unit's `needed`, `ready` and
 // `start` with them; so do the parts needed for those steps. While every such step has a cook at its latest start
 // and stays there, steps are fitted exactly as if no part followed anything. A step that has begun is fitted like
-// any other: project() puts its parts back as far as it didn't really go.
+// any other: project() puts its parts back as far as it didn't go, and the function this gives says the plan's
+// by-hand steps over again for where they are then.
 export function fitHands(plan, blocks, issue, ticks = {}) {
-  const over = (b) => { const x = ticks[b.step.id]; return !!x && !x.assumed && (x.state === 'done' || (x.state === 'started' && x.startedAt !== b.start)); };
+  // Its planned start is `latest` once there is one: project() overwrites `start` with what really happened.
+  const over = (b) => { const x = ticks[b.step.id]; return !!x && !x.assumed && (x.state === 'done' || (x.state === 'started' && x.startedAt !== (b.latest ?? b.start))); };
   const cooks = Math.max(1, +plan.cooks || 1);
   for (const b of blocks) setWindow(b);
   const hands = blocks.filter((b) => b.step.kind === 'handsOn');
@@ -138,7 +140,7 @@ export function fitHands(plan, blocks, issue, ticks = {}) {
       const all = hands.filter((b) => !over(b) && !short.has(b));
       crowd = crowds(all, (b) => at(b.start, all));
     }
-    return { crowd, said };
+    return { crowd, said, short };
   };
 
   // A pass that stops is run again from the start, with the step that had to follow now fitted after the one that
@@ -155,4 +157,22 @@ export function fitHands(plan, blocks, issue, ticks = {}) {
   }
   for (const said of [...out.crowd, ...out.said]) issue(...said);
   for (const b of blocks) { b.latest = b.start; b.dur = b.end - b.start; }
+
+  // back: Map(unit → the minutes project() put it back). Its by-hand steps are at their `latest` now, not where
+  // they were fitted: each one's window is read from there, what was said of it where it was fitted is dropped, and
+  // the groups are counted afresh over every by-hand step's planned place. Gives issue()'s arguments, to be said in
+  // place of what was said above.
+  return (back) => {
+    const put = hands.filter((b) => back.has(b.unit)), keys = new Set(put.map((b) => b.key)), again = [];
+    for (const b of put) {
+      const from = toMin(b.step.earliestFrom);
+      b.from = from != null && from < b.latest ? from : null;
+      delete b.critical;
+      if (b.from == null || b.latest - b.from >= 5) continue;
+      b.critical = true;
+      if (!over(b)) again.push(['warn', t('issue.noSlack', { unit: b.unit.title, step: label(b), at: b.latest }), [b.key]]);
+    }
+    const all = hands.filter((b) => !over(b) && !(out.short.has(b) && !keys.has(b.key))).map((b) => ({ key: b.key, unit: b.unit, start: b.latest, end: b.latest + b.dur }));
+    return [...crowds(all, (x) => at(x.start, all)), ...out.said.filter((said) => !keys.has(said[2][0])), ...again];
+  };
 }
