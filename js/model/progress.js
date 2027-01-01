@@ -375,6 +375,10 @@ export function project(plan, blocks, units, now, issue) {
 // leaves each of them to be confirmed: nothing not confirmed is dropped.
 export function projectMoments(plan, P, back) {
   const now = P.now, ticks = ticksOf(plan), rehearsing = plan.rehearsalTime != null;
+  // The minutes a moment's part was put back (`back`, from project()): a reminder's step's part, and for an oven's
+  // or a pan's row the part of the step its time is counted from, which its id names third.
+  const step = back.size ? new Map(P.blocks.map((b) => [b.step.id, b])) : null;
+  const put = (x) => (step ? back.get((x.block ?? step.get(x.id.split(':')[2]))?.unit) || 0 : 0);
   for (const x of [...P.extras, ...P.reminders]) {
     const e = ticks[x.id], held = e?.assumed && now != null && e.startedAt <= now, passed = held || (now != null && x.at + MOMENT_MINS <= now);
     Object.assign(x, { due: x.at, state: 'notStarted', implicit: false, unconfirmed: false, late: false });
@@ -383,7 +387,7 @@ export function projectMoments(plan, P, back) {
       x.state = 'done';
       x.doneAt = e.doneAt ?? x.at;
       if (!x.block) { x.at = x.doneAt; x.end = Math.max(x.at, x.end); }
-    } else if (saidNotStarted(e, x.due, back.get(x.block?.unit))) x.late = now != null && x.due < now;
+    } else if (saidNotStarted(e, x.due, put(x))) x.late = now != null && x.due < now;
     else if (passed) {
       Object.assign(x, { state: 'done', implicit: true, unconfirmed: !rehearsing });
       if (held && !x.block) { x.at = e.startedAt; x.end = Math.max(x.at, x.end); }

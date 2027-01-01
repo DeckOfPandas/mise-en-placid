@@ -518,6 +518,17 @@ test('it holds for a reminder of the step, which is to do and late where the ste
   assert.deepEqual([rowOf(at('14:12'), 'Chill'), stir(at('14:12'))], [['done', false, true, '13:40'], ['13:45', 'notStarted', true, false]]);
 });
 
+test('it holds for an oven’s row, which is timed from a step of the part', () => {
+  // The custard bakes for 30 minutes instead, and the oven is turned on for it 10 minutes before.
+  const day = trifleDay([['Sponge', '14:30', [['Bake', 'oven', 30, { tempC: 160 }]]]]), { plan, trifle, at } = day;
+  trifle.parts[1] = Object.assign(plan.items.pop().parts[0], { id: 'custard', name: 'Custard', neededFor: { stepId: 'Assemble' } });
+  const on = (P) => { const x = P.extras.find((e) => e.type === 'on'); return [x.id, hm(x.at), x.state, x.late, x.unconfirmed]; };
+  assert.deepEqual([times(at(null), 'Assemble', 'Bake'), on(at('13:00'))], [['Assemble 13:50–14:10', 'Bake 13:20–13:50'], ['heat:main:Bake', '13:10', 'notStarted', false, false]]);
+  assert.deepEqual(on(at('13:20')), ['heat:main:Bake', '13:10', 'done', false, true], 'taken as done');
+  putBackDay(day, ['13:20', 'heat:main:Bake', 'notStarted']);
+  assert.deepEqual([times(at('14:12'), 'Bake'), on(at('14:12'))], [['Bake 13:40–14:10'], ['heat:main:Bake', '13:30', 'notStarted', true, false]]);
+});
+
 test('nor is it unsaid when a step before it in the part is confirmed where it was put back to', () => {
   const day = trifleDay(), { plan, at } = day;
   day.custard.steps.unshift(rest('Warm', 10));
