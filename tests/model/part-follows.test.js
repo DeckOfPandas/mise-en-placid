@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
 import { atStake } from '../../js/model/stake.js';
 import { byHand } from '../../js/model/moving.js';
+import { setStop } from '../../js/model/progress.js';
 import { load, serialize } from '../../js/model/store.js';
 import { hm, toMin } from '../../js/model/time.js';
 import { stakeText } from '../../js/views/plan.js';
@@ -175,6 +176,57 @@ test('a by-hand step with a window of its own, in a part that follows, is fitted
   assert.deepEqual([fixed.from, said(shut)], [null, []]);
 });
 
+test('fitted again from the start, a part that had already followed follows once, not twice', () => {
+  // Toast is buttered by hand for 5 minutes, from 12:00 at the soonest, and its crumbs dry for 10 minutes for that.
+  // The buttering is fitted first, at 14:05, and the crumbs follow. Then the pouring is fitted, then the assembling,
+  // which the pouring has to follow: so everything is fitted again, with the pouring after the assembling.
+  const { plan, assembled, custard, at } = trifleDay([['Toast', '14:30', [['Butter', 'handsOn', 5, { earliestFrom: '12:00' }]]]]);
+  plan.items[2].parts.push(part('crumbs', 'Crumbs', [rest('Dry', 10)], { neededFor: { stepId: 'Butter' } }));
+  assembled.steps[0].reminders = [{ id: 'layer', label: 'Layer', afterMins: 10, everyMins: null }];
+  custard.neededFor = { stepId: 'Assemble', reminderId: 'layer' };
+  custard.steps.push(hand('Pour', 5, { earliestFrom: '13:00' }));
+  const P = at(null), crumbs = unitOf(P, 'crumbs');
+  assert.deepEqual(times(P, 'Butter', 'Dry', 'Assemble', 'Pour'), ['Butter 14:05–14:10', 'Dry 13:55–14:05', 'Assemble 13:45–14:05', 'Pour 13:40–13:45']);
+  assert.deepEqual([crumbs.needed, crumbs.ready, crumbs.start].map(hm), ['14:05', '14:05', '13:55']);
+  assert.deepEqual([hm(unitOf(P, 'custard').needed), said(P)], ['13:55', []]);
+});
+
+test('a step that had no wiggle room where it was first fitted isn\'t marked so once it is fitted again elsewhere', () => {
+  // Pouring can be done from 14:05, which is where it is first fitted, with no room to spare. Then it follows the
+  // assembling to 13:55, before its window: it is fixed there, in the middle of the assembling.
+  const { assembled, custard, at } = trifleDay();
+  assembled.steps[0].reminders = [{ id: 'layer', label: 'Layer', afterMins: 10, everyMins: null }];
+  custard.neededFor = { stepId: 'Assemble', reminderId: 'layer' };
+  custard.steps.push(hand('Pour', 5, { earliestFrom: '14:05' }));
+  const P = at(null), pour = P.blocks.find((b) => b.step.id === 'Pour');
+  assert.deepEqual(times(P, 'Assemble', 'Pour'), ['Assemble 13:50–14:10', 'Pour 13:55–14:00']);
+  assert.deepEqual([pour.from, !!pour.critical], [null, false]);
+  assert.deepEqual(said(P), ['More hands-on jobs at 13:55 than the 1 cook can do: Assembled, Custard']);
+});
+
+test('a by-hand step whose window shuts when its part follows is in the way of the steps fitted after it', () => {
+  // Pouring, 5 minutes by hand from 14:00 at the soonest, follows the assembling to 13:45 and is fixed there. The
+  // bread is sliced by hand from 13:40 to 13:50, or sooner: it has to get out of the pouring's way.
+  const { plan, custard, at } = trifleDay([['Bread', '14:30', [['Slice', 'handsOn', 10, { earliestFrom: '12:00' }]]]]);
+  Object.assign(plan.items[2].parts[0], { readyEarlyMins: 40, holdMins: 40 });
+  custard.steps.push(hand('Pour', 5, { earliestFrom: '14:00' }));
+  const P = at(null);
+  assert.deepEqual(times(P, 'Assemble', 'Pour', 'Slice'), ['Assemble 13:50–14:10', 'Pour 13:45–13:50', 'Slice 13:35–13:45']);
+  assert.deepEqual(said(P), []);
+});
+
+test('a part needed for a step that is pushed only part of the way follows it that far', () => {
+  // The sponge is dusted in a moment, by hand, before the assembling, and the custard is needed for that. The dusting
+  // is fitted first, at 14:05, and the custard follows 5 minutes. The assembling then goes 20 minutes sooner and
+  // pushes the dusting the 15 there are left.
+  const { assembled, custard, at } = trifleDay();
+  assembled.steps.unshift(hand('Dust', 0, { earliestFrom: '12:00' }));
+  custard.neededFor = { stepId: 'Dust' };
+  const P = at(null);
+  assert.deepEqual(times(P, 'Dust', 'Assemble', 'Chill'), ['Dust 13:50–13:50', 'Assemble 13:50–14:10', 'Chill 13:20–13:50']);
+  assert.deepEqual([hm(unitOf(P, 'custard').needed), said(P)], ['13:50', []]);
+});
+
 test('a plan is worked out the same every time, and after it is saved and loaded', () => {
   for (const day of [trifleDay(), breadDay()]) {
     const first = planSnapshot(day.doc, day.plan);
@@ -200,6 +252,79 @@ test('on the day and in a rehearsal, a step that has begun stays where it is', (
     assert.deepEqual(times(two, 'Chill', 'Assemble'), ['Chill 13:35–14:05', 'Assemble 14:10–14:30']);
     assert.deepEqual(said(two), []);
   }
+});
+
+// Two cooks: the assembling is at 14:10, with "Layer" 15 minutes in, and the custard chills for 10 minutes for that:
+// 14:15–14:25. With one cook the assembling is fitted at 13:50 and the chilling at 13:55.
+function layerDay(cooks) {
+  const day = trifleDay();
+  day.plan.cooks = cooks;
+  day.assembled.steps[0].reminders = [{ id: 'layer', label: 'Layer', afterMins: 15, everyMins: null }];
+  day.custard.steps[0].mins = 10;
+  day.custard.neededFor = { stepId: 'Assemble', reminderId: 'layer' };
+  return day;
+}
+const chillOf = (P) => { const b = P.blocks.find((x) => x.step.id === 'Chill'), u = unitOf(P, 'custard'); return [b.state, b.late, hm(b.due), hm(b.latest), hm(u.needed), hm(u.ready), hm(u.start)]; };
+
+// The assembling has begun at 14:10 and is going nowhere. Then there is one cook, and the plan would have had it at
+// 13:50: the chilling must not go to 13:55 with that, to be late, or taken as begun, at 14:12.
+for (const [how, begin] of [
+  ['ticked as begun', (day) => setStop(day.plan, day.at('14:10'), 'Assemble', 'started')],
+  ['only taken as begun', () => {}],
+  ['begun in a rehearsal', (day) => { day.plan.rehearsalTime = toMin('14:10'); setStop(day.plan, day.at(null), 'Assemble', 'started'); }],
+]) {
+  test(`a part doesn't follow a step that has begun and stays where it is: ${how}`, () => {
+    const day = layerDay(2), { doc, plan, clock } = day, rehearsing = how === 'begun in a rehearsal';
+    begin(day);
+    const now = () => { if (rehearsing) plan.rehearsalTime = toMin('14:12'); return day.at(rehearsing ? null : '14:12'); };
+    assert.deepEqual(chillOf(now()), ['notStarted', false, '14:15', '14:15', '14:25', '14:25', '14:15']);
+    byHand(doc, plan, rehearsing ? OFF_DAY : clock('14:12'), () => { plan.cooks = 1; });
+    const P = now(), assemble = P.blocks.find((b) => b.step.id === 'Assemble');
+    assert.deepEqual([assemble.state, times(P, 'Assemble')], ['started', ['Assemble 14:10–14:30']]);
+    assert.deepEqual(chillOf(P), ['notStarted', false, '14:15', '14:15', '14:25', '14:25', '14:15']);
+    assert.deepEqual([times(P, 'Chill'), hm(unitOf(P, 'custard').projectedNeeded), said(P)], [['Chill 14:15–14:25'], '14:25', []]);
+    assert.deepEqual(Object.keys(rehearsing ? plan.rehearsalProgress : plan.progress).includes('Chill'), false, 'nothing is written down for the chilling');
+  });
+}
+
+test('a part follows a step that has begun as far as the step really went, and no further', () => {
+  // One cook all along: the assembling is fitted at 13:50, 20 minutes sooner, and the chilling at 13:55.
+  const chilled = (startedAt, tick = startedAt && { state: 'started', startedAt: toMin(startedAt), doneAt: null }) => {
+    const { plan, at } = layerDay(1);
+    if (tick) plan.progress.Assemble = tick;
+    const P = at('14:21');
+    return [...times(P, 'Chill'), hm(unitOf(P, 'custard').needed), hm(unitOf(P, 'custard').projectedNeeded)];
+  };
+  assert.deepEqual(chilled(null), ['Chill 13:55–14:05', '14:05', '14:05'], 'nobody has said: the assembling is taken as begun at 13:50');
+  assert.deepEqual(chilled('13:50'), ['Chill 13:55–14:05', '14:05', '14:05'], 'begun where it was fitted');
+  assert.deepEqual(chilled('13:40'), ['Chill 13:55–14:05', '14:05', '13:55'], 'begun sooner: the part is where the plan had it');
+  assert.deepEqual(chilled('14:00'), ['Chill 14:05–14:15', '14:15', '14:15'], 'begun 10 minutes later: the part is 10 minutes later');
+  assert.deepEqual(chilled('14:10'), ['Chill 14:15–14:25', '14:25', '14:25'], 'begun where it was before it was fitted');
+  assert.deepEqual(chilled('14:20'), ['Chill 14:15–14:25', '14:25', '14:35'], 'begun later still: the part is never later than it was timed');
+  // Said to be still to do at 14:21, it is late and has gone nowhere yet: the part is where the plan has it.
+  assert.deepEqual(chilled(null, { state: 'notStarted', saidAt: toMin('14:21') }), ['Chill 13:55–14:05', '14:05', '14:36']);
+});
+
+test('a part needed for a part that stays with a begun step stays with it', () => {
+  // The vanilla steeps for the custard's chilling, and the sugar is weighed for the steeping.
+  const day = layerDay(2), { doc, plan, trifle, at, clock } = day;
+  trifle.parts.unshift(part('sugar', 'Sugar', [rest('Weigh', 5)], { neededFor: { stepId: 'Steep' } }));
+  trifle.parts.push(part('vanilla', 'Vanilla', [rest('Steep', 15)], { neededFor: { stepId: 'Chill' } }));
+  setStop(plan, at('13:10'), 'Assemble', 'started');
+  byHand(doc, plan, clock('13:12'), () => { plan.cooks = 1; });
+  // Begun an hour early, the assembling went the whole 20 minutes the plan now has it sooner, and so did they all.
+  assert.deepEqual(times(at('13:12'), 'Chill', 'Steep', 'Weigh'), ['Chill 13:55–14:05', 'Steep 13:40–13:55', 'Weigh 13:35–13:40']);
+  // Begun at 14:00, it went 10 of them.
+  plan.progress.Assemble = { state: 'started', startedAt: toMin('14:00'), doneAt: null };
+  const P = at('14:02');
+  assert.deepEqual(times(P, 'Chill', 'Steep', 'Weigh'), ['Chill 14:05–14:15', 'Steep 13:50–14:05', 'Weigh 13:45–13:50']);
+  assert.deepEqual(['custard', 'vanilla', 'sugar'].map((id) => hm(unitOf(P, id).needed)), ['14:15', '14:05', '13:50']);
+  // The chilling then begins 15 minutes after that, at 14:20. The vanilla goes back the 10 it had left, to where it
+  // was timed, and the sugar with it.
+  plan.progress.Chill = { state: 'started', startedAt: toMin('14:20'), doneAt: null };
+  const late = at('14:22');
+  assert.deepEqual(times(late, 'Chill', 'Steep', 'Weigh'), ['Chill 14:20–14:30', 'Steep 14:00–14:15', 'Weigh 13:55–14:00']);
+  assert.deepEqual(['vanilla', 'sugar'].map((id) => hm(unitOf(late, id).needed)), ['14:15', '14:00']);
 });
 
 test('a step that hasn\'t begun is late only once its new time has passed and someone says it is still to do', () => {

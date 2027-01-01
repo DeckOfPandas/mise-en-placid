@@ -305,11 +305,29 @@ export function project(plan, blocks, units, now, issue) {
     const mine = units.filter((u) => u.item === item), fin = mine.find((u) => u.finish);
     let ready = -1e9, allDone = true;
     // A part needed for another part's step isn't what the food waits for: the finishing steps go ahead without it.
-    for (const u of mine.filter((x) => !x.finish)) {
-      const r = run(blocks.filter((b) => b.unit === u), -1e9, true);
+    // One that followed its step when the steps were fitted (fitHands) goes only as far as that step really went:
+    // where the step has begun later than it was fitted, the part's plan goes back by as much, and never past where
+    // it was timed. So it's projected after the part it's needed for; the rest keep the menu's order.
+    const ran = new Set(), back = new Map();
+    const go = (u) => {
+      if (ran.has(u)) return;
+      ran.add(u);
+      const chain = blocks.filter((b) => b.unit === u), followed = u.need ? u.need.unfitted - u.needed : 0;
+      if (followed > 0) {
+        go(u.need.unit);
+        const to = u.need.block, was = back.get(to.unit) || 0;
+        const mins = was + (to.state === 'notStarted' ? 0 : Math.min(Math.max(0, to.start - to.latest), followed - was));
+        if (mins) {
+          for (const b of chain) { b.start += mins; b.end += mins; b.latest += mins; }
+          u.needed += mins; u.ready += mins; u.start += mins;
+          back.set(u, mins);
+        }
+      }
+      const r = run(chain, -1e9, true);
       u.projectedReady = r.end;
       if (!u.need) { ready = Math.max(ready, r.end); allDone = allDone && r.done; }
-    }
+    };
+    for (const u of mine.filter((x) => !x.finish)) go(u);
     if (fin) ready = run(blocks.filter((b) => b.unit === fin), ready, allDone).end;
     // It's needed when that step starts, or its reminder first comes, as things stand. Late for that is something to
     // check, and never a late food.
