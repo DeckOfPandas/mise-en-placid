@@ -230,8 +230,10 @@ export function useRealTime(plan) {
   if (plan.undo?.then) plan.undo.then.rehearsalProgress = {};
 }
 
-// "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh.
-const saidNotStarted = (x, due) => x?.state === 'notStarted' && (x.saidAt == null || due <= x.saidAt);
+// "Not started" holds for the time it was said about: a step the plan has since moved later is due afresh. Not so
+// one whose part project() put back (`put` minutes) for a tick on the step it's needed for: said where the part
+// was fitted, it holds wherever the part is put back to.
+const saidNotStarted = (x, due, put = 0) => x?.state === 'notStarted' && (x.saidAt == null || due - put <= x.saidAt);
 // "Still going" holds for the end it was said about, in the same way.
 const saidStillGoing = (x, end) => x.saidAt != null && end <= x.saidAt;
 
@@ -240,13 +242,13 @@ export function project(plan, blocks, units, now, issue) {
   // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
   // mins: how long it takes, or a function giving that from when it starts. free: a start a hold wrote down for it
-  // doesn't count.
-  const effective = (id, due, mins, ready, slot = 0, free = false) => {
+  // doesn't count. put: the minutes its part is put back.
+  const effective = (id, due, mins, ready, slot = 0, free = false, put = 0) => {
     const x = ticks[id], held = x?.assumed, ends = (from) => from + (typeof mins === 'function' ? mins(from) : mins);
     if (x?.state === 'started' && !held && !rehearsing && now != null && ends(x.startedAt) < now && !saidStillGoing(x, ends(x.startedAt))) {
       return { state: 'done', startedAt: x.startedAt, doneAt: ends(x.startedAt), implicit: true, unfinished: true };
     }
-    if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due))) return x;
+    if (x && !held && (x.state !== 'notStarted' || saidNotStarted(x, due, put))) return x;
     if (now == null || !ready) return NOT_STARTED;
     const asBefore = held && !free && x.startedAt <= now;
     if (!asBefore && !(slot ? due + slot <= now : rehearsing ? due <= now : due < now)) return NOT_STARTED;
@@ -282,7 +284,7 @@ export function project(plan, blocks, units, now, issue) {
       // held in, its `due` and its own minutes.
       const kept = rest && real && x.until != null, cap = x?.until ?? (real && x.due != null ? x.due + own : Infinity);
       const longer = forward || byHand || kept, until = longer ? Math.min(cap, b.end) : null, ends = endsAtOf(x, b.step);
-      const d = (from) => (ends != null ? Math.max(0, ends - from) : longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows);
+      const d = (from) => (ends != null ? Math.max(0, ends - from) : longer ? Math.max(own, until - from) : own), e = effective(b.step.id, due, d, prevDone, 0, follows, back.get(b.unit));
       let ps, pe;
       b.late = false; b.overdue = false;
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d(ps); }
@@ -371,7 +373,7 @@ export function project(plan, blocks, units, now, issue) {
 // Oven on and off, washing up and reminders, once the plan has placed them. One ticked keeps its real time; the
 // rest follow the steps they're for. A step that's over takes its reminders with it, but one only assumed over
 // leaves each of them to be confirmed: nothing not confirmed is dropped.
-export function projectMoments(plan, P) {
+export function projectMoments(plan, P, back) {
   const now = P.now, ticks = ticksOf(plan), rehearsing = plan.rehearsalTime != null;
   for (const x of [...P.extras, ...P.reminders]) {
     const e = ticks[x.id], held = e?.assumed && now != null && e.startedAt <= now, passed = held || (now != null && x.at + MOMENT_MINS <= now);
@@ -381,7 +383,7 @@ export function projectMoments(plan, P) {
       x.state = 'done';
       x.doneAt = e.doneAt ?? x.at;
       if (!x.block) { x.at = x.doneAt; x.end = Math.max(x.at, x.end); }
-    } else if (saidNotStarted(e, x.due)) x.late = now != null && x.due < now;
+    } else if (saidNotStarted(e, x.due, back.get(x.block?.unit))) x.late = now != null && x.due < now;
     else if (passed) {
       Object.assign(x, { state: 'done', implicit: true, unconfirmed: !rehearsing });
       if (held && !x.block) { x.at = e.startedAt; x.end = Math.max(x.at, x.end); }

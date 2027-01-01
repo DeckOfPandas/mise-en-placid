@@ -466,6 +466,70 @@ test('a step that hasn\'t begun is late only once its new time has passed and so
   assert.deepEqual(said(at('13:30')), ['Custard (for Trifle) won’t be ready until 14:00. It’s needed at 13:50 for assembled: assemble.', 'Custard: chill should have started at 13:20']);
 });
 
+// The assembling is said to be still to do at 13:55 and begins at 14:10, 20 minutes after it was fitted: the custard's
+// plan goes back 20 with it. before: what is tapped first, as [time, id, stop].
+function putBackDay(day, ...before) {
+  for (const [time, id, stop] of [...before, ['13:55', 'Assemble', 'notStarted'], ['14:10', 'Assemble', 'started']]) assert.equal(setStop(day.plan, day.at(time), id, stop), 'set', `${time} ${id}`);
+  return day;
+}
+const rowOf = (P, id) => { const b = P.blocks.find((x) => x.step.id === id); return [b.state, b.late, b.unconfirmed, hm(b.due)]; };
+
+test('what is said "To do" of a step holds wherever its part is put back to: a late tick on the step it is needed for unsays nothing', () => {
+  const { plan, at } = trifleDay();
+  // 13:25: the chilling, due at 13:20, is still to do.
+  setStop(plan, at('13:25'), 'Chill', 'notStarted');
+  assert.deepEqual([rowOf(at('13:30'), 'Chill'), said(at('13:30')).at(-1)], [['notStarted', true, false, '13:20'], 'Custard: chill should have started at 13:20']);
+  // Put back, it is due at 13:40, after the minute it was said about. It is to do still, and late for 13:40.
+  putBackDay({ plan, at });
+  for (const [time, ready] of [['14:10', '14:40'], ['14:25', '14:55']]) {
+    const P = at(time);
+    assert.deepEqual([times(P, 'Assemble'), rowOf(P, 'Chill')], [['Assemble 14:10–14:30'], ['notStarted', true, false, '13:40']], time);
+    assert.deepEqual(said(P), [`Custard (for Trifle) won’t be ready until ${ready}. It’s needed at 14:10 for assembled: assemble.`, 'Custard: chill should have started at 13:40'], time);
+  }
+  assert.deepEqual(plan.progress.Chill, { state: 'notStarted', saidAt: toMin('13:25') }, 'what is written down is as it was');
+  // The assembling taken back to "To do": the custard is where it was fitted again, and the chilling late for that.
+  setStop(plan, at('14:26'), 'Assemble', 'notStarted');
+  assert.deepEqual(rowOf(at('14:26'), 'Chill'), ['notStarted', true, false, '13:20']);
+});
+
+test('it holds from the minute the step was due where it was fitted, and not if it was said before that', () => {
+  const chill = (saidAt) => {
+    const { plan, at } = trifleDay();
+    plan.progress.Chill = { state: 'notStarted', saidAt: toMin(saidAt) };
+    return rowOf(at('14:12'), 'Chill');
+  };
+  // Nothing put back: due at 13:20, as on any plan.
+  assert.deepEqual([chill('13:19'), chill('13:20')], [['done', false, true, '13:20'], ['notStarted', true, false, '13:20']]);
+  const putBack = (saidAt) => {
+    const { plan, at } = trifleDay();
+    Object.assign(plan.progress, { Chill: { state: 'notStarted', saidAt: toMin(saidAt) }, Assemble: { state: 'started', startedAt: toMin('14:10'), doneAt: null } });
+    return rowOf(at('14:12'), 'Chill');
+  };
+  // Put back 20 minutes: due at 13:40, and the same minute decides. Said at 13:19 it was said of a step not yet due,
+  // which is taken as begun once 13:40 has passed.
+  assert.deepEqual([putBack('13:19'), putBack('13:20')], [['done', false, true, '13:40'], ['notStarted', true, false, '13:40']]);
+});
+
+test('it holds for a reminder of the step, which is to do and late where the step is put back to', () => {
+  const day = trifleDay(), { plan, at } = day, stir = (P) => { const r = P.reminders.find((x) => x.id === 'check:Chill:stir:0'); return [hm(r.at), r.state, r.late, r.unconfirmed]; };
+  day.custard.steps[0].reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }];
+  assert.deepEqual(stir(at('13:35')), ['13:25', 'done', false, true], 'taken as done, with the chilling taken as begun');
+  putBackDay(day, ['13:35', 'check:Chill:stir:0', 'notStarted']);
+  assert.deepEqual([rowOf(at('14:12'), 'Chill'), stir(at('14:12'))], [['done', false, true, '13:40'], ['13:45', 'notStarted', true, false]]);
+});
+
+test('nor is it unsaid when a step before it in the part is confirmed where it was put back to', () => {
+  const day = trifleDay(), { plan, at } = day;
+  day.custard.steps.unshift(rest('Warm', 10));
+  assert.deepEqual(times(at(null), 'Warm', 'Chill'), ['Warm 13:10–13:20', 'Chill 13:20–13:50']);
+  putBackDay(day, ['13:25', 'Chill', 'notStarted']);
+  assert.deepEqual([rowOf(at('14:11'), 'Warm'), rowOf(at('14:11'), 'Chill')], [['done', false, true, '13:30'], ['notStarted', true, false, '13:40']]);
+  // "Finished", of a step only taken as finished, writes down the times the plan has for it: 13:30 to 13:40.
+  setStop(plan, at('14:12'), 'Warm', 'done');
+  assert.deepEqual(plan.progress.Warm, { state: 'done', startedAt: toMin('13:30'), doneAt: toMin('13:40') });
+  assert.deepEqual([rowOf(at('14:12'), 'Warm'), rowOf(at('14:12'), 'Chill')], [['done', false, false, '13:30'], ['notStarted', true, false, '13:40']]);
+});
+
 test('what is at stake for a part that followed counts to the moment it moved to', () => {
   // The custard is warmed on the hob for 30 minutes instead: due at 13:20 for 13:50.
   const { plan, custard, at } = trifleDay();

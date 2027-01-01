@@ -26,7 +26,7 @@ export function timing(plan, now, issue = () => ({})) {
   const { late, jobs, itemReady, back } = project(plan, blocks, units, now, (...said) => { const i = issueOf(...said); projected.push(i); return i; });
   for (const said of back.size ? again(back) : fitted) issue(...said);
   for (const i of projected) issue(i.lvl, i.msg, i.ids, i);
-  return { blocks, units, late, jobs, itemReady };
+  return { blocks, units, late, jobs, itemReady, back };
 }
 
 // clock: { today: 'YYYY-MM-DD', minutes }. turn: any of TURN's numbers (turning an oven up and down, setting its
@@ -40,7 +40,7 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
   const issue = (lvl, msg, ids, i = issueOf(lvl, msg, ids)) => { issues.push(i); return i; };
 
   const now = nowOf(plan, clock);
-  const { blocks, units, late, jobs, itemReady } = timing(plan, now, issue);
+  const { blocks, units, late, jobs, itemReady, back } = timing(plan, now, issue);
   // Placing reads an oven step whose finish time is sooner than the plan's as ending when the plan had it: it's given
   // the blocks it was given before the time was set, so no other step changes oven, shelf, zone or kit for it.
   const sooner = blocks.filter((b) => b.placeEnd != null), ends = sooner.map((b) => b.end);
@@ -70,7 +70,7 @@ export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {})
   P.extras = [...ovenEvents(P, issue)];
   hobClashes(P, issue);
   P.extras.push(...kitEvents(P, issue));
-  projectMoments(plan, P);
+  projectMoments(plan, P, back);
   return P;
 }
 
