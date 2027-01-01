@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
 import { setStop, setFinish, stepFinish, useRealTime } from '../../js/model/progress.js';
 import { earlyOf, askAbout, question, answer, saidOf, hushRests } from '../../js/model/early.js';
-import { undoFix, movedBetween } from '../../js/model/fix.js';
+import { undoFix, movedBetween, tryServing, timesServing } from '../../js/model/fix.js';
 import { load, serialize } from '../../js/model/store.js';
 import { isWhole } from '../../js/model/damage.js';
 import { hm, toMin as T } from '../../js/model/time.js';
@@ -476,6 +476,22 @@ test('the middle answer is the smallest move whose rest the roast holds as the p
   const small = carvedDay('14:00', { hold: 25, sooner: 30, other: SALAD, planned: SALAD_DAY });
   assert.deepEqual([small.q.now, small.q.most], [75, 70]);
   assert.deepEqual(small.serve.map((x) => [x.mins, x.rest, small.waits(x.tried.P)]), [[30, 55, 55]]);
+});
+
+test('what a move brings the rest to is read from the steps’ times alone, and is the rest of the plan as tried', () => {
+  // The same day: every move in 5s, by timesServing() and by tryServing(), which places every oven step as well.
+  const d = carvedDay('14:00', { hold: 25, sooner: 40, other: SALAD, planned: SALAD_DAY }), clock = { today: d.plan.date, minutes: T('12:30') };
+  const restOf = (blocks) => { const b = blocks.find((x) => x.step.id === 'Roast'); return b.unit.needed - b.end; };
+  const moves = [5, 10, 15, 20, 25, 30, 35, 40].map((m) => {
+    const servedAt = { [d.plan.courses[0].id]: hm(T('14:30') - m) }, tried = tryServing(d.doc, d.plan, d.P, clock, servedAt);
+    return [m, restOf(timesServing(d.plan, d.P, servedAt)), tried && restOf(tried.P.blocks)];
+  });
+  // The rest doesn't only shorten as serving moves earlier: 10 sooner it is longer than 5 sooner, so every move is read.
+  assert.deepEqual(moves, [[5, 80, 80], [10, 85, 85], [15, 80, 80], [20, 75, 75], [25, 70, 70], [30, 65, 65], [35, 60, 60], [40, 55, 55]]);
+  // It changes nothing: not the plan, and not what he has written down.
+  const frozen = JSON.stringify(d.plan);
+  timesServing(d.plan, d.P, { [d.plan.courses[0].id]: '14:05' });
+  assert.equal(JSON.stringify(d.plan), frozen);
 });
 
 test('a move the roast would rest no less for is no answer', () => {

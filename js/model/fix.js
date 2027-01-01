@@ -3,7 +3,7 @@
 import { toMin, hm } from './time.js';
 import { inOven } from './planner.js';
 import { t } from '../strings.js';
-import { compute, applyPicks, samePlace, sameOnHob } from './compute.js';
+import { compute, timing, applyPicks, samePlace, sameOnHob } from './compute.js';
 import { dueTimes, holdAssumed, sayNotStarted, idOf } from './progress.js';
 import { moveCourses } from './schedule.js';
 import { byHand, landedInThePast } from './moving.js';
@@ -38,13 +38,19 @@ function addsNothing(P, after) {
   return !after.late.length && !newlyLate(after.blocks, P.blocks) && !newlyLate(after.jobs, P.jobs) && problems(after).every((i) => was.has(about(i)));
 }
 
-// passes(P, after): what the plan as tried must do, on top of keeping the past.
-function tryOut(doc, plan, P, clock, change, budget, passes = clears) {
+// A copy of the plan with the change made, and what is only assumed held where it is.
+function changed(plan, P, change) {
   const tried = structuredClone(plan);
   applyPicks(tried, P.picks);
   holdAssumed(tried, P);
   if (change.servedAt) moveCourses(tried, change.servedAt);
   if (change.unitId) nudgeReady(tried, change.unitId, change.mins);
+  return tried;
+}
+
+// passes(P, after): what the plan as tried must do, on top of keeping the past.
+function tryOut(doc, plan, P, clock, change, budget, passes = clears) {
+  const tried = changed(plan, P, change);
   let after = compute(doc, tried, clock, { budget });
   if (!keepsThePast(P, after) || !passes(P, after)) return null;
   // A moment this puts in the past is late, as it would be moved by hand. It moves nothing, so the fix still holds.
@@ -58,6 +64,9 @@ function tryOut(doc, plan, P, clock, change, budget, passes = clears) {
 
 // Serving at other times, { courseId: "HH:MM" }, tried as a fix is: { plan, P } as it would be, or null.
 export const tryServing = (doc, plan, P, clock, servedAt, budget) => tryOut(doc, plan, P, clock, { servedAt }, budget, addsNothing);
+// Where tryServing() would have the steps: timing()'s blocks for the same copy, with nothing placed, so at a fraction
+// of the cost. Whether serving can be then is tryServing()'s to say.
+export const timesServing = (plan, P, servedAt) => timing(changed(plan, P, { servedAt }), P.now).blocks;
 export const SEARCH_BUDGET = PUSH_BUDGET;
 
 // The proposal: `plan` and `P` are the plan as it would be, for a view to draw before and after.
