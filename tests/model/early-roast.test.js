@@ -338,3 +338,60 @@ test('what he remembers that isn’t whole counts for nothing: he asks afresh', 
     assert.doesNotThrow(() => question(d.doc, d.plan, d.clock('12:30'), P), JSON.stringify(junk));
   }
 });
+
+// A bird that roasts for 180 minutes and rests for 45, needed for the carving: 15 minutes by hand, from `from` at the
+// soonest. The one cook shreds greens for the last 20 minutes, so the carving is fitted at 13:55 and the bird roasts
+// 10:10–13:10. It is going from 10:10, and at 12:30 its finish time is set to 12:45: 25 minutes early.
+// other: the other food, in place of the greens. early: the minutes the carving is ready before it's served.
+function carvedDay(from, { other = ['Greens', '14:30', [['Shred', 'handsOn', 20]]], early: readyEarlyMins = 0, planned = ['Roast 10:10–13:10', 'Rest 13:10–13:55', 'Carve 13:55–14:10', 'Shred 14:10–14:30'] } = {}) {
+  const { doc, plan } = meal([['Turkey', '14:30', [['Roast', 'oven', 180, { tempC: 160 }], ['Rest', 'rest', 45]]], other]);
+  const turkey = plan.items[0];
+  Object.assign(turkey.parts[0], { id: 'bird', name: 'Bird', holdMins: 15, neededFor: { stepId: 'Carve' } });
+  turkey.parts.push({ id: 'carved', name: 'Carved', holdMins: readyEarlyMins, readyEarlyMins, heightCm: null, whereToFind: '', madeAheadAs: '',
+    steps: [{ id: 'Carve', kind: 'handsOn', label: 'Carve', mins: 15, earliestFrom: from, reminders: [] }] });
+  const clock = (time) => ({ today: plan.date, minutes: typeof time === 'string' ? T(time) : time }), at = (time) => compute(doc, plan, clock(time));
+  const waits = (P) => P.blocks.find((b) => b.step.id === 'Carve').start - P.blocks.find((b) => b.step.id === 'Roast').end;
+  const roast = T(planned[0].slice(6, 11));
+  assert.deepEqual(times(at('09:00')), planned);
+  setStop(plan, at(roast), 'Roast', 'started');
+  assert.equal(setFinish(plan, at('12:30'), 'Roast', roast + 180 - 25), true);
+  const P = at('12:30'), q = question(doc, plan, clock('12:30'), P);
+  return { doc, plan, at, P, q, waits, serve: q.answers.filter((x) => x.kind === 'serve') };
+}
+
+test('a roast needed for a by-hand step that can start early: each serving answer says the rest the plan then gives', () => {
+  // Carved from 13:00 at the soonest, the carving has room to go as far as serving does.
+  const open = carvedDay('13:00');
+  assert.deepEqual([open.q.now, open.q.planned, open.q.most, open.waits(open.P)], [70, 45, 60, 70]);
+  assert.deepEqual(open.serve.map((x) => [x.mins, x.rest, open.waits(x.tried.P)]), [[10, 60, 60], [25, 45, 45]]);
+  assert.equal(saidOf(open.q, open.plan).answers[2].line, 'Serve at 14:05. Bird rests for 45 mins as planned. 2 other steps move 25 mins sooner.');
+  assert.equal(answer(open.plan, open.P, open.q, 25), true);
+  const then = open.at('12:30');
+  assert.deepEqual([served(open.plan), open.waits(then), then.issues], [['Course at 14:30 14:05'], 45, []]);
+});
+
+test('where that step has no cook once serving moves, the answer is the largest move the roast really rests less for', () => {
+  // Carved from 13:40 at the soonest. Served 25 or 20 minutes earlier, the shredding fills what is left of that
+  // window: the carving stays where it was and the bird rests no less. 15 minutes is the most that works.
+  const shut = carvedDay('13:40');
+  assert.deepEqual([shut.q.now, shut.q.planned, shut.q.most, shut.q.atMost], [70, 45, 60, 15]);
+  assert.deepEqual(shut.serve.map((x) => [x.mins, x.rest, shut.waits(x.tried.P)]), [[10, 60, 60], [15, 55, 55]]);
+  const said = saidOf(shut.q, shut.plan);
+  assert.equal(said.facts, 'It was planned to rest for 45 mins, and in theory holds for up to 60 mins. Other steps can move 15 mins earlier at most.');
+  assert.deepEqual(said.answers.map((x) => x.title), ['Rest the bird for longer than ideal', 'Serve 10 mins earlier', 'Serve 15 mins earlier']);
+  assert.equal(said.answers[2].line, 'Serve at 14:15. Bird rests for 55 mins instead of 45. 2 other steps move 15 mins sooner.');
+  assert.equal(answer(shut.plan, shut.P, shut.q, 15), true);
+  const then = shut.at('12:30');
+  assert.deepEqual([served(shut.plan), shut.waits(then)], [['Course at 14:30 14:15'], 55]);
+  assert.deepEqual(then.issues.map((i) => i.msg), ['Carved: carve has no wiggle room left. It has to start at 13:40 to fit around other hands-on jobs.']);
+});
+
+test('nor is an answer that would have that step go further than serving does', () => {
+  // A starter at 14:00 is ladled by hand from 13:55, and the carving, from 14:05, is done 10 minutes before the main.
+  // Served 10 minutes earlier, the carving would land on the ladling and be fitted 15 minutes sooner still: the bird
+  // would rest for 45 minutes, not the 60 the answer says. Served 25 earlier, it is clear of it.
+  const d = carvedDay('13:00', { other: ['Soup', '14:00', [['Ladle', 'handsOn', 5]]], early: 10, planned: ['Roast 10:20–13:20', 'Rest 13:20–14:05', 'Carve 14:05–14:20', 'Ladle 13:55–14:00'] });
+  assert.deepEqual([d.q.now, d.q.planned, d.q.most, d.q.ideal], [70, 45, 60, true]);
+  assert.deepEqual(d.serve.map((x) => [x.mins, x.rest, d.waits(x.tried.P)]), [[25, 45, 45]]);
+  assert.deepEqual(saidOf(d.q, d.plan).answers.map((x) => x.title), ['Rest the bird for longer than ideal', 'Serve 25 mins earlier']);
+});

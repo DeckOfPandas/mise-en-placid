@@ -44,6 +44,10 @@ function servedEarlier(plan, course, mins) {
 function serving(doc, plan, clock, P, q, mins, budget) {
   const servedAt = servedEarlier(plan, q.course, mins), tried = servedAt && tryServing(doc, plan, P, clock, servedAt, budget);
   if (!tried) return null;
+  // A by-hand step the roast's part is needed for is fitted afresh when serving moves, and needn't go `mins` sooner:
+  // the answer can happen only if the roast then waits `mins` less, as its line says.
+  const roast = tried.P.blocks.find((b) => b.step.id === q.id);
+  if (roast.unit.need && roast.unit.needed - roast.end !== q.now - mins) return null;
   const moved = movedBetween(P, tried.P), then = dueTimes(tried.P), steps = new Set(tried.P.blocks.map((b) => b.step.id)), jobs = new Set(P.jobs.map((j) => j.job.id));
   const by = new Map();
   for (const [id, d] of moved) if (!jobs.has(id)) by.set(d, (by.get(d) || 0) + 1);
