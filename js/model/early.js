@@ -71,7 +71,8 @@ function offersOf(q, tries, fitted) {
     const m = Math.ceil((q.now - q.most) / STEP) * STEP;
     if (m < top && can(m)) part = m;
   }
-  for (let m = STEP; q.ideal && fitted && part == null && m < top; m += STEP) if (can(m)?.rest <= q.most) part = m;
+  const short = (mins, budget) => tries(mins, budget)?.rest <= q.most;
+  for (let m = STEP; q.ideal && fitted && part == null && m < top; m += STEP) if (short(m, SEARCH_BUDGET) && short(m)) part = m;
   const offers = top == null ? [] : part != null ? [part, top] : [top];
   return { offers, ...(atMost != null && { atMost }), ...(top == null && { none: true }) };
 }
