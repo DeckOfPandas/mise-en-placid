@@ -236,7 +236,7 @@ const saidNotStarted = (x, due) => x?.state === 'notStarted' && (x.saidAt == nul
 const saidStillGoing = (x, end) => x.saidAt != null && end <= x.saidAt;
 
 export function project(plan, blocks, units, now, issue) {
-  const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan), settled = new Map(), back = new Map();
+  const rehearsing = plan.rehearsalTime != null, ticks = ticksOf(plan), calmAt = new Map(), back = new Map();
   // What has happened to something due at `due` for `mins`: its tick or, once its time has passed, its plan.
   // The minute it falls due it's still to do on the day; a rehearsal has it begun.
   // mins: how long it takes, or a function giving that from when it starts. free: a start a hold wrote down for it
@@ -267,12 +267,12 @@ export function project(plan, blocks, units, now, issue) {
 
   // calm: where a step is, or is due, by what has been said and nothing else: a late step counts from when it was
   // due and one running over from its own minutes, not from now. It is kept for a step a part is needed for
-  // (`settled`), so that time passing alone never moves that part.
+  // (`calmAt`), so that time passing alone never moves that part.
   const run = (chain, after, prevDone) => {
     let prevEnd = after, early = false, asked = false, calmEnd = after;
     for (const b of chain) {
       const x = ticks[b.step.id], own = b.dur, rest = b.step.kind === 'rest', forward = rest && early && prevEnd < b.start;
-      const calm = forward ? calmEnd : Math.max(b.start, calmEnd);
+      const calm = Math.max(b.start, calmEnd);
       const follows = rest && early && (!x || !!x.assumed);
       const due = forward ? prevEnd : Math.max(b.start, prevEnd);
       const real = !!x && !x.assumed && x.state !== 'notStarted';
@@ -288,7 +288,7 @@ export function project(plan, blocks, units, now, issue) {
       if (e.state === 'done') { ps = e.startedAt ?? b.start; pe = e.doneAt ?? ps + d(ps); }
       else if (e.state === 'started') { ps = e.startedAt; pe = e.implicit ? e.doneAt : ps + d(ps); if (now != null && now > pe) { b.overdue = true; pe = now; } }
       else { ps = due; if (now != null && ps < now) { b.late = prevDone; ps = now; } pe = ps + d(ps); }
-      if (b.needing) settled.set(b, e.state === 'notStarted' ? calm : ps);
+      if (b.needing) calmAt.set(b, e.state === 'notStarted' ? calm : ps);
       calmEnd = e.state === 'notStarted' ? calm + d(calm) : b.overdue ? ps + d(ps) : pe;
       b.state = e.state; b.implicit = !!e.implicit; b.unconfirmed = b.implicit && !rehearsing; b.unfinished = !!e.unfinished;
       b.due = due; b.actualStart = ps; b.start = ps; b.end = pe; b.follows = follows;
@@ -313,7 +313,7 @@ export function project(plan, blocks, units, now, issue) {
     let ready = -1e9, allDone = true;
     // A part needed for another part's step isn't what the food waits for: the finishing steps go ahead without it.
     // One that followed its step when the steps were fitted (fitHands) goes only as far as that step went: where the
-    // step is, or is due, later than it was fitted (`settled`), the part's plan goes back by as much, and never past
+    // step is, or is due, later than it was fitted (`calmAt`), the part's plan goes back by as much, and never past
     // where it was timed. So it's projected after the part it's needed for; the rest keep the menu's order.
     const go = (u) => {
       if (ran.has(u)) return;
@@ -322,7 +322,7 @@ export function project(plan, blocks, units, now, issue) {
       if (followed > 0) {
         go(u.need.unit);
         const to = u.need.block, was = back.get(to.unit) || 0;
-        const mins = was + Math.min(Math.max(0, settled.get(to) - to.latest), followed - was);
+        const mins = was + Math.min(Math.max(0, calmAt.get(to) - to.latest), followed - was);
         if (mins) {
           for (const b of chain) { b.start += mins; b.end += mins; b.latest += mins; }
           u.needed += mins; u.ready += mins; u.start += mins;

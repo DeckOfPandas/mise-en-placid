@@ -327,6 +327,132 @@ test('a part needed for a part that stays with a begun step stays with it', () =
   assert.deepEqual(['vanilla', 'sugar'].map((id) => hm(unitOf(late, id).needed)), ['14:15', '14:00']);
 });
 
+test('time passing with nothing said moves no part: not the step being taken as begun, nor a step before it that is late or runs over', () => {
+  // The assembling follows 30 minutes of soaking and has "Layer" 10 minutes in; the custard chills for 30 minutes and
+  // is poured by hand for 5, for that. With one cook the assembling is fitted at 13:50, so the custard is 20 sooner.
+  const { plan, assembled, custard, at } = trifleDay();
+  assembled.steps.unshift(rest('Soak', 30));
+  assembled.steps[1].reminders = [{ id: 'layer', label: 'Layer', afterMins: 10, everyMins: null }];
+  custard.steps.push(hand('Pour', 5));
+  custard.neededFor = { stepId: 'Assemble', reminderId: 'layer' };
+  const custardAt = (time) => { const P = at(time); return [...times(P, 'Chill', 'Pour'), hm(unitOf(P, 'custard').needed)]; };
+  assert.deepEqual([times(at(null), 'Soak', 'Assemble'), custardAt(null)], [['Soak 13:20–13:50', 'Assemble 13:50–14:10'], ['Chill 13:25–13:55', 'Pour 13:55–14:00', '14:00']]);
+  // The soaking is said to be still to do at 13:25. Each minute it isn't begun pushes the assembling a minute later,
+  // and the custard stays where it is: nobody has said anything new.
+  setStop(plan, at('13:25'), 'Soak', 'notStarted');
+  assert.deepEqual(['13:26', '13:34'].map((time) => times(at(time), 'Assemble')[0]), ['Assemble 13:56–14:16', 'Assemble 14:04–14:24']);
+  for (const time of ['13:26', '13:30', '13:34']) assert.deepEqual(custardAt(time), ['Chill 13:25–13:55', 'Pour 13:55–14:00', '14:00'], time);
+  // Said to be going at 13:35, 15 minutes late: the assembling can't be before 14:05, and the custard is 15 later.
+  // It is there before the assembling's time and after it, when the assembling is taken as begun.
+  setStop(plan, at('13:35'), 'Soak', 'started');
+  for (const time of ['13:36', '13:50', '14:04', '14:05', '14:06', '14:16']) {
+    const P = at(time);
+    assert.deepEqual(times(P, 'Assemble'), ['Assemble 14:05–14:25'], time);
+    assert.equal(P.blocks.find((b) => b.step.id === 'Assemble').state, time > '14:05' ? 'started' : 'notStarted', time);
+    assert.deepEqual(custardAt(time), ['Chill 13:40–14:10', 'Pour 14:10–14:15', '14:15'], time);
+  }
+  // At 14:10 the soaking is said to be going still. It runs over, a minute more each minute, and the assembling
+  // waits for it: the custard is where it was.
+  setStop(plan, at('14:10'), 'Soak', 'started');
+  for (const time of ['14:10', '14:13']) {
+    const P = at(time);
+    assert.deepEqual([P.blocks.find((b) => b.step.id === 'Soak').overdue, times(P, 'Assemble')], [true, [`Assemble ${time}–${hm(toMin(time) + 20)}`]], time);
+    assert.deepEqual(custardAt(time), ['Chill 13:40–14:10', 'Pour 14:10–14:15', '14:15'], time);
+  }
+});
+
+// One cook, and the main at 14:30. Ham: roasted for 2 hours, with "Glaze" 90 minutes in, then carved by hand for 20
+// minutes, from 11:00 at the soonest; and "Glaze", mixed by hand for 10 minutes for that reminder. Greens: shredded
+// for the last 20 minutes, so the carving is fitted at 13:50, the roast with it at 11:50, and the mixing at 13:10.
+// mix: more for the mixing step. lateRoast(): the roast goes in at 12:10, where it was first timed.
+function hamDay(mix = {}, foods = []) {
+  const { doc, plan } = meal([
+    ['Ham', '14:30', [['Roast', 'oven', 120, { tempC: 160, reminders: [{ id: 'glz', label: 'Glaze', afterMins: 90, everyMins: null }] }], ['Carve', 'handsOn', 20, { earliestFrom: '11:00' }]]],
+    ['Greens', '14:30', [['Shred', 'handsOn', 20]]],
+    ...foods,
+  ]);
+  plan.items[0].parts.push(part('glaze', 'Glaze', [hand('Mix', 10, mix)], { neededFor: { stepId: 'Roast', reminderId: 'glz' } }));
+  const at = (time) => compute(doc, plan, time == null ? OFF_DAY : { today: plan.date, minutes: toMin(time) });
+  const lateRoast = () => { setStop(plan, at('11:55'), 'Roast', 'notStarted'); setStop(plan, at('12:10'), 'Roast', 'started'); };
+  return { doc, plan, at, lateRoast };
+}
+// "13:10 from 13:07 no wiggle room": the mixing's start, the window it is shown with, and whether it is marked.
+const mixOf = (P) => { const b = P.blocks.find((x) => x.step.id === 'Mix'); return [hm(b.start), b.from == null ? null : 'from ' + hm(b.from), b.critical ? 'no wiggle room' : null].filter(Boolean).join(' '); };
+
+test('a part put back onto another by-hand step is counted there, and the clash is something to check', () => {
+  // A sauce is stirred by hand at 13:30, where the glaze's mixing was timed before the roast moved.
+  const sauce = [['Sauce', '14:30', [['Stir', 'handsOn', 10], ['Stand', 'rest', 50]]]];
+  const { plan, at, lateRoast } = hamDay({}, sauce);
+  assert.deepEqual([times(at(null), 'Roast', 'Carve', 'Mix', 'Stir'), said(at(null))], [['Roast 11:50–13:50', 'Carve 13:50–14:10', 'Mix 13:10–13:20', 'Stir 13:30–13:40'], []]);
+  assert.deepEqual(said(at('11:40')), []);
+  lateRoast();
+  for (const time of ['12:10', '13:00']) {
+    const P = at(time);
+    assert.deepEqual(times(P, 'Roast', 'Mix', 'Stir'), ['Roast 12:10–14:10', 'Mix 13:30–13:40', 'Stir 13:30–13:40'], time);
+    assert.deepEqual(P.issues.map((i) => [i.msg, i.ids]), [['More hands-on jobs at 13:30 than the 1 cook can do: Glaze, Sauce', ['glaze/Mix', 'part-Sauce/Stir']]], time);
+  }
+  // With a second cook there is nothing to say, and nothing is said twice when it was a clash before as well.
+  plan.cooks = 2;
+  assert.deepEqual(said(at('12:10')), []);
+  const both = hamDay({}, [...sauce, ['Beans', '14:30', [['Trim', 'handsOn', 10], ['Sit', 'rest', 50]]]]);
+  both.lateRoast();
+  assert.deepEqual(said(both.at('12:10')), ['More hands-on jobs at 13:30 than the 1 cook can do: Glaze, Sauce, Beans']);
+});
+
+test('the count there leaves out a step ticked as begun at another time, and one that has no cook where it is', () => {
+  const sauce = ['Sauce', '14:30', [['Stir', 'handsOn', 10], ['Stand', 'rest', 50]]];
+  // The stirring is ticked as begun at 13:20, and then as finished: it isn't at 13:30 for the mixing to clash with.
+  const early = hamDay({}, [sauce]);
+  early.lateRoast();
+  setStop(early.plan, early.at('13:20'), 'Stir', 'started');
+  assert.deepEqual([times(early.at('13:22'), 'Mix', 'Stir'), said(early.at('13:22'))], [['Mix 13:30–13:40', 'Stir 13:20–13:30'], []]);
+  setStop(early.plan, early.at('13:28'), 'Stir', 'done');
+  assert.deepEqual(said(early.at('13:29')).filter((msg) => /hands/.test(msg)), []);
+  // Ticked as begun at 13:30, where the plan has it, it is.
+  const onTime = hamDay({}, [sauce]);
+  onTime.lateRoast();
+  setStop(onTime.plan, onTime.at('13:30'), 'Stir', 'started');
+  assert.deepEqual(said(onTime.at('13:31')), ['More hands-on jobs at 13:30 than the 1 cook can do: Glaze, Sauce']);
+
+  // The beans are trimmed for 10 minutes from 14:05 at the soonest, and the cook is shredding: no cook for them, said
+  // once, before the roast is late and after. They aren't counted with the shredding as well.
+  const short = hamDay({}, [sauce, ['Beans', '14:30', [['Trim', 'handsOn', 10, { earliestFrom: '14:05' }], ['Sit', 'rest', 10]]]]);
+  assert.deepEqual(said(short.at(null)), ['Not enough pairs of hands for Beans: trim between 14:05 and 14:10']);
+  short.lateRoast();
+  assert.deepEqual(said(short.at('12:10')), ['More hands-on jobs at 13:30 than the 1 cook can do: Glaze, Sauce', 'Not enough pairs of hands for Beans: trim between 14:05 and 14:10']);
+});
+
+test('what was said of a by-hand step where it was fitted isn\'t said of it once its part is put back', () => {
+  // The mixing can start from 13:07: at 13:10 it has no wiggle room. Put back to 13:30, it has 23 minutes of it.
+  const tight = hamDay({ earliestFrom: '13:07' });
+  assert.deepEqual([mixOf(tight.at(null)), said(tight.at(null))], ['13:10 from 13:07 no wiggle room', ['Glaze: mix has no wiggle room left. It has to start at 13:10 to fit around other hands-on jobs.']]);
+  tight.lateRoast();
+  assert.deepEqual([mixOf(tight.at('12:10')), said(tight.at('12:10'))], ['13:30 from 13:07', []]);
+
+  // A sauce is stirred from 13:00 to 13:20 and the mixing can start from 13:05: no cook for it at 13:10, and one at 13:30.
+  const busy = hamDay({ earliestFrom: '13:05' }, [['Sauce', '14:30', [['Stir', 'handsOn', 20], ['Stand', 'rest', 70]]]]);
+  assert.deepEqual([mixOf(busy.at(null)), said(busy.at(null))], ['13:10 from 13:05', ['Not enough pairs of hands for Glaze: mix between 13:05 and 13:10']]);
+  busy.lateRoast();
+  assert.deepEqual([mixOf(busy.at('12:10')), said(busy.at('12:10'))], ['13:30 from 13:05', []]);
+
+  // With beans trimmed by hand at 13:30 as well, the mixing is counted there, though it had no cook where it was fitted.
+  const beans = hamDay({ earliestFrom: '13:05' }, [['Sauce', '14:30', [['Stir', 'handsOn', 20], ['Stand', 'rest', 70]]], ['Beans', '14:30', [['Trim', 'handsOn', 10], ['Sit', 'rest', 50]]]]);
+  assert.deepEqual(said(beans.at(null)), ['Not enough pairs of hands for Glaze: mix between 13:05 and 13:10']);
+  beans.lateRoast();
+  assert.deepEqual(said(beans.at('12:10')), ['More hands-on jobs at 13:30 than the 1 cook can do: Glaze, Beans']);
+});
+
+test('a put-back by-hand step is shown with its window again, and has no wiggle room if it has none there', () => {
+  // From 13:27 the window is shut at 13:10, where the mixing follows the roast to. Back at 13:30 it is 3 minutes open.
+  const { plan, at, lateRoast } = hamDay({ earliestFrom: '13:27' });
+  assert.deepEqual([mixOf(at(null)), said(at(null))], ['13:10', []]);
+  lateRoast();
+  assert.deepEqual([mixOf(at('12:10')), said(at('12:10'))], ['13:30 from 13:27 no wiggle room', ['Glaze: mix has no wiggle room left. It has to start at 13:30 to fit around other hands-on jobs.']]);
+  // Ticked as begun at 13:28, there is nothing left to say about when it has to start.
+  setStop(plan, at('13:28'), 'Mix', 'started');
+  assert.deepEqual([times(at('13:29'), 'Mix'), said(at('13:29'))], [['Mix 13:28–13:38'], []]);
+});
+
 test('a step that hasn\'t begun is late only once its new time has passed and someone says it is still to do', () => {
   const { plan, at } = trifleDay();
   const chill = (P) => { const b = P.blocks.find((x) => x.step.id === 'Chill'); return [b.state, b.late, b.unconfirmed, hm(b.due)]; };
