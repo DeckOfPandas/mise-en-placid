@@ -299,7 +299,7 @@ export function project(plan, blocks, units, now, issue) {
     return { end: prevEnd, done: prevDone };
   };
 
-  const late = [], itemReady = new Map();
+  const late = [], itemReady = new Map(), ran = new Set(), back = new Map();
   for (const item of plan.items) {
     const serve = toMin(courseOf(plan, item.courseId)?.servedAt) ?? 0;
     const mine = units.filter((u) => u.item === item), fin = mine.find((u) => u.finish);
@@ -308,7 +308,6 @@ export function project(plan, blocks, units, now, issue) {
     // One that followed its step when the steps were fitted (fitHands) goes only as far as that step really went:
     // where the step has begun later than it was fitted, the part's plan goes back by as much, and never past where
     // it was timed. So it's projected after the part it's needed for; the rest keep the menu's order.
-    const ran = new Set(), back = new Map();
     const go = (u) => {
       if (ran.has(u)) return;
       ran.add(u);

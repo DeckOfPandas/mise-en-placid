@@ -12,7 +12,8 @@ const setWindow = (b) => { const from = toMin(b.step.earliestFrom); b.from = fro
 // A part needed for a step (`needing`, see timeBlocks) follows it: when the step is fitted sooner, or pushed sooner
 // by a later step of its part, every step of that part goes as much sooner, and its unit's `needed`, `ready` and
 // `start` with them; so do the parts needed for those steps. While every such step has a cook at its latest start
-// and stays there, steps are fitted exactly as if no part followed anything.
+// and stays there, steps are fitted exactly as if no part followed anything. A step that has begun is fitted like
+// any other: project() puts its parts back as far as it didn't really go.
 export function fitHands(plan, blocks, issue, ticks = {}) {
   const over = (b) => { const x = ticks[b.step.id]; return !!x && !x.assumed && (x.state === 'done' || (x.state === 'started' && x.startedAt !== b.start)); };
   const cooks = Math.max(1, +plan.cooks || 1);
