@@ -162,7 +162,7 @@ MIXES = """async ([text, long]) => {
         const shown = (sel) => [...col.querySelectorAll(sel)].filter((e) => !e.hidden && e.checkVisibility()), cards = shown('.ckcard, .ckq'), box = col.querySelector('.ckscroll'), end = box.lastElementChild.getBoundingClientRect().bottom + box.scrollTop;
         const cut = [...col.querySelectorAll('.problem, .why span:last-child, .time, .keep, .bubble p')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent);
         out.push({ name, over, slot, cards: cards.length, full: shown('.ckcard').length, queue: shown('.ckq').length, line: shown('button.ckmore').length, any: shown('.ckanybtn').length, ovens: shown('.ckoven').length,
-            past: end > innerHeight - 24 + .5, cut, trims: col.className.replace(/nowcol|more-\w+/g, '').trim() });
+            past: end > innerHeight - 24 + .5, cut, trims: col.className.replace(/nowcol|more-\\w+/g, '').trim() });
     }
     return out;
 }"""
@@ -235,7 +235,7 @@ OPENED = """() => {
     return { two: document.body.classList.contains('two'), cut: shown.filter((e) => box(e).bottom > foot).map((e) => e.className),
         serve: !!col.querySelector('.ckserve')?.checkVisibility(), notday: !!col.querySelector('.notday'),
         slot: [...(col.querySelector('.ckslot')?.children || [])].map((e) => e.classList[0]), cards: [...col.querySelectorAll('.ckcard')].filter((e) => !e.hidden).length,
-        scrolls: !!under && under.scrollHeight > under.clientHeight + 1, trims: col.className.replace(/nowcol|more-\w+/g, '').trim(),
+        scrolls: !!under && under.scrollHeight > under.clientHeight + 1, trims: col.className.replace(/nowcol|more-\\w+/g, '').trim(),
         fades: ['more-above', 'more-below'].filter((c) => col.classList.contains(c)) };
 }"""
 

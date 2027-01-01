@@ -44,7 +44,7 @@ Use the Christmas example fixture:
 - A step wanting crisping isn't put on a shelf that doesn't crisp when a crisping shelf is free.
 - `lastPlacement` keeps an unchanged plan's choices stable when the solver runs again.
 - A step whose kit is too tall for every shelf gives a "Nowhere fits" clash, not a crash.
-- The solver stays within its node budget and returns its best arrangement found (time a large synthetic plan; it must stay under about 200 ms on a laptop).
+- The solver stays within its node budget and returns its best arrangement found. The Christmas day computes in under 200 ms: the fastest of up to ten runs is held to that, so a busy machine doesn't fail it and a planner that has become slow does.
 
 ## Shelf setups and the maximum temperature (`model/setups.test.js`, `views/setups.test.js`)
 

@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from .conftest import ON_THE_DAY, ROOT, plan_of
+from .conftest import ON_THE_DAY, count_compute, plan_of
 
 SPAN = 140
 NOW = ON_THE_DAY.hour * 60 + ON_THE_DAY.minute
@@ -419,14 +419,11 @@ def test_no_flag_covers_another_flag_or_a_time_or_runs_off_the_axis_wherever_the
 
 def test_the_plan_is_not_worked_out_again_while_the_window_moves(app, calm):
     a = app(calm, at=ON_THE_DAY)
-    source = (ROOT / 'js/model/compute.js').read_text()
-    name = 'export function compute(doc, plan, clock, { budget = BUDGET, turn = TURN } = {}) {'
-    assert name in source
-    a.context.route('**/js/model/compute.js', lambda r: r.fulfill(
-        body=source.replace(name, name + ' globalThis.worked = (globalThis.worked || 0) + 1;'), content_type='text/javascript'))
+    count_compute(a.context)
     page = a.open('#cook')
     page.clock.run_for(50)
     home = lo(page)
+    assert page.evaluate('globalThis.worked') > 0, 'the count is of the compute() the page runs'
     page.evaluate('globalThis.worked = 0')
     drag(page, -300, 0, steps=30)
     x, y, _, _ = page.evaluate(TRACK)
