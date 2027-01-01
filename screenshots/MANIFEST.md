@@ -164,8 +164,8 @@ Every Plan, cook-mode, Food, Kitchen and kitchen sink shot has three more beside
 | `cook-finish-planned-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the calm day at 12:40 with the turkey in the oven: its "In the oven" card, as planned. |
 | `cook-finish-early-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same after five taps on "− 5 mins": the card says 25 mins early, the row says "ready at about", and the bar ends at 13:00 over a ghost of the plan's. |
 | `cook-finish-foot-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same from the row: a tap on its ready time opens the finish-time line at the foot of the timeline. |
-| `cook-early-question-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, 11:00 with the turkey's finish time set to 12:50, 35 mins early: Placido's question, with three answers. |
-| `cook-early-again-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same after "Decide later", at 11:05: he asks again, with the last chance to serve 35 mins earlier. |
+| `cook-early-question-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, 10:45 with the turkey's finish time set to 12:45, 40 mins early: Placido's question, with three answers. |
+| `cook-early-again-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same after "Decide later", at 11:00: he asks again, with the last chance to serve 40 mins earlier. |
 | `cook-early-cant-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, 12:52 with the turkey's finish time set to 13:10: no other step can move earlier, so he says so, with "OK". |
 | `cook-microwave-next-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, the same at 16:21: a 5 minute microwave step is the first Next card. |
 | `cook-gone-wrong-<size>-<scheme>.png` | 1366 | WebKit | as it opens | Cook mode, it's all gone wrong at 13:40, the board's own example. |

@@ -241,15 +241,15 @@ Decided on 30 December (issue 85).
 Decided on 31 December (issue 87). This is the estimate made while a step is still going. The cook sets it by hand. The oven probe will set the same time later, and that is not built yet. References: [Set finish time](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Finish), [Early roast: four cases](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Early) and, for the bar, option B on [On the timeline](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Timeline).
 
 - **Words for times, everywhere.** “Ready at 13:30” is the plan’s time. “Ready at about 13:05” is an estimate.
-- **Which steps.** An oven step that is Going, ticked or not confirmed. No other kind of step has a finish time yet.
-- **The control.** “Set finish time to”, then “− 5 mins”, the time in mono, and “+ 5 mins”. It starts on the plan’s time. The line under it reads “As planned”, “Planned 13:30 · 25 mins early” or “Planned 13:30 · 15 mins late”, and updates on every tap. It never goes earlier than now. The buttons say what the cook is setting; nothing else in the plan moves when they are tapped.
+- **Which steps.** An oven step that is Going, ticked or not confirmed. No other kind of step has a finish time yet. A first tap on a step that is not confirmed confirms it as Going.
+- **The control.** “Set finish time to”, then “− 5 mins”, the time in mono, and “+ 5 mins”. It starts on the plan’s time. The line under it reads “As planned”, “Planned 13:30 · 25 mins early” or “Planned 13:30 · 15 mins late”, and updates on every tap. It never goes earlier than now: “− 5 mins” is switched off when it would. A time put back to the plan’s own is no finish time. The buttons say what the cook is setting; nothing else in the plan moves when they are tapped.
 - **In the now column.** An “In the oven” block above Next, with a card for each oven step under way that takes 60 minutes or more: at most two, the one that finishes first on top. Each card has the step’s title, the control and its line.
 - **When the column is full,** the queue gives way first, down to one card, then the oven and wash-up line, then the “In the oven” cards from the second, then the last queue card. The full Next card always shows.
-- **On the row.** An oven step under way reads “Started 10:30 · ready at 13:30”. Once a time is set it reads “Started 10:30 · ready at about 13:05 · planned 13:30”. A tap on that time opens the same control at the foot of the timeline, as a tap on “Started” does.
-- **On the timeline.** The bar ends at the finish time. Where that is earlier than planned, the rest of the planned bar stays as a pale ghost.
+- **On the row.** An oven step under way reads “Started 10:30 · ready at 13:30”. Once a time is set it reads “Started 10:30 · ready at about 13:05 · planned 13:30”. A tap on that time opens the same control at the foot of the timeline, as a tap on “Started” does. With a finish time set, the row leaves out the oven and shelf, and “planned 13:30” goes on a second line where there isn’t room. A row that is late or broken says what is wrong and has no link; its sheet has the link. On Plan the row has the words only, and the link is in the step’s sheet. At the foot, the control takes the place of the “when” and Undo lines: a tap on it ends a pending Undo, and a tick closes it.
+- **On the timeline.** The bar ends at the finish time. Where that is earlier than planned, the rest of the planned bar stays as a pale ghost. The Key says “Pale end of a bar: planned until here, now ready sooner”.
 - **What follows without asking.** The step’s own end, the row that takes it out, its oven’s rows after it, and the start of a rest straight after it, as under “When a step finishes early”. No other step moves. For a finish time earlier than planned, no other step changes oven, shelf or kit either.
 - **A finish time later than planned** that the food can’t absorb makes the food late in the usual way: the broken box and “Placido, please fix this!”. A later time behaves in every way as a step that runs over, so Placido may choose another oven, shelf or kit for steps that haven’t begun, as he does today.
-- **Ticking the step Finished** ends the estimate: what really happened takes over.
+- **Ticking the step Finished** ends the estimate: what really happened takes over. If the finish time’s minute passes with no tick, the step is taken to have come out then, not confirmed.
 
 ### A roast that will be ready early
 
@@ -260,14 +260,14 @@ Decided on 31 December (issue 87). Reference: [Early roast: four cases](https://
 - **What he says first.** “The turkey will be ready at about 13:05, 25 mins early.” Then the facts: “It was planned to rest for 45 mins, and in theory holds for up to 60 mins.” Planned is the time from the step’s end to when the food is needed. The most is its resting minutes plus what it “can sit for”. A food with no resting step says “sit” in place of “rest”.
 - **The answers** are buttons, each with a title and a line. None is pink: every answer is fine, and Placido doesn’t push one.
   1. “Rest the turkey for longer than ideal”: “Still serve at 14:30. Turkey rests for 70 mins instead of 45.” Where the longer rest is within the most it holds, the title is “Rest the turkey for longer”.
-  2. “Serve 10 mins earlier”: “Serve at 14:20. Turkey rests for 60 mins instead of 45. 17 other steps move 10 mins sooner.” This is the smallest move that brings the rest back to the most it holds. It is offered only when the longer rest would pass that.
+  2. “Serve 10 mins earlier”: “Serve at 14:20. Turkey rests for 60 mins instead of 45. 17 other steps move 10 mins sooner.” This is the smallest move that brings the rest back to the most it holds. It is offered only when the longer rest would pass that, the move is 10 minutes or more, and it is at least 10 minutes short of the third answer.
   3. “Serve 25 mins earlier”: “Serve at 14:05. Turkey rests for 45 mins as planned. 17 other steps move 25 mins sooner.”
-- **Only answers that can happen.** Serving moves earlier under the rules of his fix: steps under way keep their times and nothing lands in the past. Where serving can move only part of the way, the largest move that works takes the third answer’s place, and the facts add “Other steps can move 10 mins earlier at most.” Where it can’t move at all, he tells and doesn’t ask: “Other steps can’t be moved earlier, so the turkey will need to rest for 70 mins rather than 45 mins, which is longer than the ideal maximum of 60 mins.”, with “OK”. The last clause is left off when the rest is within the most it holds.
+- **Only answers that can happen.** Serving moves earlier under the rules of his fix: steps under way keep their times and nothing lands in the past. Where serving can move only part of the way, the largest move that works takes the third answer’s place, and the facts add “Other steps can move 10 mins earlier at most.” That swap is made at the first asking only; afterwards an answer that can no longer happen drops out. Where it can’t move at all, he tells and doesn’t ask: “Other steps can’t be moved earlier, so the turkey will need to rest for 70 mins rather than 45 mins, which is longer than the ideal maximum of 60 mins.”, with “OK”. The last clause is left off when the rest is within the most it holds.
 - **“Decide later”** is a link under the answers, with a line: “Stays as the first answer for now. I’ll ask again at 12:50, the last chance to serve 25 mins earlier.” Not answering at all is the same as “Decide later”.
-- **He asks again** five minutes before the largest answer would be lost: “Last chance to serve 25 mins earlier.”, with the same facts and answers. Its “Decide later” line reads “The 25 mins answer goes. I’ll ask again at 13:05, the last chance to serve 10 mins earlier.” An answer that can no longer happen drops out. With no serving answer left he doesn’t ask again, and the roast rests for longer.
+- **He asks again** five minutes before the largest answer would be lost: “Last chance to serve 25 mins earlier.”, with the same facts and answers. Its “Decide later” line reads “The 25 mins answer goes. I’ll ask again at 13:05, the last chance to serve 10 mins earlier.” An answer that can no longer happen drops out. With no serving answer left he doesn’t ask again, and the roast rests for longer. He never asks again about an answer that isn’t on offer. If the first asking is already inside those five minutes, it has the “Last chance” headline.
 - **After an answer.** “Rest … for longer” moves nothing and closes the question. A serving answer moves the plan as his fix does, with the same Undo, and moved rows say “Was 14:30” while Undo shows. There is no preview before the answer, because three answers can’t share one: their lines say what moves.
-- **A new question** comes only if the finish time later moves 10 minutes or more from the one he asked about.
-- **“Check this” stays quiet.** Once Placido has asked about a food, “Resting too long” is not raised for it, whether his question is open, put off or answered: his bubble already says it. Where he hasn’t asked, it is raised as before.
+- **A new question** comes only if the finish time later moves 10 minutes or more from the one he asked about, once his question has been put off or answered. While it is open and unanswered, his bubble follows every change to the time.
+- **“Check this” stays quiet.** Once Placido has asked about a food, or is about to, “Resting too long” is not raised for it, whether his question is open, put off or answered: his bubble says it. That covers the 8 seconds before he asks. Where he doesn’t ask, as on Plan, it is raised as before.
 - **Not included:** an oven step with more cooking after it in its part, which shows its estimate while Placido asks nothing; steps that aren’t in an oven; the probe.
 
 **With the probe, later.** The probe fills in the same time, in the same places. Reference: [Later, with the probe](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Probe). It aims at the take-out temperature, at the lower edge of the range for the chosen doneness. Its five states read: “Ready at 13:30, as planned” while it is too early to say; “Ready at about 13:05” with “Between 12:55 and 13:20 · about 25 mins early”; “Ready at 13:04 to 13:08” with “Planned 13:30 · about 25 mins early”; “Take it out now”, which keeps “About 25 mins early”; and, when readings stop, “No reading for 4 mins. Last reading 52° at 12:36, about 25 mins ahead. Back to the plan: 13:30, but could be 13:05.”
@@ -287,6 +287,8 @@ Decided on 18 December. Shelves can move during a cook.
 - **Less than 2 minutes to move the shelves** between one food coming out and the next going in is flagged “Check this”. Setting the shelves, or moving them in an oven that has been off, takes no time: that row is due at the same minute as “turn on” or “turn the grill on”, and comes first. Changed on 27 December (issue 57): both were 5 minutes.
 - **Kitchen** gets a plain way to edit setups for now. Its layout is drawn with the rest of the Kitchen step, which must also make it plain which shelves stay put between setups: for now that rests on shelves sharing a name.
 - **Maximum temperature.** Each oven can have a maximum, as its own dial reads. Placido never puts a hotter step in it.
+
+**A new shelf’s name.** Shelves with the same name in two setups are the same place, so a new shelf never takes a name its oven already has: “Shelf”, then “Shelf 2”, “Shelf 3”. A shelf marked as staying put keeps its name in the new setup. Shelves already in a saved kitchen are not renamed. Decided on 31 December.
 
 ### Grill and microwave
 
@@ -341,7 +343,7 @@ Decided on 23 December. References: [Food page](https://claude.ai/artifact/JyHjo
 
 **Removing and naming a part,** decided on 30 December (issues 75 and 81).
 
-- “✕ Remove this part” is at the foot of every part’s steps, not only in its About. “Finish and serve” has “✕ Remove the finishing steps” in the same place. A food’s only part has neither: the food itself is removed.
+- “✕ Remove this part” is at the foot of every part’s steps, not only in its About. “Finish and serve” has “✕ Remove the finishing steps” in the same place. Both are on the left, straight after “+ Add a step”, and the food’s own removal is on the right, so that one isn’t taken for the other. A food’s only part has neither: the food itself is removed.
 - A tap on the “About the …” title in a part’s editor puts the cursor in its Name, with the name selected.
 
 ### A part needed for another part
@@ -357,6 +359,8 @@ Decided on 27 December (issue 58). Reference: [Needed for](https://claude.ai/art
 - **Not yet:** a step that waits for something in another food, such as gravy that needs the ham’s juices.
 
 * **The late card keeps saying what it is late for,** once the job has been answered “To do”: “Should have started 15:00. It will be 20 mins late for the sticky marmalade ham.” Both sentences are kept whole; on a short screen the column scrolls. Decided on 30 December (issue 96).
+
+**The part follows its step.** When a step that “can start early” is planned sooner to fit the cooks there are, a part needed for it, or for one of its reminders, moves sooner with it, and so does any part needed for that part. Steps that have begun stay where they are. Decided on 31 December (issue 97).
 
 ### Kitchen page
 
@@ -458,7 +462,7 @@ Raised by the code, and decided on 16 December:
 - **A step pushed into the past.** When a change to the plan, by hand or by Placido, puts a step that was not yet due into the past, that step is late and not started. Placido never proposes a fix that does this, and "Everything up to now went to plan" does not settle it.
 - **Loading does not switch plans.** The plan that is open stays open; "Switch to this plan" opens a loaded one. An untouched starter plan gives way to the file.
 
-Decided on 27 December and not built yet (issue 61):
+Decided on 27 December, all built (issue 61):
 
 - A step that is finished, or was started at another time, drops out of the check for more hands-on jobs than cooks.
 - A step started early is drawn where it happened. Built: its bar is at its real time, and its row keeps the plan’s time.

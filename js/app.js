@@ -7,7 +7,7 @@ import { COPY_KEY, printsOf, changedSince } from './model/copy.js';
 import { inIOSTab } from './model/device.js';
 import { compute, applyPicks, pin, kitOf, kitchenOf } from './model/compute.js';
 import { idOf, nowOf, useRealTime, rehearse, setStop, setWhen, whenOf, confirmAll, findTickable, finishOf, isMoment, stepFinish, tickCount } from './model/progress.js';
-import { answer, question, saidOf } from './model/early.js';
+import { answer, question, saidOf, hushRests } from './model/early.js';
 import { snapshot, restore } from './model/undo.js';
 import { proposeFix, applyFix, undoFix, refreshFix, nudgeReady } from './model/fix.js';
 import { holdStill, settle } from './model/moving.js';
@@ -148,9 +148,11 @@ function drawPage(settled) {
   edit.settleNeeds(plan);
   let P = compute(doc, plan, now);
   applyPicks(plan, P.picks);
-  // Asking is remembered in the plan, and once he has asked about a rest it's no longer "Resting too long".
+  // Asking is remembered in the plan, and once he has asked about a rest it's no longer "Resting too long". Nor is
+  // it in the 8 seconds before he asks, in cook mode, where he is about to.
   const was = JSON.stringify(plan), early = roastNow(plan, P, now);
   if (JSON.stringify(plan) !== was) P = compute(doc, plan, now);
+  if (isCook() && P.now != null) hushRests(P);
   drawn = { plan, P, early: early && saidOf(early, plan) };
   save();
   const unread = saved.original() != null;
@@ -1300,7 +1302,9 @@ addEventListener('hashchange', () => {
   urgent = new Set();
   clearTimeout(homeward);
   away = null;
+  // Nothing slides into a page just arrived at: its rows were last measured on another page, or in one column.
   release();
+  letGo = false;
   touched();
   cookLock();
   render();

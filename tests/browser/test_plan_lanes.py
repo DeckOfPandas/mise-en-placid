@@ -133,6 +133,7 @@ def test_nothing_overlaps_in_the_lanes_of_the_christmas_example(app, example, wi
             a.context.close()
 
 
+@pytest.mark.webkit_only
 @pytest.mark.parametrize('width', [1366, 820])
 @pytest.mark.parametrize('gap', [30, 15])
 @pytest.mark.parametrize('order', ['time', 'oven'])

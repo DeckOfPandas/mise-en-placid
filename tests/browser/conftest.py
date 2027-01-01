@@ -7,6 +7,8 @@ Runs in WebKit (the engine nearest Safari) and Chromium. Needs Playwright, which
     python3 -m pytest tests/browser/test_cook.py --engine webkit   one file in one engine, while working
     python3 -m pytest tests/browser -n 8 --lf               only what failed last time
 
+A test marked `webkit_only` is a sweep that runs in WebKit alone.
+
 Every test has its own context, server port and temp folder, so they run side by side: keep it so.
 """
 import copy
@@ -44,12 +46,17 @@ def count_compute(context):
     context.route('**/js/model/compute.js', lambda r: r.fulfill(body=body, content_type='text/javascript'))
 
 
+def pytest_configure(config):
+    config.addinivalue_line('markers', 'webkit_only: a sweep over many sizes whose sums are the same in any engine. It runs in WebKit, the engine '
+                            'nearest Safari, and is left out of Chromium to keep the suite inside its budget.')
+
+
 def pytest_collection_modifyitems(config, items):
-    """--engine webkit (or chromium) leaves the other engine's tests out."""
+    """--engine webkit (or chromium) leaves the other engine's tests out, and a test marked webkit_only never runs in
+    Chromium."""
     engine = config.getoption('engine')
-    if engine == 'both':
-        return
-    other = [i for i in items if getattr(i, 'callspec', None) and i.callspec.params.get('browser', engine) != engine]
+    of = lambda i: i.callspec.params.get('browser') if getattr(i, 'callspec', None) else None
+    other = [i for i in items if of(i) and ((engine != 'both' and of(i) != engine) or (of(i) != 'webkit' and i.get_closest_marker('webkit_only')))]
     if other:
         config.hook.pytest_deselected(items=other)
         items[:] = [i for i in items if i not in other]
