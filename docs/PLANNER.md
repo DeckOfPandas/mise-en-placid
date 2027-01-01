@@ -313,16 +313,18 @@ What Placido asks in cook mode once a finish time is well before the plan. Nothi
   - **Where the roast's unit is needed for a step,** section 6a fits that step afresh when serving moves, and it needn't go `m` minutes sooner. The answer's rest is then read from the tried plan: when the unit is needed there, less the roast's end. A move that leaves the rest no shorter than *now* is no answer, and nor is one that has the step before the roast is ready (the tried plan passes with a "won't be ready" to check).
 - **What he offers the first time** (`offersOf()`), found with the small placing budget and then tried with the whole of it:
   - the whole way, *early* minutes; or, where that fails, the largest move in 5s that passes (`atMost`)
-  - and before it, only where *now* > *most*: the smallest move in 5s that brings the wait to *most* or under. Where the roast's unit is needed for a step, that is the smallest move that passes and whose rest is *most* or under, looked for from 5 minutes up
+  - and before it, only where *now* > *most*: the smallest move in 5s that brings the wait to *most* or under, if that move is `APART` (10) or more and `APART` or more short of the first
+    - Where the roast's unit is needed for a step and a step of the plan can start early, what a move brings the wait to is known only by trying it: the smallest is then the first in 5s, from 5 up, whose tried plan passes and gives *most* or under. The same two conditions hold for it.
   - the same move twice is offered once; with none passing there are no answers (`none`)
 - **How many steps move:** `movedBetween()` on the plan before and the tried plan, less the roast's own chain, counted as `stepsText()` counts: the largest group that moves by the same amount.
-- **Last chance:** an answer's is the earliest new start among the steps it moves. He asks again `AHEAD` (5) minutes before the last chance of the largest serving answer on offer. An asking at or after that minute is itself the last chance for it.
+- **Last chance:** an answer's is the earliest new start among the steps it moves. He asks again `AHEAD` (5) minutes before the last chance of the largest serving answer on offer. An asking at or after that minute is itself the last chance for it. Only what is in `offers` is ever asked about again.
 - **What is remembered** (`asked`, on the step's tick, so a rehearsal has its own): the finish time he asked about, the moves offered, and then `later`, `again`, `gone` or `answer` (DATA_MODEL.md). `askAbout()` writes it, so it is called only where the question is shown.
   - He asks afresh when there is no memory, when the finish time is 10 minutes (`ASK_AFRESH`) or more from the one he asked about, or when it has moved at all while his question is open and unanswered.
   - Otherwise the remembered offers are tried again and those that no longer pass are left out; the largest-move substitution is made only at the first asking.
   - Answered, he says nothing. Put off, nothing until `again`; with no serving answer left, nothing more.
 - **An answer** (`answer()`): "rest" and "ok" write `answer` and move nothing. "later" writes `later`, the time to ask again and, at a last chance, the answer that goes. A serving answer writes `answer: "serve"` in the tried plan and applies it with `applyFix()`, so its Undo is a fix's Undo and puts the question back.
-- `project()` leaves "Resting too long" off a rest whose previous step's tick has `asked`, whatever is in it, and the tick keeps `asked` when the step is ticked done.
+- `project()` leaves "Resting too long" off a rest whose previous step's tick has `asked`, whatever is in it, and the tick keeps `asked` when the step is ticked done. Where it does raise it, the rest's block keeps the issue (`tooLong`).
+- **Before he has asked** (`hushRests()`): cook mode, on the day or rehearsing, takes that issue out of what it draws for the rest after every step `earlyOf()` has the facts of. Those are the steps he is about to ask about, whether in the 8 seconds or behind another question. Plan doesn't call it.
 
 ## 7. The Plan page's rows and Next strip
 

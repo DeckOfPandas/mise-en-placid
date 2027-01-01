@@ -193,6 +193,7 @@ export const STRINGS = {
   'key.task': 'Table and drinks jobs',
   'key.serveDot': 'A course goes on the table',
   'key.over': 'Running past serving',
+  'key.sooner': 'Pale end of a bar: planned until here, now ready sooner',
   'key.inOut': 'In at the arrow, out at the square',
   'key.check': 'Baste, turn or stir: tap the row',
   'key.early': 'Can be done early: any time from where the line starts',
@@ -466,9 +467,9 @@ export const STRINGS = {
   'finish.close': 'Close',
   'finish.minusLabel': 'Set the {food|within}’s finish time 5 minutes earlier',
   'finish.plusLabel': 'Set the {food|within}’s finish time 5 minutes later',
-  'finish.minusLabelPlural': 'Set the {food|within}’ finish time 5 minutes earlier', // temporary
-  'finish.plusLabelPlural': 'Set the {food|within}’ finish time 5 minutes later', // temporary
-  'finish.link': 'Ready at {at|time}. Set finish time', // temporary
+  'finish.minusLabelPlural': 'Set the {food|within}’ finish time 5 minutes earlier',
+  'finish.plusLabelPlural': 'Set the {food|within}’ finish time 5 minutes later',
+  'finish.link': 'Ready at {at|time}. Set finish time',
   'finish.readyAt': 'ready at {at|time}',
   'finish.readyAbout': 'ready at about {at|time}',
   'finish.planned': 'planned {at|time}',

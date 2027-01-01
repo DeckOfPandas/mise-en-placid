@@ -13,7 +13,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
 WAKE = "Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => Object.assign(new EventTarget(), { release: async () => {} }) } });"
-AT_11, AT_12_40, AT_12_52 = (ON_THE_DAY.replace(hour=h, minute=m) for h, m in ((11, 0), (12, 40), (12, 52)))
+AT_10_45, AT_11, AT_12_40, AT_12_52 = (ON_THE_DAY.replace(hour=h, minute=m) for h, m in ((10, 45), (11, 0), (12, 40), (12, 52)))
+# The turkey to be ready at 12:45, 40 minutes early, set at 10:45: the least early that has all three answers.
+FORTY = dict(setup=shots.finish_time(765, until=645), at=AT_10_45)
 MINUS, PLUS = '[data-act=finishstep][data-d="-1"]', '[data-act=finishstep][data-d="1"]'
 BUBBLE = '.ckslot [data-id=early]'
 # Each "In the oven" card that shows: its title, its time, its line, and whether "−" is off.
@@ -204,7 +206,7 @@ def test_a_steps_sheet_has_the_same_line_and_its_link_opens_the_control_on_plan_
     said.locator('[data-act=finish]').click()
     assert page.locator('#modal').is_hidden() and page.locator('#cookLast').evaluate(SAYS) == 'Turkey: set finish time to − 5 mins 13:05 + 5 mins 20 mins early Close'
     # On Plan the row says the same, the sheet has the link, and the control is in the bar at the foot of the page.
-    page.locator('#nowCol .ckpages a[href="#plan"]').click()
+    to_plan(page)
     plan_row = page.locator('#dayRows .drow.k-oven').first
     assert 'Started 10:25 · ready at about 13:05 · planned 13:25' in plan_row.evaluate(SAYS)
     plan_row.locator('.dmain').dispatch_event('click')
@@ -219,10 +221,10 @@ def test_a_steps_sheet_has_the_same_line_and_its_link_opens_the_control_on_plan_
 
 
 def test_placido_asks_eight_seconds_after_the_last_tap_and_not_before(cook):
-    a, page = cook(shots.the_day(until=660), at=AT_11)
+    a, page = cook(shots.the_day(until=645), at=AT_10_45)
     card = page.locator('.ckoven').first
-    for _ in range(7): card.locator(MINUS).click()
-    assert page.evaluate(CARDS)[0][1:3] == ['12:50', 'Planned 13:25 · 35 mins early'] and page.locator(BUBBLE).count() == 0
+    for _ in range(8): card.locator(MINUS).click()
+    assert page.evaluate(CARDS)[0][1:3] == ['12:45', 'Planned 13:25 · 40 mins early'] and page.locator(BUBBLE).count() == 0
     page.clock.run_for(7_000)
     assert page.locator(BUBBLE).count() == 0, 'seven seconds on'
     # Another tap starts the eight seconds again.
@@ -234,21 +236,23 @@ def test_placido_asks_eight_seconds_after_the_last_tap_and_not_before(cook):
     page.clock.run_for(1_500)
     page.evaluate(END_SLIDES)
     bubble = page.locator(BUBBLE)
-    assert bubble.locator('.head').evaluate(SAYS) == 'The turkey will be ready at about 12:50, 35 mins early.'
+    assert bubble.locator('.head').evaluate(SAYS) == 'The turkey will be ready at about 12:45, 40 mins early.'
     assert bubble.locator('.head + .d').evaluate(SAYS) == 'It was planned to rest for 45 mins, and in theory holds for up to 75 mins.'
     answers = bubble.locator('.earlyans')
-    assert [b.locator('b').evaluate(SAYS) for b in answers.all()] == ['Rest the turkey for longer than ideal', 'Serve 5 mins earlier', 'Serve 35 mins earlier']
-    assert answers.nth(0).locator('.d').evaluate(SAYS) == 'Still serve the main at 14:30. Turkey rests for 80 mins instead of 45.'
-    assert answers.nth(2).locator('.d').evaluate(SAYS).startswith('Serve the main at 13:55. Pudding moves to 15:55. Turkey rests for 45 mins as planned. ')
+    assert [b.locator('b').evaluate(SAYS) for b in answers.all()] == ['Rest the turkey for longer than ideal', 'Serve 10 mins earlier', 'Serve 40 mins earlier']
+    assert answers.nth(0).locator('.d').evaluate(SAYS) == 'Still serve the main at 14:30. Turkey rests for 85 mins instead of 45.'
+    assert answers.nth(1).locator('.d').evaluate(SAYS).startswith('Serve the main at 14:20. Pudding moves to 16:20. Turkey rests for 75 mins instead of 45. ')
+    assert answers.nth(2).locator('.d').evaluate(SAYS).startswith('Serve the main at 13:50. Pudding moves to 15:50. Turkey rests for 45 mins as planned. ')
     later = bubble.locator('.earlylater')
     assert later.locator('button').inner_text() == 'Decide later'
-    assert later.locator('.d').evaluate(SAYS) == 'Stays as the first answer for now. I’ll ask again at 11:05, the last chance to serve 35 mins earlier.'
-    assert saved_tick(a, page)['asked']['at'] == 12 * 60 + 50, 'what he asked about is saved with the plan'
+    assert later.locator('.d').evaluate(SAYS) == 'Stays as the first answer for now. I’ll ask again at 11:00, the last chance to serve 40 mins earlier.'
+    assert saved_tick(a, page)['asked'] == {'at': 12 * 60 + 45, 'offers': [10, 40]}, 'what he asked about is saved with the plan'
     # How it's drawn: the headline at 20 bold; each answer a whole outlined button, its title at 20 bold and its line
     # at 14; "Decide later" a pink-underlined link at 14 bold, 44 tall to tap. No answer is pink.
     ink, pink = page.evaluate(COLOUR, '--ink'), page.evaluate(COLOUR, '--pink')
-    head = bubble.locator('.head b').evaluate(LOOK)
+    head, time = bubble.locator('.head b').evaluate(LOOK), bubble.locator('.head .time').evaluate(LOOK)
     assert head['size'] == 20 and head['weight'] >= 700
+    assert time['mono'] and (time['size'], time['weight']) == (20, head['weight']), 'its time is in mono, and as bold as the words around it'
     wide = bubble.locator('.bubble').evaluate("(e) => e.clientWidth - parseFloat(getComputedStyle(e).paddingLeft) - parseFloat(getComputedStyle(e).paddingRight)")
     for b in answers.all():
         box, title, line = b.evaluate(LOOK), b.locator('b').evaluate(LOOK), b.locator('.d').evaluate(LOOK)
@@ -296,21 +300,21 @@ def test_rest_longer_closes_the_question_and_moves_nothing(cook):
 
 
 def test_a_serving_answer_moves_the_plan_as_make_it_so_does_and_undo_puts_it_back_and_asks_again(cook):
-    a, page = cook(shots.finish_time(770, until=660), at=AT_11)
+    a, page = cook(**FORTY)
     served = lambda: {c['name']: c['servedAt'] for c in plan_of(json.loads(a.saved(page)))['courses']}
     dues = lambda: dict(page.locator('.ckrow').evaluate_all('(rows) => rows.map((r) => [r.dataset.id, +r.dataset.due])'))
     assert served() == {'Main': '14:30', 'Pudding': '16:30'}
     before = dues()
-    page.locator(BUBBLE).locator('[data-which="35"]').click()
-    assert page.locator(BUBBLE).count() == 0 and served() == {'Main': '13:55', 'Pudding': '15:55'}
+    page.locator(BUBBLE).locator('[data-which="40"]').click()
+    assert page.locator(BUBBLE).count() == 0 and served() == {'Main': '13:50', 'Pudding': '15:50'}
     last = page.locator('#cookLast')
-    assert 'Placido’s fix is in. Main at 13:55' in last.evaluate(SAYS) and last.locator('[data-act=undo]').count() == 1
+    assert 'Placido’s fix is in. Main at 13:50' in last.evaluate(SAYS) and last.locator('[data-act=undo]').count() == 1
     after = dues()
-    moved = [id for id in before if id in after and after[id] == before[id] - 35]
+    moved = [id for id in before if id in after and after[id] == before[id] - 40]
     assert len(moved) >= 20 and all(after[id] <= before[id] for id in before if id in after), 'nothing moves later'
     assert page.locator('.ckrow .d', has_text='Was ').count() >= 10, 'moved rows say when they were'
-    assert page.locator('.ckserve').evaluate(SAYS) == 'Main on the table 13:55'
-    # The turkey itself hasn't moved, and its rest ends 35 minutes sooner with the meal.
+    assert page.locator('.ckserve').evaluate(SAYS) == 'Main on the table 13:50'
+    # The turkey itself hasn't moved, and its rest ends 40 minutes sooner with the meal.
     id = turkey(json.loads(a.saved(page)))
     assert after[id] == before[id] and saved_tick(a, page)['asked']['answer'] == 'serve'
     # No preview came first: there was nothing to say yes or no to.
@@ -324,29 +328,49 @@ def test_a_serving_answer_moves_the_plan_as_make_it_so_does_and_undo_puts_it_bac
 
 
 def test_decide_later_closes_the_bubble_and_he_asks_again_five_minutes_before_the_last_chance(cook):
-    a, page = cook(shots.finish_time(770, until=660), at=AT_11)
+    a, page = cook(**FORTY)
     served = lambda: {c['name']: c['servedAt'] for c in plan_of(json.loads(a.saved(page)))['courses']}
     page.locator(BUBBLE).locator('[data-which=later]').click()
     assert page.locator(BUBBLE).count() == 0 and served() == {'Main': '14:30', 'Pudding': '16:30'}
     asked = saved_tick(a, page)['asked']
-    assert asked['later'] is True and asked['again'] == 11 * 60 + 5
+    assert asked['later'] is True and asked['again'] == 11 * 60
     # Nothing until then, across a reload.
-    page.clock.run_for(4 * 60_000)
+    page.clock.run_for(14 * 60_000)
     page.reload()
     page.wait_for_selector('.ckcard')
-    assert page.locator('.cc').inner_text().replace('\n', '') == '11:04' and page.locator(BUBBLE).count() == 0
+    assert page.locator('.cc').inner_text().replace('\n', '') == '10:59' and page.locator(BUBBLE).count() == 0
     page.clock.run_for(60_000)
     bubble = page.locator(BUBBLE)
     bubble.wait_for()
-    assert bubble.locator('.head').evaluate(SAYS) == 'Last chance to serve 35 mins earlier.'
-    assert bubble.locator('.head + .d').evaluate(SAYS) == 'The turkey will be ready at about 12:50, 35 mins early. It was planned to rest for 45 mins, and in theory holds for up to 75 mins.'
-    assert [b.locator('b').evaluate(SAYS) for b in bubble.locator('.earlyans').all()] == ['Rest the turkey for longer than ideal', 'Serve 5 mins earlier', 'Serve 35 mins earlier']
-    assert bubble.locator('.earlylater .d').evaluate(SAYS) == 'The 35 mins answer goes. I’ll ask again at 11:35, the last chance to serve 5 mins earlier.'
-    # Put off again, the 35 minute answer has gone when he next asks.
+    assert bubble.locator('.head').evaluate(SAYS) == 'Last chance to serve 40 mins earlier.'
+    assert bubble.locator('.head + .d').evaluate(SAYS) == 'The turkey will be ready at about 12:45, 40 mins early. It was planned to rest for 45 mins, and in theory holds for up to 75 mins.'
+    assert [b.locator('b').evaluate(SAYS) for b in bubble.locator('.earlyans').all()] == ['Rest the turkey for longer than ideal', 'Serve 10 mins earlier', 'Serve 40 mins earlier']
+    assert bubble.locator('.earlylater .d').evaluate(SAYS) == 'The 40 mins answer goes. I’ll ask again at 11:30, the last chance to serve 10 mins earlier.'
+    # Put off again, the 40 minute answer has gone when he next asks.
     bubble.locator('[data-which=later]').click()
     page.clock.run_for(31 * 60_000)
     bubble.wait_for()
-    assert [b.locator('b').evaluate(SAYS) for b in bubble.locator('.earlyans').all()] == ['Rest the turkey for longer than ideal', 'Serve 5 mins earlier']
+    assert [b.locator('b').evaluate(SAYS) for b in bubble.locator('.earlyans').all()] == ['Rest the turkey for longer than ideal', 'Serve 10 mins earlier']
+
+
+def test_a_move_under_ten_minutes_is_not_offered_and_he_never_asks_again_about_it(cook):
+    # 35 minutes early, the turkey would wait 80 and holds for 75: a move of 5 would do, and isn't offered.
+    a, page = cook(shots.finish_time(770, until=660), at=AT_11)
+    bubble = page.locator(BUBBLE)
+    assert [b.locator('b').evaluate(SAYS) for b in bubble.locator('.earlyans').all()] == ['Rest the turkey for longer than ideal', 'Serve 35 mins earlier']
+    assert bubble.locator('.earlylater .d').evaluate(SAYS) == 'Stays as the first answer for now. I’ll ask again at 11:05, the last chance to serve 35 mins earlier.'
+    bubble.locator('[data-which=later]').click()
+    page.clock.run_for(5 * 60_000)
+    bubble.wait_for()
+    assert bubble.locator('.head').evaluate(SAYS) == 'Last chance to serve 35 mins earlier.'
+    assert bubble.locator('.earlylater .d').evaluate(SAYS) == 'The 35 mins answer goes, and the turkey rests for longer.'
+    bubble.locator('[data-which=later]').click()
+    asked = saved_tick(a, page)['asked']
+    assert asked['offers'] == [35] and asked['gone'] == 35 and 'again' not in asked
+    # He has nothing left to ask about, for the rest of the roast.
+    for _ in range(4):
+        page.clock.run_for(15 * 60_000)
+        assert page.locator(BUBBLE).count() == 0, page.locator('.cc').inner_text()
 
 
 def test_where_serving_cannot_move_he_says_so_with_ok(cook):
@@ -461,3 +485,120 @@ def test_when_the_column_is_full_the_queue_goes_down_to_one_card_then_the_line_t
     if shows == 2: assert seen['queue'] >= 1 and not seen['over']
     if shows == 1: assert seen['first'] and seen['queue'] == 1 and seen['line'] == 0, 'the second card goes before the first, and only after the line'
     if shows == 0: assert seen['line'] == 0 and seen['queue'] <= 1
+
+
+# How many badges the row of the turkey's rest has: one where it's "Check this".
+REST_BADGE = "() => [...document.querySelectorAll('.ckrow')].filter((r) => r.querySelector('.cktitle').innerText.includes('Turkey: rest')).map((r) => r.querySelectorAll('.cktitle .badge').length)"
+
+
+def test_resting_too_long_is_quiet_in_the_eight_seconds_before_he_asks_and_shows_on_plan(cook):
+    a, page = cook(shots.the_day(until=645), at=AT_10_45)
+    assert page.evaluate(REST_BADGE) == [0]
+    card = page.locator('.ckoven').first
+    for _ in range(8): card.locator(MINUS).click()
+    page.clock.run_for(3_000)
+    # He is about to ask, and hasn't: the rest's row has no "Check this", and nor has its sheet.
+    assert page.locator(BUBBLE).count() == 0 and 'asked' not in saved_tick(a, page)
+    assert page.evaluate(REST_BADGE) == [0]
+    # Plan, where he doesn't ask, says it as before.
+    to_plan(page)
+    rest = page.locator('#dayRows .drow', has_text='Rest under foil').first
+    assert rest.locator('.badge').count() == 1 and 'asked' not in saved_tick(a, page)
+    rest.locator('.dmain').dispatch_event('click')
+    assert 'Turkey is ready 40 mins before it’s needed but only holds for 30' in page.locator('#modalBox').inner_text().replace("'", '’')
+    page.keyboard.press('Escape')
+    # Back in cook mode he asks, and from then on Plan is quiet too.
+    page.locator('nav.tabs a[href="#cook"]').click()
+    page.locator(BUBBLE).wait_for()
+    assert page.evaluate(REST_BADGE) == [0] and saved_tick(a, page)['asked']['at'] == 12 * 60 + 45
+    to_plan(page)
+    assert page.locator('#dayRows .drow', has_text='Rest under foil').first.locator('.badge').count() == 0
+
+
+# Where the two parts of a row's line are, and its dot: [the second part is under the first, the dot shows].
+TWO = """(d) => { const [a, b] = d.querySelectorAll(':scope > .keep'), dot = d.querySelector('.dot').getBoundingClientRect(), box = d.getBoundingClientRect(), first = a.getBoundingClientRect(), second = b.getBoundingClientRect();
+    const under = second.top >= first.bottom - 1;
+    return { under, shows: dot.left >= box.left - .5 && dot.right <= box.right + .5, starts: Math.round(second.left - box.left), gap: Math.round((second.left - first.right) * 10) / 10, dot: Math.round(dot.width * 10) / 10 }; }"""
+
+
+@pytest.mark.parametrize('size, under', [((1366, 1024), True), ((390, 844), True), ((680, 900), False)])
+def test_the_plans_time_on_a_line_of_its_own_has_no_dot_before_it(cook, size, under):
+    a, page = cook(shots.finish_time(780, until=shots.NOON_40), at=AT_12_40, size=size)
+    line = page.locator('.ckrow:has([data-act=finish]) .d.two').first
+    assert line.evaluate(SAYS) == 'Started 10:25 · ready at about 13:00 · planned 13:25'
+    two = line.evaluate(TWO)
+    assert two['under'] is under
+    if under:
+        # It starts the line, flush with the line above, and its dot is outside the line, where nothing is drawn.
+        assert not two['shows'] and two['starts'] == 0
+        assert line.evaluate("(d) => getComputedStyle(d).overflowX") == 'clip'
+    else:
+        # On one line the dot is between the two, in a gap as wide as " · " is everywhere else.
+        sep = line.evaluate("(d) => { const s = document.createElement('span'); s.style.whiteSpace = 'pre'; s.textContent = ' · '; d.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; }")
+        assert two['shows'] and abs(two['gap'] - sep) <= .5 and abs(two['dot'] - sep) <= .5
+
+
+def to_plan(page):
+    """Plan, once it is drawn: a tap on its link changes the page a moment later."""
+    page.locator('#nowCol .ckpages a[href="#plan"]').click()
+    page.wait_for_function("document.body.dataset.view === 'plan'")
+
+
+# For each ready time in the list: how many points of the titles near it a tap there lands on it, how tall its own
+# room to tap is, and how far into the row below that goes.
+TAPS = """() => [...document.querySelectorAll('.ckrow .whenlink[data-act=finish]')].map((a) => { a.scrollIntoView({ block: 'center' });
+    const row = a.closest('.ckrow'), b = a.getBoundingClientRect(), end = row.getBoundingClientRect().bottom, on = (x, y) => document.elementFromPoint(x, y);
+    const titles = [...document.querySelectorAll('.ckrow .cktitle')].map((t) => t.getBoundingClientRect()).filter((t) => t.bottom > b.top - 40 && t.top < end + 40);
+    let over = 0, tall = 0, into = 0;
+    for (const t of titles) for (let x = Math.max(b.left - 12, t.left + .5); x <= Math.min(b.right + 12, t.right - .5); x += 2) for (let y = t.top + .5; y < t.bottom; y += 1) if (on(x, y) === a) over++;
+    for (let y = b.top - 20; y < end + 40; y += .5) if (on((b.left + b.right) / 2, y) === a) { tall += .5; if (y >= end) into += .5; }
+    return { name: row.querySelector('.cktitle').innerText.trim(), over, tall, into, wide: Math.round(b.width) }; })"""
+IPADS = [(1366, 1024), (1024, 1366)]
+
+
+@pytest.mark.parametrize('size', [*IPADS, (820, 1180), (390, 844)])
+def test_a_ready_times_room_to_tap_covers_no_title_and_a_tap_on_the_title_opens_the_sheet(cook, size):
+    a, page = cook(shots.the_day(), size=size)
+    taps = page.evaluate(TAPS)
+    assert len(taps) >= 2, 'the turkey and the potatoes are both in'
+    for tap in taps:
+        assert tap['over'] == 0, f"{tap['name']}: its ready time takes taps meant for a title"
+        assert tap['tall'] >= (35 if size in IPADS else 24), f"{tap['name']}: {tap['tall']} px tall to tap"
+        assert tap['into'] <= (0 if size[0] < 700 else 5), f"{tap['name']}: {tap['into']} px into the row below"
+    # A tap on the title, right above the ready time, opens the step's sheet and not the finish-time line.
+    row = page.locator('.ckrow:has([data-act=finish])').first
+    row.evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+    link, title = row.locator('[data-act=finish]').bounding_box(), row.locator('.cktitle').bounding_box()
+    page.mouse.click(link['x'] + link['width'] / 2, title['y'] + title['height'] - 2)
+    assert page.locator('#modal').is_visible() and page.locator('#cookLast [data-act=finishstep]').count() == 0
+    page.keyboard.press('Escape')
+    # And a tap on the time itself, or just under it, still opens the line.
+    link = row.locator('[data-act=finish]').bounding_box()
+    page.mouse.click(link['x'] + link['width'] / 2, link['y'] + link['height'] + 4)
+    assert page.locator('#modal').is_hidden() and page.locator('#cookLast [data-act=finishstep]').count() == 2
+
+
+@pytest.mark.parametrize('size', [*IPADS, (820, 1180)])
+def test_beside_the_stops_a_ready_times_room_to_tap_goes_5_px_into_the_row_below_and_that_rows_title_stays_over_it(cook, size):
+    """With a finish time set the row's line is two lines, and the room is 44 px tall. At 820 wide the title below is
+    on two lines and starts 2 px into its row: inside the 5."""
+    a, page = cook(shots.finish_time(785, until=shots.NOON_40), at=AT_12_40, size=size)
+    tap, = page.evaluate(TAPS)
+    assert tap['over'] == 0 and tap['into'] <= 5
+    if size in IPADS: assert tap['into'] >= 4.5 and tap['tall'] >= 43.5, f"{tap['tall']} px tall to tap, {tap['into']} into the row below"
+    row = page.locator('.ckrow:has([data-act=finish])')
+    below = page.locator('.ckrow:has([data-act=finish]) + .ckrow')
+    link, end = row.locator('[data-act=finish]').bounding_box(), row.evaluate('(e) => e.getBoundingClientRect().bottom')
+    x, title = link['x'] + link['width'] / 2, below.locator('.cktitle').bounding_box()
+    assert title['x'] < x < title['x'] + title['width'], 'the title below runs under the time'
+    assert size in IPADS or (title['y'] - end < 3 and tap['into'] >= title['y'] - end - 1), 'at 820 the room ends where that title starts'
+    # Its stops are not under the time, and its title, wherever that starts, opens its own sheet.
+    stops = below.locator('.stops').bounding_box()
+    assert not stops['x'] - 8 < x < stops['x'] + stops['width'] + 8
+    page.mouse.click(x, title['y'] + 1)
+    assert page.locator('#modal').is_visible() and below.locator('.cktitle').inner_text().strip() in page.locator('#modalTitle').inner_text()
+    page.keyboard.press('Escape')
+    # Just inside the row below, over no title, a tap is still the ready time's.
+    if title['y'] - end > 4:
+        page.mouse.click(x, end + 3)
+        assert page.locator('#modal').is_hidden() and page.locator('#cookLast [data-act=finishstep]').count() == 2

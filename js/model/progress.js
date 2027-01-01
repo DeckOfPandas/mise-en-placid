@@ -297,7 +297,7 @@ export function project(plan, blocks, units, now, issue) {
         Object.assign(b, { until, own, dur: d(e.state === 'started' ? ps : due) });
         // The food now waits for as long as the rest could have been shorter, on top of what its part allows for.
         const waits = d(ps) - own + b.unit.readyEarlyMins;
-        if (b === chain.at(-1) && e.state !== 'done' && !asked && waits - b.unit.holdMins >= HELD_OVER) issue('warn', t('issue.heldTooLong', { unit: b.unit.full, early: waits, hold: b.unit.holdMins }), [b.key]);
+        if (b === chain.at(-1) && e.state !== 'done' && !asked && waits - b.unit.holdMins >= HELD_OVER) b.tooLong = issue('warn', t('issue.heldTooLong', { unit: b.unit.full, early: waits, hold: b.unit.holdMins }), [b.key]);
       }
       early = (ends != null || (e.state === 'done' && !e.implicit && !e.settled)) && pe < (longer ? until : (x?.due ?? due) + own);
       asked = !!x?.asked;

@@ -467,12 +467,12 @@ function lineOf(r, status, { was, stays, oven }) {
 // A row's line of detail. Its links come first and are never cut: a time someone gave, which changes it, and the
 // time an oven step will be ready, which sets it, each with room around it to tap. The rest may be cut to the line.
 // With a finish time set the line says the plan's time too, and nothing else: that is never cut, and where the two
-// don't fit on a line it goes under (`two`).
+// don't fit on a line it goes under (`two`), without the dot that parts them (`dot`).
 const twoLines = (r) => !!r.finish?.set && r.state === 'started';
 function detailHTML(says, r) {
   const end = Math.max(says.lastIndexOf('\u0002'), says.lastIndexOf('\u0004')) + 1, lead = says.slice(0, end), rest = says.slice(end);
   const link = lead && `<span class="keep">${readyLink(whenLink(esc(lead), r.tick, r.said ? t('when.' + r.said.state, { at: r.said.at }) : ''), r.tick, r.finish?.at)}${rest.startsWith(' ') ? ' ' : ''}</span>`;
-  if (link && twoLines(r)) return `${link.replace(/ <\/span>$/, '</span>')} <span class="keep">${esc(rest.trim())}</span>`;
+  if (link && twoLines(r)) return `${link.replace(/ <\/span>$/, '</span>')}<span class="keep"><span class="dot"> · </span>${esc(rest.trim().replace(/^· /, ''))}</span>`;
   return link + (rest.trim() ? cuttable(rest.trimStart()) : '');
 }
 

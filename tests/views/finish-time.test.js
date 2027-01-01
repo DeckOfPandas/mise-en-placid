@@ -102,8 +102,9 @@ test('the row of an oven step that’s going says when it will be ready, and tha
   d.finishAt('12:30', '13:05');
   const set = rowOf(d.plan, d.at('12:30'), 'Turkey: roast');
   assert.match(text(set), /Turkey: roast Started 10:30 · ready at about 13:05 · planned 13:30$/);
-  // The plan's time is kept whole, and goes under the rest where the line can't hold both.
-  assert.match(set, /<span class="d two"><span class="keep">Started .*data-act="finish" data-id="Roast" aria-label="Ready at 13:05\. Set finish time">13:05<\/button><\/span> <span class="keep">· planned 13:30<\/span><\/span>/);
+  // The plan's time is kept whole, and goes under the rest where the line can't hold both. Its dot is a thing of
+  // its own, for the page to leave out where the plan's time starts a line.
+  assert.match(set, /<span class="d two"><span class="keep">Started .*data-act="finish" data-id="Roast" aria-label="Ready at 13:05\. Set finish time">13:05<\/button><\/span><span class="keep"><span class="dot"> · <\/span>planned 13:30<\/span><\/span>/);
   // Not confirmed, it has no start to say, and still has the link.
   const assumed = roastDay(), P = assumed.at('11:00');
   assert.match(text(rowOf(assumed.plan, P, 'Turkey: roast')), /Turkey: roast Ready at 13:30 · Main oven/);

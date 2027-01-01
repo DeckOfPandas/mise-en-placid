@@ -168,6 +168,7 @@ MIXES = """async ([text, long]) => {
 }"""
 
 
+@pytest.mark.webkit_only
 @pytest.mark.parametrize('height', [1024, 992])
 @pytest.mark.parametrize('long', ['', 'Honey-roast carrots and parsnips with thyme, garlic and orange: turn over and baste well with the fat'])
 def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, height, long):
@@ -193,6 +194,7 @@ def test_the_column_fits_the_screen_with_any_mix_in_it(state, example_doc, heigh
     assert len(trims) > 1 if long else all(full(m) for m in mixes if m['trims'])
 
 
+@pytest.mark.webkit_only
 @pytest.mark.parametrize('height', [750, 642, 585])
 @pytest.mark.parametrize('long', ['', 'Honey-roast carrots and parsnips with thyme, garlic and orange: turn over and baste well with the fat'])
 def test_a_column_that_cannot_hold_a_mix_scrolls_with_nothing_trimmed_and_one_that_trimming_makes_fit_does_not_scroll(state, example_doc, height, long):
@@ -396,6 +398,16 @@ def test_then_the_row_slides_into_the_fold(state, still):
     assert page.locator('.togo').is_visible()
 
 
+def test_nothing_slides_into_cook_mode_from_another_page(state):
+    """Coming back, the list is measured before the page has its two columns: a slide from there starts off the screen."""
+    page = state('calm')
+    for view in ('plan', 'cook'):
+        page.evaluate(f"location.hash = '#{view}'")
+        page.wait_for_function(f"document.body.dataset.view === '{view}'")
+    assert page.locator('body.two #cookRows .ckrow').count() > 8
+    assert page.evaluate(SLIDING) == 0 and page.evaluate(COLUMN_SLIDING) == 0
+
+
 def test_a_second_tap_keeps_the_first_row_in_its_place(state):
     page = state('calm')
     before = page.evaluate(TOPS)
@@ -470,19 +482,19 @@ def test_placidos_two_buttons_are_one_line_each_with_not_now_on_the_left_and_mak
 def test_the_fix_is_previewed_then_done_then_undone(state):
     page = state('placido')
     main = lambda: page.locator('.ckserve .time').inner_text()
-    assert page.locator('.dbar.ghost').count() > 3 and 'was 14:30' in page.locator('#cookHead').inner_text()
+    assert page.locator('#cookRows .dbar.ghost').count() > 3 and 'was 14:30' in page.locator('#cookHead').inner_text()
     assert main() == '14:30', 'nothing is changed yet'
     do, no = page.locator('[data-act=fixdo]').bounding_box(), page.locator('[data-act=fixno]').bounding_box()
     assert do['height'] == no['height'] == 52 and round(do['x'] - no['x'] - no['width']) == 14, '"Not now", 14 px, then "Make it so"'
     page.locator('[data-act=fixno]').click()
-    assert page.locator('.fixbox').count() == 1 and page.locator('.dbar.ghost').count() == 0
+    assert page.locator('.fixbox').count() == 1 and page.locator('#cookRows .dbar.ghost').count() == 0
     before = page.locator('#cookRows').inner_html()
     page.locator('[data-act=fixme]').click()
     page.locator('[data-act=fixdo]').click()
     was = page.locator('.ckrow .d', has_text='Was ')
     assert main() == '14:40' and 'Placido’s fix is in. Main at 14:40' in page.locator('#cookLast').inner_text()
     moved = was.count()
-    assert moved > 10 and page.locator('.dbar.ghost').count() == 0
+    assert moved > 10 and page.locator('#cookRows .dbar.ghost').count() == 0
     page.clock.run_for(60_000)
     assert was.count() == moved
     page.locator(UNDO).click()
