@@ -1,25 +1,38 @@
-"""Where the focus is once something is removed, on Food and on Kitchen: on the nearest thing left of its kind, or on
-the "+ Add" button for that kind, and always on a button. A field would bring up the keyboard on an iPad."""
+"""Where the focus is once something is removed, on Food, Kitchen and Save: on the nearest thing left of its kind, or
+on the "+ Add" button for that kind, always on a button and always on the screen. A field would bring up the keyboard
+on an iPad. Enter held on "Remove" until it repeats removes one thing and presses nothing else."""
+import copy
+
 import pytest
 
-from .conftest import plan_of
+from .conftest import KEY, plan_of
 from .test_kitchen import four_setups
 
-ACTIVE = """() => { const a = document.activeElement; return { tag: a.tagName, id: a.id, act: a.dataset.act, kind: a.dataset.kind, did: a.dataset.id,
-    owner: a.dataset.owner, oven: a.dataset.oven, chosen: a.getAttribute('aria-selected') }; }"""
+ACTIVE = """() => { const a = document.activeElement, b = a.getBoundingClientRect(); return { tag: a.tagName, id: a.id, act: a.dataset.act,
+    kind: a.dataset.kind, did: a.dataset.id, owner: a.dataset.owner, oven: a.dataset.oven, chosen: a.getAttribute('aria-selected'),
+    seen: b.top >= 0 && b.bottom <= innerHeight, top: b.top, asking: !document.querySelector('#modal').hidden }; }"""
 IDS = '(els) => els.map((e) => e.dataset.id)'
 
 
 @pytest.fixture
 def removed():
     """Remove what a button removes, through the box that asks first: what has the focus after it, as the values
-    of these keys of ACTIVE."""
-    def remove(page, button, *keys):
-        button.click()
-        page.locator('#modalBox [data-act=delyes]').click()
-        page.clock.run_for(50)
+    of these keys of ACTIVE. held: by Enter, held on "Remove" for three repeats. A key that is down and goes down
+    again is a repeat."""
+    def remove(page, button, *keys, held=False):
+        if held:
+            button.focus()
+            page.keyboard.press('Enter')
+            page.locator('#modalBox [data-act=delyes]').focus()
+            for _ in range(4):
+                page.keyboard.down('Enter')
+            page.keyboard.up('Enter')
+        else:
+            button.click()
+            page.locator('#modalBox [data-act=delyes]').click()
         now = page.evaluate(ACTIVE)
         assert now['tag'] == 'BUTTON', f'the focus is on a button, neither lost nor in a field: {now}'
+        assert now['seen'] and not now['asking'], f'what has the focus is on the screen, and the box that asks is shut: {now}'
         return tuple(now[k] for k in keys or ('act', 'kind', 'did'))
     return remove
 
@@ -33,6 +46,8 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     by_hand = next(s for s in turkey['parts'][0]['steps'] if s['kind'] == 'handsOn')
     by_hand['reminders'] = [{'id': 'left', 'label': 'Wash hands', 'afterMins': 5, 'everyMins': None}]
     calm['ui']['openItems'] = {potatoes['id']: True, turkey['id']: True}
+    # The last plan, which is the one shown once the others are removed: the calm day with one food, and that open.
+    calm['plans'][-1] = {**copy.deepcopy(plan), 'id': 'one', 'name': 'One food', 'items': [copy.deepcopy(turkey)]}
     a = app(calm)
     page = a.open('#food')
     row = lambda id: page.locator(f'.prow[data-kind=step][data-id="{id}"]')
@@ -48,11 +63,17 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     row(steps[0]).click()
     assert removed(page, step) == ('open', 'step', steps[2])
     row(steps[2]).click()
-    assert removed(page, step, 'act', 'owner') == ('addstep', part), 'no step left'
+    # With Enter held, the repeats don't press "+ Add a step": no step is added and none is open.
+    assert removed(page, step, 'act', 'owner', held=True) == ('addstep', part), 'no step left'
+    assert page.locator(f'.prow[data-kind=step][data-id="{steps[2]}"]').count() == 0 and page.locator('.editor').count() == 0
 
-    # A reminder: "+ Add a reminder" whichever went, so that no field has the focus.
+    # A reminder: "+ Add a reminder" whichever went, so that no field has the focus. With Enter held, one reminder
+    # goes and the repeats add none. The next press of Enter is a press of its own, and adds one.
     row(roast['id']).click()
     assert reminder.count() == 2
+    assert removed(page, reminder.first, 'act', 'did', held=True) == ('addreminder', roast['id']) and reminder.count() == 1
+    page.keyboard.press('Enter')
+    assert reminder.count() == 2 and page.evaluate(ACTIVE)['act'] == 'addreminder'
     assert removed(page, reminder.first, 'act', 'did') == ('addreminder', roast['id']), 'with a reminder after it'
     assert removed(page, reminder.first, 'act', 'did') == ('addreminder', roast['id']), 'the only one'
     assert reminder.count() == 0
@@ -82,7 +103,8 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     jobs = page.locator('[data-act=del][data-kind=job]').evaluate_all(IDS)
     job = lambda id: page.locator(f'[data-act=del][data-kind=job][data-id="{id}"]')
     assert len(jobs) == 5
-    assert removed(page, job(jobs[0])) == ('del', 'job', jobs[1])
+    # With Enter held, the repeats don't press the next row's removal: the box doesn't open again, and four are left.
+    assert removed(page, job(jobs[0]), held=True) == ('del', 'job', jobs[1]) and page.locator('[data-act=del][data-kind=job]').count() == 4
     assert removed(page, job(jobs[4])) == ('del', 'job', jobs[3])
     assert removed(page, job(jobs[1])) == ('del', 'job', jobs[2])
     assert removed(page, job(jobs[3])) == ('del', 'job', jobs[2])
@@ -93,6 +115,28 @@ def test_on_food_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on_it
     assert removed(page, plans)[:2] == ('del', 'plan')
     assert removed(page, plans)[:2] == ('del', 'plan')
     assert removed(page, plans, 'act') == ('newplan',) and plans.count() == 0
+
+    # The only food, at the foot of a long page on a short screen: "+ Add a food", far above, is brought into view.
+    only = page.locator('.dish.open .itemacts [data-act=del]')
+    page.set_viewport_size({'width': 1100, 'height': 744})
+    assert page.locator('[data-act=toggle]').count() == 1 and only.count() == 1
+    only.scroll_into_view_if_needed()
+    assert page.locator('[data-act=additem]').first.evaluate('(e) => e.getBoundingClientRect().bottom') < 0
+    assert removed(page, only, 'act') == ('additem',)
+    assert a.errors == []
+
+
+def test_on_save_the_focus_after_an_unreadable_copy_is_forgotten_is_on_the_next_ones_removal_or_on_download(app, removed):
+    """Saved data that can't be read, and an older unreadable copy kept beside it: Save shows one at a time."""
+    a = app('{"this is not": "a plan"')
+    a.seeded.evaluate('(k) => localStorage.setItem(k, "nor is this")', KEY + '.kept-1')
+    page = a.open('#backup')
+    unreadable, forget = page.locator('.unreadable'), page.locator('[data-act=forget]')
+    assert unreadable.count() == 1
+    assert removed(page, forget, 'act') == ('forget',) and unreadable.count() == 1, 'the older copy is there now, with its own removal'
+    assert 'this is not' not in a.saved(page) and a.saved(page, KEY + '.kept-1') == 'nor is this'
+    assert removed(page, forget, 'act') == ('download',) and unreadable.count() == 0
+    assert a.saved(page, KEY + '.kept-1') is None
     assert a.errors == []
 
 
@@ -130,7 +174,10 @@ def test_on_kitchen_the_focus_after_a_removal_is_on_the_nearest_thing_left_or_on
     assert removed(page, kdel('hob', zones[-2]), 'act') == ('addhob',)
     kit = page.locator('[data-act=kdel][data-kind=kit]').evaluate_all(IDS)
     assert len(kit) > 3 and page.locator(f'.kittbl tr.pan [data-act=kdel][data-id="{kit[-1]}"]').count() == 1
-    assert removed(page, kdel('kit', kit[1])) == ('kdel', 'kit', kit[2])
+    # The row in its place is on the screen already, so the page stays where it is.
+    kdel('kit', kit[1]).scroll_into_view_if_needed()
+    scrolled = page.evaluate('scrollY')
+    assert removed(page, kdel('kit', kit[1])) == ('kdel', 'kit', kit[2]) and page.evaluate('scrollY') == scrolled > 0
     assert removed(page, kdel('kit', kit[-1])) == ('kdel', 'kit', kit[-2])
     # The last piece of all was a pan, or a tin: the button that adds another of those.
     for id in kit[2:-2]:

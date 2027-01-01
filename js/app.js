@@ -99,6 +99,8 @@ function afterRemoval(r) {
     case 'shelf': return list(`[data-act=kdel][data-kind=shelf]${oven}`, `[data-act=addshelf]${oven}`);
     case 'hob': return list('[data-act=kdel][data-kind=hob]', '[data-act=addhob]');
     case 'kit': return list('[data-act=kdel][data-kind=kit]', `[data-act=addkit][data-kind=${document.querySelector(`.pan [data-act=kdel]${id}`) ? 'pan' : 'tin'}]`);
+    // Save shows one unreadable copy at a time: the removal of an older one, if that is there now, then "Download".
+    case 'originals': return ['[data-act=forget]', '[data-act=download]'];
     default: return null;
   }
 }
@@ -1162,6 +1164,9 @@ document.addEventListener('click', (e) => {
     const el = [focus].flat().map((sel) => sel && document.querySelector(sel)).find(Boolean);
     el?.focus();
     if (select) el?.select?.();
+    // After a removal the page can be much shorter, and WebKit then leaves what has the focus out of sight.
+    const at = b.dataset.act === 'delyes' && el?.getBoundingClientRect();
+    if (at && (at.top < 0 || at.bottom > innerHeight)) el.scrollIntoView({ block: 'center' });
   }
   if (still != null && ['move', 'kmove'].includes(document.activeElement?.dataset.act)) window.scrollBy(0, document.activeElement.getBoundingClientRect().top - still);
   // An editor that opened out of sight, from a link in Placido's verdict or at the foot of a long card.
@@ -1263,6 +1268,15 @@ function fieldRow(el) {
   }
   return null;
 }
+// Enter held on "Remove" repeats, and by its first repeat the focus is on another button: the thing that took the
+// place of what went, or its "+ Add". Until another key goes down, the repeats of that one press do nothing, so
+// that it removes one thing and presses nothing else.
+let heldOnRemove = false;
+document.addEventListener('keydown', (e) => {
+  if (!e.repeat) heldOnRemove = e.key === 'Enter' && !!e.target.closest?.('[data-act=delyes]');
+  else if (heldOnRemove && e.key === 'Enter') e.preventDefault();
+}, true);
+
 // byEnter: the "+ Add" being pressed is Enter's, so the cursor goes to the new row's first field.
 let byEnter = false;
 document.addEventListener('keydown', (e) => {

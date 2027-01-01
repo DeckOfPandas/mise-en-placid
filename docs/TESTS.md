@@ -369,10 +369,13 @@ Typing in a kitchen's name, an oven's name, a shelf's name, a zone's note and a 
 - Told it is shown as an app of its own (Chromium only), the header is 16 px taller with its content 16 px lower, and so is cook mode's top.
 - An oven's heating time is 10 on Kitchen; changing it moves the oven's "turn on" row on Plan; emptied, it is saved as nothing and counts as 10; an oven that doesn't roast has no such field.
 
-**The focus after a removal** (`browser/test_removal_focus.py`), which is on a button every time, neither lost nor in a field:
+**The focus after a removal** (`browser/test_removal_focus.py`), which is on a button every time, neither lost nor in a field, and on the screen with the box that asks shut:
 
 - On Food: after a step, the row of the step that took its place, or of the one before, and "+ Add a step" after a part's only one; after a reminder, "+ Add a reminder", with another reminder left or none, and "Done" on a step by hand, which has no such button; after a food, the next food's button, or the one before; after a course or a table job, the "✕" of the row in its place or before it, and the "+ Add" button when none is left, or when one course is; after a plan, the shown plan's removal, and "+ New plan" when one plan is left.
-- On Kitchen: after a shelf, the "✕" of its own oven's next shelf, where another oven has shelves of the same ids, and that oven's "+ Add a shelf"; after a setup, the tab before it, or the one in its place, chosen and focused, and "+ Add a shelf setup" when one is left; after a zone or a piece of kit, the "✕" in its place or before it, and "+ Add a cooking zone", "+ Add a pan" or "+ Add a tin or dish"; after an oven, the next oven's folding button, or the one before, and "+ Add an oven"; after a kitchen, the tab of the kitchen shown.
+- On Kitchen: after a shelf, the "✕" of its own oven's next shelf, where another oven has shelves of the same ids, and that oven's "+ Add a shelf"; after a setup, the tab before it, or the one in its place, chosen and focused, and "+ Add a shelf setup" when one is left; after a zone or a piece of kit, the "✕" in its place or before it, and "+ Add a cooking zone", "+ Add a pan" or "+ Add a tin or dish"; after an oven, the next oven's folding button, or the one before, and "+ Add an oven"; after a kitchen, the tab of the kitchen shown. With the row in a removed row's place already on the screen, the page doesn't scroll.
+- On Save, with saved data that can't be read and an older unreadable copy kept beside it: after the first is removed, the removal of the older one, which Save then shows; after that, "Download a copy".
+- Enter held on "Remove" for three repeats, on Food: a part's only step goes and none is added or opened; one reminder of two goes and none is added, and the next press of Enter adds one; one table job goes and the box doesn't open for the next.
+- The only food, removed from the foot of a long page at 1100 × 744: "+ Add a food", which was above the top of the screen, is in view. WebKit is the engine that needs it.
 
 ## Cook mode
 

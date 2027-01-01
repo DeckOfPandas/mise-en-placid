@@ -457,6 +457,11 @@ Every removal opens a box that names exactly what's going, adds any knock-on eff
 - **A shelf setup:** the tab before it is chosen and has the focus, or the one that took its place when it was the first. With one setup left there are no tabs, and **+ Add a shelf setup** has it.
 - **A kitchen:** the tab of the kitchen now shown, which is the one its plans went to.
 - **A plan:** **✕ Remove this plan**, for the plan now shown, or **+ New plan** when that is the only one left.
+- **The unreadable copy,** on Save: **✕ Remove the unreadable copy** of an older one, if Save now shows one, or **Download a copy**.
+
+What takes the focus is on the screen: where the removal left it out of sight, as "+ Add a food" is after the only food goes from the foot of a long page, the page scrolls to it. Where it is in sight already the page stays where it is.
+
+**Enter held on Remove** until it repeats removes one thing. The repeats press nothing, though the focus is by then on another button; the next press of Enter is a press of its own.
 
 ### A fresh browser
 
