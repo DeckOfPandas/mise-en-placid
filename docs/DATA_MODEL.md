@@ -186,7 +186,7 @@ They are written at each download and compared with the document as it is now, t
 ## A part needed for another part
 
 - A part with no `neededFor` is needed for serving, or for the food's finishing steps when it has them. Only a part has the field: finishing steps don't.
-- `neededFor: { stepId }` says the part is needed when that step starts, and `{ stepId, reminderId }` when that reminder first comes (PLANNER.md, section 1). "Required this many mins before" (`readyEarlyMins`) then counts back from that moment.
+- `neededFor: { stepId }` says the part is needed when that step starts, and `{ stepId, reminderId }` when that reminder first comes (PLANNER.md, section 1). "Finish this many mins before it's needed" (`readyEarlyMins`) then counts back from that moment.
 - It counts only when `stepId` is a step of another part of the same food (not a finishing step, and not another food's), `reminderId`, if there is one, is one of that step's reminders, and following `neededFor` from part to part never comes back to this part. One that doesn't count is planned as if it were absent, whatever it holds, and never stops a document loading. The app takes it away the next time it draws a page, as it settles a "same dish" step with no dish before it.
 - A step and a reminder keep their ids when they move, when a plan is copied and when a file is loaded beside a plan with the same id, so the field needs nothing then.
 - A change to it is a change to the plan since the last copy.
