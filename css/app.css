@@ -275,6 +275,12 @@ select.mealpick { width: 9em; }
 .worded .stop.on:has(.imp) { border-style: dotted; }
 .worded .stop.on:active:not(:disabled) { background: var(--pressed); }
 .worded:has(:disabled) .stop.on { border-color: var(--line); background: none; color: var(--soft); }
+/* The three words never touch, and the stop the job is at never covers the mark beside it. On a phone they stand
+   closer to their marks; on a narrower one they're small, as in cook mode; and where even that is too wide, only the
+   stop the job is at keeps its mark. */
+@media (width < 400px) { .worded .stop { gap: var(--space-1); padding: 0 var(--space-1); } }
+@media (width < 380px) { .worded .stop { font-size: var(--text-small); } }
+@media (width < 340px) { .worded .stop:not(.on) .mark { display: none; } }
 /* A time someone gave: the way back to the "when" line. */
 .saidat { margin: var(--space-1) 0 0; }
 .sheetbox .stops.worded { margin-top: var(--space-2); }
@@ -419,6 +425,15 @@ button.llabel { align-self: stretch; cursor: pointer; }
 .srow { position: relative; min-height: var(--row, calc(var(--control-big) + var(--space-2))); }
 /* The row that heads a sheet: its stops come under it, with their words. */
 .srow.top .dl { padding-left: 0; }
+/* On a phone there's no room for the three words beside Close: the stops, and what was said of the job, go under
+   both, the whole width of the sheet. */
+@media (width < 600px) {
+  .shead:has(> .srow.top) { flex-wrap: wrap; row-gap: 0; }
+  .shead > .srow.top { display: contents; }
+  .shead > .srow.top > .dl { flex: 1 1 0; min-width: 0; }
+  .shead > .srow.top > :is(.stops, .saidat) { order: 1; flex: 0 0 100%; }
+  .shead > .srow.top > .stops { width: 100%; }
+}
 .srows .srow + .srow { border-top: var(--border-hair) solid var(--line); }
 
 /* ---------- undo, docked along the foot of the page: --dock is its height, from app.js ---------- */
@@ -574,7 +589,13 @@ body.cook .btn.primary { font: 700 var(--type-cook-row) var(--font-text); }
 .notday { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-card); background: var(--panel); border: var(--border) solid var(--edge); }
 .notday p { margin: 0; font: 700 var(--type-cook-row) var(--font-text); }
 .notdayacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.notdayacts > .btn { flex: 1 1 auto; }
+/* The two stay side by side, the one that goes ahead on the right, down to a phone's width: their words have less
+   room around them than a button's own. */
+.notdayacts > .btn { flex: 1 1 auto; padding-inline: var(--space-2); }
+@media (width < 430px) {
+  .notdayacts { gap: var(--space-1); }
+  .notdayacts > .btn { padding-inline: var(--space-1); }
+}
 
 .ckslot { display: grid; gap: var(--space-2); }
 .ckslot > * { margin: 0; }
@@ -725,9 +746,11 @@ body.panning :is(.ckhead .ax, .ckopen) { cursor: grabbing; }
 .cklabel .whenlink[data-act=finish]::before { top: 0; bottom: calc(-1 * var(--space-2)); }
 /* Beside the stops it has more room: down to --tap-into into the row below, whose title stays over it. Only the row
    knows where that is, so the room is the row's, cut to the link's width and from its top edge down. The link has
-   no place of its own for that, and is over the row as an item of its line. */
+   no place of its own for that, and is over the row as an item of its line. A line of items drops the space its
+   words end with, so the space before the dot that follows is put back. */
 @media (width >= 700px) {
   .cklabel .keep:has(> .whenlink[data-act=finish]) { display: inline-flex; align-items: baseline; }
+  .cklabel .d:not(.two) > .keep:has(> .whenlink[data-act=finish])::after { content: " "; }
   .cklabel .whenlink[data-act=finish] { position: static; clip-path: inset(0 calc(-1 * var(--space-2)) -100vh); }
   .cklabel .whenlink[data-act=finish]::before { inset: 0 0 calc(-1 * (var(--border-hair) + var(--tap-into))); }
   .ckrow:has(.whenlink[data-act=finish]) + .ckrow .cktitle { position: relative; z-index: 3; }
