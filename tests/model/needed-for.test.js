@@ -202,7 +202,7 @@ test('8. on the day, a part that won\'t be ready for its moment is something to 
   notStarted(plan, 'Warm', '15:20');
   const P = at('15:20');
   assert.deepEqual(checks(P), [
-    ['Glaze (for Ham) won’t be ready until 15:35. It’s needed at 15:30 for ham: roast, at Glaze.', ['glaze/Warm']],
+    ['Glaze (for Ham) won’t be ready until 15:35. It’s needed at 15:30 for ham: roast (glaze).', ['glaze/Warm']],
     ['Glaze: warm should have started at 15:15', ['glaze/Warm']],
   ]);
   assert.deepEqual([P.late, problems(P)], [[], []]);
@@ -231,7 +231,7 @@ test('8a. finishing steps don\'t wait for it', () => {
   const P = at('17:45');
   assert.deepEqual([hm(carve(P).start), carve(P).state, P.late.length], ['17:50', 'notStarted', 0]);
   assert.equal(hm(P.itemReady.get(ham.id)), '18:00');
-  assert.match(checks(P)[0][0], /^Glaze \(for Ham\) won’t be ready until 18:00\. It’s needed at 15:20 for ham: roast, at Glaze\.$/);
+  assert.match(checks(P)[0][0], /^Glaze \(for Ham\) won’t be ready until 18:00\. It’s needed at 15:20 for ham: roast \(glaze\)\.$/);
   // With the glaze needed for serving, the same late glaze makes the ham late.
   delete plan.items[0].parts[1].neededFor;
   assert.deepEqual(at('17:45').late.map((l) => [l.item.name, hm(l.ready)]), [['Ham', '18:10']]);
@@ -247,7 +247,7 @@ test('9. its moment follows the step\'s real start once that is ticked', () => {
   notStarted(plan, 'Warm', '15:30');
   assert.deepEqual(checks(at('15:30')).map(([msg]) => msg), ['Glaze: warm should have started at 15:15']);
   notStarted(plan, 'Warm', '15:40');
-  assert.match(checks(at('15:40'))[0][0], /won’t be ready until 15:55\. It’s needed at 15:50 for ham: roast, at Glaze\./);
+  assert.match(checks(at('15:40'))[0][0], /won’t be ready until 15:55\. It’s needed at 15:50 for ham: roast \(glaze\)\./);
   // Needed for the step's start: the minute the roast really began.
   plan.items[0].parts[1].neededFor = need('Roast');
   assert.equal(hm(glaze(at('14:00')).projectedNeeded), '13:50');
@@ -270,15 +270,15 @@ test('11. what\'s at stake for its unconfirmed step counts to its moment, and na
   // Ready 20 minutes early: due at 14:55, with until 15:30 for its 15 minutes.
   const early = glazeDay(20);
   assert.equal(stake(early, '14:55'), null, 'still to do, the minute it is due');
-  assert.deepEqual(stake(early, '15:03'), ['Warm', 'If it hasn’t started, there’s 12 mins before the ham needs it.']);
-  assert.deepEqual(stake(early, '15:14'), ['Warm', 'If it hasn’t started, there’s 1 min before the ham needs it.']);
-  assert.deepEqual(stake(early, '15:15'), ['Warm', 'If it hasn’t started, start it now or it will be late for the ham.']);
-  assert.deepEqual(stake(early, '15:16'), ['Warm', 'If it hasn’t started, it will be 1 min late for the ham.']);
-  assert.deepEqual(stake(early, '16:40'), ['Warm', 'If it hasn’t started, it will be 1 hour 25 mins late for the ham.']);
+  assert.deepEqual(stake(early, '15:03'), ['Warm', 'If this hasn’t started, start it within 12 mins or it will be late for the ham.']);
+  assert.deepEqual(stake(early, '15:14'), ['Warm', 'If this hasn’t started, start it within 1 min or it will be late for the ham.']);
+  assert.deepEqual(stake(early, '15:15'), ['Warm', 'If this hasn’t started, start it now or it will be late for the ham.']);
+  assert.deepEqual(stake(early, '15:16'), ['Warm', 'If this hasn’t started, it will be 1 min late for the ham.']);
+  assert.deepEqual(stake(early, '16:40'), ['Warm', 'If this hasn’t started, it will be 1 hour 25 mins late for the ham.']);
   const s = atStake(early.plan, early.at('15:03'));
   assert.deepEqual([s.course, s.need.step.id, s.need.reminder.id, s.spare, s.late, s.mins], [undefined, 'Roast', 'glaze-at', 12, 0, undefined]);
   // Just in time, it is late from the minute after it was due.
-  assert.deepEqual(stake(glazeDay(), '15:20'), ['Warm', 'If it hasn’t started, it will be 5 mins late for the ham.']);
+  assert.deepEqual(stake(glazeDay(), '15:20'), ['Warm', 'If this hasn’t started, it will be 5 mins late for the ham.']);
   // Someone answers, and it's settled.
   early.plan.progress.Warm = { state: 'started', startedAt: 895, doneAt: null };
   assert.equal(stake(early, '15:03'), null);
@@ -289,43 +289,43 @@ test('11a. it takes its place among the other steps at stake by the same minutes
   // The roast, with nobody to say it's in, would make the course far later than the glaze would be for the ham.
   const day = glazeDay();
   delete day.plan.progress.Roast;
-  assert.deepEqual(stake(day, '15:20'), ['Roast', 'If it hasn’t started, the course at 18:00 will be 1 hour 50 mins late.']);
+  assert.deepEqual(stake(day, '15:20'), ['Roast', 'If this hasn’t started, the course at 18:00 will be 1 hour 50 mins late.']);
   // The peas, due at 17:50 for 18:00, against a glaze now needed for the rest at 17:30, due at 17:15.
   const two = glazeDay();
   two.glaze.neededFor = need('Rest');
   two.plan.progress.Roast = { state: 'done', startedAt: 810, doneAt: 1050 };
   two.plan.progress.Rest = { state: 'started', startedAt: 1050, doneAt: null };
-  assert.deepEqual(stake(two, '17:52'), ['Warm', 'If it hasn’t started, it will be 37 mins late for the ham.']);
+  assert.deepEqual(stake(two, '17:52'), ['Warm', 'If this hasn’t started, it will be 37 mins late for the ham.']);
   two.plan.progress.Warm = { state: 'done', startedAt: 1035, doneAt: 1050 };
-  assert.deepEqual(stake(two, '17:52'), ['Boil', 'If it hasn’t started, the course at 18:00 will be 2 mins late.']);
+  assert.deepEqual(stake(two, '17:52'), ['Boil', 'If this hasn’t started, the course at 18:00 will be 2 mins late.']);
   // The same glaze needed for serving counts to the course.
   const serving = glazeDay();
   delete serving.glaze.neededFor;
   serving.plan.progress.Roast = { state: 'done', startedAt: 810, doneAt: 1050 };
   serving.plan.progress.Rest = { state: 'started', startedAt: 1050, doneAt: null };
-  assert.deepEqual(stake(serving, '17:46'), ['Warm', 'If it hasn’t started, the course at 18:00 will be 1 min late.']);
-  assert.deepEqual(stake(serving, '17:50'), ['Warm', 'If it hasn’t started, the course at 18:00 will be 5 mins late.']);
+  assert.deepEqual(stake(serving, '17:46'), ['Warm', 'If this hasn’t started, the course at 18:00 will be 1 min late.']);
+  assert.deepEqual(stake(serving, '17:50'), ['Warm', 'If this hasn’t started, the course at 18:00 will be 5 mins late.']);
 });
 
 // The late card in cook mode's column: its title, and its line of detail as it is in the page.
 const lateCard = (plan, P) => { const m = columnHTML(plan, P).match(/<div [^>]*class="latecard lateband">.*?<h3>([^<]*)<\/h3>(<p class="d">[^<]*<\/p>)/s); return m && [m[1], m[2]]; };
 
-test('11b. answered "To do", the late card says what it will be late for, in the Next card\'s minutes and with its name', () => {
+test('11b. answered "Not started", the late card says what it will be late for, in the Next card\'s minutes and with its name', () => {
   const day = glazeDay(), twin = glazeDay(), { plan, at } = day;
   // Nobody has answered: the Next card.
-  assert.equal(stakeText(atStake(plan, at('15:20'))), 'If it hasn’t started, it will be 5 mins late for the ham.');
+  assert.equal(stakeText(atStake(plan, at('15:20'))), 'If this hasn’t started, it will be 5 mins late for the ham.');
   assert.equal(lateForNeed(at('15:20'), 'Warm'), null, 'not late until someone says it has not started');
   notStarted(plan, 'Warm', '15:20');
-  assert.deepEqual(lateCard(plan, at('15:20')), ['Glaze: warm', '<p class="d">Should have started 15:15. It will be 5 mins late for the ham.</p>']);
+  assert.deepEqual(lateCard(plan, at('15:20')), ['Glaze: warm', '<p class="d">Should have started 15:15. This will be 5 mins late for the ham.</p>']);
   // At every minute after, the same minutes and the same name as the Next card of the same day with no answer.
   for (const time of ['15:20', '15:21', '15:40', '16:40', '17:20']) {
     const asked = atStake(twin.plan, twin.at(time)), late = lateForNeed(at(time), 'Warm');
     assert.deepEqual([late.mins, late.need.unit.title, late.need.step.id], [asked.mins, asked.need.unit.title, asked.need.step.id], time);
-    assert.equal(lateNeedText(late), stakeText(asked).replace('If it hasn’t started, it', 'It'), time);
+    assert.equal(lateNeedText(late), stakeText(asked).replace('If this hasn’t started, it', 'This'), time);
   }
-  assert.equal(lateCard(plan, at('16:40'))[1], '<p class="d">Should have started 15:15. It will be 1 hour 25 mins late for the ham.</p>');
+  assert.equal(lateCard(plan, at('16:40'))[1], '<p class="d">Should have started 15:15. This will be 1 hour 25 mins late for the ham.</p>');
   // On Plan the late band is as it was.
-  assert.equal(cookSlot(plan, at('15:20')).lates[0].stake, 'It will be 5 mins late for the ham.');
+  assert.equal(cookSlot(plan, at('15:20')).lates[0].stake, 'This will be 5 mins late for the ham.');
 });
 
 test('11c. the late card says it only for such a part, only for a step still to do, only while it would be late, and no band says it', () => {
@@ -334,7 +334,7 @@ test('11c. the late card says it only for such a part, only for a step still to 
   notStarted(early.plan, 'Warm', '15:03');
   assert.deepEqual(lateCard(early.plan, early.at('15:03')), ['Glaze: warm', '<p class="d">Should have started 14:55.</p>']);
   assert.equal(lateForNeed(early.at('15:15'), 'Warm'), null, 'started this minute, it is just in time');
-  assert.equal(lateCard(early.plan, early.at('15:16'))[1], '<p class="d">Should have started 14:55. It will be 1 min late for the ham.</p>');
+  assert.equal(lateCard(early.plan, early.at('15:16'))[1], '<p class="d">Should have started 14:55. This will be 1 min late for the ham.</p>');
   // Needed later than planned, because the roast went in late: in time again, and the sentence goes.
   early.plan.progress.Roast.startedAt = 840;
   assert.deepEqual(cookSlot(early.plan, early.at('15:16')).lates.map((l) => [l.id, l.says, l.stake]), [['Warm', 'Should have started 14:55', '']]);
@@ -357,7 +357,7 @@ test('11c. the late card says it only for such a part, only for a step still to 
   notStarted(two.plan, 'table', '15:20');
   const html = columnHTML(two.plan, two.at('15:20'));
   assert.deepEqual([(html.match(/class="latecard/g) || []).length, (html.match(/class="ckband lateband"/g) || []).length], [0, 2]);
-  assert.doesNotMatch(html, /It will be|Should have started/);
+  assert.doesNotMatch(html, /This will be|Should have started/);
   assert.equal(cookSlot(two.plan, two.at('15:20')).blocks.filter((b) => b.late).every((b) => !b.card), true);
 });
 

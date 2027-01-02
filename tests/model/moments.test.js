@@ -52,7 +52,7 @@ test('every kind of moment is done in one tap, and a timed job still takes two',
 test('"out of the oven" is the roast done, in one tap, whether or not its start was ticked', () => {
   const { plan, at, block } = realDay();
   const roast = block(at('13:22'), 'Turkey', null, 'oven');
-  const out = nextStrip(plan, at('13:22')).next.find((e) => e.text.startsWith('Turkey out of'));
+  const out = nextStrip(plan, at('13:22')).next.find((e) => e.text.startsWith('Take the turkey out of'));
   assert.equal(`${out.id} ${out.finish}`, `${roast.step.id} true`);
   tick(plan, at('13:22'), out.id, { finish: out.finish });
   assert.deepEqual(plan.progress[roast.step.id], { state: 'done', startedAt: roast.start, doneAt: 802 });
@@ -124,13 +124,13 @@ test('every row but a course being served has its stops, and so does each Next l
   assert.deepEqual([...new Set(planRows(plan, P).filter((r) => !r.tick).map((r) => r.kind))], ['serve']);
   for (const e of nextStrip(plan, P).next) assert.ok(e.id, e.text);
   // A step coming out of the oven is going: its line's stops say so.
-  assert.match(nextHTML(plan, P).split('aria-label="Turkey out of the Double oven"')[1], /^>(<button[^>]*>.*?<\/button>)<button[^>]*data-to="started" aria-pressed="true"/);
+  assert.match(nextHTML(plan, P).split('aria-label="Take the turkey out of the Double oven"')[1], /^>(<button[^>]*>.*?<\/button>)<button[^>]*data-to="started" aria-pressed="true"/);
   assert.ok(dayHTML(plan, P, { planOrder: 'time', planWindow: 'all' }).rows.includes('data-id="heat:'));
   // The lanes have no stops: a bar opens its sheet, and they are there.
   assert.doesNotMatch(dayHTML(plan, P, { planOrder: 'oven', planWindow: 'all' }).rows.split('class="lanes"')[1], /class="stops/);
 });
 
-test('a moment has two stops, To do and Finished: there is no Going for what takes no time', () => {
+test('a moment has two stops, Not started and Finished: there is no Going for what takes no time', () => {
   const stops = (moment) => [...stopsHTML({ id: 'x', state: 'done', moment }, 'Oven on', 800).matchAll(/data-to="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(stops(true), ['notStarted', 'done']);
   assert.deepEqual(stops(false), ['notStarted', 'started', 'done']);

@@ -161,16 +161,16 @@ test('the status slot: one late job has the card, more have bands, and a third s
   }
   // What's not confirmed has one line here and no button: the jobs, and the button for them all, are in the list.
   for (const n of [0, 1]) {
-    assert.match(text(said(n, false)), /\? \d+ to confirm in the list In the oven /);
+    assert.match(text(said(n, false)), /\? \d+ jobs to confirm In the oven /);
     assert.doesNotMatch(said(n, false), /data-act="confirmall"/);
   }
-  assert.doesNotMatch(said(0), /to confirm in the list/);
+  assert.doesNotMatch(said(0), /jobs? to confirm/);
 });
 
 test('a job at stake is the first card, and says what’s at stake', () => {
   const { plan, P } = fresh('13:20'), first = columnHTML(plan, P).match(/<li class="ckcard.*?<\/li>/s)[0];
   assert.match(first, /class="ckcard stake"/);
-  assert.match(text(first), /10:25 Turkey: roast .*If it hasn’t started, the main will be 2 hours 50 mins late\. To do Going ✓ Finished$/);
+  assert.match(text(first), /10:25 Turkey: roast .*If this hasn’t started, the main will be 2 hours 50 mins late\. Not started Going ✓ Finished$/);
   // Its stops have their words, and the one it's assumed to be at is chosen, dotted.
   assert.match(first, /<span class="stops worded" role="group" aria-label="Turkey: roast">/);
   assert.match(first, /data-to="started" aria-pressed="true" aria-label="Going: not confirmed, assumed started"><i class="mark m-started on imp"/);
@@ -203,7 +203,7 @@ test('on another day: the plan’s date, a way to rehearse, and every stop off',
   // With no date the banner offers the rehearsal, then "It's today": the main action there, on the right.
   plan.date = '';
   const undated = columnHTML(plan, compute(doc, plan, OFF_DAY), { shown: OFF_DAY.minutes });
-  assert.match(undated, /<div class="notday"><p>This plan has no date yet\.<\/p><div class="notdayacts"><button type="button" class="btn secondary" data-act="realtime">Rehearse it<\/button><button type="button" class="btn primary" data-act="today">It’s today<\/button><\/div><\/div>/);
+  assert.match(undated, /<div class="notday"><p>This plan has no date yet\.<\/p><div class="notdayacts"><button type="button" class="btn secondary" data-act="realtime">Rehearse it<\/button><button type="button" class="btn primary" data-act="today">This is happening today<\/button><\/div><\/div>/);
   plan.date = '2026-12-25';
   const stops = (column + cookDayHTML(plan, P).rows).match(/<button[^>]*class="stop[^>]*>/g);
   assert.ok(stops.length > 60 && stops.every((b) => b.includes(' disabled')));
@@ -229,7 +229,7 @@ test('held cards: none comes or goes, and a ticked one shows the stop it’s at 
   assert.deepEqual(ids(holding), held.map((c) => c.key));
   assert.ok(!ids(let_go).includes(held[0].key) && !ids(let_go).includes(held[other].key));
   const cards = holding.split(/<li class="ck(?:card|q)/).slice(1), first = cards[0], second = cards[other];
-  assert.ok(!first.startsWith(' stake') && !first.includes('If it hasn’t started'));
+  assert.ok(!first.startsWith(' stake') && !first.includes('If this hasn’t started'));
   assert.match(first, /data-to="notStarted" aria-pressed="true"><i class="mark m-notStarted on"/);
   assert.match(second, /data-to="(started|done)" aria-pressed="true"(?: aria-label="\w+")?><i class="mark m-\1 on"/);
   assert.equal(holding.match(/style="height:100px"/g).length, MOST_CARDS);
@@ -245,7 +245,7 @@ test('Next is one full card, then a queue of four at most: the time over the nam
   assert.deepEqual(cards.map((c) => c.kind), ['ckcard', 'ckq', 'ckq', 'ckq', 'ckq']);
   assert.equal(cards.length, MOST_CARDS);
   const [full, ...queue] = cards;
-  assert.equal(full.text, '13:25 Turkey: out of the oven Double oven, lower shelf · 160°C · large roasting tin To do Going ✓ Finished');
+  assert.equal(full.text, '13:25 Take the turkey out of the oven Double oven, lower shelf · 160°C · large roasting tin Not started Going ✓ Finished');
   assert.match(full.html, /<span class="stops worded"/);
   assert.deepEqual(queue.map((c) => c.text), ['13:25 Turkey: rest under foil ✓', '13:30 Sprouts: trim and halve ✓', '13:35 Chestnuts: roast ✓', '13:35 Roast potatoes: baste and turn ✓']);
   for (const c of queue) {
@@ -258,8 +258,8 @@ test('Next is one full card, then a queue of four at most: the time over the nam
 test('the card for a job the meal depends on is still first, and the queue comes after it', () => {
   const { plan, P } = fresh('13:20'), cards = cardsOf(columnHTML(plan, P));
   assert.deepEqual(cards.map((c) => c.kind), ['ckcard', 'ckq', 'ckq', 'ckq', 'ckq']);
-  assert.match(cards[0].text, /^10:25 Turkey: roast \? If it hasn’t started, the main will be 2 hours 50 mins late\./);
-  assert.deepEqual(cards.slice(1).map((c) => c.text), ['13:25 Turkey: out of the oven ✓', '13:25 Turkey: rest under foil ✓', '13:30 Sprouts: trim and halve ✓', '13:35 Chestnuts: roast ✓']);
+  assert.match(cards[0].text, /^10:25 Turkey: roast \? If this hasn’t started, the main will be 2 hours 50 mins late\./);
+  assert.deepEqual(cards.slice(1).map((c) => c.text), ['13:25 Take the turkey out of the oven ✓', '13:25 Turkey: rest under foil ✓', '13:30 Sprouts: trim and halve ✓', '13:35 Chestnuts: roast ✓']);
 });
 
 test('cards go to food jobs: while one is coming a kitchen job has no card, and the line under the queue counts them', () => {
@@ -270,7 +270,7 @@ test('cards go to food jobs: while one is coming a kitchen job has no card, and 
   const upto = cards.at(-1).at, due = kitchen.filter((k) => k.at <= upto);
   assert.deepEqual(due.map((k) => k.id.split(':')[0]), ['wash', 'heat']);
   const column = columnHTML(plan, P);
-  assert.match(text(column), /Roast potatoes: baste and turn ✓ Oven and wash-up: 2 jobs, next at 13:20 › Any time: 1 job ›/);
+  assert.match(text(column), /Roast potatoes: baste and turn ✓ 2 oven and wash-up jobs, next at 13:20 › Any time: 1 job ›/);
   assert.match(column, /<button type="button" class="row-btn ckmore" data-act="kitchensheet" data-jobs="[^"]+" data-upto="815">/);
   // A kitchen job keeps its row in the list.
   const rows = list(plan, P);
@@ -289,7 +289,7 @@ test('the oven and wash-up line’s sheet has each of its jobs as a row with its
   // One finished, the line says "1 job", and the sheet still has the row, at its new stop, for as long as it's open.
   setStop(d.plan, d.P, ids[0], 'done');
   const P = d.at('13:20');
-  assert.match(text(columnHTML(d.plan, P)), new RegExp(`Oven and wash-up: 1 job, next at ${heat} ›`));
+  assert.match(text(columnHTML(d.plan, P)), new RegExp(`1 oven and wash-up job, at ${heat} ›`));
   assert.match(kitchenSheetHTML(P, planRows(d.plan, P), ids), new RegExp(`data-id="${ids[0]}" data-to="done" aria-pressed="true"`));
   assert.equal(kitchenSheetHTML(P, planRows(d.plan, P), ['nothing']), null);
 });
@@ -308,9 +308,9 @@ test('with no food job coming, kitchen jobs take the cards and there is no line'
 test('held: the queue keeps its cards, and the line counts those of its jobs that are still to do, or leaves a gap', () => {
   const d = settled('13:20'), { cards, kitchen } = cookNext(d.plan, d.P), jobs = kitchen.filter((k) => k.at <= cards.at(-1).at);
   const held = { cards: cards.map((c) => ({ ...c, tall: 80 })), kitchen: { jobs, tall: 44 } };
-  assert.match(columnHTML(d.plan, d.P, { held }), /class="row-btn ckmore" data-act="kitchensheet"[^>]* style="height:44px"><span>Oven and wash-up: 2 jobs, next at <time class="time">13:20<\/time>/);
+  assert.match(columnHTML(d.plan, d.P, { held }), /class="row-btn ckmore" data-act="kitchensheet"[^>]* style="height:44px"><span>2 oven and wash-up jobs, next at <time class="time">13:20<\/time>/);
   setStop(d.plan, d.P, jobs[0].id, 'done');
-  assert.match(text(columnHTML(d.plan, d.at('13:20'), { held })), new RegExp(`Oven and wash-up: 1 job, next at ${hm(jobs[1].at)}`));
+  assert.match(text(columnHTML(d.plan, d.at('13:20'), { held })), new RegExp(`1 oven and wash-up job, at ${hm(jobs[1].at)}`));
   setStop(d.plan, d.at('13:20'), jobs[1].id, 'done');
   const holding = columnHTML(d.plan, d.at('13:20'), { held });
   assert.match(holding, /<div class="ckgap ckmore" aria-hidden="true" style="height:44px"><\/div>/);
@@ -347,7 +347,7 @@ test('a step with a card is not counted again under "Any time"', () => {
 
 test('the any-time panel: its head, its sentence, each job a card with its detail and worded stops, and the serving block', () => {
   const d = settled('11:00'), P = d.P, panel = columnHTML(d.plan, P, { any: true });
-  assert.match(text(panel), /^Exit cook mode 11 : 00 Cook Plan Food Kitchen Key Any time Close Jobs with no fixed time, and steps that can start early\. Good ones to hand to a spare pair of hands\. Empty the dishwasher 10 mins · any time To do Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 To do Going ✓ Finished Main on the table 14:30$/);
+  assert.match(text(panel), /^Exit cook mode 11 : 00 Cook Plan Food Kitchen Key Can be done any time Close Jobs with no fixed time, and steps that can start early\. Empty the dishwasher 10 mins · any time Not started Going ✓ Finished Pigs in blankets: wrap in bacon 30 mins · can start any time from 09:00 · needed by 13:30 Not started Going ✓ Finished Main on the table 14:30$/);
   assert.doesNotMatch(panel, /class="cknext|class="ckslot|ckanybtn|ckmore/, 'it stands in for the slot, Next and the button');
   assert.match(panel, /<button type="button" class="btn secondary" data-act="anytime" aria-expanded="true">Close<\/button>/);
   assert.equal(panel.split('<li class="anycard').length - 1, 2);
@@ -373,7 +373,7 @@ test('the top of the column: the face, "Exit cook mode" and the clock, then the 
   assert.doesNotMatch(column, /ckwm|Mise en/);
   assert.match(column, /<nav class="toggle ckpages" aria-label="Views"><a href="#cook" aria-current="page">Cook<\/a><a href="#plan">Plan<\/a><a href="#food">Food<\/a><a href="#kitchen">Kitchen<\/a><\/nav><button type="button" class="btn secondary" data-act="cookkey">Key<\/button>/);
   // In a rehearsal the line holds its tag too, so the button says "Exit", and is still named in full.
-  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><a class="btn secondary ckexit" href="#plan" aria-label="Exit cook mode">Exit<\/a><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
+  assert.match(columnHTML({ ...plan, rehearsalTime: 800 }, P), /<\/svg><\/span><a class="btn secondary ckexit" href="#plan">Exit cook mode<\/a><span class="rehearsal">Rehearsal<\/span><span class="cc">/);
   // On another day, and with no date, it is there as on the day.
   const off = christmas(), other = planOf(off, 'calm');
   other.rehearsalTime = null;
@@ -386,7 +386,7 @@ test('in cook mode a step’s sheet changes nothing but its stops, which are und
   assert.match(plan, /data-act="pin"/);
   assert.equal(plan.match(/data-act="nudge"/g).length, 4);
   assert.doesNotMatch(cook, /data-act="(pin|nudge)"|<a /);
-  assert.match(text(cook), /^Close Turkey: roast Double oven, lower shelf, 160°C fan, 180 mins, in the large roasting tin 10:25 – 13:25 To do Going ✓ Finished Ready at 13:25 Oven /);
+  assert.match(text(cook), /^Close Turkey: roast Double oven, lower shelf, 160°C fan, 180 mins, in the large roasting tin 10:25 – 13:25 Not started Going ✓ Finished Ready at 13:25 Oven /);
   assert.match(cook, /<span class="stops worded" role="group" aria-label="Turkey: roast">.*?data-to="started" aria-pressed="true" aria-label="Going: not confirmed, assumed started"/);
   // Its buttons are Close, the three stops, and the ready time of an oven step that's going, which sets its finish time.
   assert.deepEqual([...cook.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['close', 'stop', 'stop', 'stop', 'finish']);
@@ -394,7 +394,7 @@ test('in cook mode a step’s sheet changes nothing but its stops, which are und
   // Once someone has said when it started, the time is there too, as the way to change it.
   const P = d.at('13:20'), sure = stepSheetHTML(P, roast.key, { cook: true, row: row(P) });
   assert.match(sure, /data-to="started" aria-pressed="true"><i class="mark m-started on"/);
-  assert.match(sure, /<p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 10:25\. Earlier\?">10:25<\/button> · ready at <button type="button" class="quiet whenlink" data-act="finish" data-id="[^"]+" aria-label="Ready at 13:25\. Set finish time">13:25<\/button><\/p>/);
+  assert.match(sure, /<p class="saidat">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 10:25\. Did it start earlier\?">10:25<\/button> · ready at <button type="button" class="quiet whenlink" data-act="finish" data-id="[^"]+" aria-label="Ready at 13:25\. Set finish time">13:25<\/button><\/p>/);
   for (const b of d.P.blocks) assert.doesNotMatch(stepSheetHTML(d.P, b.key, { cook: true }), /data-act="(pin|nudge)"|<a /);
 });
 
@@ -501,11 +501,11 @@ test('the "To confirm" group: every job that’s not confirmed, at the top in ti
   const html = cookDayHTML(plan, P).rows;
   // All in one box, with the day's lines last in it: they take their height from it.
   assert.match(html, /^<div id="ckAll" class="ckall"><div id="ckGroup" class="ckgroup">.*?<\/div><ol id="ckToConfirm" class="cklist toconfirm">.*?<\/ol><ol id="ckRows" class="cklist">.*<\/ol><div class="vlines">.*?<\/div><\/div>$/s);
-  assert.equal(text(groupHead(plan, P)), `? To confirm: ${open.length} jobs since ${hm(group[0].due)} All ${open.length} went to plan`);
+  assert.equal(text(groupHead(plan, P)), `? ${open.length} jobs to confirm since ${hm(group[0].due)} Yes, all ${open.length} went to plan`);
   assert.match(groupHead(plan, P), /<button type="button" class="btn secondary" data-act="confirmall">/);
 });
 
-test('a reminder that’s not confirmed has a row in the group, with two stops and its dot at its time; confirmed, it folds; said "To do", it stays', () => {
+test('a reminder that’s not confirmed has a row in the group, with two stops and its dot at its time; confirmed, it folds; said "Not started", it stays', () => {
   const d = fresh('13:20'), { plan, P } = d, reminders = P.reminders.filter((r) => r.unconfirmed), rows = list(plan, P, { start: 11 * 60 });
   assert.deepEqual(reminders.map((r) => `${hm(r.at)} ${r.text}`), ['11:25 Turkey: baste', '12:25 Turkey: baste']);
   for (const r of reminders) {
@@ -515,7 +515,7 @@ test('a reminder that’s not confirmed has a row in the group, with two stops a
     assert.match(row.html, /<span class="dtrack[^"]*"><i class="mk-ck" style="left:[-\d.]+%"><\/i><\/span>/);
     assert.equal(row.text, `✓ ${hm(r.at)} Turkey: baste Double oven, lower shelf`);
   }
-  // Confirmed, it is finished, and folds with the rest. Said "To do", it is a row still to do, out of the group.
+  // Confirmed, it is finished, and folds with the rest. Said "Not started", it is a row still to do, out of the group.
   tick(plan, P, reminders[0].id, { yes: true });
   untick(plan, P, reminders[1].id, 'notStarted');
   const after = cookRows(plan, d.at('13:20'));
@@ -627,10 +627,10 @@ test('the group’s header counts what’s left, says "1 job" for one, and goes 
   const first = open()[0];
   tick(d.plan, d.at('13:20'), first.tick, { yes: true });
   const left = open();
-  assert.match(text(groupHead(d.plan, d.at('13:20'))), new RegExp(`^\\? To confirm: ${left.length} jobs since ${hm(Math.min(...left.map((r) => r.due)))} All ${left.length} went to plan$`));
+  assert.match(text(groupHead(d.plan, d.at('13:20'))), new RegExp(`^\\? ${left.length} jobs to confirm since ${hm(Math.min(...left.map((r) => r.due)))} Yes, all ${left.length} went to plan$`));
   for (const r of left.slice(1)) tick(d.plan, d.at('13:20'), r.tick, { yes: true });
   assert.equal(open().length, 1);
-  assert.equal(text(groupHead(d.plan, d.at('13:20'))), `? To confirm: 1 job since ${hm(open()[0].due)} It went to plan`);
+  assert.equal(text(groupHead(d.plan, d.at('13:20'))), `? 1 job to confirm since ${hm(open()[0].due)} Yes, it went to plan`);
   confirmAll(d.plan, d.at('13:20'));
   assert.equal(groupHead(d.plan, d.at('13:20')), undefined);
   assert.doesNotMatch(cookDayHTML(d.plan, d.at('13:20')).rows, /toconfirm/);
@@ -645,7 +645,7 @@ test('while a tap can be undone the group holds still: the row stays, with its n
   // It keeps its place among the group's rows, no longer dotted and no longer tinted as one to confirm.
   assert.ok(!row.dotted && !row.grouped, row.html.slice(0, 200));
   assert.match(cookDayHTML(d.plan, d.at('13:20'), { hold }).rows, new RegExp(`<ol id="ckToConfirm" class="cklist toconfirm"><li class="ckrow[^"]*" data-id="${group[0].tick}"`));
-  assert.match(text(groupHead(d.plan, d.at('13:20'), { hold })), new RegExp(`To confirm: ${group.length - 1} jobs`));
+  assert.match(text(groupHead(d.plan, d.at('13:20'), { hold })), new RegExp(`${group.length - 1} jobs to confirm since`));
   // All confirmed while held: every row stays, and the header is an empty line its own height.
   confirmAll(d.plan, d.at('13:20'));
   const all = cookDayHTML(d.plan, d.at('13:20'), { hold }).rows;
@@ -659,7 +659,7 @@ test('a rehearsal has no group: nothing in it is not confirmed', () => {
   d.plan.rehearsalTime = 800;
   const P = compute(d.doc, d.plan, OFF_DAY), html = cookDayHTML(d.plan, P).rows;
   assert.doesNotMatch(html, /ckgroup|toconfirm/);
-  assert.doesNotMatch(columnHTML(d.plan, P), /to confirm in the list/);
+  assert.doesNotMatch(columnHTML(d.plan, P), /jobs? to confirm/);
 });
 
 test('the row the "when" line is about is marked, and a time someone gave is a link to change it', () => {
@@ -668,7 +668,7 @@ test('the row the "when" line is about is marked, and a time someone gave is a l
   const rows = list(d.plan, d.at('13:25'), { when: sprouts }), row = rows.find((r) => r.id === sprouts);
   assert.match(row.html, /^[^"]* s-when"/);
   assert.equal(rows.filter((r) => / s-when/.test(r.html.split('"')[0])).length, 1);
-  assert.match(row.html, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 13:20\. Earlier\?">13:20<\/button> <\/span><span class="cut">· finishes<\/span><span class="keep"> at 13:35<\/span><\/span>/);
+  assert.match(row.html, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="[^"]+" aria-label="Started 13:20\. Did it start earlier\?">13:20<\/button> <\/span><span class="cut">· finishes<\/span><span class="keep"> at 13:35<\/span><\/span>/);
   // The link isn't inside the button that opens the row's sheet.
   assert.doesNotMatch(row.html, /<button[^>]*ckopen[^>]*>(?:(?!<\/button>).)*whenlink/s);
 });
@@ -683,7 +683,7 @@ const axisOf = (head) => ({
   times: [...head.matchAll(/<time class="time" style="left:([-\d.]+)%"[^>]*>([\d:]+)<\/time>/g)].map((m) => [mins(m[2]), +m[1]]),
   serves: [...head.matchAll(/<span class="flag f-serve[^"]*" style="left:([-\d.]+)%">serve <time[^>]*>([\d:]+)/g)].map((m) => [mins(m[2]), +m[1]]),
   now: head.match(/<span class="flag f-now[^"]*" style="left:([-\d.]+)%">now<\/span>/)?.[1],
-  away: head.match(/<button type="button" class="flag f-now away away-([lr])( low)?" data-act="backnow" aria-label="Back to now">now<\/button>/),
+  away: head.match(/<button type="button" class="flag f-now away away-([lr])( low)?" data-act="backnow" aria-label="Return to now">now<\/button>/),
 });
 const linesOf = (rows, kind) => [...rows.matchAll(new RegExp(`<div class="vl ${kind}" style="left:([-\\d.]+)%">`, 'g'))].map((m) => +m[1]);
 const barsOf = (rows) => new Map(rowsOf(rows).map((r) => [r.id, { left: r.html.match(/class="dbar" style="left:([-\d.]+)%/)?.[1], ghost: r.html.match(/class="dbar ghost" style="left:([-\d.]+)%/)?.[1], cut: r.html.match(/class="dtrack((?: cut-[lr])*)"/)[1].trim() }]));
@@ -749,7 +749,7 @@ test('the window goes no further than the day\'s first row and its last end or c
   }
 });
 
-test('now out of view: its flag at that edge of the axis, a button that says "Back to now"; in view it is no button', () => {
+test('now out of view: its flag at that edge of the axis, a button that says "Return to now"; in view it is no button', () => {
   const d = fresh('13:20'), now = 13 * 60 + 20, at = (start) => cookDayHTML(d.plan, d.P, { start });
   const later = at(now + 30), earlier = at(now - SPAN - 30), seen = at(now - 60);
   assert.deepEqual([later.lo, earlier.lo], [now + 30, now - SPAN - 30]);
@@ -768,7 +768,7 @@ test('now out of view: its flag at that edge of the axis, a button that says "Ba
   assert.equal(axisOf(at(now - SPAN).head).away, null);
   assert.equal(axisOf(at(now + 1).head).away[1], 'l');
   // The axis takes the focus, and keeps its place in the page whether or not the button is in it.
-  for (const day of [later, seen]) assert.match(day.head, /<div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="Timeline\. The left and right arrow keys move it\.">/);
+  for (const day of [later, seen]) assert.match(day.head, /<div class="ax" id="cookAxis" tabindex="0" role="group" aria-label="Timeline\. Use the left and right arrow keys to move it\.">/);
 });
 
 test('the flag goes under a serving flag that is in its way, and the axis has no time there', () => {

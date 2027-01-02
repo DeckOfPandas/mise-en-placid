@@ -114,7 +114,7 @@ test('in cook mode a shelf row is a kitchen job, with a card only once no food i
   const coming = cookNext(plan, P);
   assert.deepEqual(coming.cards.map((c) => c.id), ['Roast potatoes', 'Parsnips']);
   assert.equal(coming.kitchen[0].id, ID);
-  assert.match(text(columnHTML(plan, P)), /Oven and wash-up: 1 job, next at 12:58 ›/);
+  assert.match(text(columnHTML(plan, P)), /1 oven and wash-up job, at 12:58 ›/);
   // With the tins in and out again no food is coming, and the kitchen jobs take the cards.
   const clock = { today: plan.date, minutes: toMin('12:58') };
   for (const id of ['Roast potatoes', 'Parsnips']) for (const finish of [false, true]) tick(plan, compute(doc, plan, clock), id, { finish });
@@ -137,7 +137,7 @@ test('at one time, for one oven: the food comes out, then the shelves move, then
   // The turkey at 160°C is out at 13:00; the tins go in at 200°C at 13:05, so the oven is turned up at 13:00 too.
   const foods = [['Turkey', '10:00', '13:00', { cm: 20, tempC: 160 }], ['Roast potatoes', '13:05', '14:00', { cm: 6, tempC: 200 }], ['Parsnips', '13:05', '14:00', { cm: 6, tempC: 200 }]];
   const { doc, plan } = roasts(foods), P = compute(doc, plan, { today: plan.date, minutes: toMin('09:00') });
-  const then = toMin('13:00'), EXPECTED = ['Turkey out of the Bottom oven', 'Move the Bottom oven shelves to two shelves', 'Turn the Bottom oven up to 200°C fan'];
+  const then = toMin('13:00'), EXPECTED = ['Take the turkey out of the Bottom oven', 'Move the Bottom oven shelves to two shelves', 'Turn the Bottom oven up to 200°C fan'];
   assert.deepEqual(moments(plan, P).filter((m) => m.at === then && !m.serve).map((m) => m.text), EXPECTED);
   const ROWS = ['Bottom oven: move the shelves to two shelves', 'Bottom oven: turn up to 200°C'];
   assert.deepEqual(planRows(plan, P).filter((r) => r.tick && (r.at ?? r.start) === then).map((r) => r.name), ROWS);

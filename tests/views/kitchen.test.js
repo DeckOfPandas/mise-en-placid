@@ -2,10 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kitchenHTML, kitchenRemovalText, KIT_KINDS } from '../../js/views/kitchen.js';
+import { removalText } from '../../js/views/food.js';
+import { removeHTML } from '../../js/views/sheet.js';
 import { placesOfOven } from '../../js/model/ovens.js';
 import * as kitchens from '../../js/model/kitchens.js';
 import { t } from '../../js/strings.js';
-import { christmas, homeKit, homeOvens, roasts } from '../helpers.js';
+import { christmas, homeKit, homeOvens, meal, plainOven, roasts } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const count = (html, what) => html.split(what).length - 1;
@@ -200,15 +202,15 @@ test('adding a setup opens a new tab with a question: which shelves stay, a name
   const html = kitchenHTML(doc, plan, { open: open('bot'), asking: { oven: 'bot', stays, name: '', how: '' } }), card = ovens(html)[1];
   assert.match(card, /<div class="parts setups asks">/);
   // The new tab is the chosen one; no setup's tab is, and "+ Add a shelf setup" is gone.
-  assert.deepEqual(all(card, /<span class="tname">(.*?)<\/span>/g), ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New kitchen setup']);
+  assert.deepEqual(all(card, /<span class="tname">(.*?)<\/span>/g), ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New shelf setup']);
   assert.equal(count(card, 'aria-selected="true"'), 0);
   assert.equal(count(card, 'data-act="asksetup"'), 0);
   assert.match(card, /style="--tabs:5"/);
   // Its picture is what the answer makes: the base shelf at 29.5cm, with all of the inside over it.
-  const preview = card.slice(card.indexOf('New kitchen setup'), card.indexOf('<div class="panel spanel asking"'));
+  const preview = card.slice(card.indexOf('New shelf setup'), card.indexOf('<div class="panel spanel asking"'));
   assert.match(preview, /<span class="ispace" style="top:0px;height:118px"><span>Base<\/span><b>29.5cm<\/b><\/span><i class="ishelf stays" style="top:118px"><\/i>/);
   const panel = card.slice(card.indexOf('<div class="panel spanel asking"'));
-  assert.equal(text(panel), 'Which shelves stay where they currently are? Food on a shelf that stays can keep cooking while the others move. Base shelf Middle shelf Upper shelf Lower shelf Name of kitchen setup How to set it Not now Make this setup');
+  assert.equal(text(panel), 'Which shelves stay where they currently are? Food on a shelf that stays can keep cooking while the others move. Base shelf Middle shelf Upper shelf Lower shelf Name of shelf setup How to set it Not now Make this setup');
   // One checkbox for each shelf name in the oven; those in every setup start ticked.
   assert.deepEqual([...panel.matchAll(/<input type="checkbox" data-ask="stay" data-oven="bot" data-key="[^"]*"( checked)?>/g)].map((m) => !!m[1]), [true, false, false, false]);
   assert.match(panel, /<input data-ask="name" data-oven="bot" value="" placeholder="e\.g\. Three thin shelves">/);
@@ -217,7 +219,7 @@ test('adding a setup opens a new tab with a question: which shelves stay, a name
   assert.equal(count(html, 'class="btn primary"'), 1, 'expected one primary button on the page');
   // None ticked: one shelf as tall as the inside.
   const none = ovens(kitchenHTML(doc, plan, { open: open('bot'), asking: { oven: 'bot', stays: [], name: '', how: '' } }))[1];
-  assert.match(none.slice(none.indexOf('New kitchen setup')), /<span class="ispace" style="top:0px;height:118px"><span>Shelf<\/span><b>29.5cm<\/b><\/span><i class="ishelf" style="top:118px"><\/i>/);
+  assert.match(none.slice(none.indexOf('New shelf setup')), /<span class="ispace" style="top:0px;height:118px"><span>Shelf<\/span><b>29.5cm<\/b><\/span><i class="ishelf" style="top:118px"><\/i>/);
   // In an oven with one setup, that setup's picture stands beside the new one.
   const combi = ovens(kitchenHTML(doc, plan, { open: open('combi'), asking: { oven: 'combi', stays: [], name: '', how: '' } }))[2];
   assert.deepEqual([count(combi.slice(0, combi.indexOf('<div class="panel spanel asking"')), 'class="inside"'), count(combi, 'role="tab"')], [2, 0]);
@@ -355,4 +357,17 @@ test('removing a hob zone names it and its kitchen, and says the steps go back t
   const { doc, k } = home();
   assert.deepEqual(kitchenRemovalText(doc, k.id, 'hob', 'tr'),
     { what: 'Top right from Home', note: 'Steps that used it go back to letting Placido choose.' });
+});
+
+test('the box that asks before a removal: "Remove “Shelf 2” from the Main oven?" and "Remove the finishing steps of Turkey?"', () => {
+  const { doc, plan } = meal([['Turkey', '14:30', [['Roast', 'oven', 60]], { finish: [['Carve', 'handsOn', 15]] }]], { ovens: [plainOven('main', 'Main oven', [['Shelf 1', 18], ['Shelf 2', 22]])] });
+  const title = (said) => removeHTML(said).match(/<h3 id="modalTitle">(.*?)<\/h3>/)[1].replace(/&#39;/g, "'");
+  const shelf = doc.kitchens[0].ovens[0].setups[0].shelves[1];
+  assert.equal(title(kitchenRemovalText(doc, doc.kitchens[0].id, 'shelf', shelf.id, 'main')), 'Remove “Shelf 2” from the Main oven?');
+  // A shelf's name is as it was typed: its capital stays.
+  shelf.name = 'top rack (Wire)';
+  assert.equal(title(kitchenRemovalText(doc, doc.kitchens[0].id, 'shelf', shelf.id, 'main')), 'Remove “top rack (Wire)” from the Main oven?');
+  const said = removalText(doc, plan, 'finish', plan.items[0].id);
+  assert.equal(title(said), 'Remove the finishing steps of Turkey?');
+  assert.equal(said.note, '“Finish and serve” has 1 step, and it will be removed.');
 });

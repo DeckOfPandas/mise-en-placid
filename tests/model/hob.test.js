@@ -66,7 +66,7 @@ test('3. he never chooses a bridge, and a bridge set by hand keeps him off both 
   // A step set to the bridge by hand takes zones 1 and 2: one left to him has zone 3, and the next nowhere.
   const P = compute(...Object.values(day([boil('A', '13:00'), boil('B', '13:00'), boil('Fish', '13:00', { hobZoneId: 'bridge' })], { zones: bridged })), OFF_DAY);
   assert.deepEqual(where(P), { 'Boil A': 'z3', 'Boil B': 'nowhere', 'Boil Fish': 'bridge' });
-  assert.deepEqual(bad(P), ['No hob zone is free 12:50–13:00: B (boil b)']);
+  assert.deepEqual(bad(P), ['There are no available hob zones 12:50–13:00 for B: boil b']);
 });
 
 test('4. a run of hob steps shares one zone and one pan and is never split; hob, rest, hob is two runs', () => {
@@ -93,7 +93,7 @@ test('4a. a run with a step set by hand follows it, and a step whose run\'s zone
   const taken = day([['Sauce', '13:00', [hob('Sweat', 10, { hobZoneId: 'z3' }), hob('Finish')]], boil('Peas', '13:00', { hobZoneId: 'z3' }, 5)]);
   const P = compute(taken.doc, taken.plan, OFF_DAY);
   assert.deepEqual(where(P), { Sweat: 'z3', Finish: 'nowhere', 'Boil Peas': 'z3' });
-  assert.deepEqual(bad(P), ['Front right isn’t free 12:50–13:00: Sauce (finish)']);
+  assert.deepEqual(bad(P), ['Front right isn’t available 12:50–13:00 for Sauce: finish']);
   assert.deepEqual(P.issues[0].ids, ['part-Sauce/Finish']);
 });
 
@@ -138,7 +138,7 @@ test('7. more steps than zones: one issue names the step and the time, the rest 
   for (let n = 0; n < 3; n++) {
     const P = drawn(made);
     assert.deepEqual(where(P), { 'Boil A': 'z1', 'Boil B': 'z2', 'Boil C': 'nowhere' }, `run ${n + 1}`);
-    assert.deepEqual(P.issues.map((i) => [i.lvl, i.msg, i.ids]), [['bad', 'No hob zone is free 12:55–13:00: C (boil c)', ['part-C/Boil C']]]);
+    assert.deepEqual(P.issues.map((i) => [i.lvl, i.msg, i.ids]), [['bad', 'There are no available hob zones 12:55–13:00 for C: boil c', ['part-C/Boil C']]]);
   }
   // The one left out is the last to go on; of two that go on together, the one later on the menu.
   const first = day([boil('A', '13:00'), boil('B', '13:00', {}, 15), boil('C', '13:00')], { zones: FOUR.slice(0, 2) });
@@ -146,13 +146,13 @@ test('7. more steps than zones: one issue names the step and the time, the rest 
   // A run with nowhere to go is one issue, from its first start to its last end, with every step's key.
   const run = day([boil('A', '13:00', { hobZoneId: 'z1' }, 30), boil('B', '13:00', { hobZoneId: 'z2' }, 30), ['Sauce', '13:00', [hob('Sweat'), hob('Finish')]]], { zones: FOUR.slice(0, 2) });
   const P = compute(run.doc, run.plan, OFF_DAY);
-  assert.deepEqual(P.issues.map((i) => [i.msg, i.ids]), [['No hob zone is free 12:40–13:00: Sauce', ['part-Sauce/Sweat', 'part-Sauce/Finish']]]);
+  assert.deepEqual(P.issues.map((i) => [i.msg, i.ids]), [['There are no available hob zones 12:40–13:00 for Sauce', ['part-Sauce/Sweat', 'part-Sauce/Finish']]]);
   // One step left out rather than a run of two: as few steps as possible have nowhere to go.
   const few = day([['Sauce', '13:00', [hob('Sweat'), hob('Finish')]], boil('A', '13:00', {}, 20)], { zones: FOUR.slice(0, 1) });
   assert.deepEqual(where(compute(few.doc, few.plan, OFF_DAY)), { Sweat: 'z1', Finish: 'z1', 'Boil A': 'nowhere' });
   // A kitchen with no zones at all: every step has nowhere to go, and says so.
   const none = day([boil('A', '13:00')], { zones: [] });
-  assert.deepEqual(bad(compute(none.doc, none.plan, OFF_DAY)), ['No hob zone is free 12:50–13:00: A (boil a)']);
+  assert.deepEqual(bad(compute(none.doc, none.plan, OFF_DAY)), ['There are no available hob zones 12:50–13:00 for A: boil a']);
 });
 
 test('8. a zone id the kitchen doesn\'t have is planned as "Placido decides", and a page sets it so', () => {
@@ -228,10 +228,10 @@ test('10. no pan free, and no pan that big at all, are an issue each, and the st
   const auto = (minSize) => ({ kitId: 'auto', minSize });
   const P = compute(...Object.values(day([boil('A', '13:00', auto('small')), boil('B', '13:00', auto('small'))], { kit: [pan('fry', 'large', 'fryingPan'), pan('medium', 'medium')] })), OFF_DAY);
   assert.deepEqual(where(P), { 'Boil A': 'z1 in medium', 'Boil B': 'z2' });
-  assert.deepEqual(P.issues.map((i) => [i.lvl, i.msg, i.ids]), [['bad', 'No small or bigger pan is free 12:50–13:00: B (boil b)', ['part-B/Boil B']]]);
+  assert.deepEqual(P.issues.map((i) => [i.lvl, i.msg, i.ids]), [['bad', 'No small or bigger pan is available 12:50–13:00 for B: boil b', ['part-B/Boil B']]]);
   const Q = compute(...Object.values(day([boil('A', '13:00', auto('large'))], { kit: [pan('fry', 'large', 'fryingPan'), pan('medium', 'medium')] })), OFF_DAY);
   assert.deepEqual(where(Q), { 'Boil A': 'z1' });
-  assert.deepEqual(Q.issues.map((i) => [i.lvl, i.msg, i.ids]), [['bad', 'The kit has no large or bigger pan: A (boil a)', ['part-A/Boil A']]]);
+  assert.deepEqual(Q.issues.map((i) => [i.lvl, i.msg, i.ids]), [['bad', 'The kit has no large or bigger pan for A: boil a', ['part-A/Boil A']]]);
   // The same step is left without every time.
   const made = day([boil('A', '13:00', auto('small')), boil('B', '13:00', auto('small'))], { kit: [pan('medium', 'medium')] });
   for (let n = 0; n < 3; n++) assert.deepEqual(where(drawn(made)), { 'Boil A': 'z1 in medium', 'Boil B': 'z2' });

@@ -108,7 +108,7 @@ test('a finish worked out from a later tick brings nothing forward, so a tick ne
   d.stop('13:10', 'rest', 'started');
   assert.deepEqual(d.plan.progress[d.ids.roast], { state: 'done', startedAt: T('10:25'), doneAt: T('13:10'), settled: true });
   assert.equal(d.row('13:10', 'rest'), '13:25', 'the row that was ticked keeps its time');
-  // Back to "To do": nobody said when the roast finished, so the rest is still where the plan has it.
+  // Back to "Not started": nobody said when the roast finished, so the rest is still where the plan has it.
   d.stop('13:12', 'rest', 'notStarted');
   assert.equal(d.says('13:12', 'rest'), '13:25–14:10 notStarted');
   // Once someone says when the roast finished, it counts.
@@ -186,7 +186,7 @@ test('a rest ticked as going so early that the food waits too long is worth chec
   assert.deepEqual(mid.checks('12:31', 'Bread sauce'), []);
 });
 
-test('the rest ticked by hand keeps its times, and "To do" and Undo put it back', () => {
+test('the rest ticked by hand keeps its times, and "Not started" and Undo put it back', () => {
   const d = day();
   d.roasted('12:45');
   const was = snapshot(d.plan);
@@ -202,7 +202,7 @@ test('the rest ticked by hand keeps its times, and "To do" and Undo put it back'
   d.stop('13:55', 'rest', 'started');
   assert.equal(d.says('13:55', 'rest'), '12:45–14:10 started');
   assert.deepEqual(d.plan.progress[d.ids.rest], { state: 'started', startedAt: T('12:45'), doneAt: null }, 'its time isn’t up, so nobody has had to say it is still going');
-  // "To do": it's late from when it could have started, and takes what's left of the time it had.
+  // "Not started": it's late from when it could have started, and takes what's left of the time it had.
   d.stop('13:00', 'rest', 'notStarted');
   const late = d.of(d.at('13:00'), 'rest');
   assert.equal(`${hm(late.start)}–${hm(late.end)} ${late.state} ${late.late} ${hm(late.due)}`, '13:00–14:10 notStarted true 12:45');
@@ -253,7 +253,7 @@ test('the last of the finishing steps is checked like the last of a part', () =>
   setStop(plan, at('13:44'), 'Glaze', 'done');
   const settle = at('13:45').blocks.find((b) => b.step.id === 'Settle');
   assert.equal(`${hm(settle.start)}–${hm(settle.end)}`, '13:44–14:00');
-  assert.deepEqual(at('13:45').issues.filter((i) => i.lvl === 'warn').map((i) => i.msg), ['Pie: finish is ready 6 mins before it\'s needed but only holds for 0']);
+  assert.deepEqual(at('13:45').issues.filter((i) => i.lvl === 'warn').map((i) => i.msg), ['Pie is ready 6 mins before it\'s needed but only holds for 0']);
 });
 
 /* ---------- the meal moves ---------- */
@@ -660,7 +660,7 @@ for (const rehearsing of [false, true]) for (const [what, change, plain] of CHAN
     assert.equal(w.says('13:36', 'rest').slice(0, 11), plain);
   });
 
-  test(`${where}: the roast put back to "To do" takes its rest back`, () => {
+  test(`${where}: the roast put back to "Not started" takes its rest back`, () => {
     const w = changed(rehearsing, change);
     w.tick('13:22', 'roast', 'notStarted');
     assert.equal(w.says('13:23', 'roast'), '13:23–16:23 notStarted');

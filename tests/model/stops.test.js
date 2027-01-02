@@ -1,4 +1,4 @@
-// The three stops: a tap on To do, Going or Finished puts the job there. Then saying when, and what's not confirmed.
+// The three stops: a tap on Not started, Going or Finished puts the job there. Then saying when, and what's not confirmed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
@@ -24,13 +24,13 @@ function day() {
 
 /* ---------- a job that is not assumed ---------- */
 
-test('To do, then a tap on Going: started now', () => {
+test('Not started, then a tap on Going: started now', () => {
   const { ids, stop, ticks } = day();
   assert.equal(stop('13:20', ids.trim, 'started'), 'set');
   assert.deepEqual(ticks[ids.trim], { state: 'started', startedAt: T('13:20'), doneAt: null });
 });
 
-test('To do, then a tap on Finished: finished now, with no length', () => {
+test('Not started, then a tap on Finished: finished now, with no length', () => {
   const { ids, stop, ticks } = day();
   assert.equal(stop('13:20', ids.trim, 'done'), 'set');
   assert.deepEqual(ticks[ids.trim], { state: 'done', startedAt: T('13:20'), doneAt: T('13:20') });
@@ -52,7 +52,7 @@ test('Finished, then a tap on Going: under way again from its real start', () =>
   assert.equal(now('13:34', ids.trim).state, 'started');
 });
 
-test('Going or Finished, then a tap on To do: not started', () => {
+test('Going or Finished, then a tap on Not started: not started', () => {
   for (const first of ['started', 'done']) {
     const { ids, stop, ticks, now } = day();
     stop('13:20', ids.trim, first);
@@ -62,7 +62,7 @@ test('Going or Finished, then a tap on To do: not started', () => {
   }
 });
 
-test('To do, said once the job\'s time has passed, is kept with when it was said: the job is late, not assumed', () => {
+test('Not started, said once the job\'s time has passed, is kept with when it was said: the job is late, not assumed', () => {
   for (const first of ['started', 'done']) {
     const { ids, stop, ticks, now } = day();
     stop('13:32', ids.trim, first);
@@ -85,7 +85,7 @@ test('a tap on the stop already chosen changes nothing', () => {
   }
 });
 
-test('a job with no length has no Going: To do and Finished only', () => {
+test('a job with no length has no Going: Not started and Finished only', () => {
   const { ids, stop, plan, ticks } = day();
   assert.equal(stop('12:58', ids.heat, 'started'), 'none');
   assert.deepEqual(plan.progress, {});
@@ -134,7 +134,7 @@ test('assumed started, then a tap on Finished: finished now, from its planned st
   assert.deepEqual(ticks[ids.turkey], { state: 'done', startedAt: T('10:25'), doneAt: T('13:20') });
 });
 
-test('assumed started, then a tap on To do: not started, so it is late', () => {
+test('assumed started, then a tap on Not started: not started, so it is late', () => {
   const { ids, stop, ticks, now } = day();
   assert.equal(stop('13:20', ids.turkey, 'notStarted'), 'set');
   assert.deepEqual(ticks[ids.turkey], { state: 'notStarted', saidAt: T('13:20') });
@@ -158,14 +158,14 @@ test('assumed finished, then a tap on Going: still going, so it runs over', () =
   assert.equal(`${b.state} ${b.overdue} ${b.unconfirmed}`, 'started true false');
 });
 
-test('assumed finished, then a tap on To do: not started', () => {
+test('assumed finished, then a tap on Not started: not started', () => {
   const { ids, stop, ticks, now } = day();
   assert.equal(stop('13:20', ids.parboil, 'notStarted'), 'set');
   assert.deepEqual(ticks[ids.parboil], { state: 'notStarted', saidAt: T('13:20') });
   assert.equal(now('13:21', ids.parboil).late, true);
 });
 
-test('a job with no length, assumed finished: Finished confirms it, and To do says it was not done', () => {
+test('a job with no length, assumed finished: Finished confirms it, and Not started says it was not done', () => {
   const a = day();
   assert.equal(`${a.now('13:20', a.ids.heat).state} ${a.now('13:20', a.ids.heat).implicit}`, 'done true');
   assert.equal(a.stop('13:20', a.ids.heat, 'done'), 'set');

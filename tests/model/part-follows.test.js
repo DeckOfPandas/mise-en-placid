@@ -474,7 +474,7 @@ function putBackDay(day, ...before) {
 }
 const rowOf = (P, id) => { const b = P.blocks.find((x) => x.step.id === id); return [b.state, b.late, b.unconfirmed, hm(b.due)]; };
 
-test('what is said "To do" of a step holds wherever its part is put back to: a late tick on the step it is needed for unsays nothing', () => {
+test('what is said "Not started" of a step holds wherever its part is put back to: a late tick on the step it is needed for unsays nothing', () => {
   const { plan, at } = trifleDay();
   // 13:25: the chilling, due at 13:20, is still to do.
   setStop(plan, at('13:25'), 'Chill', 'notStarted');
@@ -487,7 +487,7 @@ test('what is said "To do" of a step holds wherever its part is put back to: a l
     assert.deepEqual(said(P), [`Custard (for Trifle) won’t be ready until ${ready}. It’s needed at 14:10 for assembled: assemble.`, 'Custard: chill should have started at 13:40'], time);
   }
   assert.deepEqual(plan.progress.Chill, { state: 'notStarted', saidAt: toMin('13:25') }, 'what is written down is as it was');
-  // The assembling taken back to "To do": the custard is where it was fitted again, and the chilling late for that.
+  // The assembling taken back to "Not started": the custard is where it was fitted again, and the chilling late for that.
   setStop(plan, at('14:26'), 'Assemble', 'notStarted');
   assert.deepEqual(rowOf(at('14:26'), 'Chill'), ['notStarted', true, false, '13:20']);
 });
@@ -547,5 +547,5 @@ test('what is at stake for a part that followed counts to the moment it moved to
   custard.steps = [{ id: 'Warm', kind: 'hob', label: 'Warm', mins: 30, earliestFrom: null, reminders: [], hobZoneId: 'auto', kitId: null }];
   const stake = (time) => { const s = atStake(plan, at(time)); return s && [s.step.step.id, stakeText(s)]; };
   assert.equal(stake('13:20'), null, 'still to do, the minute it is due');
-  assert.deepEqual(stake('13:25'), ['Warm', 'If it hasn’t started, it will be 5 mins late for the assembled.']);
+  assert.deepEqual(stake('13:25'), ['Warm', 'If this hasn’t started, it will be 5 mins late for the assembled.']);
 });

@@ -182,7 +182,7 @@ test('Finished ends it: what happened takes over', () => {
   assert.equal(span(d.of(d.at('12:59'), 'Rest')), '12:58–14:15 started?');
 });
 
-test('To do clears it, and Undo of either puts it back', () => {
+test('Not started clears it, and Undo of either puts it back', () => {
   const d = roastDay();
   d.going();
   d.finishAt('12:30', '13:05');

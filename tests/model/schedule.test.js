@@ -18,10 +18,10 @@ test('a single-part item with no finish ends at serving minus its ready-early ti
 
 test('with a finish, the finish ends at serving less its own ready-early, and each part ends where it starts', () => {
   const plan = planOf(christmas(), 'calm');
-  // Turkey: finish (carve, 15) ready 5 early, so 14:10–14:25; the part (no ready-early) ends at 14:10.
+  // The turkey’s finishing step (carve, 15) ready 5 early, so 14:10–14:25; the part (no ready-early) ends at 14:10.
   const got = blocksOf(plan, 'Turkey').map(span);
   assert.deepEqual(got, ['10:05–10:25', '10:25–13:25', '13:25–14:10', '14:10–14:25']);
-  // Cabbage: finish 5 mins ends 14:30, so parts need 14:25; chestnuts are ready 30 early.
+  // The cabbage’s finishing step, 5 mins, ends 14:30, so parts need 14:25; chestnuts are ready 30 early.
   const chestnuts = blocksOf(plan, 'Cabbage with pancetta and chestnuts').find((b) => b.unit.title === 'Chestnuts');
   assert.equal(span(chestnuts), '13:35–13:55', 'expected the chestnuts to be out 30 mins before the finish needs them at 14:25');
 });
