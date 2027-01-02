@@ -32,6 +32,7 @@ function stepLine(P, s) {
 
 const choice = (value, auto) => `${esc(value)} <span class="lead">· ${esc(t(auto ? 'sheet.placido' : 'sheet.pinned'))}</span>`;
 
+// The four buttons under "Plan to have this ready:", which is their name as a group: each moves the plan's time.
 const NUDGES = [[-15, 'sheet.e15'], [-5, 'sheet.e5'], [5, 'sheet.l5'], [15, 'sheet.l15']];
 
 // cook: in cook mode, where nothing leaves the page and only the stops change anything.
@@ -77,7 +78,7 @@ export function stepSheetHTML(P, key, { cook = false, row = null } = {}) {
     ${facts.length ? `<dl class="det">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
     ${!cook && p && (s.ovenId === 'auto' || (usesKit(s) && s.kitId === 'auto')) ? `<button type="button" class="btn secondary" data-act="pin" data-s="${esc(s.id)}">${esc(t('sheet.pin'))}</button>` : ''}
     <p class="ready"><b>${timed('sheet.ready', { at: u.ready })}</b> ${esc(u.readyEarlyMins ? t('sheet.early', { e: u.readyEarlyMins, h: u.holdMins }) : t('sheet.jit'))}</p>
-    ${cook ? '' : `<div class="nudge">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>`}
+    ${cook ? '' : `<p class="nudgelabel" id="nudgeLabel">${esc(t('sheet.planReady'))}</p><div class="nudge" role="group" aria-labelledby="nudgeLabel">${NUDGES.map(([d, k]) => `<button type="button" class="btn secondary" data-act="nudge" data-u="${esc(u.id)}" data-d="${-d}"${u.readyEarlyMins - d < 0 ? ' disabled' : ''}>${esc(t(k))}</button>`).join('')}</div>`}
     ${reminders.length ? `<p class="remind"><b>${esc(t('sheet.checks'))}</b> ${reminders.map((r) => timed('sheet.checkAt', { label: r.reminder.label, at: r.at })).join(', ')}</p>` : ''}
     <ul class="issuelist">${issues.length ? issues.map((i) => `<li>${issueHTML(i)}</li>`).join('') : `<li>${badge('fine')}<span>${esc(t('sheet.ok'))}</span></li>`}</ul>`;
 }

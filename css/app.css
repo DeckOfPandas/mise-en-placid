@@ -841,7 +841,7 @@ body.cook:not(.two) {
 .sheetbox > .version { margin: var(--space-3) 0 0; }
 .sheetbox .issuelist + .why { margin-top: var(--space-3); }
 .sheetbox .what { margin: 0; }
-.sheetbox .ready { margin: var(--space-3) 0 var(--space-2); }
+.sheetbox :is(.ready, .nudgelabel) { margin: var(--space-3) 0 var(--space-2); }
 .sheetbox .remind { margin: var(--space-2) 0 0; }
 .det { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); align-items: baseline; margin: var(--space-2) 0; }
 .det dt { color: var(--soft); }
