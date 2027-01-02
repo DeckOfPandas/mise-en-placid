@@ -31,11 +31,11 @@ export const badge = (kind, { big = false, label = '' } = {}) => `<span class="b
 // What an issue on Food or in a step's sheet looks like: its badge, then its words.
 export const issueHTML = (i) => `${badge(i.lvl === 'bad' ? 'broken' : 'ask')}<span><span class="vh">${esc(t(i.lvl === 'bad' ? 'planner.clash' : 'planner.check'))}</span>${mono(i.msg)}</span>`;
 
-// The mark of one stop: a ring (to do), a ring half filled (going), a disc with a tick (finished). on: the job is
+// The mark of one stop: a ring (not started), a ring half filled (going), a disc with a tick (finished). on: the job is
 // there, so it's drawn whole; the others are small and pale. assumed: dotted, because nobody has said so.
 export const markHTML = (state, { on = true, assumed = false } = {}) => `<i class="mark m-${state}${on ? ' on' : ''}${assumed ? ' imp' : ''}" aria-hidden="true">${state === 'done' ? '✓' : ''}</i>`;
 
-// The three stops, the one control that ticks a job: To do, Going, Finished, in that order. A tap on a stop puts the
+// The three stops, the one control that ticks a job: Not started, Going, Finished, in that order. A tap on a stop puts the
 // job there. x: { id, state, implicit or unconfirmed, moment }. One with no length (moment) has no Going. words: each
 // stop's word beside its mark. now: null where there's no now to tick at, so the stops are off.
 export function stopsHTML(x, title, now, { words = false } = {}) {

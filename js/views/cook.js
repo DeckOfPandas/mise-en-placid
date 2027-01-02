@@ -348,9 +348,9 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const next = cookNext(plan, P), cards = held?.cards ? heldCards(held.cards, next.cards) : next.cards;
   const anytime = held?.any ?? cookAny(plan, P, next.cards);
   const pages = `<a href="#cook" aria-current="page">${esc(t('nav.cook'))}</a>${PAGES.map((p) => `<a href="#${p}">${esc(t('nav.' + p))}</a>`).join('')}`;
-  // The way out, straight after the face. A rehearsal's line holds its tag too, so there the button says less.
+  // The way out, straight after the face. A rehearsal's line holds its tag too.
   const rehearsing = plan.rehearsalTime != null;
-  const exit = `<a class="btn secondary ckexit" href="#plan"${rehearsing ? ` aria-label="${esc(t('cook.exit'))}"` : ''}>${esc(t(rehearsing ? 'cook.exitShort' : 'cook.exit'))}</a>`;
+  const exit = `<a class="btn secondary ckexit" href="#plan">${esc(t('cook.exit'))}</a>`;
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>`;
   const notes = `${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}

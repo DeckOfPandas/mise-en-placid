@@ -246,7 +246,7 @@ select.mealpick { width: 9em; }
 .dtitle .badge { margin-right: var(--space-2); }
 .dstat { grid-column: 2; font: 700 var(--type-small) var(--font-text); color: var(--ink); }
 .dsub { grid-column: 2; font: 400 var(--type-small) var(--font-text); color: var(--soft); }
-/* ---------- the three stops: To do, Going, Finished ---------- */
+/* ---------- the three stops: Not started, Going, Finished ---------- */
 /* One control ticks every job, the same height everywhere. --m: the mark of the stop the job is at. */
 .stops { --m: var(--stop-mark); display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: var(--stops); height: var(--control-big); border: var(--border) solid var(--edge); border-radius: var(--radius-pill); background: var(--paper); vertical-align: middle; }
 .stop { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: var(--stop); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--soft); font: 400 var(--type-body) var(--font-text); white-space: nowrap; cursor: pointer; }
