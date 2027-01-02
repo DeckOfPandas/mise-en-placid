@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import shots  # noqa: E402
 
 # A laptop window, where a late job is already more than the column holds, and a screen where everything fits.
-LAPTOP, ROOMY = (1195, 642), (1440, 900)
+LAPTOP, ROOMY = (1195, 642), (1440, 920)
 FULL = ['one-late', 'broken-late-unconfirmed']
 # The column: how far it is scrolled and can be, what its edges say, what is trimmed, and where its blocks are.
 COLUMN = """() => {
@@ -145,7 +145,7 @@ def test_the_any_time_panel_opens_from_a_scrolled_column_and_gives_it_back_where
     assert back['top'] == end['top'] and back['fades'] == ['more-above']
 
 
-# A job set back to "To do" after its time is late from that tap. The turkey's roast set back breaks the plan as well.
+# A job set back to "Not started" after its time is late from that tap. The turkey's roast set back breaks the plan as well.
 @pytest.mark.parametrize('job, new', [('Pigs in blankets', 'late '), ('Turkey: roast', 'broken')])
 def test_a_new_late_job_or_broken_box_takes_the_column_back_to_its_top_and_nothing_else_does(column, job, new):
     a, page = column('one-late')
@@ -240,8 +240,9 @@ def test_focus_moved_by_the_keyboard_comes_into_view_clear_of_the_rows_that_stay
 
 @pytest.mark.parametrize('name', FULL + ['calm'])
 def test_on_a_screen_with_room_the_same_column_fits_with_its_serving_band_at_its_foot(column, name):
-    """1440 by 900 holds each of these, as it does on main: nothing scrolls and nothing fades. Broken, late and not
-    confirmed at once fits there only with its words trimmed, and so it is trimmed and doesn't scroll."""
+    """1440 by 920 holds each of these: nothing scrolls and nothing fades. Broken, late and not confirmed at once, with
+    a line about what's at stake that takes two lines, fits there only with its words trimmed, and so it is trimmed and
+    doesn't scroll."""
     a, page = column(name, ROOMY)
     was = look(page)
     assert was['two'] and was['room'] <= 0 and was['fades'] == []

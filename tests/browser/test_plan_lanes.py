@@ -172,7 +172,7 @@ def test_a_bar_opens_its_sheet_and_a_tap_on_its_dotted_stop_confirms_it_and_clos
     bar.click()
     sheet = page.locator('#modalBox')
     stops = sheet.locator('.shead .stops.worded')
-    assert stops.count() == 1 and [' '.join(b.inner_text().replace('✓', '').split()) for b in stops.locator('.stop').all()] == ['To do', 'Going', 'Finished']
+    assert stops.count() == 1 and [' '.join(b.inner_text().replace('✓', '').split()) for b in stops.locator('.stop').all()] == ['Not started', 'Going', 'Finished']
     assert sheet.locator('[data-act=close]').count() == 1
     assert sheet.locator('[data-act=nudge]').count() == 4
     # Nothing is ticked, so by 13:20 the turkey is assumed started: Going is dotted, and one tap confirms it. No box asks.
@@ -185,7 +185,7 @@ def test_a_bar_opens_its_sheet_and_a_tap_on_its_dotted_stop_confirms_it_and_clos
     assert page.locator('#modal').is_hidden(), 'the sheet closes, so the line with its Undo is in view'
     said = plan_of(json.loads(a.saved(page)))['rehearsalProgress'][id]
     assert said['state'] == 'started' and not said.get('assumed')
-    assert 'Turkey: roast Started 10:25. Earlier?' in ' '.join(page.locator('#undoBar').inner_text().split())
+    assert 'Turkey: roast Started 10:25. Did it start earlier?' in ' '.join(page.locator('#undoBar').inner_text().split())
     # Its sheet again: Going is chosen, and no longer dotted.
     bar.click()
     assert on.get_attribute('data-to') == 'started' and on.locator('.mark.imp').count() == 0

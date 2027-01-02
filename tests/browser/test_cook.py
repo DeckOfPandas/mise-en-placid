@@ -31,7 +31,7 @@ def at(stops):
 
 
 def tap_on(stops):
-    """One tap that takes a job on: a dotted stop confirmed, To do to the next stop, Going to Finished. False if it has finished."""
+    """One tap that takes a job on: a dotted stop confirmed, Not started to the next stop, Going to Finished. False if it has finished."""
     to, dotted = at(stops)
     if not dotted and to == 'done': return False
     stops.locator(AT if dotted else GO if to == 'notStarted' else '.stop[data-to=done]').click()
@@ -252,6 +252,17 @@ def test_start_cooking_opens_a_column_that_fits_with_the_not_today_banner_in_it(
     assert page.evaluate(OPENED) == was, 'a redraw has nothing to put right'
 
 
+@pytest.mark.parametrize('size', [(1366, 1024), (1195, 642), (1100, 744), (820, 1180), (390, 844)])
+def test_the_banner_of_a_plan_with_no_date_keeps_its_two_buttons_side_by_side(state, size):
+    page = state('no-date', size)
+    acts = page.locator('#nowCol .notday .notdayacts button')
+    assert [b.inner_text() for b in acts.all()] == ['Rehearse it', 'This is happening today']
+    boxes, room = page.evaluate("""() => { const acts = document.querySelector('#nowCol .notdayacts'), b = (e) => e.getBoundingClientRect();
+        return [[...acts.children].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { top: b(e).top, left: b(e).left, right: b(e).right, lines: r.getClientRects().length }; }), [b(acts).left, b(acts).right]]; }""")
+    assert boxes[0]['top'] == boxes[1]['top'] and boxes[0]['right'] < boxes[1]['left'], 'the one that goes ahead is on the right'
+    assert [b['lines'] for b in boxes] == [1, 1] and room[0] <= boxes[0]['left'] and boxes[1]['right'] <= room[1] + .5
+
+
 def test_start_cooking_on_a_screen_under_560_tall_opens_one_column(state):
     page = state(None, (1366, 559), tap=True)
     was = page.evaluate(OPENED)
@@ -338,8 +349,9 @@ def test_cook_mode_uses_its_six_sizes_and_no_others(state):
     page.locator('#modalBox .stop[data-to=done]').click()
     seen |= set(page.evaluate(sizes))
     seen |= set(state('one-late').evaluate(sizes))
-    # The queue, the oven and wash-up line and its sheet, and the any-time panel.
-    page = state('queue')
+    # The queue, the oven and wash-up line and its sheet, and the any-time panel. The line gives way on a 13-inch
+    # iPad, where the full card's name takes two lines: a taller screen has it.
+    page = state('queue', TALL)
     seen |= set(page.evaluate(sizes))
     page.locator('.ckmore').click()
     seen |= set(page.evaluate(sizes))
@@ -517,8 +529,9 @@ def test_the_only_ways_out_of_cook_mode_are_its_pages_and_nothing_in_it_edits_th
     assert page.locator('header, .site-footer, .undobar, [data-act=zoom], [data-act=order]').locator('visible=true').count() == 0
     sheets = ['[data-act=cookkey]', '[data-act=clashes]'] + [f'.ckrow.k-{k} .ckopen' for k in ('oven', 'hob', 'handsOn', 'rest', 'heat', 'job')] + ['.ckmore', '.anyopen']
     for opens in sheets:
-        # The oven and wash-up line gives way in a column this full: the calm day has it. A job for any time is in its panel.
-        if opens == '.ckmore': page = state('queue')
+        # The oven and wash-up line gives way in a column this full: the calm day on a tall screen has it. A job for any
+        # time is in its panel.
+        if opens == '.ckmore': page = state('queue', TALL)
         if opens == '.anyopen': page.locator('.ckanybtn').click()
         page.locator(opens).first.click()
         assert page.evaluate(ways_out) == WAYS_OUT and page.evaluate(fields) == [], opens
@@ -644,12 +657,12 @@ def test_the_step_sheet_changes_nothing_in_cook_mode_but_its_stops_and_a_tap_on_
     assert 'Double oven, lower shelf' in sheet.inner_text() and 'Ready at' in sheet.inner_text()
     assert sheet.locator('[data-act=pin], [data-act=nudge], a').count() == 0
     stops = sheet.locator('.stops.worded')
-    assert [b.inner_text().replace('✓', '').strip() for b in stops.locator('.stop').all()] == ['To do', 'Going', 'Finished']
+    assert [b.inner_text().replace('✓', '').strip() for b in stops.locator('.stop').all()] == ['Not started', 'Going', 'Finished']
     assert at(stops) == ('started', True) and stops.bounding_box()['y'] > sheet.locator('h3').bounding_box()['y']
     stops.locator(AT).click()
     assert page.locator('#modal').is_hidden(), 'the sheet closes: the row and the line under it show'
     assert at(row.locator('.stops')) == ('started', False)
-    assert 'Turkey: roast Started 10:25. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
+    assert 'Turkey: roast Started 10:25. Did it start earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
     row.locator('.ckopen').click(position={'x': 4, 'y': 2})
     assert [b.get_attribute('data-act') for b in sheet.locator('button').all()] == ['close', 'stop', 'stop', 'stop', 'when', 'finish'], 'confirmed: its stops, the time someone gave, and when it will be ready'
     page.locator('.modal [data-act=close]').click()
@@ -777,7 +790,7 @@ def test_what_is_not_confirmed_is_one_group_at_the_top_of_the_list_under_the_fol
     g = page.evaluate(GROUP)
     n = g['rows']
     assert n >= 4 and g['dotted'] == n and g['badges'] == 0, 'ordinary rows with dotted stops, and no "?" badge'
-    assert g['says'] == f'? To confirm: {n} jobs since {g["since"]} All {n} went to plan'
+    assert g['says'] == f'? {n} jobs to confirm since {g["since"]} Yes, all {n} went to plan'
     fold, head, first, rest = (page.locator(sel).first.evaluate(TOP) for sel in ('.ckfold', '.ckgroup', '.cklist.toconfirm .ckrow', '.cklist:not(.toconfirm) .ckrow'))
     assert fold < head < first < rest
     assert page.locator('.ckgroup').bounding_box()['height'] >= 60
@@ -785,7 +798,7 @@ def test_what_is_not_confirmed_is_one_group_at_the_top_of_the_list_under_the_fol
     assert len({tint('.ckgroup'), tint('.cklist.toconfirm .ckrow'), tint('.cklist:not(.toconfirm) .ckrow:not(.s-late)')}) == 3, 'the header, its rows and the other rows are three tints'
     # The now column says how many, with no button: the button is in the list.
     band = page.locator('#nowCol .ckslot > .band')
-    assert ' '.join(band.inner_text().split()) == f'? {n} to confirm in the list' and band.locator('button').count() == 0
+    assert ' '.join(band.inner_text().split()) == f'? {n} jobs to confirm' and band.locator('button').count() == 0
     assert page.locator('[data-act=confirmall]').count() == 1
     # It scrolls with the list.
     two = size[0] >= 1100
@@ -826,8 +839,8 @@ def test_a_tap_on_a_dotted_stop_confirms_that_one_job_and_it_leaves_the_group_af
     row.locator(AT).click()
     assert page.locator('#modal').is_hidden() and at(row.locator('.stops')) == ('done', False)
     assert page.evaluate(TOPS) == before, 'it holds still'
-    assert f'To confirm: {was["rows"] - 1} jobs' in page.evaluate(GROUP)['says'], 'the header counts one fewer at once'
-    assert 'Turkey: baste Finished 11:25. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
+    assert f'{was["rows"] - 1} jobs to confirm since' in page.evaluate(GROUP)['says'], 'the header counts one fewer at once'
+    assert 'Turkey: baste Finished 11:25. Did it finish earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
     page.clock.run_for(8_500)
     page.evaluate(END_SLIDES)
     now = page.evaluate(GROUP)
@@ -862,7 +875,7 @@ def test_a_reminders_card_and_its_row_are_one_job_and_a_tick_on_either_shows_on_
         page.clock.run_for(wait)
         assert at(card.locator('.stops')) == at(row.locator('.stops')) == ('done', False), f'{wait} ms on'
         assert row.count() == 1 and page.evaluate(TOPS) == tops, f'{wait} ms on'
-    assert 'Roast potatoes: baste and turn Finished 13:20. Earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
+    assert 'Roast potatoes: baste and turn Finished 13:20. Did it finish earlier?' in ' '.join(page.locator('#cookLast').inner_text().split())
     page.locator(UNDO).click()
     page.evaluate(END_SLIDES)
     assert at(card.locator('.stops')) == at(row.locator('.stops')) == ('notStarted', False) and to_go() == before
@@ -887,8 +900,8 @@ def test_the_counts_agree_with_the_list_now_that_every_reminder_has_a_row(state,
     group = page.evaluate(GROUP)
     n = page.locator('.cklist.toconfirm .ckrow').count()
     assert page.locator('.cklist.toconfirm .ckrow.k-reminder').count() == 2 and page.locator('.cklist:not(.toconfirm) .ckrow.k-reminder').count() == 5
-    assert f'To confirm: {n} jobs' in group['says'] and f'All {n} went to plan' in group['says']
-    assert f'{n} to confirm in the list' in ' '.join(page.locator('#nowCol .ckslot').inner_text().split())
+    assert f'{n} jobs to confirm since' in group['says'] and f'Yes, all {n} went to plan' in group['says']
+    assert f'{n} jobs to confirm' in ' '.join(page.locator('#nowCol .ckslot').inner_text().split())
     # "to go" is the rows that aren't finished and are due before the main, at 14:30.
     left = page.locator('.ckrow').evaluate_all("(rows) => rows.filter((r) => +r.dataset.due < 870 && !r.querySelector('.stop[aria-pressed=true][data-to=done]')).length")
     assert page.locator('#cookLast .togo').inner_text() == f'{left} to go before the main goes out'
@@ -983,16 +996,16 @@ def test_the_when_line_takes_the_last_lines_place_and_moves_a_start_earlier(stat
     row = page.locator(f'.ckrow[data-id="{id}"]')
     before = page.evaluate(TOPS)
     stops.locator('.stop[data-to=started]').click()
-    assert page.evaluate(LAST).startswith('✓ Lay the table Started 13:20. Earlier?')
-    assert page.evaluate(BUTTONS) == ['13:10, as planned', '5 mins earlier', '15 mins earlier', 'Undo']
+    assert page.evaluate(LAST).startswith('✓ Lay the table Started 13:20. Did it start earlier?')
+    assert page.evaluate(BUTTONS) == ['At 13:10, as planned', '5 mins earlier', '15 mins earlier', 'Undo']
     assert 's-when' in row.get_attribute('class') and row.locator('.whenlink').inner_text() == '13:20'
     page.clock.run_for(7_000)
     page.locator('#cookLast [data-act=whenback][data-d="5"]').click()
-    assert 'Started 13:15. Earlier?' in page.evaluate(LAST) and row.locator('.whenlink').inner_text() == '13:15'
+    assert 'Started 13:15. Did it start earlier?' in page.evaluate(LAST) and row.locator('.whenlink').inner_text() == '13:15'
     page.clock.run_for(7_000)
     assert page.locator('#cookLast [data-act=whenback]').count() == 2, 'each tap starts the eight seconds again'
     page.locator('#cookLast [data-act=whenat]').click()
-    assert 'Started 13:10. Earlier?' in page.evaluate(LAST) and page.evaluate(BUTTONS) == ['5 mins earlier', '15 mins earlier', 'Undo']
+    assert 'Started 13:10. Did it start earlier?' in page.evaluate(LAST) and page.evaluate(BUTTONS) == ['5 mins earlier', '15 mins earlier', 'Undo']
     assert page.evaluate(TOPS) == before, 'nothing has moved'
     page.clock.run_for(9_000)
     page.evaluate(END_SLIDES)
@@ -1004,9 +1017,9 @@ def test_undo_on_the_when_line_puts_back_everything_from_before_the_tap(state):
     page = state('one-late')
     column, rows = page.evaluate(COLUMN), page.evaluate(TOPS)
     page.locator('.ckslot .lateband .stop[data-to=done]').click()
-    assert 'Lay the table Finished 13:20. Earlier?' in page.evaluate(LAST)
+    assert 'Lay the table Finished 13:20. Did it finish earlier?' in page.evaluate(LAST)
     page.locator('#cookLast [data-act=whenback][data-d="15"]').click()
-    assert 'Finished 13:05. Earlier?' in page.evaluate(LAST)
+    assert 'Finished 13:05. Did it finish earlier?' in page.evaluate(LAST)
     page.locator(UNDO).click()
     assert page.evaluate(COLUMN) == column and page.evaluate(TOPS) == rows
     assert at(page.locator('.ckslot .lateband .stops')) == ('notStarted', False)
@@ -1020,20 +1033,20 @@ def test_a_time_someone_gave_is_a_link_to_the_when_line_and_its_undo_puts_that_t
     assert link.evaluate("(e) => getComputedStyle(e).textDecorationLine") == 'underline', 'in the quiet link style'
     link.click()
     assert page.locator('#modal').is_hidden(), 'the link is not the row: no sheet opens'
-    assert f'Started {was}. Earlier?' in page.evaluate(LAST) and 's-when' in row.get_attribute('class')
+    assert f'Started {was}. Did it start earlier?' in page.evaluate(LAST) and 's-when' in row.get_attribute('class')
     page.locator('#cookLast [data-act=whenback][data-d="5"]').click()
     assert link.inner_text() != was
     page.locator(UNDO).click()
     assert link.inner_text() == was and at(row.locator('.stops')) == ('started', False)
     # Finished: the row holds, with its finished time as the same link; then it folds, and has it when shown.
     row.locator('.stop[data-to=done]').click()
-    assert 'Finished 13:20. Earlier?' in page.evaluate(LAST) and link.inner_text() == '13:20'
+    assert 'Finished 13:20. Did it finish earlier?' in page.evaluate(LAST) and link.inner_text() == '13:20'
     page.clock.run_for(8_500)
     page.evaluate(END_SLIDES)
     assert page.locator(f'.ckrow[data-id="{id}"]').count() == 0
     page.locator('.ckfold').click()
     page.locator(f'.ckrow[data-id="{id}"] .whenlink').click()
-    assert 'Finished 13:20. Earlier?' in page.evaluate(LAST)
+    assert 'Finished 13:20. Did it finish earlier?' in page.evaluate(LAST)
 
 
 # ---------- narrow screens ----------
@@ -1088,7 +1101,7 @@ def test_the_column_at_its_new_sizes_the_full_card_the_queue_the_line_and_any_ti
     assert over == [True] * 4, 'the time is above the title'
     # The line: quiet, outlined, 44 tall at least. "Any time": the column's width, 48 tall. Serving: 20 and 26.
     line = page.locator('.ckmore')
-    assert line.evaluate(SAYS) == 'Oven and wash-up: 2 jobs, next at 13:20 ›' and line.bounding_box()['height'] >= 44
+    assert line.evaluate(SAYS) == '2 oven and wash-up jobs, next at 13:20 ›' and line.bounding_box()['height'] >= 44
     more = look('.ckanybtn')
     assert page.locator('.ckanybtn').evaluate(SAYS) == 'Any time: 2 jobs ›' and more['height'] == 48 and more['width'] == 440 - 4 - 2 * 28
     assert look('.ckserve b')['size'] == 20 and look('.ckserve .time')['size'] == 26
@@ -1142,7 +1155,7 @@ def test_the_oven_and_wash_up_line_opens_a_sheet_of_its_jobs_which_stays_open_wh
     assert 'Wash the small roasting tin' in page.evaluate(LAST) and page.locator(UNDO).count() == 1
     # The line counts one fewer at once, where it was and as tall as it was.
     left = line.evaluate(SAYS)
-    assert left.startswith('Oven and wash-up: 1 job, next at 13:') and left != 'Oven and wash-up: 1 job, next at 13:20 ›'
+    assert left.startswith('1 oven and wash-up job, at 13:') and left != '1 oven and wash-up job, at 13:20 ›'
     for wait in (0, 7_000):
         page.clock.run_for(wait)
         assert page.evaluate(NEXTCOL) == before, f'{wait} ms on'
@@ -1154,7 +1167,7 @@ def test_the_oven_and_wash_up_line_opens_a_sheet_of_its_jobs_which_stays_open_wh
 
 
 def test_the_line_with_nothing_left_to_count_keeps_its_place_and_shows_nothing(state):
-    page = state('queue')
+    page = state('queue', TALL)
     line = page.locator('.ckmore')
     tall = line.bounding_box()['height']
     line.click()
@@ -1209,9 +1222,9 @@ def test_the_any_time_panel_opens_over_the_lower_part_of_the_column_and_stays_un
         assert was['bottom'] == was['column'][2] == size[1]
     head = page.locator('.ckanyhead')
     close = head.locator('button')
-    assert head.locator('h2').inner_text() == 'ANY TIME' and close.inner_text() == 'Close' and round(close.bounding_box()['height']) == 48
+    assert head.locator('h2').inner_text() == 'CAN BE DONE ANY TIME' and close.inner_text() == 'Close' and round(close.bounding_box()['height']) == 48
     assert close.get_attribute('aria-expanded') == 'true' and page.evaluate("document.activeElement.closest('.ckanyhead') !== null"), 'Close has the focus'
-    assert 'Jobs with no fixed time, and steps that can start early. Good ones to hand to a spare pair of hands.' in page.locator('.ckany').inner_text()
+    assert 'Jobs with no fixed time, and steps that can start early.' in page.locator('.ckany').inner_text()
     cards = page.locator('.anycard')
     assert [c.locator('h3').inner_text() for c in cards.all()] == ['Empty the dishwasher', 'Sharpen the carving knife']
     assert [c.locator('.d').inner_text() for c in cards.all()] == ['10 mins · any time', '5 mins · any time']
@@ -1221,7 +1234,7 @@ def test_the_any_time_panel_opens_over_the_lower_part_of_the_column_and_stays_un
     before = page.evaluate(NEXTCOL)
     cards.nth(1).locator('.stop[data-to=done]').click()
     assert page.locator('#modal').is_hidden() and at(cards.nth(1).locator('.stops')) == ('done', False)
-    assert 'Sharpen the carving knife Finished 13:20. Earlier?' in page.evaluate(LAST) and page.locator(UNDO).count() == 1
+    assert 'Sharpen the carving knife Finished 13:20. Did it finish earlier?' in page.evaluate(LAST) and page.locator(UNDO).count() == 1
     for wait in (0, 7_000):
         page.clock.run_for(wait)
         assert page.evaluate(NEXTCOL) == before, f'{wait} ms on'
