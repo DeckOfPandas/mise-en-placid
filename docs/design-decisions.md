@@ -6,6 +6,16 @@ These are the design decisions settled after the review. Where this page and the
 
 **Exact words live in `js/strings.js`.** Where this page quotes the interface, the quote shows the idea and may lag behind a wording pass. For the exact words of a string that exists, the file wins. For how things behave and look, this page wins.
 
+**Rules for words,** settled on 2 January 2027 (issue 95). Where a quotation further down differs, these and `js/strings.js` win.
+
+- **Labels have one pattern: food or part, step, reminder.** “Ham: roast (glaze)”. A food’s finishing steps go by the food’s name alone: “Turkey: carve”, not “Turkey: finish: carve”. After another colon the step goes in brackets: “One is pinned: Fennel gratin (bake) in the oval gratin dish”.
+- **The first stop is “Not started”,** not “To do”.
+- **Jobs to confirm:** “4 jobs to confirm since 13:22”, with “Yes, all 4 went to plan”.
+- **Food moves by instruction:** “Put the turkey into…”, “Take the turkey out of…”.
+- **“Plan”, never “meal”,** for the thing that is saved, named and chosen. **“Available”, not “free”,** for zones and pans. **“Removed”, not “deleted”.**
+- **“If this hasn’t started, start it within 20 mins or the main will be late.”** is the pattern for every line about what is at stake.
+- **In a step’s sheet,** “Plan to have this ready:” stands over “15 mins earlier”, “5 mins earlier”, “5 mins later” and “15 mins later”, because they change the plan and aren’t an estimate. The “later” pair is switched off when there is nothing earlier to take back.
+
 ## Colour roles
 
 Pink is the brand, not the problem colour. Each colour has one job.
@@ -71,9 +81,9 @@ A job whose time has passed with no tick is “not confirmed”. The app assumes
 
 - **The band.** A pale yellow band with no border carries the count (“7 not confirmed”) and the button “Everything up to now went to plan”. It sits below the broken box and the late band, and shrinks to one line when all three show.
 - **Rows.** Jobs not confirmed sit together at the top of the list as a “To confirm” group, in time order, with a pale yellow tint and dotted stops. Every one of them stays in view there until someone confirms or answers it, whether it is assumed started or assumed finished. Nothing that is not confirmed folds away. Every reminder has a row of its own at its time, with two stops, in this list and in Plan’s “Order by time”, and it counts in “to go”. In this list it reads “Sticky marmalade ham: glaze”. On Plan it reads like the rows around it: the food on top (“Sticky marmalade ham”), and under it the reminder and where its step is (“Glaze · Bottom oven, base shelf”). It is still a dot on its step’s bar, and in “Order by oven” it is only that. One that is not confirmed sits in the group like any other row; once finished and confirmed it folds away with the rest. Decided on 29 December: before that, a reminder had a row only while it was not confirmed. The group’s header reads “To confirm: 4 jobs since 13:22”. Its button is “All 4 went to plan”. The now column says only “4 to confirm in the list”, with no button.
-- **Answering.** A dotted stop is answered on the control itself, with no box. A tap on the dotted stop confirms the job at its planned times. A tap on another stop says what really happened: for a job assumed started, To do means “not started” and Finished means it has finished. For a job assumed finished, Going means “still going” and To do means “not started”. For one with no length, To do means “not done”.
+- **Answering.** A dotted stop is answered on the control itself, with no box. A tap on the dotted stop confirms the job at its planned times. A tap on another stop says what really happened: for a job assumed started, Not started means that it hasn’t begun, and Finished means it has finished. For a job assumed finished, Going means “still going” and Not started means “not started”. For one with no length, Not started means “not done”.
 - **The job that has just passed** stays as the first Next card for 15 minutes, with its three stops on the card and the dotted one chosen. A job the meal depends on keeps that card with no time limit. If the meal would be late had it not started, the card says so (“If it hasn’t started, the main will be 16 mins late”), takes the pale yellow fill, and stays until someone answers or ticks a later step of the same part, even after the job’s own end has passed. For each part it asks about the most recent oven or hob step, so it asks “is the turkey in?” and not “did you butter it?”. Prep and resting steps hold the card only while they are under way. The minutes late are what the meal would lose, after any time to spare, so a turkey 16 minutes overdue in a plan with 5 minutes spare reads “11 mins late”. When the meal is already late for another reason, a job counts only if it would make a course later still.
-- **Three stops, and five looks told apart by shape.** Every job is ticked with one control of three stops: To do, Going and Finished, in that order from left to right. A tap on a stop puts the job in that state, and nothing cycles. The chosen stop is drawn as the tick always was. To do: an ink ring. Going: a blue ring, half filled. Finished: a pink disc with an ink tick. Assumed started: a dotted blue ring, half filled. Assumed finished: a dotted ink ring with an ink tick and no fill. The two stops not chosen are small and pale. A job with no length has two stops, To do and Finished, at the two ends of the same control. Rows and late bands show the shapes only. Next cards, the late card and the top of a sheet show the words too.
+- **Three stops, and five looks told apart by shape.** Every job is ticked with one control of three stops: Not started, Going and Finished, in that order from left to right. A tap on a stop puts the job in that state, and nothing cycles. The chosen stop is drawn as the tick always was. Not started: an ink ring. Going: a blue ring, half filled. Finished: a pink disc with an ink tick. Assumed started: a dotted blue ring, half filled. Assumed finished: a dotted ink ring with an ink tick and no fill. The two stops not chosen are small and pale. A job with no length has two stops, Not started and Finished, at the two ends of the same control. Rows and late bands show the shapes only. Next cards, the late card and the top of a sheet show the words too.
 - **Solid ink shapes mean “broken” and nothing else.** The “!” square and the hazard stripe are the only ones. The “?” badge is always an outlined circle: yellow on cream, cream on yellow.
 - **Undo** shows in the last line of the timeline, in place of “14 to go before the main goes out”: a pale blue line with a blue tick pill, the words and an “Undo” button. It covers nothing. After a tap on Going or Finished the line also says when (“Started 13:40. Earlier?”) and offers earlier times: the planned time (“13:10, as planned”, shown only when it is earlier than the tap), “5 mins earlier” and “15 mins earlier”. Each “earlier” tap moves the time back again, and the time in the line changes with it. Afterwards the time on the row is a link that brings the line back.
 
@@ -236,6 +246,14 @@ Decided on 30 December (issue 85).
 - **It holds still after that.** Moving the meal later, by hand or by Placido’s fix, doesn’t lengthen or restart a rest that has begun. Moving it earlier brings the end of a lengthened rest forward with it. Undoing Placido’s fix puts the end back.
 - **Not included:** an estimate made while the step is still going (issue 87). Decided on 31 December: see “Setting a finish time” below.
 
+**Decided on 2 January 2027,** from cooking the example through.
+
+- **Ticking a step Finished starts the rest after it.** The rest becomes “Going” from that moment, unless someone has already said something about it. One Undo takes back both. “All went to plan” doesn’t do this, and nor does a step that is only assumed finished.
+- **A rest that opens “Finish and serve” counts as straight after** the food’s last part. It starts when someone says that the last of the parts has finished.
+- **Waiting too long is said again when the meal moves later.** The rest keeps its end. If the food will then have waited for 5 minutes or more past its rest and what it “can sit for”, “Check this” comes back for it, whatever Placido asked or was told before.
+- **A food that is out is not late any more.** “Won’t be ready” goes once the food’s last step is ticked Finished, and Placido never offers to serve a course at a time that has passed.
+- **Undoing his fix gives back what the cook had said,** “Not started” included, unless someone has ticked that job since.
+
 ### Setting a finish time
 
 Decided on 31 December (issue 87). This is the estimate made while a step is still going. The cook sets it by hand. The oven probe will set the same time later, and that is not built yet. References: [Set finish time](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Finish), [Early roast: four cases](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Early) and, for the bar, option B on [On the timeline](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Timeline).
@@ -245,7 +263,7 @@ Decided on 31 December (issue 87). This is the estimate made while a step is sti
 - **The control.** “Set finish time to”, then “− 5 mins”, the time in mono, and “+ 5 mins”. It starts on the plan’s time. The line under it reads “As planned”, “Planned 13:30 · 25 mins early” or “Planned 13:30 · 15 mins late”, and updates on every tap. It never goes earlier than now: “− 5 mins” is switched off when it would. A time put back to the plan’s own is no finish time. The buttons say what the cook is setting; nothing else in the plan moves when they are tapped.
 - **In the now column.** An “In the oven” block above Next, with a card for each oven step under way that takes 60 minutes or more: at most two, the one that finishes first on top. Each card has the step’s title, the control and its line.
 - **When the column is full,** the queue gives way first, down to one card, then the oven and wash-up line, then the “In the oven” cards from the second, then the last queue card. The full Next card always shows.
-- **On the row.** An oven step under way reads “Started 10:30 · ready at 13:30”. Once a time is set it reads “Started 10:30 · ready at about 13:05 · planned 13:30”. A tap on that time opens the same control at the foot of the timeline, as a tap on “Started” does. With a finish time set, the row leaves out the oven and shelf, and “planned 13:30” goes on a second line where there isn’t room. A row that is late or broken says what is wrong and has no link; its sheet has the link. On Plan the row has the words only, and the link is in the step’s sheet. At the foot, the control takes the place of the “when” and Undo lines: a tap on it ends a pending Undo, and a tick closes it.
+- **On the row.** An oven step under way reads “Started 10:30 · ready at 13:30”. Once a time is set it reads “Started 10:30 · ready at about 13:05 · planned 13:30”. A tap on that time opens the same control at the foot of the timeline, as a tap on “Started” does. With a finish time set, the row leaves out the oven and shelf, and “planned 13:30” goes on a second line where there isn’t room. A row that is late or broken says what is wrong and has no link; its sheet has the link. On Plan the row has the words only, and the link is in the step’s sheet. At the foot, the control takes the place of the “when” and Undo lines: a tap on it ends a pending Undo, and a tick closes it. The ready time’s tap area is 44px tall on the iPad once a finish time is set, reaching 5px into the row below and never over that row’s title. Before a finish time is set it is 35px, and on a phone about 25px. The “Started” time’s tap area takes the same shape: none of it is on a title (issue 108, decided on 2 January). Rows don’t slide into place when cook mode is arrived at from another page. Both decided on 1 January.
 - **On the timeline.** The bar ends at the finish time. Where that is earlier than planned, the rest of the planned bar stays as a pale ghost. The Key says “Pale end of a bar: planned until here, now ready sooner”.
 - **What follows without asking.** The step’s own end, the row that takes it out, its oven’s rows after it, and the start of a rest straight after it, as under “When a step finishes early”. No other step moves. For a finish time earlier than planned, no other step changes oven, shelf or kit either.
 - **A finish time later than planned** that the food can’t absorb makes the food late in the usual way: the broken box and “Placido, please fix this!”. A later time behaves in every way as a step that runs over, so Placido may choose another oven, shelf or kit for steps that haven’t begun, as he does today.
@@ -270,6 +288,12 @@ Decided on 31 December (issue 87). Reference: [Early roast: four cases](https://
 - **“Check this” stays quiet.** Once Placido has asked about a food, or is about to, “Resting too long” is not raised for it, whether his question is open, put off or answered: his bubble says it. That covers the 8 seconds before he asks. Where he doesn’t ask, as on Plan, it is raised as before.
 - **Not included:** an oven step with more cooking after it in its part, which shows its estimate while Placido asks nothing; steps that aren’t in an oven; the probe.
 
+**Decided on 2 January 2027.**
+
+- **He keeps his word about asking again,** also when the roast is out and resting by then.
+- **Each serving answer is tried through the whole plan first.** Its line counts every step that moves and by how much, and says if it leaves more by-hand jobs at once than there are cooks. It is still offered.
+- **A reminder that falls after its step’s new finish time stays in the list,** at its own time, marked “Check this”. What is needed for that reminder is needed at the reminder’s time, not at the step’s start.
+
 **With the probe, later.** The probe fills in the same time, in the same places. Reference: [Later, with the probe](https://claude.ai/artifact/DULiFx7PZTNrjcDvDZw3wE#artboard-Probe). It aims at the take-out temperature, at the lower edge of the range for the chosen doneness. Its five states read: “Ready at 13:30, as planned” while it is too early to say; “Ready at about 13:05” with “Between 12:55 and 13:20 · about 25 mins early”; “Ready at 13:04 to 13:08” with “Planned 13:30 · about 25 mins early”; “Take it out now”, which keeps “About 25 mins early”; and, when readings stop, “No reading for 4 mins. Last reading 52° at 12:36, about 25 mins ahead. Back to the plan: 13:30, but could be 13:05.”
 
 **Boards on the “ready at about” canvas that are superseded:** 1 (B was chosen, with A’s line on the row), 2 (B was chosen), 3, 5 (B was chosen) and 6 (C was chosen). Boards 7 and 8 carry the settled wording.
@@ -289,6 +313,8 @@ Decided on 18 December. Shelves can move during a cook.
 - **Maximum temperature.** Each oven can have a maximum, as its own dial reads. Placido never puts a hotter step in it.
 
 **A new shelf’s name.** Shelves with the same name in two setups are the same place, so a new shelf never takes a name its oven already has: “Shelf”, then “Shelf 2”, “Shelf 3”. A shelf marked as staying put keeps its name in the new setup. Shelves already in a saved kitchen are not renamed. Decided on 31 December.
+
+**Removing a shelf** gives its headroom to the shelf below it, so that the picture still adds up. Decided on 2 January 2027.
 
 ### Grill and microwave
 
@@ -358,7 +384,7 @@ Decided on 27 December (issue 58). Reference: [Needed for](https://claude.ai/art
 - **In cook mode,** what is at stake for such a part counts to its own moment, not to serving: “If it hasn’t started, there’s 12 mins before the ham needs it.”
 - **Not yet:** a step that waits for something in another food, such as gravy that needs the ham’s juices.
 
-* **The late card keeps saying what it is late for,** once the job has been answered “To do”: “Should have started 15:00. It will be 20 mins late for the sticky marmalade ham.” Both sentences are kept whole; on a short screen the column scrolls. Decided on 30 December (issue 96).
+* **The late card keeps saying what it is late for,** once the job has been answered “Not started”: “Should have started 15:00. It will be 20 mins late for the sticky marmalade ham.” Both sentences are kept whole; on a short screen the column scrolls. Decided on 30 December (issue 96).
 
 **The part follows its step.** When a step that “can start early” is planned sooner to fit the cooks there are, a part needed for it, or for one of its reminders, moves sooner with it, and so does any part needed for that part. Steps that have begun stay where they are. Decided on 31 December (issue 97).
 
@@ -440,7 +466,7 @@ Decided on 23 December. One line, 60px tall: his face, then MISE EN and placid s
 
 Answered from the code (docs/review-answers.md):
 
-- A tap on a stop puts the job in that state: To do, Going or Finished. Nothing cycles.
+- A tap on a stop puts the job in that state: Not started, Going or Finished. Nothing cycles.
 - Placido's fix already leaves ticked steps alone. What moved in the review's example was assumed, not ticked.
 - There is one bold typeface. The "second face" was an artefact of single-density screenshots.
 
