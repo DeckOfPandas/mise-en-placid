@@ -444,9 +444,9 @@ export function cookRows(plan, P, { hold = null, showing = false, before = null 
   for (const r of rows) r.grouped = hold ? !!hold.get(r.tick)?.grouped : !!r.unconfirmed;
   const spot = (r) => spots.get(r.tick) ?? spots.size;
   // By name at the same time, because the order they come in changes with what's ticked; but an oven's shelves
-  // row comes before its turn up or down.
+  // row comes before its turn up or down. Two of one name, as a food's part and its finishing steps can be, go by id.
   const named = (r) => (r.kind === 'setup' ? r.title + ': 0' : r.kind === 'heat' ? r.title + ': 1' : r.name);
-  rows.sort((a, b) => spot(a) - spot(b) || b.grouped - a.grouped || place(a) - place(b) || named(a).localeCompare(named(b)));
+  rows.sort((a, b) => spot(a) - spot(b) || b.grouped - a.grouped || place(a) - place(b) || named(a).localeCompare(named(b)) || String(a.tick).localeCompare(String(b.tick)));
   const folds = (r) => isDone(r) && !r.unconfirmed && !r.grouped && !hold?.has(r.tick);
   return { rows: showing ? rows : rows.filter((r) => !folds(r)), folded: rows.filter(folds) };
 }
