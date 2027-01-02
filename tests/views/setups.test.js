@@ -114,6 +114,9 @@ test('in cook mode a shelf row is a kitchen job, with a card only once no food i
   const coming = cookNext(plan, P);
   assert.deepEqual(coming.cards.map((c) => c.id), ['Roast potatoes', 'Parsnips']);
   assert.equal(coming.kitchen[0].id, ID);
+  // The line is found by the button it is, whatever its words are: the same look that finds it here misses it below.
+  const LINE = /<button[^>]*data-act="kitchensheet"/;
+  assert.match(columnHTML(plan, P), LINE);
   assert.match(text(columnHTML(plan, P)), /1 oven and wash-up job, at 12:58 ›/);
   // With the tins in and out again no food is coming, and the kitchen jobs take the cards.
   const clock = { today: plan.date, minutes: toMin('12:58') };
@@ -125,7 +128,7 @@ test('in cook mode a shelf row is a kitchen job, with a card only once no food i
   assert.match(card, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at \d\d:\d\d · <\/span><span class="cut spare">Upper rack on the middle runner<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
   assert.deepEqual([...card.matchAll(/data-act="stop" data-id="setup:bottom:Roast potatoes:two" data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
   assert.match(card, /<span class="stops worded two"/);
-  assert.doesNotMatch(columnHTML(plan, after), /Oven and wash-up/);
+  assert.doesNotMatch(columnHTML(plan, after), LINE, 'expected no oven and wash-up line once its one job has the card');
   const row = cookDayHTML(plan, P).rows.split('<li class="ckrow').find((h) => h.includes('data-id="setup:bottom:Roast potatoes:two"'));
   assert.match(row, /^ k-setup"/);
   assert.match(row, /<span class="stops two" role="group" aria-label="Bottom oven: move the shelves to two shelves">/);
