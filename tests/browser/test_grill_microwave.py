@@ -101,14 +101,14 @@ def test_a_step_of_each_kind_is_added_on_food_seen_in_cook_mode_and_ticked(kitch
     assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId'], 'a microwave step has no temperature and no kit'
     ovens = editor.locator('[data-field=ovenId] option').all_inner_texts()
     assert ovens == ['Placido decides', 'Single oven (800 W)', 'Microwave combi'], 'only the ovens that microwave, with their power'
-    assert 'Goes in:' in editor.inner_text()
+    assert 'Cooks in:' in editor.inner_text()
     editor.locator('[data-act=done]').click()
 
     editor = add_step(page, 'grill', 10)
     fields = editor.locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)')
     assert fields == ['kind', 'label', 'mins', 'earliestFrom', 'ovenId', 'kitId', 'needs', 'minSize'], 'a grill step has kit, and no temperature or crisping'
     assert editor.locator('[data-field=ovenId] option').all_inner_texts() == ['Placido decides', 'Single oven'], 'only the oven that grills'
-    assert 'Goes in: Single oven, upper shelf' in ' '.join(editor.inner_text().split())
+    assert 'Cooks in: Single oven, upper shelf' in ' '.join(editor.inner_text().split())
     editor.locator('[data-act=done]').click()
 
     steps = pudding_steps(a, page)
@@ -185,7 +185,7 @@ def test_the_grill_row_is_turned_on_and_ticked_like_the_other_oven_rows(browser,
     assert 'Pigs in blankets go in at 14:15' in ' '.join(row.inner_text().split())
     id = row.get_attribute('data-id')
     assert id.startswith('grill:')
-    assert row.locator('.stop').count() == 2, 'turning it on takes no time: To do and Finished'
+    assert row.locator('.stop').count() == 2, 'turning it on takes no time: Not started and Finished'
     row.locator('.stop[data-to=done]').click()
     assert plan_of(json.loads(a.saved(page)))['progress'][id]['state'] == 'done'
     errors = a.errors

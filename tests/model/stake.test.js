@@ -29,7 +29,7 @@ test('a turkey due in at 10:30 with no tick keeps the Next line, with its minute
     last = x.stake.mins;
   }
   assert.equal(line('10:46').stake.mins, 11, 'the turkey has 5 minutes to spare');
-  assert.match(nextHTML(plan, at('10:46')), /If it hasn’t started, the main will be 11 mins late\./);
+  assert.match(nextHTML(plan, at('10:46')), /If this hasn’t started, the main will be 11 mins late\./);
 });
 
 test('with 40 minutes to spare it keeps the line from the minute after it was due, counting them down', () => {
@@ -42,8 +42,8 @@ test('with 40 minutes to spare it keeps the line from the minute after it was du
     assert.deepEqual([x.stake.spare, x.stake.mins], [670 - m, undefined], hm(m));
   }
   assert.deepEqual([line(671).stake.spare, line(671).stake.mins], [undefined, 1]);
-  assert.match(nextHTML(plan, at('10:46')), /If it hasn’t started, there’s 24 mins before the main is late\./);
-  assert.match(nextHTML(plan, at('10:50')), /there’s 20 mins before the main is late\./);
+  assert.match(nextHTML(plan, at('10:46')), /If this hasn’t started, start it within 24 mins or the main will be late\./);
+  assert.match(nextHTML(plan, at('10:50')), /start it within 20 mins or the main will be late\./);
   assert.match(nextHTML(plan, at(670)), /start it now or the main will be late\./);
   assert.match(nextHTML(plan, at(671)), /the main will be 1 min late\./);
 });
@@ -145,7 +145,7 @@ test('when the course is already late, it asks about how much later, and prep th
   const x = atStake(plan, at('13:20'));
   assert.ok(['oven', 'hob'].includes(x.step.step.kind), x.step.key);
   assert.ok(x.spare > 60 && x.late > 60, JSON.stringify([x.spare, x.late]));
-  assert.match(nextHTML(plan, at('13:20')), /there’s [^<]* before the main is even later\./);
+  assert.match(nextHTML(plan, at('13:20')), /start it within [^<]* or the main will be even later\./);
 });
 
 test('nothing is asked in a rehearsal, or on another day', () => {

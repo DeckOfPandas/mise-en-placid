@@ -538,6 +538,24 @@ def test_the_plans_time_on_a_line_of_its_own_has_no_dot_before_it(cook, size, un
         assert two['shows'] and abs(two['gap'] - sep) <= .5 and abs(two['dot'] - sep) <= .5
 
 
+# On a going oven row with no finish time set: how far the dot after the ready time is from the time's end, and how
+# wide a space is there.
+AFTER = """(d) => { const link = d.querySelector('.whenlink[data-act=finish]').getBoundingClientRect(), text = d.querySelector('.keep + .cut').firstChild, r = document.createRange();
+    r.setStart(text, text.data.indexOf('·')); r.setEnd(text, text.data.indexOf('·') + 1);
+    const s = document.createElement('span'); s.style.cssText = 'position: absolute; white-space: pre; font: ' + getComputedStyle(text.parentElement).font; s.textContent = ' ';
+    document.body.append(s); const space = s.getBoundingClientRect().width; s.remove();
+    return [r.getBoundingClientRect().left - link.right, space]; }"""
+
+
+@pytest.mark.parametrize('size', [(1366, 1024), (1195, 642), (1100, 744), (820, 1180), (390, 844)])
+def test_a_ready_time_has_a_space_between_it_and_the_dot_that_follows(cook, size):
+    a, page = cook(shots.the_day(until=shots.NOON_40), at=AT_12_40, size=size)
+    line = page.locator('.ckrow:has([data-act=finish]) .d:not(.two)').first
+    assert line.evaluate(SAYS).startswith('Started 10:25 · ready at 13:25 · ')
+    gap, space = line.evaluate(AFTER)
+    assert space > 2 and abs(gap - space) <= 1, 'as wide as the space in " · " everywhere else'
+
+
 def to_plan(page):
     """Plan, once it is drawn: a tap on its link changes the page a moment later."""
     page.locator('#nowCol .ckpages a[href="#plan"]').click()

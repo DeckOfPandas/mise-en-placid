@@ -9,6 +9,7 @@ import { axisHTML, dayHTML, keyHTML, mealHTML, mono, nextHTML, planRows, reminde
 import { cookDayHTML } from '../../js/views/cook.js';
 import { lanesHTML, ovenSheetHTML, laneRowSheetHTML, barLabel } from '../../js/views/lanes.js';
 import { stepSheetHTML } from '../../js/views/sheet.js';
+import { t } from '../../js/strings.js';
 import { realDay, roasts, christmas, OFF_DAY } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -83,7 +84,7 @@ test('by time: every reminder has a row at its time, with two stops, where its s
   }
   assert.equal(mine[2].text, '✓ 13:35 Roast potatoes Baste and turn · Single oven, upper shelf');
   assert.equal(mine[5].text, '✓ 15:10 Christmas pudding Top up the water · Standalone hob');
-  // Not confirmed, it reads as any one-tap row does; said "To do" after its time, it is late.
+  // Not confirmed, it reads as any one-tap row does; said "Not started" after its time, it is late.
   assert.deepEqual(mine.slice(0, 2).map((r) => [r.status, r.text]), [['unconfirmed', '✓ 11:25 ? Turkey Not confirmed · assumed finished Baste · Double oven, lower shelf'], ['unconfirmed', '✓ 12:25 ? Turkey Not confirmed · assumed finished Baste · Double oven, lower shelf']]);
   untick(day.plan, P, mine[1].id, 'notStarted');
   const late = dayRows(dayHTML(day.plan, day.at('13:20'), BY_TIME).rows).find((r) => r.id === mine[1].id && r.kind === 'reminder');
@@ -171,7 +172,7 @@ test('a step\'s sheet on Plan starts with its row, then its stops with their wor
   const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), row = rows.find((r) => r.name === 'Roast potatoes: roast in hot fat');
   const sheet = stepSheetHTML(P, row.key, { row });
   assert.match(sheet, /^<div class="shead"><div class="srow k-oven[^"]* top"><span class="dl">.*?<\/span><span class="stops worded" role="group" aria-label="Roast potatoes: roast in hot fat">/);
-  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 To do Going ✓ Finished Ready at 14:15 Close /);
+  assert.match(text(sheet), /^13:15 .*Roast potatoes .*Roast in hot fat · .*shelf .* 13:15 – 14:15 Not started Going ✓ Finished Ready at 14:15 Close /);
   assert.equal(count(sheet, 'data-act="stop"'), 3);
   assert.equal(count(sheet, 'id="modalTitle"'), 1);
   for (const has of ['data-act="nudge"', 'class="ready"', 'class="issuelist"', 'class="det"']) assert.ok(sheet.includes(has), has);
@@ -313,4 +314,23 @@ test('lanesHTML draws what the model gives and nothing more: one line, gap and c
   assert.equal(count(html, 'class="lheat"'), 1);
   assert.deepEqual([...html.matchAll(/class="lcap"[^>]*>([^<]*)/g)].map((m) => m[1]), ['Tall above · 180°C', 'Two shelves', 'off']);
   assert.match(html, /<span class="lname"[^>]*><span class="lword"><b>Turkey<\/b><\/span><small>180°C<\/small><\/span>/);
+});
+
+test('"Plan to have this ready:" stands over the four buttons that move a food’s time, and names them as a group', () => {
+  const day = realDay(), P = day.at('13:20'), rows = planRows(day.plan, P), sheetOf = (name, opts = {}) => { const row = rows.find((r) => r.name === name); return stepSheetHTML(P, row.key, { row, ...opts }); };
+  const group = (sheet) => sheet.match(/<p class="nudgelabel" id="(\w+)">([^<]*)<\/p><div class="nudge" role="group" aria-labelledby="(\w+)">(.*?)<\/div>/);
+  const buttons = (html) => [...html.matchAll(/<button type="button" class="btn secondary" data-act="nudge" data-u="[^"]+" data-d="(-?\d+)"( disabled)?>([^<]*)<\/button>/g)].map((m) => [m[3], +m[1], !!m[2]]);
+  // The roast potatoes are ready 15 minutes early: every button works.
+  const [, id, label, by, inside] = group(sheetOf('Roast potatoes: roast in hot fat'));
+  assert.deepEqual([id, label, by], ['nudgeLabel', t('sheet.planReady'), 'nudgeLabel']);
+  assert.deepEqual(buttons(inside), [[t('sheet.e15'), 15, false], [t('sheet.e5'), 5, false], [t('sheet.l5'), -5, false], [t('sheet.l15'), -15, false]]);
+  assert.deepEqual(['sheet.planReady', 'sheet.e15', 'sheet.e5', 'sheet.l5', 'sheet.l15'].map((k) => t(k)), ['Plan to have this ready:', '15 mins earlier', '5 mins earlier', '5 mins later', '15 mins later']);
+  // The pigs in blankets are ready just in time: there is nothing to take back, so "later" is off. The plates are
+  // ready 5 minutes early: that much can be taken back, and no more.
+  const off = (name) => buttons(group(sheetOf(name))[4]).map((b) => b[2]);
+  assert.deepEqual([off('Pigs in blankets: roast'), off('Warm the plates: roast')], [[false, false, true, true], [false, false, false, true]]);
+  // The label comes after the line that says when it's ready, and cook mode has neither the label nor the buttons.
+  const sheet = sheetOf('Roast potatoes: roast in hot fat');
+  assert.ok(sheet.indexOf('class="ready"') < sheet.indexOf('class="nudgelabel"'));
+  assert.doesNotMatch(sheetOf('Roast potatoes: roast in hot fat', { cook: true }), /nudge/);
 });

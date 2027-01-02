@@ -4,6 +4,7 @@ import { compute, applyPicks } from '../../js/model/compute.js';
 import { proposeFix, applyFix, undoFix, refreshFix, problems } from '../../js/model/fix.js';
 import { tick, untick, confirmAll, useRealTime } from '../../js/model/progress.js';
 import { hm } from '../../js/model/time.js';
+import { t } from '../../js/strings.js';
 import { christmas, planOf, itemOf, stepOf, realDay, OFF_DAY } from '../helpers.js';
 
 const clashes = (P) => P.issues.filter((i) => i.lvl === 'bad').map((i) => i.msg);
@@ -171,5 +172,5 @@ test('a clash that stays is said to stay', () => {
   const fix = proposeFix(doc, plan, clock('13:20'));
   assert.equal(fix.kind, 'push');
   assert.match(fix.text, /That still leaves 1 clash\.$/);
-  assert.doesNotMatch(fix.text, /Everything else fits/);
+  assert.ok(!fix.text.includes(t('fix.pushFits').trim()), 'expected nothing said to be fine while a clash is left');
 });

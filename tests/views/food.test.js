@@ -58,19 +58,19 @@ test('the verdict names each pinned step as a link that opens it, up to three, a
   const said = () => { const html = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null); return html.slice(0, html.indexOf('<div class="planbox">')); };
   step('Sprouts').kitId = 'enamel';
   let html = said();
-  assert.match(text(html), /for 8 steps, and nothing clashes\. One is pinned: Sprouts, roast is staying in enamel tray\. Unpin it and let me choose/);
-  assert.match(html, new RegExp(`<button type="button" class="quiet" data-act="open" data-kind="step" data-id="${step('Sprouts').id}">Sprouts, roast</button>`));
+  assert.match(text(html), /for 8 steps, and nothing clashes\. One is pinned: Sprouts \(roast\) in the enamel tray\. Unpin it and let me choose/);
+  assert.match(html, new RegExp(`<button type="button" class="quiet" data-act="open" data-kind="step" data-id="${step('Sprouts').id}">Sprouts \\(roast\\)</button> in the enamel tray\\.`));
   assert.match(html, /<button type="button" class="quiet unpin" data-act="autoall">Unpin it and let me choose<\/button>/);
   // Kept to an oven, to a piece of kit, or to both. A step with both pinned leaves him nothing to choose.
   step('Turkey').ovenId = 'single';
   step('Stuffing balls').ovenId = 'double';
   step('Stuffing balls').kitId = 'baking';
   html = said();
-  assert.match(text(html), /for 7 steps, [^.]*\. 3 are pinned: Turkey, roast is staying in the Single oven; Stuffing balls, roast is staying in the Double oven, in baking tray; Sprouts, roast is staying in enamel tray\. Unpin all 3 and let me choose/);
+  assert.match(text(html), /for 7 steps, [^.]*\. 3 are pinned: Turkey \(roast\) in the Single oven; Stuffing balls \(roast\) in the Double oven, in the baking tray; Sprouts \(roast\) in the enamel tray\. Unpin all 3 and let me choose/);
   step('Pigs in blankets').kitId = 'small';
   step('Honey-roast carrots').kitId = 'medium';
   html = said();
-  assert.match(text(html), /5 are pinned: Turkey, roast is staying in the Single oven; .*; Pigs in blankets, roast is staying in small roasting tin; and 2 more\. Unpin all 5 and let me choose/);
+  assert.match(text(html), /5 are pinned: Turkey \(roast\) in the Single oven; .*; Pigs in blankets \(roast\) in the small roasting tin; and 2 more\. Unpin all 5 and let me choose/);
   assert.equal(count(html, 'data-act="open" data-kind="step"'), 3);
 });
 
@@ -78,7 +78,7 @@ test('a step in the same dish as the one before is not pinned, and a microwave s
   const { doc, plan } = meal([['Gratin', '13:00', [['Bake', 'oven', 30], ['Brown', 'grill', 6, { kitId: 'previous' }], ['Zap', 'microwave', 2, { ovenId: 'main' }]], { cm: 4 }]]);
   doc.kitchens[0].ovens[0].microwaves = true;
   const html = text(foodHTML(doc, plan, compute(doc, plan, OFF_DAY), {}, null));
-  assert.match(html, /^I chose an oven, shelf and kit for 2 steps, and nothing clashes\. One is pinned: Gratin, zap is staying in the Main oven\. Unpin it/);
+  assert.match(html, /^I chose an oven, shelf and kit for 2 steps, and nothing clashes\. One is pinned: Gratin \(zap\) in the Main oven\. Unpin it/);
 });
 
 test('only one bubble at a time: while Placido is proposing a fix, that is the bubble', () => {
@@ -95,7 +95,7 @@ test('only one bubble at a time: while Placido is proposing a fix, that is the b
 test('the plan panel: name, date, cooks and kitchen, then the courses, and every action it had', () => {
   const { doc, plan, P } = calm(), html = foodHTML(doc, plan, P, {}, null);
   const panel = html.slice(html.indexOf('<div class="planbox">'), html.indexOf('<div class="menuhead">'));
-  assert.deepEqual([...panel.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Showing', 'Plan', 'Date', 'Cooks to count on', 'Kitchen', 'Course', 'Served at', 'Course', 'Served at']);
+  assert.deepEqual([...panel.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Currently showing plan', 'Plan name', 'Date', 'Cooks to count on', 'Kitchen', 'Course', 'Served at', 'Course', 'Served at']);
   assert.deepEqual([...panel.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]), ['del', 'del', 'addcourse', 'newplan', 'copyplan', 'del']);
   // Plans from a file come in on Save.
   assert.match(panel, /<a class="btn add" href="#backup">\+ Add plans from a file<\/a>/);
@@ -217,8 +217,8 @@ test('a panel\'s foot removes its part, or every finishing step; a food\'s only 
   assert.equal(text(part), '+ Add a step ready 14:25 ✕ Remove this part');
   assert.ok(part.includes(`</span><button type="button" class="quiet" ${PART} data-id="${third.id}"><span aria-hidden="true">✕</span> Remove this part</button></div>`), part);
   const last = foot(card(day, CABBAGE, { tabs: { [cabbage.id]: fin } }));
-  assert.equal(text(last), '+ Add a step ready 14:30 ✕ Remove the finishing steps');
-  assert.ok(last.includes(`<button type="button" class="quiet" ${FINISH} data-id="${cabbage.id}"><span aria-hidden="true">✕</span> Remove the finishing steps</button>`), last);
+  assert.equal(text(last), '+ Add a step ready 14:30 ✕ Remove finishing steps');
+  assert.ok(last.includes(`<button type="button" class="quiet" ${FINISH} data-id="${cabbage.id}"><span aria-hidden="true">✕</span> Remove finishing steps</button>`), last);
   assert.equal(count(last, PART), 0);
   // With a step open the foot still has it. With the part's About open, the editor has the only one.
   const step = card(day, CABBAGE, { opened: { kind: 'step', id: chestnuts.steps[0].id } });
@@ -296,12 +296,12 @@ test('"Cooks in" is one choice: the same dish as the step before, Placido\'s, or
   assert.deepEqual([options(ed('Crisp'), 'kitId')[0], chosen(ed('Crisp'), 'kitId'), fields(ed('Crisp')).at(-1)], [`Same dish as step 4: ${dish}`, 'tin2', 'kitId']);
 });
 
-test('"Goes in" is a line under the fields: a tick and where, or the broken badge and why nowhere fits', () => {
+test('"Cooks in" is a line under the fields: a tick and where, or the broken badge and why nowhere fits', () => {
   const { doc, plan } = meal([['Gratin', '13:00', [['Bake', 'oven', 30, { kitId: 'tin1' }], ['Brown the top', 'grill', 6, { kitId: 'previous' }], ['Boil', 'hob', 5]], { cm: 4 }]], { kit: [...TINS, piece('tray', 'bakingTray', 'small', 2)] });
   const fits = { doc, plan, P: compute(doc, plan, OFF_DAY) }, goes = (day, id) => { const ed = editor(card(day, 'Gratin', { opened: { kind: 'step', id } })); return ed.includes('<p class="goes">') ? ed.slice(ed.indexOf('<p class="goes">'), ed.indexOf('<div class="edacts">')) : ''; };
-  assert.match(goes(fits, 'Brown the top'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes in:<\/b> Main oven, upper, tin1<\/span><\/p>/);
-  assert.match(goes(fits, 'Boil'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Goes on:<\/b> Front left<\/span><\/p>/);
-  assert.equal(goes(fits, 'Bake').includes('Goes on'), false);
+  assert.match(goes(fits, 'Brown the top'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Cooks in:<\/b> Main oven, upper, tin1<\/span><\/p>/);
+  assert.match(goes(fits, 'Boil'), /^<p class="goes"><span class="badge b-fine" aria-hidden="true">✓<\/span><span><b>Cooks on:<\/b> Front left<\/span><\/p>/);
+  assert.equal(goes(fits, 'Bake').includes('Cooks on'), false);
   doc.kitchens[0].ovens[0].setups[0].shelves[0].headroomCm = 5.75;
   const none = { doc, plan, P: compute(doc, plan, OFF_DAY) };
   assert.match(goes(none, 'Brown the top'), /^<p class="goes"><span class="badge b-broken" aria-hidden="true">!<\/span><span><span class="vh">Clash: <\/span>Nowhere fits Gratin: the tin1 suits bake but not brown the top<\/span><\/p>/);
@@ -346,13 +346,13 @@ test('"At least" shows beside "Cooks in" only while it says "Placido decides", a
   assert.equal(size(ed('Sweat')), size(editor(card(oven, 'Roast', { opened: { kind: 'step', id: 'Roast' } }))));
 });
 
-test('"Goes on" is the result line of every hob step: the zone, and the pan if it has one, whoever chose', () => {
+test('"Cooks on" is the result line of every hob step: the zone, and the pan if it has one, whoever chose', () => {
   const day = hobDay([['Sauce', '13:00', [['Sweat', 'hob', 10, { hobZoneId: 'auto', kitId: 'auto', minSize: 'small' }], ['Cool', 'rest', 5], ['Warm', 'hob', 5, { hobZoneId: 'auto', kitId: null }]]],
     ['Sprouts', '13:00', [['Char', 'hob', 5, { hobZoneId: 'tr', kitId: 'fry' }]]], ['Fish', '13:30', [['Poach', 'hob', 5, { hobZoneId: 'both', kitId: null }]]]]);
-  const line = (words) => `<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Goes on:</b> ${words}</span></p>`;
-  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, in the medium saucepan'));
+  const line = (words) => `<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Cooks on:</b> ${words}</span></p>`;
+  assert.equal(goesLine(day, 'Sauce', 'Sweat'), line('Top left, medium saucepan'));
   assert.equal(goesLine(day, 'Sauce', 'Warm'), line('Top left'));
-  assert.equal(goesLine(day, 'Sprouts', 'Char'), line('Top right, in the large frying pan'));
+  assert.equal(goesLine(day, 'Sprouts', 'Char'), line('Top right, large frying pan'));
   assert.equal(goesLine(day, 'Fish', 'Poach'), line('Bridge'));
   // Nothing in the editor, or in its row, says who chose.
   for (const [name, id] of [['Sauce', 'Sweat'], ['Sprouts', 'Char']]) assert.doesNotMatch(text(goesLine(day, name, id)), /Placido|pinned|by hand/i);
@@ -368,14 +368,14 @@ test('with nowhere to go or no pan, the issue is in the result line\'s place, an
   // The broken badge and the issue's words, with its times as times.
   const said = (line) => { assert.match(line, /^<p class="goes"><span class="badge b-broken" aria-hidden="true">!<\/span><span><span class="vh">Clash: <\/span>.*<\/span><\/p>$/); return bare(line); };
   const bare = (html) => html.replace(/<[^>]+>/g, ''), issue = (words) => `!Clash: ${words}`;
-  assert.equal(said(goesLine(day, 'Stock', 'Simmer')), issue('No hob zone is free 12:50–13:00: Stock (simmer)'));
+  assert.equal(said(goesLine(day, 'Stock', 'Simmer')), issue('There are no available hob zones 12:50–13:00 for Stock: simmer'));
   assert.match(goesLine(day, 'Stock', 'Simmer'), /<time class="time">12:50<\/time>–<time class="time">13:00<\/time>/);
   // It has its zone, and no pan: the pan's issue is what the line says.
   assert.equal(day.P.onHob(itemOf(day.plan, 'Pasta').parts[0].steps[0]).zone.name, 'Top right');
-  assert.equal(said(goesLine(day, 'Pasta', 'Cook')), issue('No large or bigger pan is free 13:20–13:30: Pasta (cook)'));
-  assert.equal(goesLine(day, 'Ham', 'Glaze'), '<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Goes on:</b> Top left</span></p>');
+  assert.equal(said(goesLine(day, 'Pasta', 'Cook')), issue('No large or bigger pan is available 13:20–13:30 for Pasta: cook'));
+  assert.equal(goesLine(day, 'Ham', 'Glaze'), '<p class="goes"><span class="badge b-fine" aria-hidden="true">✓</span><span><b>Cooks on:</b> Top left</span></p>');
   const stock = card(day, 'Stock');
-  assert.equal(bare(stock.slice(stock.indexOf('<ul class="issuelist">'), stock.indexOf('<div class="parts'))).trim(), issue('No hob zone is free 12:50–13:00: Stock (simmer)'));
+  assert.equal(bare(stock.slice(stock.indexOf('<ul class="issuelist">'), stock.indexOf('<div class="parts'))).trim(), issue('There are no available hob zones 12:50–13:00 for Stock: simmer'));
   assert.match(card(day, 'Stock', {}), /^<article class="dish open is-broken">/);
   // Its row says its pan, and nothing of a zone it hasn't got.
   assert.match(stock, /<span class="rds"><span class="rd">large stock pot<\/span><\/span>/);
@@ -383,7 +383,7 @@ test('with nowhere to go or no pan, the issue is in the result line\'s place, an
   const none = hobDay([['Stock', '13:00', [['Simmer', 'hob', 10, auto]]]]);
   none.doc.kit = none.doc.kit.filter((x) => x.id !== 'large');
   none.P = compute(none.doc, none.plan, OFF_DAY);
-  assert.equal(said(goesLine(none, 'Stock', 'Simmer')), issue('The kit has no large or bigger pan: Stock (simmer)'));
+  assert.equal(said(goesLine(none, 'Stock', 'Simmer')), issue('The kit has no large or bigger pan for Stock: simmer'));
 });
 
 test('reminders are under the groups, each a row that ends in a bare "✕"', () => {
@@ -430,7 +430,7 @@ test('"About the …": the part\'s own details, with arrows to move it; a food o
   assert.ok(ed.includes(`<h4 id="edTitle"><button type="button" class="row-btn edname" data-act="namepart" data-id="${cabbage.parts[0].id}">About the <span class="editable">chestnuts</span></button></h4>`), ed);
   assert.equal(count(ed, '<button type="button" class="row-btn edname"'), 1);
   assert.deepEqual(fields(ed), ['part.name', 'part.whereToFind', 'part.neededFor', 'part.readyEarlyMins', 'part.holdMins', 'part.madeAheadAs', 'part.heightCm']);
-  assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Needed for', 'Required this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
+  assert.deepEqual([...ed.matchAll(/<label class="f[^"]*">([^<]+)</g)].map((m) => m[1]), ['Name', 'Where is it?', 'Needed for', 'Finish this many mins before serving', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
   assert.deepEqual(arrows(ed), [['part', -1, 'Move the chestnuts part earlier', false], ['part', 1, 'Move the chestnuts part later', true]]);
   assert.match(text(ed), /✕ Remove this part Undo changes Done$/);
   assert.match(card(day, CABBAGE, { opened: { kind: 'about', id: cabbage.parts[0].id } }), /<div class="panel editing from-top"/);
@@ -454,12 +454,12 @@ test('"Needed for" is a list on a part\'s About, on a row of its own: serving, t
   const day = calm(), cabbage = itemOf(day.plan, CABBAGE), [chestnuts, pancetta, greens] = cabbage.parts, steam = greens.steps[1];
   const about = (part) => editor(card({ ...day, P: compute(day.doc, day.plan, OFF_DAY) }, CABBAGE, { opened: { kind: 'about', id: part.id } }));
   steam.reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }, { id: 'blank', label: '', afterMins: 8, everyMins: null }];
-  assert.deepEqual(options(about(chestnuts), 'neededFor'), ['Serving', 'Pancetta: fry until crisp', 'Cabbage: shred', 'Cabbage: steam', 'Cabbage: steam, at Stir', 'Cabbage: steam, at Check']);
+  assert.deepEqual(options(about(chestnuts), 'neededFor'), ['Serving', 'Pancetta: fry until crisp', 'Cabbage: shred', 'Cabbage: steam', 'Cabbage: steam (stir)', 'Cabbage: steam (check)']);
   assert.deepEqual(options(about(greens), 'neededFor'), ['Serving', 'Chestnuts: roast', 'Pancetta: fry until crisp']);
   assert.equal(chosen(about(chestnuts), 'neededFor'), 'Serving');
   // The list has the whole row, between the name and where it is, and the minutes it's required before.
   const ed = about(chestnuts), list = ed.indexOf('<label class="f wide">Needed for<select data-edit="part" data-id="c02346" data-field="neededFor"><option value="" selected>Serving</option>');
-  assert.ok(ed.indexOf('data-field="whereToFind"') < list && list < ed.indexOf('</select></label><label class="f">Required this many mins before serving'), ed);
+  assert.ok(ed.indexOf('data-field="whereToFind"') < list && list < ed.indexOf('</select></label><label class="f">Finish this many mins before serving'), ed);
   // A step with no name takes its kind's word, and a part with no name is named as its tab names it: by its food.
   pancetta.steps[0].label = '';
   assert.equal(options(about(chestnuts), 'neededFor')[1], 'Pancetta: on the hob');
@@ -477,13 +477,13 @@ test('a part needed for another: the list says so, the field after it reads "bef
   assert.deepEqual(tabs(draw())[0], ['1 Chestnuts 13:35 → 13:55', true, 0]);
   steam.reminders = [{ id: 'stir', label: 'Stir', afterMins: 5, everyMins: null }];
   chestnuts.neededFor = { stepId: steam.id, reminderId: 'stir' };
-  assert.equal(chosen(about(), 'neededFor'), 'Cabbage: steam, at Stir');
-  assert.deepEqual(labels(about()), ['Name', 'Where is it?', 'Needed for', 'Required this many mins before it’s needed', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
+  assert.equal(chosen(about(), 'neededFor'), 'Cabbage: steam (stir)');
+  assert.deepEqual(labels(about()), ['Name', 'Where is it?', 'Needed for', 'Finish this many mins before it’s needed', 'Can sit for (mins)', 'Made ahead as', 'How tall is it? (cm)']);
   // The steam starts at 14:15 and is stirred at 14:20: the chestnuts are ready 30 minutes before that.
   assert.deepEqual(tabs(draw())[0], ['1 Chestnuts 13:30 → 13:50', true, 0]);
-  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam, at Stir · Ready 30 mins early · holds 60 · Vacuum packs, larder/);
+  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam \(stir\) · Ready 30 mins early · holds 60 · Vacuum packs, larder/);
   chestnuts.readyEarlyMins = 0;
-  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam, at Stir · holds 60 · Vacuum packs, larder/);
+  assert.match(text(draw()), /About the chestnuts Needed for cabbage: steam \(stir\) · holds 60 · Vacuum packs, larder/);
   assert.deepEqual(tabs(draw())[0], ['1 Chestnuts 14:00 → 14:20', true, 0]);
   // Needed for a step's start; and "Straight to the finish" is said only of a part needed for serving.
   chestnuts.neededFor = { stepId: steam.id };
@@ -492,7 +492,7 @@ test('a part needed for another: the list says so, the field after it reads "bef
   assert.doesNotMatch(text(draw()).match(/About the chestnuts .*? ›/)[0], /Straight to the finish/);
   delete chestnuts.neededFor;
   assert.match(text(draw()), /About the chestnuts Straight to the finish · holds 60/);
-  assert.deepEqual(labels(about())[3], 'Required this many mins before serving');
+  assert.deepEqual(labels(about())[3], 'Finish this many mins before serving');
 });
 
 test('a choice that would lead back to the part is left out', () => {
@@ -554,9 +554,9 @@ test('a removal names the step, its part and its item, and says what else goes',
 test('removing the finishing steps names them and their food, and says how many steps go', () => {
   const doc = christmas(), plan = planOf(doc, 'calm'), cabbage = itemOf(plan, CABBAGE), spuds = itemOf(plan, 'Roast potatoes');
   assert.equal(cabbage.finish.steps.length, 1);
-  assert.deepEqual(removalText(doc, plan, 'finish', cabbage.id), { what: `the finishing steps of ${CABBAGE}`, note: '“Finish and serve” has 1 step, and it goes.' });
+  assert.deepEqual(removalText(doc, plan, 'finish', cabbage.id), { what: `the finishing steps of ${CABBAGE}`, note: '“Finish and serve” has 1 step, and it will be removed.' });
   cabbage.finish.steps.push({ ...structuredClone(cabbage.finish.steps[0]), id: 'second' });
-  assert.equal(removalText(doc, plan, 'finish', cabbage.id).note, '“Finish and serve” has 2 steps, and they all go.');
+  assert.equal(removalText(doc, plan, 'finish', cabbage.id).note, '“Finish and serve” has 2 steps, and all will be removed.');
   assert.equal(spuds.finish, null);
   assert.equal(removalText(doc, plan, 'finish', spuds.id), null, 'a food with no finishing steps has none to ask about');
 });

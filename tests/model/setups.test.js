@@ -62,7 +62,7 @@ test('2. a tall roast until 13:00, then two deep tins from 13:10: a tall setup f
   assert.ok(TALL.includes(shelfOf(P, 'Turkey')), shelfOf(P, 'Turkey'));
   assert.deepEqual([shelfOf(P, 'Roast potatoes'), shelfOf(P, 'Parsnips')].map((x) => x.slice(0, -1)).sort(), ['Two shelves, lower, big', 'Two shelves, upper, big']);
   assert.deepEqual(shelfRows(P), [`09:50 Set the Bottom oven shelves to ${setupOf(P, 'Turkey').name.toLowerCase()}`, '13:00 Move the Bottom oven shelves to two shelves']);
-  assert.equal(rowOf(P, 'Move').detail, 'Before Roast potatoes go in at 13:10. Upper rack on the middle runner.');
+  assert.equal(rowOf(P, 'Move').detail, 'Before Roast potatoes go in at 13:10 · Upper rack on the middle runner');
   assert.equal(hm(rowOf(P, 'Move').end), '13:10', 'expected its line to run until the food goes in');
 });
 
@@ -71,7 +71,7 @@ test('3. a plan that fits one setup has the "Set" row, at the minute the oven go
   assert.deepEqual(shelfRows(P), ['11:50 Set the Bottom oven shelves to two shelves']);
   assert.deepEqual(P.extras.map((x) => `${hm(x.at)} ${x.type}`).slice(0, 2), ['11:50 setup', '11:50 on'], 'expected the shelves first at that minute');
   assert.equal(rowOf(P, 'Set').fromStart, 'Potatoes', 'expected it to follow its food as the turn-on row does');
-  assert.equal(rowOf(P, 'Set').detail, 'Before Potatoes go in at 12:00. Upper rack on the middle runner.');
+  assert.equal(rowOf(P, 'Set').detail, 'Before Potatoes go in at 12:00 · Upper rack on the middle runner');
 });
 
 test('4. food on the lower shelf stays in through a move when it fits both headrooms, and blocks the move when it doesn\'t', () => {

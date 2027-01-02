@@ -239,7 +239,7 @@ def test_adding_a_setup_asks_which_shelves_stay_and_makes_it_with_those(kitchen)
     assert [t.strip() for t in ask.locator('.askstays label').all_inner_texts()] == ['Base shelf', 'Middle shelf', 'Upper shelf', 'Lower shelf']
     assert ask.locator('[data-ask=stay]').evaluate_all('(els) => els.map((e) => e.checked)') == [True, False, False, False]
     # The question is in the panel of a tab of its own, whose picture is what the answer makes.
-    assert [t.split('\n')[0] for t in oven.locator('.stabs .tname').all_inner_texts()] == ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New kitchen setup']
+    assert [t.split('\n')[0] for t in oven.locator('.stabs .tname').all_inner_texts()] == ['Two shelves', 'Tall below', 'Tall above', 'One shelf', 'New shelf setup']
     assert oven.locator('.stabs [aria-selected=true]').count() == 0 and oven.locator('[data-act=asksetup]').count() == 0
     new = oven.locator('.stabs .is-chosen')
     assert [t.replace('\n', ' ') for t in new.locator('.ispace').all_inner_texts()] == ['Base 28cm']
@@ -524,7 +524,7 @@ def test_add_a_shelf_setup_is_never_scrolled_out_of_sight(kitchen, size, below, 
     # The question: its tab is in the strip, and in view.
     oven.locator('[data-act=asksetup]').click()
     new, strip = oven.locator('.stabs .is-chosen').evaluate(BOX), oven.locator('.stabs').evaluate(BOX)
-    assert oven.locator('.stabs .tname').last.inner_text() == 'New kitchen setup' and oven.locator('[data-act=asksetup]').count() == 0
+    assert oven.locator('.stabs .tname').last.inner_text() == 'New shelf setup' and oven.locator('[data-act=asksetup]').count() == 0
     assert strip['left'] - 1 <= new['left'] and new['right'] <= strip['right'] + 1, (new, strip)
     # "Make this setup" is to the right of "Not now". At 390 wide, where the two don't fit on one line, it is under it, and still on the right.
     no, make, row = (oven.locator(sel).evaluate(BOX) for sel in ('[data-act=asknot]', '[data-act=makesetup]', '.askacts'))

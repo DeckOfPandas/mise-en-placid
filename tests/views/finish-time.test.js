@@ -98,7 +98,7 @@ test('the row of an oven step that’s going says when it will be ready, and tha
   const row = rowOf(d.plan, d.P, 'Turkey: roast');
   assert.match(text(row), /Turkey: roast Started 10:30 · ready at 13:30 · Main oven/);
   assert.doesNotMatch(row, /out at/);
-  assert.match(row, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="Roast" aria-label="Started 10:30\. Earlier\?">10:30<\/button> · ready at <button type="button" class="quiet whenlink" data-act="finish" data-id="Roast" aria-label="Ready at 13:30\. Set finish time">13:30<\/button> <\/span>/);
+  assert.match(row, /<span class="d"><span class="keep">Started <button type="button" class="quiet whenlink" data-act="when" data-id="Roast" aria-label="Started 10:30\. Did it start earlier\?">10:30<\/button> · ready at <button type="button" class="quiet whenlink" data-act="finish" data-id="Roast" aria-label="Ready at 13:30\. Set finish time">13:30<\/button> <\/span>/);
   d.finishAt('12:30', '13:05');
   const set = rowOf(d.plan, d.at('12:30'), 'Turkey: roast');
   assert.match(text(set), /Turkey: roast Started 10:30 · ready at about 13:05 · planned 13:30$/);

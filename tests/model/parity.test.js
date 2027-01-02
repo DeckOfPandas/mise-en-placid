@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
 import { moments } from '../../js/model/events.js';
 import { proposeFix } from '../../js/model/fix.js';
+import { t } from '../../js/strings.js';
 import { christmas, fixtureText, oldHeat, prototype, OFF_DAY, OLD_TURN } from '../helpers.js';
 
 // The sandbox has its own Array, which strict deep-equal treats as different.
@@ -15,7 +16,13 @@ const asFan = (s) => (s.includes('Microwave combi') ? s.replace(/(\d+°C)(?! fan
 // The prototype lower-cases a whole kit name inside a line. Here a name loses only its first capital.
 // And some of the app's words are not the prototype's.
 const WORDS = [['blue le creuset', 'blue Le Creuset'], [' has no slack left.', ' has no wiggle room left.'],
-  [/\| Out of (.*), needed for (.*)$/, '| (was used for $1, next needed for $2)'], [' Everything else fits.', ' Everything else is fine.'], ['| done by ', '| finished by ']];
+  [/\| Out of (.*), needed for (.*)$/, '| (was used for $1, next needed for $2)'], [' Everything else fits.', ' Everything else is fine.'], ['| done by ', '| finished by '],
+  // A food's finishing steps go by the food's name alone here: the prototype's "Turkey: finish: carve" is "Turkey: carve".
+  [/: finish(?=: )/g, ''],
+  // Food goes in and comes out as an instruction here, the same food and the same place: "Turkey out of the Double
+  // oven" is "Take the turkey out of the Double oven".
+  [/^(\d+) (.+) into the (.+) \| /, (_, at, unit, where) => `${at} ${t('moment.ovenIn', { unit, where })} | `],
+  [/^(\d+) (.+) out of the (.+) \| /, (_, at, unit, oven) => `${at} ${t('moment.ovenOut', { unit, oven })} | `]];
 const asHere = (s) => WORDS.reduce((x, [was, now]) => (typeof was === 'string' ? x.replaceAll(was, now) : x.replace(was, now)), asFan(s));
 
 for (const planId of ['calm', 'mid', 'wrong', 'xmas-away']) {

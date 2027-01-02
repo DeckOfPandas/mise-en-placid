@@ -228,7 +228,7 @@ def test_while_now_is_out_of_view_a_flag_at_that_edge_brings_the_window_back_and
     _, width = drag(page, -400, 0)
     assert lo(page) > home + 60
     axis, at = page.locator('#cookAxis').evaluate(BOX), flag.evaluate(BOX)
-    assert flag.inner_text() == 'now' and flag.get_attribute('aria-label') == 'Back to now'
+    assert flag.inner_text() == 'now' and flag.get_attribute('aria-label') == 'Return to now'
     assert abs(at['left'] - axis['left']) < 1, 'now is to the left, so the flag is at the left edge'
     assert 'away-l' in flag.get_attribute('class') and page.locator('#cookAxis span.f-now').count() == 0
     # Its arrowhead is drawn, and points left: a shape, not only a colour.
@@ -539,7 +539,7 @@ def test_the_top_line_holds_the_face_the_way_out_and_the_clock_with_nothing_cut_
     assert top['over'] == [] and top['out'] == [] and not any(k['cut'] for k in top['kids']) and not top['wide']
     at = {k['name']: k for k in top['kids']}
     exit = page.locator('.cktop .ckexit')
-    assert exit.inner_text() == ('Exit' if rehearsal else 'Exit cook mode') and exit.get_attribute('href') == '#plan'
+    assert exit.inner_text() == 'Exit cook mode' and exit.get_attribute('aria-label') is None and exit.get_attribute('href') == '#plan'
     assert 0 <= at['ckexit']['left'] - at['cklogo']['right'] <= 8.5, 'straight after the face'
     assert at['ckexit']['bottom'] - at['ckexit']['top'] >= 44 and at['ckexit']['right'] - at['ckexit']['left'] >= 44
     # On the day the face, the button and the clock share the line. In a rehearsal the tag is on it too where it fits,
@@ -547,7 +547,7 @@ def test_the_top_line_holds_the_face_the_way_out_and_the_clock_with_nothing_cut_
     same_line = lambda x, y: at[x]['top'] < at[y]['bottom'] and at[y]['top'] < at[x]['bottom']
     assert same_line('cklogo', 'ckexit') and same_line('ckexit', 'cc') and at['cc']['left'] > at['ckexit']['right']
     if rehearsal:
-        narrow = size[0] >= 1100 or size[0] <= 390
+        narrow = size[0] >= 1100 or size[0] <= 430
         assert top['under'] == narrow
         if narrow: assert at['rehearsal']['top'] >= at['cc']['bottom'] - 12 and at['rehearsal']['top'] >= at['ckexit']['bottom']
         else: assert same_line('rehearsal', 'cc') and at['ckexit']['right'] < at['rehearsal']['left'] and at['rehearsal']['right'] < at['cc']['left']

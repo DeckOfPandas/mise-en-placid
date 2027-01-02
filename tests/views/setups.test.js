@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute, applyPicks } from '../../js/model/compute.js';
 import * as kitchens from '../../js/model/kitchens.js';
-import { confirmAll, tick } from '../../js/model/progress.js';
+import { confirmAll, setStop, tick } from '../../js/model/progress.js';
 import { toMin } from '../../js/model/time.js';
 import { kitchenHTML, kitchenRemovalText } from '../../js/views/kitchen.js';
 import { moments } from '../../js/model/events.js';
@@ -12,7 +12,7 @@ import { dayHTML, keyHTML, nextHTML, planRows } from '../../js/views/plan.js';
 import { columnHTML, cookDayHTML, cookNext, cookRows } from '../../js/views/cook.js';
 import { kitchenSheetHTML, rowSheetHTML } from '../../js/views/sheet.js';
 import { ovenSheetHTML } from '../../js/views/lanes.js';
-import { christmas, roasts } from '../helpers.js';
+import { christmas, meal, roasts } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const count = (html, what) => html.split(what).length - 1;
@@ -87,7 +87,7 @@ test('a shelf row is a row on Plan by time and in its oven\'s sheet by oven, wit
   assert.equal(count(byOven, 'data-act="ovensheet" data-id="bottom"'), 2, 'expected the label and the rest of the lane to open the sheet');
   assert.equal(count(sheet, 'class="srow k-setup'), 2);
   assert.match(text(sheet), /^Bottom oven Close .*13:00 Move the shelves to two shelves Before Roast potatoes go in at 13:10 /);
-  assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00 \. Upper rack on the (top|bottom) runner\./);
+  assert.match(text(nextHTML(plan, P)), /Set the Bottom oven shelves to tall (below|above) Before Turkey goes in at 10:00 · Upper rack on the (top|bottom) runner /);
 });
 
 test('at the minute an oven is turned on the shelves row comes first: on Plan, in the Next lines, in cook mode and in the oven\'s sheet', () => {
@@ -114,30 +114,33 @@ test('in cook mode a shelf row is a kitchen job, with a card only once no food i
   const coming = cookNext(plan, P);
   assert.deepEqual(coming.cards.map((c) => c.id), ['Roast potatoes', 'Parsnips']);
   assert.equal(coming.kitchen[0].id, ID);
-  assert.match(text(columnHTML(plan, P)), /Oven and wash-up: 1 job, next at 12:58 ›/);
+  // The line is found by the button it is, whatever its words are: the same look that finds it here misses it below.
+  const LINE = /<button[^>]*data-act="kitchensheet"/;
+  assert.match(columnHTML(plan, P), LINE);
+  assert.match(text(columnHTML(plan, P)), /1 oven and wash-up job, at 12:58 ›/);
   // With the tins in and out again no food is coming, and the kitchen jobs take the cards.
   const clock = { today: plan.date, minutes: toMin('12:58') };
   for (const id of ['Roast potatoes', 'Parsnips']) for (const finish of [false, true]) tick(plan, compute(doc, plan, clock), id, { finish });
   const after = compute(doc, plan, clock), [first] = cookNext(plan, after).cards, card = columnHTML(plan, after).match(/<li class="ckcard.*?<\/li>/s)[0];
   assert.equal(first.name, 'Bottom oven: move the shelves to two shelves');
   assert.equal(first.id, ID);
-  assert.match(first.detail, /^Before Roast potatoes go in at \d\d:\d\d\. Upper rack on the middle runner\.$/);
-  assert.match(card, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at \d\d:\d\d\. <\/span><span class="cut spare">Upper rack on the middle runner\.<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
+  assert.match(first.detail, /^Before Roast potatoes go in at \d\d:\d\d · Upper rack on the middle runner$/);
+  assert.match(card, /<span class="cut">Before Roast potatoes go in<\/span><span class="keep"> at \d\d:\d\d · <\/span><span class="cut spare">Upper rack on the middle runner<\/span>/, 'expected the how line to be what is cut first, and the time kept whole');
   assert.deepEqual([...card.matchAll(/data-act="stop" data-id="setup:bottom:Roast potatoes:two" data-to="(\w+)"/g)].map((m) => m[1]), ['notStarted', 'done']);
   assert.match(card, /<span class="stops worded two"/);
-  assert.doesNotMatch(columnHTML(plan, after), /Oven and wash-up/);
+  assert.doesNotMatch(columnHTML(plan, after), LINE, 'expected no oven and wash-up line once its one job has the card');
   const row = cookDayHTML(plan, P).rows.split('<li class="ckrow').find((h) => h.includes('data-id="setup:bottom:Roast potatoes:two"'));
   assert.match(row, /^ k-setup"/);
   assert.match(row, /<span class="stops two" role="group" aria-label="Bottom oven: move the shelves to two shelves">/);
   assert.match(row, /data-act="row" data-id="setup:bottom:Roast potatoes:two"/);
-  assert.match(text('<li' + row), /12:58 Bottom oven: move the shelves to two shelves Before Roast potatoes go in at 13:10\. Upper rack on the middle runner\./);
+  assert.match(text('<li' + row), /12:58 Bottom oven: move the shelves to two shelves Before Roast potatoes go in at 13:10 · Upper rack on the middle runner$/);
 });
 
 test('at one time, for one oven: the food comes out, then the shelves move, then the oven is turned up', () => {
   // The turkey at 160°C is out at 13:00; the tins go in at 200°C at 13:05, so the oven is turned up at 13:00 too.
   const foods = [['Turkey', '10:00', '13:00', { cm: 20, tempC: 160 }], ['Roast potatoes', '13:05', '14:00', { cm: 6, tempC: 200 }], ['Parsnips', '13:05', '14:00', { cm: 6, tempC: 200 }]];
   const { doc, plan } = roasts(foods), P = compute(doc, plan, { today: plan.date, minutes: toMin('09:00') });
-  const then = toMin('13:00'), EXPECTED = ['Turkey out of the Bottom oven', 'Move the Bottom oven shelves to two shelves', 'Turn the Bottom oven up to 200°C fan'];
+  const then = toMin('13:00'), EXPECTED = ['Take the turkey out of the Bottom oven', 'Move the Bottom oven shelves to two shelves', 'Turn the Bottom oven up to 200°C fan'];
   assert.deepEqual(moments(plan, P).filter((m) => m.at === then && !m.serve).map((m) => m.text), EXPECTED);
   const ROWS = ['Bottom oven: move the shelves to two shelves', 'Bottom oven: turn up to 200°C'];
   assert.deepEqual(planRows(plan, P).filter((r) => r.tick && (r.at ?? r.start) === then).map((r) => r.name), ROWS);
@@ -146,10 +149,39 @@ test('at one time, for one oven: the food comes out, then the shelves move, then
 
 test('the sheet for a shelf row gives how to set it, what it\'s for, and the setup\'s shelves and headrooms', () => {
   const { plan, P } = at('12:58'), row = planRows(plan, P).find((r) => r.tick === 'setup:bottom:Roast potatoes:two');
-  assert.equal(text(rowSheetHTML(row, P)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 To do ✓ Finished Before Roast potatoes go in at 13:10. Upper rack on the middle runner. Upper: 13cm of headroom, crisps well Lower: 11cm of headroom');
+  assert.equal(text(rowSheetHTML(row, P)), 'Close Bottom oven: move the shelves to two shelves 13:00 – 13:10 Not started ✓ Finished Before Roast potatoes go in at 13:10 · Upper rack on the middle runner Upper: 13cm of headroom, crisps well Lower: 11cm of headroom');
 });
 
 test('the Key has a line for the shelf rows, drawn like a change of temperature', () => {
   const html = keyHTML();
   assert.match(html, /<span class="sw k-setup"><span class="dbar"><\/span><\/span><\/span><span>Oven shelves to set or move<\/span>/);
+});
+
+test('what a shelf row is for has no full stop, and "How to set it" follows after a dot, as it was typed', () => {
+  const details = (how) => {
+    const { doc, plan } = roasts(TURKEY_THEN_TINS);
+    for (const setup of doc.kitchens[0].ovens[0].setups) setup.how = how(setup.how);
+    return compute(doc, plan, { today: plan.date, minutes: toMin('09:00') }).extras.filter((x) => x.type === 'setup').map((x) => x.detail);
+  };
+  assert.deepEqual(details((how) => how).map((d) => d.replace(/(top|bottom) runner/, 'high or low runner')), ['Before Turkey goes in at 10:00 · Upper rack on the high or low runner', 'Before Roast potatoes go in at 13:10 · Upper rack on the middle runner']);
+  assert.deepEqual(details(() => ''), ['Before Turkey goes in at 10:00', 'Before Roast potatoes go in at 13:10']);
+  assert.deepEqual(details(() => '  Rack out. Tray in.  '), ['Before Turkey goes in at 10:00 · Rack out. Tray in.', 'Before Roast potatoes go in at 13:10 · Rack out. Tray in.']);
+});
+
+test('only what follows a line’s first time after a dot is cut first: a row’s own line reads whole, its time kept', () => {
+  // The turkey, not confirmed at 10:20: "Ready at 13:00", then where it is.
+  const { plan, P } = at('10:20'), rows = cookDayHTML(plan, P).rows.split('<li class="ckrow');
+  const turkey = rows.find((h) => h.includes('data-id="Turkey"')).match(/<span class="d">(.*?)<\/span><\/span><span class="dtrack/)[1];
+  assert.match(turkey, /^<span class="keep">Ready at <button [^>]*data-act="finish"[^>]*>13:00<\/button> <\/span><span class="cut">· Bottom oven, (lower|upper) · 180°C · big1<\/span>$/);
+  // A line that is the shelves' own starts with what it is for: the dot stays with the time, and nothing is lost.
+  const shelves = rows.find((h) => h.includes('data-id="setup:bottom:Roast potatoes:two"')).match(/<span class="d">(.*?)<\/span><\/span><span class="dtrack/)[1];
+  assert.equal(shelves, '<span class="cut">Before Roast potatoes go in</span><span class="keep"> at 13:10 · </span><span class="cut spare">Upper rack on the middle runner</span>');
+  assert.equal(text(shelves), 'Before Roast potatoes go in at 13:10 · Upper rack on the middle runner');
+  // So is a job that is taken to be going, with where it is after its time.
+  const { doc, plan: soup } = meal([['Soup', '13:00', [['Warm', 'hob', 30]]]]), then = () => compute(doc, soup, { today: soup.date, minutes: toMin('12:40') });
+  const warm = () => cookDayHTML(soup, then()).rows.match(/data-id="Warm".*?<span class="d">(.*?)<\/span><\/span><span class="dtrack/)[1];
+  assert.equal(warm(), '<span class="cut">Finishes</span><span class="keep"> at 13:00 · </span><span class="cut spare">Front left</span>');
+  // Once someone has said it started, that time is a link, and the rest of the line is one piece, as it was.
+  setStop(soup, then(), 'Warm', 'started');
+  assert.match(warm(), /^<span class="keep">Started <button [^>]*data-act="when"[^>]*>12:30<\/button> <\/span><span class="cut">· finishes at 13:00 · Front left<\/span>$/);
 });

@@ -106,11 +106,12 @@ function stepsText(P, tried) {
 
 function pushRest(plan, P, tried, steps = '') {
   const rest = moves(plan, tried).slice(1);
-  const moved = [];
+  const moved = [], said = new Set();
   for (const b of P.blocks) {
     if (!inOven(b.step) || b.state !== 'notStarted') continue;
     const a = P.place.get(b.step.id), z = tried.P.place.get(b.step.id);
-    if (a && z && a.oven.id !== z.oven.id && !moved.some((x) => x.includes(b.unit.title))) {
+    if (a && z && a.oven.id !== z.oven.id && !said.has(b.unit.title)) {
+      said.add(b.unit.title);
       const oven = z.oven.name.toLowerCase().startsWith('microwave') ? z.oven.name : z.oven.name.toLowerCase();
       moved.push(t('fix.pushMoved', { unit: b.unit.title, verb: t(/s$/.test(b.unit.title) ? 'fix.verbPlural' : 'fix.verbSingular'), oven }));
     }

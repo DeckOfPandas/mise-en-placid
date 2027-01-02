@@ -4,7 +4,8 @@ import { t } from '../strings.js';
 
 const hasFinish = (item) => !!(item.finish && item.finish.steps.length);
 
-// A unit is a chain of steps that comes together at once: a part, or an item's finish.
+// A unit is a chain of steps that comes together at once: a part, or an item's finish. Its id is the only thing
+// that tells it from another: a food's finishing steps go by the food's name, and so may a part, or another food.
 export function unitsOf(plan) {
   const units = [];
   for (const item of plan.items) {
@@ -14,7 +15,7 @@ export function unitsOf(plan) {
       units.push({
         id: part.id, item, part, finish: false,
         title: named ? part.name : item.name,
-        full: named ? t('unit.partOf', { part: part.name, item: item.name }) : item.name,
+        full: named && part.name !== item.name ? t('unit.partOf', { part: part.name, item: item.name }) : item.name,
         holdMins: num(part.holdMins), readyEarlyMins: num(part.readyEarlyMins), heightCm: num(part.heightCm),
         steps: part.steps,
       });

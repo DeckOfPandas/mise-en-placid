@@ -40,11 +40,11 @@ def test_the_row_that_moves_the_shelves_is_in_the_oven_and_wash_up_line_in_cook_
     assert MOVE not in page.locator('.cknext ol').inner_text() and page.locator('.cknext .ckcard, .cknext .ckq').count() >= 2
     line = page.locator('#nowCol .ckmore')
     # How many it counts depends on how long the ovens take to heat: the move is the one due since the turkey came out.
-    assert re.fullmatch(r'Oven and wash-up: (1 job|\d jobs), next at 13:25 ›', ' '.join(line.inner_text().split()))
+    assert re.fullmatch(r'(1 oven and wash-up job, at|\d oven and wash-up jobs, next at) 13:25 ›', ' '.join(line.inner_text().split()))
     line.click()
     card = page.locator('#modalBox .srow').filter(has_text=MOVE)
     assert card.count() == 1 and card.locator('.dtitle').inner_text() == MOVE
-    assert 'Before Chestnuts go in at 13:35. Upper rack on the middle runner' in ' '.join(card.inner_text().split())
+    assert 'Before Chestnuts go in at 13:35 · Upper rack on the middle runner' in ' '.join(card.inner_text().split())
     row = page.locator('.cklist .ckrow.k-setup')
     assert row.count() == 1, 'the shelves that were set this morning are in the fold'
     assert MOVE in row.inner_text()

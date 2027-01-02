@@ -37,11 +37,12 @@ const CHEVRON = '<span class="chev" aria-hidden="true">›</span>';
 
 const dayShort = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 // Words that may be cut to one line. A time they end with is kept whole, after the cut, with its full stop if it has
-// one. A sentence after that time is spare: it's cut first, from its end, before any of the words ahead of it.
+// one. What follows their first time after a dot is spare: it's cut first, from its end, before any of the words
+// ahead of it, and the dot stays with the time.
 function cuttable(s) {
-  const [, first, spare] = s.match(/^(.*? \d\d:\d\d\.) (.+)$/s) || [null, s, ''];
+  const [, first, spare] = s.match(/^([^·]*? \d\d:\d\d) · (.+)$/s) || [null, s, ''];
   const [, words, time] = first.match(/^(.*?)((?: at)? \d\d:\d\d\.?)?$/s);
-  return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}${spare ? ' ' : ''}</span>` : ''}${spare ? `<span class="cut spare">${esc(spare)}</span>` : ''}`;
+  return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}${spare ? ' · ' : ''}</span>` : ''}${spare ? `<span class="cut spare">${esc(spare)}</span>` : ''}`;
 }
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
@@ -348,9 +349,9 @@ export function columnHTML(plan, P, { proposal = null, shown = P.now, awake = tr
   const next = cookNext(plan, P), cards = held?.cards ? heldCards(held.cards, next.cards) : next.cards;
   const anytime = held?.any ?? cookAny(plan, P, next.cards);
   const pages = `<a href="#cook" aria-current="page">${esc(t('nav.cook'))}</a>${PAGES.map((p) => `<a href="#${p}">${esc(t('nav.' + p))}</a>`).join('')}`;
-  // The way out, straight after the face. A rehearsal's line holds its tag too, so there the button says less.
+  // The way out, straight after the face. A rehearsal's line holds its tag too.
   const rehearsing = plan.rehearsalTime != null;
-  const exit = `<a class="btn secondary ckexit" href="#plan"${rehearsing ? ` aria-label="${esc(t('cook.exit'))}"` : ''}>${esc(t(rehearsing ? 'cook.exitShort' : 'cook.exit'))}</a>`;
+  const exit = `<a class="btn secondary ckexit" href="#plan">${esc(t('cook.exit'))}</a>`;
   const top = `<div class="cktop"><span class="cklogo">${BOT}</span>${exit}${rehearsing ? `<span class="rehearsal">${esc(t('cook.rehearsal'))}</span>` : ''}<span class="cc">${timeHTML(shown, 'colon')}</span></div>
     <div class="ckcontrols"><nav class="toggle ckpages" aria-label="${esc(t('nav.label'))}">${pages}</nav><button type="button" class="btn secondary" data-act="cookkey">${esc(t('key.button'))}</button></div>`;
   const notes = `${awake ? '' : `<p class="d asleep">${esc(t('cook.asleep'))}</p>`}
@@ -444,9 +445,9 @@ export function cookRows(plan, P, { hold = null, showing = false, before = null 
   for (const r of rows) r.grouped = hold ? !!hold.get(r.tick)?.grouped : !!r.unconfirmed;
   const spot = (r) => spots.get(r.tick) ?? spots.size;
   // By name at the same time, because the order they come in changes with what's ticked; but an oven's shelves
-  // row comes before its turn up or down.
+  // row comes before its turn up or down. Two of one name, as a food's part and its finishing steps can be, go by id.
   const named = (r) => (r.kind === 'setup' ? r.title + ': 0' : r.kind === 'heat' ? r.title + ': 1' : r.name);
-  rows.sort((a, b) => spot(a) - spot(b) || b.grouped - a.grouped || place(a) - place(b) || named(a).localeCompare(named(b)));
+  rows.sort((a, b) => spot(a) - spot(b) || b.grouped - a.grouped || place(a) - place(b) || named(a).localeCompare(named(b)) || String(a.tick).localeCompare(String(b.tick)));
   const folds = (r) => isDone(r) && !r.unconfirmed && !r.grouped && !hold?.has(r.tick);
   return { rows: showing ? rows : rows.filter((r) => !folds(r)), folded: rows.filter(folds) };
 }

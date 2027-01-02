@@ -247,7 +247,7 @@ def test_a_new_oven_step_after_a_dish_starts_in_the_same_dish_until_it_has_none_
     assert editor.locator('[data-field=needs], [data-field=minSize]').count() == 0, 'what kind and how big are the first dish\'s to say'
     steps = saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']
     assert steps[4]['kitId'] == 'previous' and steps[3]['kitId'] == 'auto'
-    assert 'Goes in:' in editor.inner_text()
+    assert 'Cooks in:' in editor.inner_text()
     # Moved before the roast, the only dish before it is a saucepan, which isn't one to stay in.
     editor.locator('[data-act=move][data-v="-1"]').click()
     steps = saved_item(a, page, 'Roast potatoes')['parts'][0]['steps']
@@ -348,7 +348,7 @@ def test_a_pinned_step_is_a_link_in_the_verdict_that_opens_it(food):
     a, page = food(change=pin)
     verdict = page.locator('.says.verdict')
     said = ' '.join(verdict.inner_text().split())
-    assert 'One is pinned: Sprouts, roast is staying in enamel tray.' in said and 'nothing clashes' in said
+    assert 'One is pinned: Sprouts (roast) in the enamel tray.' in said and 'nothing clashes' in said
     assert page.locator('.says').count() == 1, 'one bubble'
     verdict.locator('[data-act=open]').click()
     assert page.locator(f'{OPEN} .dn').get_attribute('data-value') == 'Sprouts'
@@ -519,7 +519,7 @@ def test_a_field_in_the_editor_keeps_the_cursor_while_its_change_is_drawn(food):
 
 def test_a_hob_steps_zone_and_pan_are_left_to_placido_and_the_result_line_says_where_it_goes(food):
     """"Which zone" and "Cooks in" each redraw the editor: the field stays the one with the focus, "At least" comes and
-    goes with "Placido decides", and "Goes on" says his choice."""
+    goes with "Placido decides", and "Cooks on" says his choice."""
     a, page = food('Roast potatoes')
     page.locator(f'{OPEN} .prow:has(.k-hob)').first.click()
     editor = page.locator('.editor')
@@ -529,13 +529,13 @@ def test_a_hob_steps_zone_and_pan_are_left_to_placido_and_the_result_line_says_w
     assert zone.locator('option').all_inner_texts()[:2] == ['Placido decides', 'Zone 1 (high)']
     assert pan.locator('option').all_inner_texts()[:2] == ['Nothing', 'Placido decides']
     assert zone.input_value() == 'auto' and least.count() == 0
-    assert goes().endswith('Goes on: Zone 1, in the big saucepan')
+    assert goes().endswith('Cooks on: Zone 1, big saucepan')
     # A zone by hand is where it goes.
     zone.focus()
     zone.select_option('z4')
     page.clock.run_for(50)
     assert page.evaluate(ACTIVE)['field'] == 'hobZoneId'
-    assert goes().endswith('Goes on: Zone 4, in the big saucepan') and step()['hobZoneId'] == 'z4'
+    assert goes().endswith('Cooks on: Zone 4, big saucepan') and step()['hobZoneId'] == 'z4'
     # Both left to him: "At least" shows, on Small, and the line says the zone and the pan he chose.
     zone.select_option('auto')
     page.clock.run_for(50)
@@ -546,7 +546,7 @@ def test_a_hob_steps_zone_and_pan_are_left_to_placido_and_the_result_line_says_w
     assert least.count() == 1 and least.input_value() == 'small'
     assert editor.locator('.gname').last.locator('xpath=..').locator('[data-field]').evaluate_all('(els) => els.map((e) => e.dataset.field)') == ['kitId', 'minSize']
     said = goes()
-    assert said.endswith('Goes on: Zone 1, in the big saucepan'), said
+    assert said.endswith('Cooks on: Zone 1, big saucepan'), said
     saved = step()
     assert [saved['hobZoneId'], saved['kitId'], saved['minSize'], saved['lastPlacement']] == ['auto', 'auto', 'small', 'z1||bigpan']
     # The row above the editor says the same.
@@ -562,7 +562,7 @@ def test_a_hob_steps_zone_and_pan_are_left_to_placido_and_the_result_line_says_w
     # With nothing to cook in, "At least" goes and the line is the zone alone.
     pan.select_option('')
     page.clock.run_for(50)
-    assert least.count() == 0 and goes().endswith('Goes on: Zone 1')
+    assert least.count() == 0 and goes().endswith('Cooks on: Zone 1')
     assert a.errors == []
 
 
@@ -579,7 +579,7 @@ def test_needed_for_is_set_on_a_parts_about_and_its_tab_follows(food, size):
     assert [o.inner_text() for o in picker.locator('option').all()] == ['Serving', 'Pancetta: fry until crisp', 'Cabbage: shred', 'Cabbage: steam']
     assert picker.evaluate('(e) => e.selectedOptions[0].textContent') == 'Serving'
     early = page.locator('.editor.about label:has([data-field=readyEarlyMins])')
-    assert early.inner_text().strip() == 'Required this many mins before serving'
+    assert early.inner_text().strip() == 'Finish this many mins before serving'
     # The list has a row to itself, as wide as the fields are together; on a phone every field has one.
     grid, row, name = page.locator('.editor.about .g2').evaluate(BOX), page.locator('.editor.about label.wide').evaluate(BOX), page.locator('.editor.about label:has([data-field=name])').evaluate(BOX)
     assert abs(row['width'] - grid['width']) <= 1 and row['top'] >= name['bottom'] and row['bottom'] <= early.evaluate(BOX)['top']
@@ -591,7 +591,7 @@ def test_needed_for_is_set_on_a_parts_about_and_its_tab_follows(food, size):
     assert chestnuts()['neededFor'] == {'stepId': steam['id']}
     # The steam starts at 14:15: the chestnuts are ready 30 minutes before, and their 20 minutes start at 13:25.
     assert tab.inner_text() == '13:25 → 13:45'
-    assert early.inner_text().strip() == 'Required this many mins before it’s needed'
+    assert early.inner_text().strip() == 'Finish this many mins before it’s needed'
     assert picker.evaluate('(e) => e.selectedOptions[0].textContent') == 'Cabbage: steam'
     assert page.evaluate("document.activeElement.matches('.editor.about select[data-field=neededFor]')"), 'the list keeps the focus'
     assert page.locator(f'{OPEN} .prow.pabout .rd').inner_text().replace('\xa0', ' ').startswith('Needed for cabbage: steam · Ready 30 mins early · holds 60')
@@ -607,7 +607,7 @@ def test_needed_for_is_set_on_a_parts_about_and_its_tab_follows(food, size):
     picker.select_option(label='Serving')
     page.clock.run_for(50)
     assert 'neededFor' not in chestnuts() and tab.inner_text() == '13:35 → 13:55'
-    assert early.inner_text().strip() == 'Required this many mins before serving'
+    assert early.inner_text().strip() == 'Finish this many mins before serving'
     assert a.errors == []
 
 
@@ -705,9 +705,9 @@ def test_a_part_is_removed_from_the_foot_of_its_steps_and_the_tab_before_it_take
     assert chosen() == 0 and focused() == ('tab', ids[1])
     # The finishing steps go all at once, from the same place. No tabs are left, so the food's own button has the focus.
     tabs.last.click()
-    assert remove.inner_text() == '✕ Remove the finishing steps'
+    assert remove.inner_text() == '✕ Remove finishing steps'
     remove.click()
-    assert said().startswith(f'Remove the finishing steps of {CABBAGE}? “Finish and serve” has 1 step, and it goes.')
+    assert said().startswith(f'Remove the finishing steps of {CABBAGE}? “Finish and serve” has 1 step, and it will be removed.')
     box.locator('[data-act=delyes]').click()
     item = saved_item(a, page, CABBAGE)
     assert item['finish'] is None and parts() == ids[1:2] and tabs.count() == 0

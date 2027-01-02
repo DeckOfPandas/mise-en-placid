@@ -36,7 +36,7 @@ export function fitHands(plan, blocks, issue, ticks = {}) {
       const group = here.map((x) => x.key).sort().join();
       if (seen.has(group)) continue;
       seen.add(group);
-      out.push(['warn', t('issue.handsCrowded', { at: b.start, cooks: t('issue.cooks', { n: cooks }), list: here.map((x) => x.unit.title).join(', ') }), here.map((x) => x.key)]);
+      out.push(['warn', t('issue.handsCrowded', { at: b.start, cooks: t('issue.cooks', { n: cooks }), list: [...new Set(here.map((x) => x.unit.title))].join(', ') }), here.map((x) => x.key)]);
     }
     return out;
   };

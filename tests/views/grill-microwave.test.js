@@ -109,14 +109,14 @@ test('Kit used and the wash-up rows include a grill step\'s tin; a microwave ste
   assert.deepEqual(rows.filter((r) => r.kind === 'wash').map((r) => `${hm(r.start)} ${r.name} | ${r.detail}`), ['12:40 Wash the small1 | Needed for Pie at 13:00']);
 });
 
-test('the Next lines: "Toast under the Top oven grill", "Peas into the Top oven to microwave", and each "out of the Top oven"', () => {
+test('the Next lines: "Put the toast under the Top oven grill", "Put the peas into the Top oven to microwave", and each "out of the Top oven"', () => {
   const { plan, P } = day();
   const lines = moments(plan, P).map((m) => `${hm(m.at)} ${m.text}${m.detail ? ' | ' + m.detail : ''}`);
-  for (const line of ['12:25 Turn the Top oven grill on', '12:30 Toast under the Top oven grill | Upper · small1 · 10 mins', '12:40 Toast out of the Top oven', '12:40 Turn the Top oven off',
-    '12:50 Peas into the Top oven to microwave | 800 W · 5 mins', '12:55 Peas out of the Top oven']) assert.ok(lines.includes(line), `expected "${line}" among\n${lines.join('\n')}`);
+  for (const line of ['12:25 Turn the Top oven grill on', '12:30 Put the toast under the Top oven grill | Upper · small1 · 10 mins', '12:40 Take the toast out of the Top oven', '12:40 Turn the Top oven off',
+    '12:50 Put the peas into the Top oven to microwave | 800 W · 5 mins', '12:55 Take the peas out of the Top oven']) assert.ok(lines.includes(line), `expected "${line}" among\n${lines.join('\n')}`);
   const blank = day([FOODS[2]], [combi()]);
-  assert.ok(moments(blank.plan, blank.P).some((m) => m.text === 'Peas into the Combi to microwave' && m.detail === '5 mins'));
-  assert.match(text(nextHTML(plan, P)), /Ham into the Main oven, upper/);
+  assert.ok(moments(blank.plan, blank.P).some((m) => m.text === 'Put the peas into the Combi to microwave' && m.detail === '5 mins'));
+  assert.match(text(nextHTML(plan, P)), /Put the ham into the Main oven, upper/);
 });
 
 test('cook mode: each is a row with its bar and its stops, and a Next card going in and coming out', () => {
@@ -142,12 +142,12 @@ test('cook mode: each is a row with its bar and its stops, and a Next card going
   tick(plan, at('12:30'), 'Toast');
   const grilling = at('12:31');
   assert.match(text(cookDayHTML(plan, grilling).rows), /Toast: grill Started 12:30 · out at 12:40 · Top oven, upper · grill · small1/);
-  assert.ok(cookCards(plan, grilling).some((c) => c.name === 'Toast: out from under the grill'));
+  assert.ok(cookCards(plan, grilling).some((c) => c.name === 'Take the toast out from under the grill'));
   tick(plan, at('12:40'), 'Toast', { finish: true });
   tick(plan, at('12:50'), 'Peas');
   const waving = at('12:51');
   assert.match(text(cookDayHTML(plan, waving).rows), /Peas: microwave Started 12:50 · out at 12:55 · Top oven · 800 W/);
-  assert.ok(cookCards(plan, waving).some((c) => c.name === 'Peas: out of the microwave'));
+  assert.ok(cookCards(plan, waving).some((c) => c.name === 'Take the peas out of the microwave'));
 });
 // What's due by then: the ham going in, and the oven's row before it.
 const P_IDS = (P) => [...P.extras.filter((x) => x.at <= P.now).map((x) => x.id), ...P.blocks.filter((b) => b.start <= P.now).map((b) => b.step.id)];
@@ -177,9 +177,9 @@ test('Food: the step editor offers both kinds with only their fields, and only t
   assert.deepEqual(options(editor('Ham'), 'ovenId'), ['Placido decides', 'Main oven', 'Top oven', 'Combi']);
   assert.deepEqual(options(editor('Toast'), 'ovenId'), ['Placido decides', 'Top oven']);
   assert.deepEqual(options(editor('Peas'), 'ovenId'), ['Placido decides', 'Top oven (800 W)', 'Combi (1,000 W)']);
-  assert.match(text(editor('Toast')), /Goes in: Top oven, upper, small1/);
+  assert.match(text(editor('Toast')), /Cooks in: Top oven, upper, small1/);
   // The top oven has just grilled the toast, so the peas go in the other one.
-  assert.match(text(editor('Peas')), /Goes in: Combi, 1,000 W/);
+  assert.match(text(editor('Peas')), /Cooks in: Combi, 1,000 W/);
   // A pin to an oven that can't do it stays on show, so that it can be seen and changed.
   plan.items[2].parts[0].steps[0].ovenId = 'main';
   const pinned = foodHTML(doc, plan, compute(doc, plan, OFF_DAY), opened('Peas'));
@@ -195,7 +195,7 @@ test('Food: a step\'s row names where each goes, and Placido\'s count of choices
   assert.match(text(html), /Microwave 5 mins Top oven · 800 W/);
   assert.equal(count(html, 'class="sw smark k-grill"'), 1);
   assert.equal(count(html, 'class="sw smark k-microwave"'), 1);
-  // With no oven that grills or microwaves, each row says so, and so does "Goes in" when no clash says why.
+  // With no oven that grills or microwaves, each row says so, and so does "Cooks in" when no clash says why.
   const none = day([FOODS[1], FOODS[2]], [main()]);
   const short = text(foodHTML(none.doc, none.plan, none.P, { openItems: { 'i-Toast': true, 'i-Peas': true } }));
   assert.match(short, /Grill 10 mins nowhere to grill yet/);
