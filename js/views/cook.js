@@ -37,11 +37,12 @@ const CHEVRON = '<span class="chev" aria-hidden="true">›</span>';
 
 const dayShort = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 // Words that may be cut to one line. A time they end with is kept whole, after the cut, with its full stop if it has
-// one. A sentence after that time is spare: it's cut first, from its end, before any of the words ahead of it.
+// one. What follows their first time after a dot is spare: it's cut first, from its end, before any of the words
+// ahead of it, and the dot stays with the time.
 function cuttable(s) {
-  const [, first, spare] = s.match(/^(.*? \d\d:\d\d\.) (.+)$/s) || [null, s, ''];
+  const [, first, spare] = s.match(/^([^·]*? \d\d:\d\d) · (.+)$/s) || [null, s, ''];
   const [, words, time] = first.match(/^(.*?)((?: at)? \d\d:\d\d\.?)?$/s);
-  return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}${spare ? ' ' : ''}</span>` : ''}${spare ? `<span class="cut spare">${esc(spare)}</span>` : ''}`;
+  return `<span class="cut">${esc(words)}</span>${time ? `<span class="keep">${esc(time)}${spare ? ' · ' : ''}</span>` : ''}${spare ? `<span class="cut spare">${esc(spare)}</span>` : ''}`;
 }
 const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 

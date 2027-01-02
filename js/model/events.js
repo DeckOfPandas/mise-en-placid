@@ -74,7 +74,6 @@ const GRILL_LEAD = 5, GRILL_IDLE = 15;
 // shelves are set: none, they are set as it's turned on. move: with under this long to do it in, a move of the
 // shelves between two foods is short.
 export const TURN = { up: 5, down: 0, shelves: 0, move: SHORT_MOVE };
-const sentence = (s) => (s && !/[.!?]$/.test(s) ? s + '.' : s);
 
 // Clashes per oven (temperature, shelf, setup, and doing two things at once), and its heat and shelf events. An oven
 // roasts, grills or microwaves, one at a time. An event's id names the step it's for
@@ -184,7 +183,7 @@ export function ovenEvents(P, issue) {
     const moved = [], shelves = (b, setup, at, move) => moved.push({
       type: 'setup', move, oven: o, setup, at, end: b.start, id: `setup:${o.id}:${b.step.id}:${setup.id}`, ...(at === turnedOn(b) && { fromStart: b.step.id }),
       text: t(move ? 'event.setupMove' : 'event.setupSet', { oven: o.name, setup: setup.name }),
-      detail: [t(/s$/.test(b.unit.title) ? 'event.setupForPlural' : 'event.setupFor', { unit: b.unit.title, at: b.start }), sentence(String(setup.how ?? '').trim())].filter(Boolean).join(' '),
+      detail: [t(/s$/.test(b.unit.title) ? 'event.setupForPlural' : 'event.setupFor', { unit: b.unit.title, at: b.start }), String(setup.how ?? '').trim()].filter(Boolean).join(' · '),
     });
     const inside = on.map((b) => ({ ...P.place.get(b.step.id), b })).sort((p, q) => (earlier(p.b, q.b) ? -1 : 1));
     shelves(inside[0].b, inside[0].setup, turnedOn(inside[0].b), false);
