@@ -6,10 +6,11 @@ import { hm } from '../../js/model/time.js';
 import { compute } from '../../js/model/compute.js';
 import { confirmAll, dueTimes, MOMENT_MINS, setStop, tick, untick } from '../../js/model/progress.js';
 import { applyFix, movedBetween, proposeFix, undoFix } from '../../js/model/fix.js';
-import { planRows } from '../../js/views/plan.js';
+import { nextHTML, planRows } from '../../js/views/plan.js';
 import { columnHTML, cookAny, cookCards, cookDayHTML, cookNext, cookRows, cookSlot, MOST_CARDS, nextCourse } from '../../js/views/cook.js';
 import { fixHTML, kitchenSheetHTML } from '../../js/views/sheet.js';
 import { cookKeyHTML, stepSheetHTML } from '../../js/views/sheet.js';
+import { t } from '../../js/strings.js';
 import { christmas, planOf, realDay, OFF_DAY } from '../helpers.js';
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -74,7 +75,13 @@ test('the fold counts only what’s finished and confirmed, and Show puts them b
 test('titles say the food first, reminders too', () => {
   const { plan, P } = fresh('11:00'), said = text(columnHTML(plan, P));
   assert.match(said, /Turkey: baste/);
-  assert.doesNotMatch(said + list(plan, P, { showing: true }).map((r) => r.text).join(), /Baste: |Turn the |Turkey out of/);
+  assert.doesNotMatch(said + list(plan, P, { showing: true }).map((r) => r.text).join(), /Baste: |Turn the /);
+  // A step coming out of an oven has cook mode's own sentence, not the one Plan's Next line has, which names the oven.
+  const out = fresh('13:20'), here = text(columnHTML(out.plan, out.P)) + list(out.plan, out.P, { showing: true }).map((r) => r.text).join();
+  const onPlan = out.P.kitchen.ovens.map((o) => t('moment.ovenOut', { unit: 'Turkey', oven: o.name }));
+  assert.ok(here.includes(t('cook.outName', { name: 'Turkey' })));
+  assert.ok(onPlan.some((sentence) => text(nextHTML(out.plan, out.P)).includes(sentence)), 'expected Plan to say it with the oven’s name');
+  for (const sentence of onPlan) assert.ok(!here.includes(sentence), sentence);
 });
 
 test('the preview draws what would move at its new time, with its old one behind it, and moves no row', () => {
@@ -601,10 +608,14 @@ test('a fix that’s only proposed moves no reminder’s row: it keeps its place
   const moved = P.reminders.filter((r) => fix.P.reminders.find((x) => x.id === r.id).at !== r.at);
   assert.ok(moved.length >= 2, 'the fix moves reminders with their steps');
   assert.deepEqual(rows.map((r) => r.id), was.map((r) => r.id));
+  // "Was" is looked for in a row's words, as cook.was has it before a time: a step's row that moves says it.
+  const WAS = new RegExp(` ${t('cook.was', { at: 0 }).split('00:00')[0]}\\d`);
+  assert.ok(rows.some((x) => WAS.test(x.text)), 'expected a step that moves to say when it was');
   for (const r of moved) {
     const row = rows.find((x) => x.id === r.id), then = fix.P.reminders.find((x) => x.id === r.id).at;
     assert.equal(row.time, hm(then), row.text);
-    assert.doesNotMatch(row.html, /ghost| Was /, row.text);
+    assert.doesNotMatch(row.html, /ghost/, row.text);
+    assert.doesNotMatch(row.text, WAS, row.text);
   }
   // Without the plan as it was, the same rows are in the order of the new times, which is another order.
   assert.notDeepEqual(list(fix.plan, fix.P, { showing: true }).map((r) => r.id), was.map((r) => r.id));
