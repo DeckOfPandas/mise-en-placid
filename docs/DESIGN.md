@@ -39,7 +39,7 @@ Cook mode uses these six and no others. There, the sizes above are set to them, 
 | `--cook-late` | 34 | The late card's title |
 | `--cook-next` | 26 | The full Next card's time and title; the serving time; sheet titles |
 | `--cook-queue` | 20 | A queue card's title; an any-time card's title; the broken sentence; the bubble's headline; "Main on the table" |
-| `--cook-row` | 19 | Row times and titles; a queue card's time; band text; the Anton labels (NEXT, ANY TIME, LATE, REHEARSAL); the primary buttons; "Any time: 2 jobs"; the Undo line; the rows of the oven and wash-up sheet |
+| `--cook-row` | 19 | Row times and titles; a queue card's time; band text; the Anton labels (NEXT, CAN BE DONE ANY TIME, LATE, REHEARSAL); the primary buttons; "Any time: 2 jobs"; the Undo line; the rows of the oven and wash-up sheet |
 | `--cook-detail` | 14 | Row detail; card reasons; the oven and wash-up line; the pages and Key; the axis and its flags; the plan's name; the fold and last lines; secondary buttons; everything else in a sheet but its title |
 
 - **Two weights,** 400 and 700, apart from the logo's 300 and the status symbols' 800. IBM Plex Mono comes in one weight, so a time is never bold.
@@ -152,7 +152,7 @@ Each status looks the same everywhere and is told apart by shape before colour. 
   - "!" is a solid `--ink` square with rounded corners. Solid ink means broken and nothing else. (Pressed buttons and chosen toggles aren't status.)
   - "?" is a circle with a 2 px `--ink` edge, never solid: `--late` on custard, `--panel` on anything yellow.
   - "✓" is an `--ok` pill.
-- **The three stops** come from `stopsHTML()`: To do, Going, Finished, left to right, each a button, in one pill (`--paper` fill, 2 px `--edge` border, `--control-big` tall). A job with no length has To do and Finished, at the two ends of a pill the same width. The stop chosen has its mark from `markHTML()`, 3 px border:
+- **The three stops** come from `stopsHTML()`: Not started, Going, Finished, left to right, each a button, in one pill (`--paper` fill, 2 px `--edge` border, `--control-big` tall). A job with no length has Not started and Finished, at the two ends of a pill the same width. The stop chosen has its mark from `markHTML()`, 3 px border:
   - to do: `--ink` ring on `--panel`
   - going: `--ok` ring, left half filled
   - finished: `--pink`, `--ink` ring, "✓"
@@ -160,9 +160,9 @@ Each status looks the same everywhere and is told apart by shape before colour. 
   - assumed finished: dotted `--ink` ring, no fill, "✓"
   - the two not chosen: the same shapes small, in `--edge`
   - off, when it isn't the plan's day: `--line` for the pill's edge and every mark, no fill
-- **Two forms.** Shapes only, 136 px wide (`--stops`), the chosen mark 40 px and the others 20: rows, late bands and rows in an oven's sheet. With words: Next cards, the late card and the top of a step's or job's sheet, where the chosen stop has a 2 px `--ink` outline on `--panel` (dotted when assumed), a 26 px mark and its word in bold, and the others a pale mark and their word in `--soft`. On a card the control is the card's full width; in a sheet it's `--stops-words` wide at most.
+- **Two forms.** Shapes only, 136 px wide (`--stops`), the chosen mark 40 px and the others 20: rows, late bands and rows in an oven's sheet. With words: Next cards, the late card and the top of a step's or job's sheet, where the chosen stop has a 2 px `--ink` outline on `--panel` (dotted when assumed), a 26 px mark and its word in bold, and the others a pale mark and their word in `--soft`. On a card the control is the card's full width; in a sheet it's `--stops-words` wide at most, and under 600 px it's under the title and Close, the sheet's whole width. Under 400 px the words stand closer to their marks, under 380 they're small, and under 340 only the chosen stop keeps its mark.
 - **Never colour alone:** where a job is reads from which stop is large and where it is in the row of three. A screen reader hears a group named for the job, and three buttons named by their words, pressed or not; a dotted one adds "not confirmed, assumed started".
-- **The "when" line** is the Undo line with more in it: `--okbg`, the "✓" pill, the job's name in bold over "Started 13:40. Earlier?" (the time in mono), then secondary buttons. Where they don't fit beside the words they wrap under them.
+- **The "when" line** is the Undo line with more in it: `--okbg`, the "✓" pill, the job's name in bold over "Started 13:40. Did it start earlier?" (the time in mono), then secondary buttons. Where they don't fit beside the words they wrap under them.
 
 ## The wordmark
 
@@ -218,8 +218,8 @@ What he says is in a **speech bubble**: `--panel`, 3 px `--pink` outline, `--rad
 ## Plan page
 
 - Sticky top strip on `--bg`: the **Next** lines (time and instruction in `--text-heading`, detail small and muted), each with its stops as shapes; then the day bar and the axis.
-- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Switch meal, Start cooking and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
-- **Meal name:** a field like any other, in `--text-heading`, with the solid underline every field has and a 3 px Rhubarb underline while editing. No pen.
+- **The day bar** is one layout at every width, its two halves pushed apart and wrapping where they must. Left: the meal's name, its date, Select plan, Start cooking and the clash button (secondary, with the "!" badge). Right: the two toggles and **Key**, which is a toggle of one button: ink while the Key is open.
+- **Plan name:** a field like any other, in `--text-heading`, with the solid underline every field has and a 3 px Rhubarb underline while editing. No pen.
 - **The plan's date:** "Fri 25 Dec" in body text, `--soft`, and a button; tapped, a date field. With no date, **Date**, a quiet link. **Start cooking** is primary once there's a date and Placido has nothing to fix, and secondary until then.
 - Rows: label column on the left, bars on the right, hairline rules. Every row keeps the stops' place, a course being served included, so the times make one straight edge and so do the titles. How each status looks is under "Status".
 - Bars (22 px tall, `--radius-bar`, no text on them in "Order by time"):
@@ -285,19 +285,19 @@ What it does is in SPEC.md. The pictures it was built from are the boards "Jobs 
 - **Placido's bubble:** his face at 48 px, the headline bold at `--cook-queue`, what else moves at `--cook-detail` in ink, then "Not now" (secondary) and, on its right, "Make it so" (primary), each as wide as its words need and the two filling the row, 52 px tall, 14 px apart.
 - **The late card:** `--late` fill, 3 px `--ink` border, the "?" badge and "LATE" in Anton, the title at `--cook-late`, one line of detail (two sentences where it says what the step will be late for, wrapping as they need to and never trimmed), then its stops with their words, the card's full width.
 - **A late band:** the same fill and border in one line, text at `--cook-row`, its stops as shapes at the right.
-- **The to-confirm band:** `--late-tint`, no border, one line at `--cook-row`: the "?" badge and "4 to confirm in the list". No button.
+- **The to-confirm band:** `--late-tint`, no border, one line at `--cook-row`: the "?" badge and "4 jobs to confirm". No button.
 - **The full Next card:** "NEXT" in Anton in `--pink-text`; the card `--panel`, 3 px `--ink` border, `--radius-card`; the time in mono and the title bold, both at `--cook-next`; one line of reason at `--cook-detail` in `--soft`; its stops with their words across its foot. A card for a job at stake is `--late-tint`, its reason in ink behind the "?" badge.
 - **A queue card:** `--panel`, 2 px `--ink` border, `--radius-card`, 8 px under the one before; the time in mono at `--cook-row` over the title bold at `--cook-queue`, two lines at most; its stops as shapes, 136 px wide, at the right. No reason.
 - **The oven and wash-up line:** one quiet line at `--cook-detail`, 2 px `--edge` border, `--radius-control`, at least 44 px tall, with a "›" at its right. Its sheet has "Oven and wash-up" as its title and its jobs as rows, the time and title at `--cook-row`.
 - **"Any time":** a secondary button the column's width, 48 px tall, its words bold at `--cook-row`, with a "›" at its right.
-- **The any-time panel:** `--bg`, with a 3 px `--ink` line across its top, from the column's edges to its foot, under the pages. Its head is "ANY TIME" in Anton in `--pink-text` with "Close" (secondary, 48 px) at the right; then one sentence at `--cook-detail` in `--soft`; then a card a job: `--panel`, 2 px `--ink` border, the title bold at `--cook-queue`, one line of detail, and its stops with their words, the card's width. The serving block is at its foot.
+- **The any-time panel:** `--bg`, with a 3 px `--ink` line across its top, from the column's edges to its foot, under the pages. Its head is "CAN BE DONE ANY TIME" in Anton in `--pink-text` with "Close" (secondary, 48 px) at the right; then one sentence at `--cook-detail` in `--soft`; then a card a job: `--panel`, 2 px `--ink` border, the title bold at `--cook-queue`, one line of detail, and its stops with their words, the card's width. The serving block is at its foot.
 - **Serving,** at the foot: `--pink` fill, `--radius-card`, `--ink-fixed` text, at least 56 px tall (`--ck-serve`), "Main on the table" bold at `--cook-queue`, the time in mono at `--cook-next`.
 
 **The timeline:**
 
 - **Header,** 48 px, with a 3 px `--ink` line under it: the plan's name bold at `--cook-detail` over the titles; the axis times in mono in `--soft`; the "now" and "serve" flags as on Plan, in two rows: the top of the header, and a row down, where the axis's times are and over them (`.low`). A flag a row down is in front of every flag's line. A flag pinned to an end of a short axis (`.pin`) has its line `--pole` px in from that end. A proposed serving time is a row down, beside the faded one it would replace, and in the top row only where it has no room there.
 - **The fold,** 44 px, on `--paper`: a pink "✓" disc and "8 finished", then "Show" in `--soft` with a pink underline.
-- **The "To confirm" group,** under the fold: a header 60 px tall on `--late-tint`, with the big "?" badge, "To confirm: 4 jobs since 13:22" bold at `--cook-row` and a secondary button at its right; then its rows on `--confirm-tint`, with dotted stops and no badge.
+- **The "To confirm" group,** under the fold: a header 60 px tall on `--late-tint`, with the big "?" badge, "4 jobs to confirm since 13:22" bold at `--cook-row` and a secondary button at its right; then its rows on `--confirm-tint`, with dotted stops and no badge.
 - **Rows,** 64 px (`--ck-row`): the three stops, 52 px tall; the time in mono and the title bold, both at `--cook-row`; and one line of detail at `--cook-detail` in `--soft`, cut with "…" if it's long (a time at its end stays whole). The title may wrap to two lines, close-set (a line height of 1.1), so that two lines and the detail fit the row. Bars are 22 px (`--ck-bar`), each kind as on Plan.
 - **Statuses** as on Plan, one a row. The hazard edge sits inside the row; a late row is `--late-tint` across its whole width; an under-way row has the `--ok` edge.
 - **Ghosts:** a bar's old place, at 30%. The old serving line and flag, at 45%.
@@ -334,7 +334,7 @@ What it does is in SPEC.md. The pictures it was built from are in the design dec
 - **Tables** (a setup's shelves, the hob, the kit, and Food's jobs) are one style, `.tbl`: one header row, small and bold, with a 2 px ink rule under it; rows at least 52 px tall with a hairline between; fields with no label of their own, each taking its column's name as its spoken label; and a bare "✕" in a 48 px target at the end of the row, spoken "Remove Top right". The hob and the kit sit in a quiet box (`.tblbox`: 2 px `--line` border, `--radius-card`, `--panel`). A tick in a table has a 48 px target of its own. Below 900 px wide a row of one of Kitchen's tables is a block of labelled fields, each named by its column, with the "✕" at the end of the block's last line.
 - **Words in a row, where another row has a field,** are plain body text: "Stays put" in bold, "↕ Moves" muted, the sentence under "What fits", the ovens a piece fits. One that says nothing fits has the "?" badge and is bold.
 - **The kit** is one table with a bold row over each type's pieces. A line under a piece's name ("Only Boxing Day uses this.") is small and muted: a label, not a control.
-- **A new setup's question** is in the panel of a tab of its own, "New kitchen setup", whose picture shows what the answer makes: the question in bold at `--text-heading`, one line under it, a tick for each shelf, two fields, then "Not now" and, on its right, **Make this setup** (the page's one primary button).
+- **A new setup's question** is in the panel of a tab of its own, "New shelf setup", whose picture shows what the answer makes: the question in bold at `--text-heading`, one line under it, a tick for each shelf, two fields, then "Not now" and, on its right, **Make this setup** (the page's one primary button).
 - **The same tin twice:** a band above the kit, `--late-tint`, `--radius-card`, with the big "?" badge on `--panel`, one sentence and two secondary buttons.
 - **Dashed means add** and nothing else; purple is for ovens only.
 
