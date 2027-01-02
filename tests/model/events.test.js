@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compute } from '../../js/model/compute.js';
+import { moments } from '../../js/model/events.js';
+import { setStop } from '../../js/model/progress.js';
 import { hm } from '../../js/model/time.js';
-import { christmas, planOf, itemOf, stepOf, OFF_DAY } from '../helpers.js';
+import { cookNext } from '../../js/views/cook.js';
+import { christmas, meal, piece, plainOven, planOf, itemOf, stepOf, OFF_DAY } from '../helpers.js';
 
 const heat = (P, ovenId) => P.extras.filter((x) => x.oven?.id === ovenId).map((x) => `${hm(x.at)} ${x.text}`);
 
@@ -81,4 +84,18 @@ test('the hob bridge clashes with either of its zones', () => {
   const P = compute(doc, plan, OFF_DAY);
   assert.ok(P.issues.some((i) => i.lvl === 'bad' && /^Hob clash .*Pancetta \(Bridge\) and Gravy \(Zone 2\)|Gravy \(Zone 2\) and Pancetta \(Bridge\)/.test(i.msg)),
     `expected a hob clash between the bridge and zone 2; got: ${P.issues.map((i) => i.msg).join(' / ')}`);
+});
+
+test('food goes in and comes out by instruction, its name inside the sentence: initials and a number keep their place', () => {
+  const foods = ['Turkey', 'BBQ ribs', '2 kg ham', 'Roast potatoes'];
+  const { doc, plan } = meal(foods.map((name) => [name, '13:00', [['Roast', 'oven', 60]]]), { ovens: [plainOven('main', 'Main oven', [['Upper', 18], ['Lower', 22]]), plainOven('small', 'Small oven', [['Shelf', 18]])], kit: ['a', 'b', 'c', 'd'].map((id) => piece(id, 'roastingTin', 'small', 6)) });
+  plan.items.forEach((item, i) => { item.parts[0].steps[0].id = 'roast' + i; });
+  const P = compute(doc, plan, { today: plan.date, minutes: 11 * 60 + 30 });
+  const texts = moments(plan, P).filter((m) => /^(Put|Take) /.test(m.text)).map((m) => `${hm(m.at)} ${m.text.replace(/ (into|out of) the .*$/, ' $1')}`);
+  assert.deepEqual(texts, ['12:00 Put the turkey into', '12:00 Put the BBQ ribs into', '12:00 Put the 2 kg ham into', '12:00 Put the roast potatoes into', '13:00 Take the turkey out of', '13:00 Take the BBQ ribs out of', '13:00 Take the 2 kg ham out of', '13:00 Take the roast potatoes out of']);
+  assert.match(moments(plan, P).find((m) => m.id === 'roast0').text, /^Put the turkey into the (Main oven, (upper|lower)|Small oven, shelf)$/);
+  // Cook mode's card for taking one out, once it is in.
+  setStop(plan, P, 'roast1', 'started');
+  const cards = cookNext(plan, compute(doc, plan, { today: plan.date, minutes: 12 * 60 + 5 })).cards;
+  assert.equal(cards.find((c) => c.key === 'roast1:out').name, 'Take the BBQ ribs out of the oven');
 });

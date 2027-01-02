@@ -89,3 +89,22 @@ test('a { one, other } entry picks by {n}, and one with "none" has words of its 
   // With no "none", 0 reads as any other number.
   assert.equal(t('next.mins', { n: 0 }), '0 mins');
 });
+
+// "Put the … into" and "Take the … out of" hold a food's name inside a sentence.
+const MOVES = ['moment.ovenIn', 'moment.grillIn', 'moment.microwaveIn', 'moment.ovenOut', 'cook.outName', 'cook.outGrill', 'cook.outMicrowave'];
+
+test('a food’s name inside "Put the …" and "Take the …" loses its first capital, unless it starts with capitals or a number', () => {
+  const said = (name) => [t('moment.ovenIn', { unit: name, where: 'Top oven, upper shelf' }), t('moment.ovenOut', { unit: name, oven: 'Top oven' }), t('cook.outName', { name })];
+  assert.deepEqual(said('Turkey'), ['Put the turkey into the Top oven, upper shelf', 'Take the turkey out of the Top oven', 'Take the turkey out of the oven']);
+  assert.deepEqual(said('Pigs in blankets'), ['Put the pigs in blankets into the Top oven, upper shelf', 'Take the pigs in blankets out of the Top oven', 'Take the pigs in blankets out of the oven']);
+  // Initials and a number stay as they are, and so do capitals further in.
+  assert.deepEqual(said('BBQ ribs'), ['Put the BBQ ribs into the Top oven, upper shelf', 'Take the BBQ ribs out of the Top oven', 'Take the BBQ ribs out of the oven']);
+  assert.deepEqual(said('2 kg ham'), ['Put the 2 kg ham into the Top oven, upper shelf', 'Take the 2 kg ham out of the Top oven', 'Take the 2 kg ham out of the oven']);
+  assert.deepEqual(said('Ham with BBQ glaze'), ['Put the ham with BBQ glaze into the Top oven, upper shelf', 'Take the ham with BBQ glaze out of the Top oven', 'Take the ham with BBQ glaze out of the oven']);
+  // A first word that is a name loses its capital too, as it does for a tin: within() can't tell.
+  assert.equal(said('Yorkshire puddings')[0], 'Put the yorkshire puddings into the Top oven, upper shelf');
+  assert.deepEqual([t('moment.grillIn', { unit: 'Cheese on toast', oven: 'Top oven' }), t('moment.microwaveIn', { unit: 'XL peas', oven: 'Combi' }), t('cook.outGrill', { name: 'Cheese on toast' }), t('cook.outMicrowave', { name: 'XL peas' })],
+    ['Put the cheese on toast under the Top oven grill', 'Put the XL peas into the Combi to microwave', 'Take the cheese on toast out from under the grill', 'Take the XL peas out of the microwave']);
+  // Each takes its food through within(), and says "the" before it.
+  for (const key of MOVES) assert.match(STRINGS[key], /^(Put|Take) the \{(unit|name)\|within\} /, key);
+});
